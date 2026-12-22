@@ -1,6 +1,6 @@
 # BG2121: A repair round briefed at the light tier moves a unit Done that conformance then refuses for want of a full-tier review
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/conformance.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_accept_review_depth.py, tools/test-noise-baseline.json, changelog.d/BG2121.md
@@ -33,10 +33,13 @@ Make lane land, critic.py brief and lane accept use the tier conformance require
 
 - [ ] **AC1 (invariant)** A unit `sprint.py lane accept` moves to Done owes nothing `conformance.critiqued_unmet` reports: an APPROVE taken below the depth conformance demands is recorded, the unit is not moved, and the output names the full-tier brief to run. Fails on: a light APPROVE on a unit its band tiers full, with no exemption, moving it Done
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_accept_review_depth.py::LaneAcceptDepthTests::test_an_approval_too_shallow_for_conformance_does_not_move_the_unit
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC2** The round-two brief `lane land` and `critic.py brief` write for a repair whose Affects gained a file since its full-tier REJECT is at the full tier, the depth conformance would demand; a repair that gained none stays light. Fails on: the light brief for the widened repair, or full for every repair
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_accept_review_depth.py::RepairBriefDepthTests::test_a_repair_that_widened_its_affects_is_briefed_full
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC3** A unit held for depth at the round cap still has a route: the full-tier APPROVE that answers the hold is recorded without counting as a further round, and moves the unit. Fails on: a cap refusal leaving only a decision ruling
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_accept_review_depth.py::LaneAcceptDepthTests::test_the_full_review_a_depth_hold_asks_for_is_not_refused_by_the_cap
+  - **Verified:** yes (2026-12-22)
 
 ## Revision History
 

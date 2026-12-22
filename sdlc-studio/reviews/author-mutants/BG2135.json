@@ -1,0 +1,25 @@
+{
+  "unit": "BG2135",
+  "digest": "5a7d1dac636e1a23 at c5aff2f3775e",
+  "report": "sdlc-studio/.local/lane/landed/lane-price/BG2135-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "Opus 5.6 output rate wrong",
+      "file": ".claude/skills/sdlc-studio/templates/model-prices.json",
+      "old": "{\"model\": \"claude-opus-5-6\", \"input\": 4.0, \"output\": 20.0, \"cache_read\": 0.2, \"cache_write_5m\": 5.0, \"cache_write_1h\": 8.0, \"effective\": \"2026-12-22\", \"source\": \"https://platform.claude.com/docs/en/about-claude/pricing (Model pricing table, read 2026-12-22)\", \"note\": \"the page bills the full context window at one rate (Long context pricing), so no long_context block; cache read is 0.05x input per the page's footnote 2\"},",
+      "new": "{\"model\": \"claude-opus-5-6\", \"input\": 4.0, \"output\": 10.0, \"cache_read\": 0.2, \"cache_write_5m\": 5.0, \"cache_write_1h\": 8.0, \"effective\": \"2026-12-22\", \"source\": \"https://platform.claude.com/docs/en/about-claude/pricing (Model pricing table, read 2026-12-22)\", \"note\": \"the page bills the full context window at one rate (Long context pricing), so no long_context block; cache read is 0.05x input per the page's footnote 2\"},",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_opus_and_sonnet_5_6_are_priced_at_the_list",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "Sonnet 5.6 cache read rate wrong",
+      "file": ".claude/skills/sdlc-studio/templates/model-prices.json",
+      "old": "{\"model\": \"claude-sonnet-5-6\", \"input\": 2.0, \"output\": 10.0, \"cache_read\": 0.1, \"cache_write_5m\": 2.5, \"cache_write_1h\": 4.0, \"effective\": \"2026-12-22\", \"source\": \"https://platform.claude.com/docs/en/about-claude/pricing (Model pricing table, read 2026-12-22)\", \"note\": \"the page bills the full context window at one rate (Long context pricing), so no long_context block; cache read is 0.05x input per the page's footnote 2\"},",
+      "new": "{\"model\": \"claude-sonnet-5-6\", \"input\": 2.0, \"output\": 10.0, \"cache_read\": 0.2, \"cache_write_5m\": 2.5, \"cache_write_1h\": 4.0, \"effective\": \"2026-12-22\", \"source\": \"https://platform.claude.com/docs/en/about-claude/pricing (Model pricing table, read 2026-12-22)\", \"note\": \"the page bills the full context window at one rate (Long context pricing), so no long_context block; cache read is 0.05x input per the page's footnote 2\"},",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_a_session_on_opus_and_sonnet_5_6_is_priced",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

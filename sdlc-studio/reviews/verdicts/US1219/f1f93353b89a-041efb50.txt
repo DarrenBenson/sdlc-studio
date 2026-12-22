@@ -1,0 +1,6 @@
+UNIT: US1219
+BRIEF: f1f93353b89a-041efb50
+VERDICT: APPROVE
+ISSUES: [new] `lane review` lists a third seat whose APPROVE is stale although two seats' approvals already count (ledger engineering APPROVE, qa REJECT, qa APPROVE, product APPROVE), so a surplus review is asked for (sprint.py, `_owed_seats`)\; not blocking, as it needs three seats on one delivery and no US1219 criterion turns on it
+BLOCKING: none
+RULINGS: "`lane review` still labels a saved brief with a seat it does not brief": CLOSED, re-run on disk at 5616aa2e3, each listed brief opens at its seat, a seat whose APPROVE counts is left out, and a seat with no saved brief gets the command. "the four cases of test_a_high_risk_repair": CLOSED, the file and its seat are now checked. "an id typed with a dash": CLOSED, `us-1219` and `BG-2127` each resolve to one unit on the real tree. "the shipped sdlc-reviewer definition": CLOSED, both copies review each unit the prompt names. AC1 to AC4 pass; batch size, point limit, unsized, author list and repeated-id mutants are all killed; removing the rule from either reference fails AC4; AC1 to AC3 go red with sprint.py as it was before US1219.

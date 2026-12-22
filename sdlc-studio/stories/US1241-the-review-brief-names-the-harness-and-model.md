@@ -45,8 +45,15 @@
 
 - **Given** a harness with one model and no tier map (Copilot on grok-4.7) and `review.reviewer_family: different`
 - **When** `critic.py brief --unit <id> --seat qa` is printed
-- **Then** the brief says plainly that this harness offers one model so no reviewer of a different family can be named, names no model and falls back to no vendor's model, and the brief is not refused. Fails on: a vendor model named as a fallback, or a refused brief
+- **Then** the brief says plainly that the project declares no other model, so no reviewer of a different family can be named, names no model and falls back to no vendor's model, and the brief is not refused. Fails on: a vendor model named as a fallback, or a refused brief
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_a_single_model_harness_names_no_dispatch_and_falls_back_to_nothing
+
+> **AC4 wording, provisional (2026-12-22):** the criterion first read "the brief says plainly that
+> this harness offers one model so no reviewer of a different family can be named". It changed
+> because the brief can read only the models the project declares (`routing.models`), not what a
+> harness offers, so the first wording asked for a claim the tool cannot check. The project's
+> coordinator, a Claude session, picked the new wording while Darren Benson was away. It is not
+> Darren's ruling, and he can reverse it before the v6.8 cut.
 
 ## Revision History
 
@@ -54,3 +61,4 @@
 | --- | --- | --- |
 | 2026-11-17 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-12-21 | Claude Opus 5.5 (product seat, v6.8 run 3) | Groomed for run 3 (D0736): added D0694 single-model AC4, 2 to 3 points |
+| 2026-12-22 | Claude (orchestrator, v6.8 run 4) | AC4 reworded from "this harness offers one model" to "the project declares no other model", provisionally, on the project coordinator's pick; not Darren Benson's ruling, reversible before the cut |

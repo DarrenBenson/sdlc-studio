@@ -1,6 +1,6 @@
 # US1048: The small-change check refuses a change the path does not fit, naming every reason at once
 
-> **Status:** Ready
+> **Status:** Done
 > **Delivers:** CR0626
 > **Created:** 2026-10-09
 > **Created-by:** sdlc-studio new
@@ -21,14 +21,19 @@
 
 - **AC1:** Given a bug whose Affects names one existing production file and one production file not yet created, when `small_change.py check --unit` runs, then it exits non-zero naming both files and the limit of one.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_more_production_files_than_the_limit_is_refused
+  - **Verified:** yes (2026-12-22)
 - **AC2:** Given three units, one whose Affects matches a `small_change.protected` glob, one matching `review.spec_paths`, and a story whose `Affects production runtime` is true, when `small_change.py check` runs on each, then each exits non-zero naming its own reason: the path and glob, or the field.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_each_protected_surface_is_refused
+  - **Verified:** yes (2026-12-22)
 - **AC3:** Given three units, one an open run's batch holds, one declaring a file an open run's batch unit also declares, and one checked while a run awaits signature, when `small_change.py check` runs on each, then each exits non-zero naming the run, with the shared file or the report awaiting signature.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_each_collision_with_a_run_is_refused
+  - **Verified:** yes (2026-12-22)
 - **AC4:** Given a unit that fails three conditions, when `small_change.py check` runs, then all three reasons print in one pass and nothing is written, and `small_change.py start` refuses the same unit with the same reasons.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_every_reason_is_named_in_one_pass_by_both_verbs
+  - **Verified:** yes (2026-12-22)
 - **AC5:** Given a started small change with an uncommitted edit to a production file its Affects does not name, when `small_change.py check` runs, then it exits non-zero saying the change no longer qualifies, naming the file.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_a_change_that_outgrew_its_declaration_no_longer_qualifies
+  - **Verified:** yes (2026-12-22)
 
 ## Notes
 

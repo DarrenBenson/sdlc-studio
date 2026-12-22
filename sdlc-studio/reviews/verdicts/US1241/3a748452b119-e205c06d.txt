@@ -1,0 +1,8 @@
+UNIT: US1241
+BRIEF: 3a748452b119-e205c06d
+VERDICT: APPROVE
+ISSUES: [gap] changelog.d/US1241.md and reference-review.md:412 give two reasons for naming no model, and lib/lanes.py reviewer_dispatch has two more (builder not in the family table, no other family a harness runs), and the changelog omits the author-model fallback.
+BLOCKING: none
+RULINGS: "the brief still names the builder's own family when the only lane run staged nothing" CLOSED at 5616aa2e3: a staged-empty run names no builder, and the fallback mutant turns a named test red.
+  "AC4 says the brief states plainly" CLOSED against the amended wording: the brief says the project declares no other model, names no model or vendor and exits 0. The amendment is the coordinator's provisional pick, uncommitted, and the owner can reverse it, which would reopen this.
+  AC1-AC3 met: 4 of 4 verifiers green and the 8 dispatch tests pass.

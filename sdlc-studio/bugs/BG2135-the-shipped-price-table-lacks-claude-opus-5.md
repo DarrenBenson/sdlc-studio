@@ -1,6 +1,6 @@
 # BG2135: The shipped price table lacks Claude Opus 5.6 and Claude Sonnet 5.6, so a run on either has no dollar cost
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-22
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -31,8 +31,10 @@ Add `claude-opus-5-6` and `claude-sonnet-5-6` to `models` at the list's rates, e
 
 - [ ] **AC1 (invariant)** Every Claude model Anthropic's price list names in the 5.6 release is priced at the list's own rates, never reported as not priced: `claude-opus-5-6` at $4 input, $20 output, $5 and $8 cache writes and $0.20 cache read, `claude-sonnet-5-6` at $2, $10, $2.50, $4 and $0.10, each dated 2026-12-22 and sourced to the page, with no long-context rate
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_opus_and_sonnet_5_6_are_priced_at_the_list
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC2** The run meter prices a session holding one record of each model at those rates, with nothing listed as unpriced. Fails on: a table with no entry for either
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_a_session_on_opus_and_sonnet_5_6_is_priced
+  - **Verified:** yes (2026-12-22)
 
 ## Revision History
 

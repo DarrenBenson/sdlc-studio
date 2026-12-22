@@ -1,0 +1,8 @@
+UNIT: BG2130
+BRIEF: 03a8a02470fd-41c2932f
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: "the repair lets two same-family reviews clear a high-risk unit" CLOSED: at 5616aa2e3 a staged-empty codex run names no builder, both claude seats are blocked through lane accept, and mutants restoring the fallback (lib/lanes.py:2749) or dropping the unkeyed-record reading each turn a named test red.
+  "a misspelt family setting makes lane accept raise" CLOSED: exit 2 naming the key with no traceback, and a bare re-raise mutant turns the test red.
+  AC4-AC9 pass under verify_ac --dry-run, AC2 and AC3 go red under revert-check against 165c764dc939, and 364 tests (1 skipped) across the lane accept, family and critic modules pass. Changelog claims checked TRUE.

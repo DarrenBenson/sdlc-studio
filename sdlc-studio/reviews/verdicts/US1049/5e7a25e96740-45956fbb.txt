@@ -1,0 +1,6 @@
+UNIT: US1049
+BRIEF: 5e7a25e96740-45956fbb
+VERDICT: REJECT
+ISSUES: [regression] a stale `Small-change` base now overrides the newer base of an ended run that redelivered the unit, so revert-check gives a false pass (lib/run_state.py:2783-2789, `return field or unit_run_base_ref(...)`). Executed: field at commit A (a small change taken earlier, never cleared), a run opened at the later commit B commits an uncovered edit to src/app.py and ends\; `verify_ac.py revert-check --unit BG0001` picks A and exits 0 with AC1 red, while `--base B` exits 1 with every criterion green. The 165c764dc code picked B
+BLOCKING: [regression] a stale `Small-change` base now overrides the newer base of an ended run
+RULINGS: CLOSED: an ended run's base silently overrides the base a later small change recorded (the field now wins, and restoring run-first turns a test red), but the reverse order broke, which is the finding above\; CLOSED: for a unit carried at the review cap the printed revert-check command does not use the brief's base (critic.py:6351 now passes `--base`, read, not driven on a carried unit)\; CLOSED: the brief of a small change words its scope as the run's base. The field wording and the no-base sentence are pinned. Ran: 14 tests in the two named files pass, all 5 criteria pass by dry run. A repair would take whichever of the two bases is the later commit.

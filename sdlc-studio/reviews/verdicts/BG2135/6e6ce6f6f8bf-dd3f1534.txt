@@ -1,0 +1,6 @@
+UNIT: BG2135
+BRIEF: 6e6ce6f6f8bf-dd3f1534
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: AC1 and AC2 pass by dry run, the named suite has 12 passed, and revert-check at d330b28e1 turns both criteria red. The pricing page was fetched again in this review: Opus 5.6 is $4, $20, $5, $8 and $0.20, Sonnet 5.6 is $2, $10, $2.50, $4 and $0.10, long context bills at the standard rate, and the model table names no other 5.6 model. The diff adds the two entries, their tests and the fragment only

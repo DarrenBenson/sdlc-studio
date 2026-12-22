@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 145 |
-| Ready | 9 |
+| Ready | 8 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1115 |
+| Done | 1116 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 100 |
@@ -39,7 +39,7 @@
 | [US1027](US1027-a-breakdown-entry-artifact-py-new-would-refuse.md) | A breakdown entry artifact.py new would refuse is refused before anything is minted, naming the story | Draft | EP0283 | 2026-10-09 | 2026-10-09 |
 | [US1028](US1028-a-breakdown-entry-s-depends-on-and-notes.md) | A breakdown entry's depends_on and notes land on the story refine mints | Draft | EP0283 | 2026-10-09 | 2026-10-09 |
 | [US1047](US1047-start-a-small-change-outside-a-run-with.md) | Start a small change outside a run with one command that records its base commit | Done | EP0286 | 2026-10-09 | 2026-10-09 |
-| [US1048](US1048-the-small-change-check-refuses-a-change-the.md) | The small-change check refuses a change the path does not fit, naming every reason at once | Ready | EP0286 | 2026-10-09 | 2026-10-09 |
+| [US1048](US1048-the-small-change-check-refuses-a-change-the.md) | The small-change check refuses a change the path does not fit, naming every reason at once | Done | EP0286 | 2026-10-09 | 2026-10-09 |
 | [US1049](US1049-the-review-brief-and-revert-check-diff-against.md) | The review brief and revert-check diff against the base a small change recorded | Ready | EP0286 | 2026-10-09 | 2026-10-09 |
 | [US1050](US1050-a-small-change-reaches-its-terminal-status-only.md) | A small change reaches its terminal status only on an independent approval at the derived depth while it still qualifies, and then owes no sprint close | Ready | EP0286 | 2026-10-09 | 2026-10-09 |
 | [US1051](US1051-the-small-change-path-is-written-down-once.md) | The small-change path is written down once, and every step is a runbook command that runs end to end | Done | EP0286 | 2026-10-09 | 2026-10-09 |

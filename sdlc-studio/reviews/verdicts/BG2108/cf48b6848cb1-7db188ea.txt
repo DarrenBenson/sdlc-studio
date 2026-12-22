@@ -1,0 +1,6 @@
+UNIT: BG2108
+BRIEF: cf48b6848cb1-7db188ea
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: CLOSED: The traceback refusal survives one call further on. `_git` now reads git as UTF-8 with replacement: restoring `text=True`, dropping `errors="replace"` or decoding the message strictly each turns tests red, the hook's 8-bit-locale and bad-byte cases pass, and direct runs of the check under latin-1, ascii and utf-8 output codecs with a bad PRD byte judge the row without a traceback. CLOSED: no test pins the PRD clause in the message-refs "enforces" text; deleting it now turns a test red. Both criteria pass verify_ac and stay green on revert-check against 16a729ef6ffa, as expected since that base already carried this unit's hook; 48 tests pass over test_prd_changelog_row and test_lean_prd_refresh; removing the hook's call to the check is killed. One mutant survives, `text=True` with `errors="replace"` added, which changes no verdict since unit ids are ASCII.

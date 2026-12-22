@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 11 |
+| Open | 8 |
 | In Progress | 0 |
-| Fixed | 1642 |
+| Fixed | 1648 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2134** |
+| **Total** | **2137** |
 
 ## All Bugs
 
@@ -373,21 +373,24 @@
 | [BG2118](BG2118-bg2108-did-not-converge-in-review-round-2.md) | BG2108 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2119](BG2119-us1480-and-us1481-stamp-a-test-their-class.md) | US1480 and US1481 stamp a test their class inherits, so the retired-surface check reads it as deleted | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2120](BG2120-the-claude-code-plugin-installs-with-no-skill.md) | The Claude Code plugin installs with no skill from a checkout that does not keep symlinks | Fixed | Medium | 2026-12-22 | 2026-12-22 |
-| [BG2121](BG2121-a-repair-round-briefed-at-the-light-tier.md) | A repair round briefed at the light tier moves a unit Done that conformance then refuses for want of a full-tier review | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2121](BG2121-a-repair-round-briefed-at-the-light-tier.md) | A repair round briefed at the light tier moves a unit Done that conformance then refuses for want of a full-tier review | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2122](BG2122-us1473-reached-the-review-cap-on-a-cr0793.md) | US1473 reached the review cap on a CR0793 criteria count its source did not reproduce | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2123](BG2123-us1482-renamed-cursor-to-grok-build-in-readme.md) | US1482 renamed Cursor to Grok Build in README's 6.3 cost paragraph, which names the meters the report reads | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2124](BG2124-the-whole-suite-lint-advice-names-npx-verify.md) | The whole-suite lint advice names npx Verify forms the verifier refuses | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2125](BG2125-us1048-did-not-converge-in-review-round-2.md) | US1048 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2126](BG2126-bg2108-did-not-converge-in-review-round-2.md) | BG2108 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
-| [BG2127](BG2127-us1219-did-not-converge-in-review-round-2.md) | US1219 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
-| [BG2128](BG2128-bg2121-did-not-converge-in-review-round-2.md) | BG2121 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2127](BG2127-us1219-did-not-converge-in-review-round-2.md) | US1219 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
+| [BG2128](BG2128-bg2121-did-not-converge-in-review-round-2.md) | BG2121 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2129](BG2129-us1392-did-not-converge-in-review-round-2.md) | US1392 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
-| [BG2130](BG2130-us1240-did-not-converge-in-review-round-2.md) | US1240 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
-| [BG2131](BG2131-us1241-did-not-converge-in-review-round-2.md) | US1241 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2130](BG2130-us1240-did-not-converge-in-review-round-2.md) | US1240 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
+| [BG2131](BG2131-us1241-did-not-converge-in-review-round-2.md) | US1241 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2132](BG2132-test-carried-reviewer-id-fails-when-test-sprint.md) | `test_carried_reviewer_id` fails when `test_sprint` runs before it in the same worker | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2133](BG2133-an-epic-closed-after-its-story-took-the.md) | An epic closed after its story took the small-change path is reported as owing a sprint close | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2134](BG2134-a-decorated-external-stamp-such-as-external-github.md) | A decorated external stamp such as external (github #12) reads as not external | Open | Low | 2026-12-22 | 2026-12-22 |
-| [BG2135](BG2135-the-shipped-price-table-lacks-claude-opus-5.md) | The shipped price table lacks Claude Opus 5.6 and Claude Sonnet 5.6, so a run on either has no dollar cost | Open | Low | 2026-12-22 | -- |
+| [BG2135](BG2135-the-shipped-price-table-lacks-claude-opus-5.md) | The shipped price table lacks Claude Opus 5.6 and Claude Sonnet 5.6, so a run on either has no dollar cost | Fixed | Low | 2026-12-22 | -- |
+| [BG2136](BG2136-us1049-did-not-converge-in-review-round-2.md) | US1049 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2137](BG2137-us1050-did-not-converge-in-review-round-2.md) | US1050 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2138](BG2138-us1391-did-not-converge-in-review-round-2.md) | US1391 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
 
 ## Archived Releases
 

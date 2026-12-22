@@ -1,0 +1,8 @@
+UNIT: BG2131
+BRIEF: b74879c60eae-01069435
+VERDICT: APPROVE
+ISSUES: [gap] changelog.d/US1241.md and reference-review.md:412 give two reasons for naming no model, and lib/lanes.py reviewer_dispatch has two more (builder not in the family table, no other family a harness runs), and the changelog omits the author-model fallback.
+BLOCKING: none
+RULINGS: "the brief still names the builder's own family when the only lane run staged nothing" CLOSED: the recorded author model stands, or the brief says not recorded, and private reruns of the fallback, author-model, own-family, setting-gate and unstaged-as-built mutants each turn a named test red.
+  "AC4 says the brief states plainly" CLOSED: US1241 AC4 now asks for "the project declares no other model", which the brief prints (CLI run on a copilot grok-4.7 builder) and its test asserts. The amendment is uncommitted, provisional and not the owner's ruling.
+  AC2 and AC4-AC7 pass under verify_ac --dry-run and AC2 goes red under revert-check against 165c764dc939.

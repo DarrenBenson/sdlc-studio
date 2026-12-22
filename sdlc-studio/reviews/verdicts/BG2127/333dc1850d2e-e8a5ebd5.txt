@@ -1,0 +1,8 @@
+UNIT: BG2127
+BRIEF: 333dc1850d2e-e8a5ebd5
+VERDICT: APPROVE
+ISSUES: [new] `lane review` lists a third seat whose APPROVE is stale although two seats' approvals already count (ledger engineering APPROVE, qa REJECT, qa APPROVE, product APPROVE prints "engineering seat: brief it" while `critic.second_seat_owed` returns ""), against `_owed_seats`' "Empty when both seats' approvals still count" (sprint.py, `_owed_seats`)\; not blocking, as it needs three seats on one delivery and only asks for a surplus review;
+[gap] mutants survive all ReviewBatchDispatchTests: treating a BLOCKED seat as not owed, and dropping either `build_role` filter in `_owed_seats` (test_sprint.py);
+[gap] a qa verdict file written but not yet recorded makes the dispatch print "brief it with `critic.py brief`" although a saved brief exists, while help/sprint.md says the command is printed where none is saved (help/sprint.md, `lane review` paragraph)
+BLOCKING: none
+RULINGS: "`lane review` still labels a saved brief with a seat it does not brief": CLOSED, each listed brief opens at its seat in the repair states and a seat whose APPROVE counts is left out. "the four cases of test_a_high_risk_repair": CLOSED, seven states now check the file and its seat, and ignoring the file's seat or its written verdict fails them. "an id typed with a dash": CLOSED. "the shipped sdlc-reviewer definition": CLOSED, its test fails with the old definitions restored (revert-check shows AC5 green only because it does not revert those files). Verify: 8 pass, 1 manual; revert-check passes; test_sprint.py with test_critic.py in one process 1198 passed, 1 skipped, 1 failed on a test-loader module collision.

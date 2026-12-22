@@ -1,0 +1,7 @@
+UNIT: US1048
+BRIEF: 433a3669fbff-3cf8d872
+VERDICT: APPROVE
+ISSUES: [gap] the normalisation of `review.spec_paths` globs is unpinned: dropping `_norm` at small_change.py (`spec_globs = [...]`) leaves the disqualifiers, start and base-ref suites green, though the code is right (a `./src/b.py` spec glob refuses with spec-path);
+ [gap] the deduplication of declared paths is unpinned for the glob loops: keeping every spelling in `_declared` leaves the same suites green, and would only print a protected or spec reason twice
+BLOCKING: none
+RULINGS: CLOSED "A protected file declared as `./src/b.py` passes the protected check" (`./`, `//`, `x/..`, backticked and backslash spellings and `./` or `//` globs all refuse with protected-path, and the globnorm mutant is killed). CLOSED "One file declared twice as `src/a.py, ./src/a.py` is counted as two production files" (the probe fits, and the count mutant is killed). CLOSED "The run-share normalisation is unpinned" (the raw-set mutant is killed). AC1 to AC5 pass by verify_ac dry run at c5aff2f37 and the five small-change test files were listed, with the disqualifiers, start, base-ref, runbook and terminal files matched by the run of 59 passed. revert-check at 16a729ef6ffa leaves all five criteria green, as expected since the repair since then changes path spelling and not the criteria's behaviour. A directory spelled as a glob (`src/` or `src`) matches nothing, which is how `spec_guard._matches` already behaves and is not from this repair

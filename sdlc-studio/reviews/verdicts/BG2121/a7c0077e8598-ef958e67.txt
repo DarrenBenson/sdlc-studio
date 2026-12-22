@@ -1,0 +1,6 @@
+UNIT: BG2121
+BRIEF: a7c0077e8598-ef958e67
+VERDICT: APPROVE
+ISSUES: [gap] changelog.d/BG2121.md says a repair's light re-review whose REJECT row is uncommitted "is not held", since BG2128 one whose Affects gained a file not declared at HEAD is held (conformance.py:546)
+BLOCKING: none
+RULINGS: CLOSED: the repair lets `lane accept` move a unit to Done that conformance then refuses for good. Re-run on 5616aa2e3: the uncommitted and the staged-only widening are both held, the full APPROVE moves the unit and `critiqued_unmet` is empty after the paperwork commit; the check removed, read from the index, or with the subset reversed turns BG2128's test red. AC1-AC3 pass verify_ac. They stay green on revert-check against 165c764dc, as expected since that base already carried this unit's work; the finding's own test goes red there.

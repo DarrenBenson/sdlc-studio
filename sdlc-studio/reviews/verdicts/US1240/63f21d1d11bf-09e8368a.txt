@@ -1,0 +1,9 @@
+UNIT: US1240
+BRIEF: 63f21d1d11bf-09e8368a
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: "the repair lets two same-family reviews clear a high-risk unit" CLOSED at 5616aa2e3: a staged-empty run names no builder, and restoring the fallback turns the lane accept test red.
+  "a misspelt family setting makes lane accept raise" CLOSED: exit 2 naming the key, and a bare re-raise turns its test red.
+  AC1-AC6 are met: 6 of 6 verifiers green, 362 tests pass (1 skipped), six private mutants on the defaults, family compare, waiver, waiver record, risk class and table are each killed, and CLI probes refuse same-family, unknown, blank-waiver and misspelt values with no row, dry run included.
+  Remark, read from lib/lanes.py builder_of and not run: a repair made in a session after a lane run that staged work leaves no run record, so the earlier lane's model is still named as builder.
