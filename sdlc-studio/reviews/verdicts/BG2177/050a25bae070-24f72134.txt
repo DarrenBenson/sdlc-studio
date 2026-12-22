@@ -1,0 +1,6 @@
+UNIT: BG2177
+BRIEF: 050a25bae070-24f72134
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: "AC1 is not met: the page says the review brief names a markdown file outside `Affects` when the commit names the unit" CLOSED: the page now leaves `sdlc-studio/` out, and run through the CLIs a commit naming the unit over `sdlc-studio/prd.md` or `sdlc-studio/.config.yaml` leaves check at exit 0 and goes unnamed in the brief, as it says. "the page also leaves out that the brief skips a file which another unit the same commit names declares" CLOSED: the page states it and the test runs it, and `fix(BG0009): tidy` over `README.md` shows nothing, as stated. "the new test runs its clauses on `README.md` and `tests/test_z.py` alone" CLOSED: it now runs a workspace file, a `Refs:` line, another unit's commit and a shared commit. Also run: a `Refs:` line names the file, and an uncommitted README is shown nowhere, which "Nothing shows any other" covers. The named suite passes.

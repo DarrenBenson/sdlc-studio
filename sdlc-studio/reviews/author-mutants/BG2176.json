@@ -1,7 +1,7 @@
 {
   "unit": "BG2176",
-  "digest": "25858d4560d9937e at 9187afe27209",
-  "report": "sdlc-studio/.local/lane/landed/lane-r5zero/BG2176-mutation-edits.json",
+  "digest": "c9a365de364496b1 at 12c4cc97931e",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5mark/BG2176-mutation-edits.json",
   "mutants": [
     {
       "mutant": "unseen characters stay in a word",
@@ -40,28 +40,91 @@
       "answer": ""
     },
     {
-      "mutant": "a mark inside a word splits it",
+      "mutant": "a text is compared only as written",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "_IN_WORD.sub(\"\", _LINK",
-      "new": "(\"{}\".format)(_LINK",
+      "old": "return [text] if shown == text else [text, shown]",
+      "new": "return [text]",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a link's address stands between the words",
+      "mutant": "a text is compared only as rendered",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "_LINK_ADDRESS.sub(\"] \", plain.casefold())",
-      "new": "plain.casefold()",
+      "old": "return [text] if shown == text else [text, shown]",
+      "new": "return [shown]",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a link's title goes with its address",
+      "mutant": "full-width letters are not folded",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "|(?:[^\\s()]|\\([^\\s()]*\\))*)|",
-      "new": "|[^()]*)|",
+      "old": "normalize(\"NFKC\"",
+      "new": "normalize(\"NFC\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an HTML comment inside a word splits it",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "r\"<!--.*?-->|</?",
+      "new": "r\"</?",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a tag with an attribute splits a word",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "[a-z][^<>\\n]*>",
+      "new": "[a-z][^<>\\n ]*>",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a link title keeps the address in",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "(?:[^()\\n]|\\([^()\\n]*\\))*",
+      "new": "(?:[^()\\n ]|\\([^()\\n ]*\\))*",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a separator control splits a word",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "\\x0b\\x0c\\x1c-\\x1f]\", re.I",
+      "new": "]\", re.I",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a comment over two lines moves the line numbers",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "lambda m: \"\\n\" * m[0].count(\"\\n\")",
+      "new": "lambda m: \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an entity that is a line break moves the line numbers",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": ".replace(\"\\n\", \" \") for line",
+      "new": ".strip(\"\\0\") for line",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a separator control in the source ends its line",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    out: list[list[str]] = [[]]\n    for line in text.split(\"\\n\"):",
+      "new": "    out: list[list[str]] = [[]]\n    for line in text.splitlines():",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
       "result": "killed",
       "answer": ""
