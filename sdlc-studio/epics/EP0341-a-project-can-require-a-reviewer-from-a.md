@@ -1,6 +1,6 @@
 # EP0341: A project can require a reviewer from a different model family, and reads what that buys
 
-> **Status:** In Progress
+> **Status:** Done
 > **Derived Point Total:** 20
 > **Parent:** CR0698
 > **Created:** 2026-11-17
@@ -15,8 +15,8 @@ Decomposed from CR0698. Delivers the work CR0698 requested.
 ## Story Breakdown
 
 - [x] [US1239: Each recorded verdict states the reviewer's model and harness, or unknown where the store gives neither](../stories/US1239-each-recorded-verdict-states-the-reviewer-s-model.md)
-- [ ] [US1240: With review.reviewer_family set to different, a same-family verdict is refused and an unknown needs a waiver](../stories/US1240-with-review-reviewer-family-set-to-different-a.md)
-- [ ] [US1241: The review brief names the harness and model to dispatch the reviewer to when the family setting is on](../stories/US1241-the-review-brief-names-the-harness-and-model.md)
+- [x] [US1240: With review.reviewer_family set to different, a same-family verdict is refused and an unknown needs a waiver](../stories/US1240-with-review-reviewer-family-set-to-different-a.md)
+- [x] [US1241: The review brief names the harness and model to dispatch the reviewer to when the family setting is on](../stories/US1241-the-review-brief-names-the-harness-and-model.md)
 - [x] [US1242: The sprint report states reviews, upheld rejections and traced escapes for each reviewer model family](../stories/US1242-the-sprint-report-states-reviews-upheld-rejections-and.md)
 - [x] [US1483: `review.reviewer_family` and `review.cross_family` share one family table and the stricter setting holds when both are set](../stories/US1483-review-reviewer-family-and-review-cross-family-share.md)
 

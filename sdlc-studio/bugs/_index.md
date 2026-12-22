@@ -8,12 +8,12 @@
 | --- | --- |
 | Open | 11 |
 | In Progress | 0 |
-| Fixed | 1652 |
+| Fixed | 1653 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2144** |
+| **Total** | **2145** |
 
 ## All Bugs
 
@@ -360,7 +360,7 @@
 | [BG2105](BG2105-a-lane-brief-carries-every-active-build-lesson.md) | A lane brief carries every active build lesson for every unit, so two thirds of a 28k-character brief is lessons and a three-unit lane repeats them three times | Fixed | Low | 2026-12-20 | 2026-12-20 |
 | [BG2106](BG2106-the-evidence-annex-stays-at-1-11-although.md) | The evidence annex stays at 1.11 although BG2094 added the `dollar_basis` envelope mark, which the Versioning rule says raises the minor version | Fixed | Low | 2026-12-20 | 2026-12-20 |
 | [BG2107](BG2107-bg2106-changed-the-prd-s-evidence-annex-version.md) | BG2106 changed the PRD's evidence annex version with no PRD Changelog row, so `test_lean_prd_refresh` is red on main | Fixed | Low | 2026-12-21 | 2026-12-21 |
-| [BG2108](BG2108-a-commit-that-changes-sdlc-studio-prd-md.md) | A commit that changes sdlc-studio/prd.md does not select `test_lean_prd_refresh`, so a PRD edit with no Changelog row passes the commit hook and reddens main | Open | Low | 2026-12-21 | 2026-12-21 |
+| [BG2108](BG2108-a-commit-that-changes-sdlc-studio-prd-md.md) | A commit that changes sdlc-studio/prd.md does not select `test_lean_prd_refresh`, so a PRD edit with no Changelog row passes the commit hook and reddens main | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2109](BG2109-test-lean-release-verify-ceiling-fails-intermittently-inside.md) | `test_lean_release_verify_ceiling` fails intermittently inside the commit hook's parallel selection and passes alone | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2110](BG2110-an-unrecognised-gate-full-verify-every-value-silently.md) | An unrecognised `gate.full_verify_every` value silently disables the scheduled full release verify | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2111](BG2111-a-criterion-whose-second-verify-line-is-red.md) | A criterion whose second Verify line is red alone is still listed as flaky and counted in the flake history | Fixed | Low | 2026-12-21 | 2026-12-21 |
@@ -398,6 +398,7 @@
 | [BG2143](BG2143-a-small-fix-closes-on-an-approval-given.md) | A small fix closes on an approval given before its code changed again, with its criterion never run | Open | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2144](BG2144-a-verdict-file-written-from-a-script-records.md) | A verdict file written from a script records its reviewer model as unknown | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2145](BG2145-an-unrelated-production-commit-after-a-small-fix.md) | An unrelated production commit after a small fix starts pushes the fix off the short path | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2146](BG2146-the-review-dispatch-misstates-which-seats-a-high.md) | The review dispatch misstates which seats a high-risk unit still owes in two rare states | Open | Low | 2026-12-22 | 2026-12-22 |
 
 ## Archived Releases
 

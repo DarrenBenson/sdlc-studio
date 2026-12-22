@@ -1,0 +1,9 @@
+UNIT: US1241
+BRIEF: 136d50c41753-1865a700
+VERDICT: APPROVE
+ISSUES: [gap] reference-review.md:412 and changelog.d/US1241.md still give two reasons for naming no reviewer where `reviewer_dispatch` in lib/lanes.py has four (also a builder model the family table does not list, and no declared model of another family that a harness here runs), and the changelog omits the fallback to the recorded author model;
+[gap] the AC4 test's docstring lists "the line not saying the harness offers one model" as a mutant, while the test asserts that phrase is absent (test_reviewer_family_dispatch.py, `test_a_single_model_harness_names_no_dispatch_and_falls_back_to_nothing`)
+BLOCKING: none
+RULINGS: "the brief still names the builder's own family when the only lane run staged nothing" CLOSED: the recorded author model stands, or the brief says the model is not recorded, and restoring the fallback turns the named test red.
+  "AC4 says the brief states plainly" CLOSED against the wording as it stands: the brief says the project declares no other model, names no model and exits 0. That wording is provisional, picked by the coordinator and not ruled on by the owner, and reversing it reopens AC4.
+  AC1 to AC3 are met by execution: a claude build is sent to codex, a codex build to claude, an unknown builder to nobody, and with the key unset or `any` there is no section. verify_ac reads 4 of 4 green and five mutants are each killed.

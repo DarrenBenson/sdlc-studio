@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 145 |
-| Ready | 4 |
+| Ready | 0 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1120 |
+| Done | 1124 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 100 |
@@ -85,7 +85,7 @@
 | [US1215](US1215-a-rejoinder-brief-diffs-from-the-round-one.md) | A rejoinder brief diffs from the round one verdict's commit and leaves out the file history | Draft | EP0331 | 2026-11-17 | 2026-11-17 |
 | [US1216](US1216-each-recorded-verdict-says-whether-it-cites-the.md) | Each recorded verdict says whether it cites the file history | Draft | EP0331 | 2026-11-17 | 2026-11-17 |
 | [US1218](US1218-critic-brief-given-several-units-prints-the-stable.md) | Critic brief given several units prints the stable blocks once and each unit's scope, criteria and diff apart | Done | EP0332 | 2026-11-17 | 2026-11-17 |
-| [US1219](US1219-the-review-dispatch-groups-a-wave-s-units.md) | The review dispatch groups a wave's units of at most 3 points into reviewer batches of at most three | Ready | EP0332 | 2026-11-17 | 2026-11-17 |
+| [US1219](US1219-the-review-dispatch-groups-a-wave-s-units.md) | The review dispatch groups a wave's units of at most 3 points into reviewer batches of at most three | Done | EP0332 | 2026-11-17 | 2026-11-17 |
 | [US1220](US1220-self-check-record-runs-one-shipped-command-for.md) | Self-check record runs one shipped command for each criterion and stores its exit and an output digest | Draft | EP0333 | 2026-11-17 | 2026-11-17 |
 | [US1221](US1221-the-self-check-lists-the-documents-outside-affects.md) | The self-check lists the documents outside Affects that name what the diff changed and needs a ruling on each | Draft | EP0333 | 2026-11-17 | 2026-11-17 |
 | [US1222](US1222-story-and-bug-templates-take-a-capture-line.md) | Story and bug templates take a Capture line, and a lint flags a reader of another tool's output without one | Draft | EP0333 | 2026-11-17 | 2026-11-17 |
@@ -100,8 +100,8 @@
 | [US1231](US1231-the-engineering-brief-carries-the-trd-s-failure.md) | The engineering brief carries the TRD's failure and observability checks for touched components, under a cap | Draft | EP0338 | 2026-11-17 | 2026-11-17 |
 | [US1232](US1232-the-engineering-seat-charter-asks-for-a-finding.md) | The engineering seat charter asks for a finding on an undeclared failure path and a note on a missing section | Draft | EP0338 | 2026-11-17 | 2026-11-17 |
 | [US1239](US1239-each-recorded-verdict-states-the-reviewer-s-model.md) | Each recorded verdict states the reviewer's model and harness, or unknown where the store gives neither | Done | EP0341 | 2026-11-17 | 2026-11-17 |
-| [US1240](US1240-with-review-reviewer-family-set-to-different-a.md) | With review.reviewer_family set to different, a same-family verdict is refused and an unknown needs a waiver | Ready | EP0341 | 2026-11-17 | 2026-11-17 |
-| [US1241](US1241-the-review-brief-names-the-harness-and-model.md) | The review brief names the harness and model to dispatch the reviewer to when the family setting is on | Ready | EP0341 | 2026-11-17 | 2026-11-17 |
+| [US1240](US1240-with-review-reviewer-family-set-to-different-a.md) | With review.reviewer_family set to different, a same-family verdict is refused and an unknown needs a waiver | Done | EP0341 | 2026-11-17 | 2026-11-17 |
+| [US1241](US1241-the-review-brief-names-the-harness-and-model.md) | The review brief names the harness and model to dispatch the reviewer to when the family setting is on | Done | EP0341 | 2026-11-17 | 2026-11-17 |
 | [US1242](US1242-the-sprint-report-states-reviews-upheld-rejections-and.md) | The sprint report states reviews, upheld rejections and traced escapes for each reviewer model family | Done | EP0341 | 2026-11-17 | 2026-11-17 |
 | [US1243](US1243-the-prompt-audit-of-the-instruction-files-is.md) | The prompt audit of the instruction files is committed, each finding dispositioned and each kept gate named | Draft | EP0342 | 2026-11-17 | 2026-11-17 |
 | [US1244](US1244-this-repository-s-always-loaded-instruction-files-take.md) | This repository's always-loaded instruction files take the accepted cuts, sizes reported before and after | Draft | EP0342 | 2026-11-17 | 2026-11-17 |
@@ -260,7 +260,7 @@
 | [US1470](US1470-a-criterion-red-in-the-parallel-release-pass.md) | A criterion red in the parallel release pass is retried alone with a scaled timeout and reported as flaky under load, with the load read, instead of failing the lane | Done | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1471](US1471-with-ci-reuse-configured-a-criterion-covered-by.md) | With CI reuse configured, a criterion covered by a green CI run on the same tree is recorded as verified by reference to that run, never as executed | Done | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1472](US1472-the-testing-reference-and-the-builder-and-reviewer.md) | The testing reference and the builder and reviewer checklists state load tolerance and no live identifiers, and an armed lint refuses a test naming a forbidden identifier | Done | EP0417 | 2026-12-20 | 2026-12-20 |
-| [US1473](US1473-the-release-verify-lane-is-measured-before-and.md) | The release verify lane is measured before and after CR0793 and the figures are recorded beside the CR's evidence | Ready | EP0417 | 2026-12-20 | 2026-12-20 |
+| [US1473](US1473-the-release-verify-lane-is-measured-before-and.md) | The release verify lane is measured before and after CR0793 and the figures are recorded beside the CR's evidence | Done | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1474](US1474-a-claude-code-plugin-manifest-and-marketplace-entry.md) | A Claude Code plugin manifest and marketplace entry install the skill | Done | EP0418 | 2026-12-21 | 2026-12-21 |
 | [US1475](US1475-an-agent-plugins-1-0-plugin-json-and.md) | An Agent Plugins 1.0 plugin.json and a Gemini CLI extension manifest install the skill | Done | EP0418 | 2026-12-21 | 2026-12-21 |
 | [US1476](US1476-one-check-refuses-a-manifest-that-disagrees-with.md) | One check refuses a manifest that disagrees with the skill's version, name or install.sh | Done | EP0418 | 2026-12-21 | 2026-12-21 |

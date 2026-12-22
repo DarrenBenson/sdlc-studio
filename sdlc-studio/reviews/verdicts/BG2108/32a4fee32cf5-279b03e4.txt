@@ -1,0 +1,8 @@
+UNIT: BG2108
+BRIEF: 32a4fee32cf5-279b03e4
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: "The traceback refusal survives one call further on" CLOSED: `_git` reads UTF-8 with replacement, the hook cases for an 8-bit locale and a bad PRD byte pass with and without the row, and restoring the locale's codec turns a test red. Run by hand under LC_ALL=C on this repo's own PRD, a latin-1 subject whose row is there exits 0.
+  "no test pins the PRD clause in the message-refs enforces text" CLOSED: deleting the clause turns a test red.
+  AC1 and AC2 are met: verify_ac reads 2 of 2 green, the refusal comes from the hook's message lane before any suite or gate host, and it names the unit to add (BG9999 in the subject was named, BG2108 in the body alone did not count, and a subject with no unit is told to name one). Five mutants are each killed, and test_lean_prd_refresh, the Reach's committed-history check, was run beside them.

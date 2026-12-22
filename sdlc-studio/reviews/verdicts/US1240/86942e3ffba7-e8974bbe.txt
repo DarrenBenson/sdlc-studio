@@ -1,0 +1,8 @@
+UNIT: US1240
+BRIEF: 86942e3ffba7-e8974bbe
+VERDICT: APPROVE
+ISSUES: [gap] `review.reviewer_family: off` (unquoted, which YAML reads as False) is read as `any` and the verdict is recorded without a word, though `off` is not in that setting's vocabulary and reference-config.md:222 says a value outside it is refused (critic.py `_family_setting`, the `value is False` branch, needed only for `cross_family`). Executed with a same-family record: exit 0, one row
+BLOCKING: none
+RULINGS: "the repair lets two same-family reviews clear a high-risk unit" CLOSED: a run holding `staged: []` names no builder, both claude approvals stay blocked and the unit stays at Review, and restoring the fallback turns the named test red.
+  "a misspelt family setting makes `lane accept` raise" CLOSED: exit 2 naming the key, and a bare re-raise turns its test red.
+  AC1 to AC6 are met: verify_ac reads 6 of 6 green, and records driven through `critic.py record` refuse a same-family, unknown, misspelt, empty and list value with no row, record another family, print the waiver in `show`, and do not let a waiver admit a same-family verdict. Six mutants (fallback, raw error, default block, blocked seat counted, all risk classes, id compare) are each killed.

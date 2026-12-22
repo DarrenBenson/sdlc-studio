@@ -8,8 +8,8 @@
 | --- | --- |
 | Proposed | 9 |
 | Approved | 0 |
-| In Progress | 57 |
-| Complete | 601 |
+| In Progress | 55 |
+| Complete | 603 |
 | Rejected | 37 |
 | Deferred | 16 |
 | Superseded | 76 |
@@ -49,7 +49,7 @@
 | [CR-0676](CR0676-generate-each-changelog-d-fragment-from-the-unit.md) | Generate each changelog.d fragment from the unit's title and acceptance criteria with one command instead of hand-writing it, so builders stop learning the format and the fragment stops over-claiming. | In Progress | Medium | Improvement | 2026-11-06 | EP0329 |
 | [CR-0678](CR0678-add-repo-map-py-outline-and-where-from.md) | Add `repo_map.py outline` and `where` from the existing symbol index, and have the lane and critic briefs name each target symbol with its line range, so agents stop spending a fifth of their calls locating code. | In Progress | Medium | Feature | 2026-11-06 | EP0330 |
 | [CR-0679](CR0679-make-the-critic-brief-a-complete-review-packet.md) | Make the critic brief a complete review packet: claim surfaces first in the capped diff with the full diff written beside it, a one-line `--out` delivery read in one call, verifier and selected-test results computed at brief time against a current verify stamp, and a round-2 rejoinder scoped to the repair. | In Progress | Medium | Improvement | 2026-11-06 | EP0331 |
-| [CR-0680](CR0680-batch-same-wave-units-of-at-most-3.md) | Batch same-wave units of at most 3 points into one reviewer, up to three units with one brief and one verdict file each, and let `critic.py record` accept a round-2 verdict from a fresh reviewer under its own name. | In Progress | Medium | Improvement | 2026-11-06 | EP0332 |
+| [CR-0680](CR0680-batch-same-wave-units-of-at-most-3.md) | Batch same-wave units of at most 3 points into one reviewer, up to three units with one brief and one verdict file each, and let `critic.py record` accept a round-2 verdict from a fresh reviewer under its own name. | Complete | Medium | Improvement | 2026-11-06 | EP0332 |
 | [CR-0682](CR0682-make-the-author-self-check-prove-each-acceptance.md) | Make the author self-check prove each acceptance criterion at the observable it names through the shipped entry point, list the docs outside Affects that name what the diff changed, require a captured producer sample for a unit that parses another tool's output, and tag each blocking finding with its defect class. | In Progress | Medium | Improvement | 2026-11-06 | EP0333 |
 | [CR-0683](CR0683-fix-three-run-seven-frictions-in-which-a.md) | Fix three run-seven frictions in which a shipped step leaves state the next step refuses: `lane land` checks the self-check hand-in only after it commits, `verify_ac run` in a builder worktree stamps the story file outside the unit's Affects, and `file_finding --parent` leaves the parent RFC's spawned-work cell unsynced. | In Progress | Medium | Bug | 2026-11-06 | EP0334 |
 | [CR-0686](CR0686-carry-the-hand-back-contract-in-a-project.md) | Carry the hand-back contract in a project's own seat cards and in `amigo-template.md`, not only in the shipped default seats | In Progress | Low | Improvement | 2026-11-06 | EP0335 |
@@ -57,7 +57,7 @@
 | [CR-0688](CR0688-lessons-py-has-no-command-to-rebuild-a.md) | `lessons.py` has no command to rebuild a lost project log from the committed digest, so a project whose `.local/lessons.md` was never migrated must hand-script one `add` per lesson to close a run | Deferred | Low | Enhancement | 2026-11-09 | EP0337 |
 | [CR-0691](CR0691-the-engineering-seat-s-brief-carries-reliability-and.md) | The engineering seat's brief carries reliability and observability checks drawn from the TRD | In Progress | Medium | enhancement | 2026-11-10 | EP0338 |
 | [CR-0694](CR0694-the-plan-forecasts-every-cost-row-the-report.md) | The plan forecasts every cost row the report measures, so each run's cost has a ratio to learn from | In Progress | High | enhancement | 2026-11-10 | EP0306, CR0703 |
-| [CR-0698](CR0698-a-project-can-require-its-reviewer-to-run.md) | A project can require its reviewer to run on a different model family or harness from the builder, and each verdict records the reviewer's model | In Progress | Medium | enhancement | 2026-11-10 | EP0341 |
+| [CR-0698](CR0698-a-project-can-require-its-reviewer-to-run.md) | A project can require its reviewer to run on a different model family or harness from the builder, and each verdict records the reviewer's model | Complete | Medium | enhancement | 2026-11-10 | EP0341 |
 | [CR-0700](CR0700-the-agent-instruction-files-and-shipped-templates-are.md) | The agent instruction files and shipped templates are audited against Opus 5.5's prompting guidance, keeping every rule a gate stands behind | In Progress | Medium | Improvement | 2026-11-12 | EP0342 |
 | [CR-0701](CR0701-a-consolidation-unit-s-builder-brief-can-carry.md) | A consolidation unit's builder brief can carry an ownership line scoped to its Affects, kept only if a measured trial earns it | Deferred | Low | Improvement | 2026-11-12 | EP0343 |
 | [CR-0703](CR0703-fit-the-plan-s-dollar-forecast-from-measured.md) | Fit the plan's dollar forecast from measured dollars per point, not priced tokens times the input price | In Progress | Medium | enhancement | 2026-11-15 | EP0344 |

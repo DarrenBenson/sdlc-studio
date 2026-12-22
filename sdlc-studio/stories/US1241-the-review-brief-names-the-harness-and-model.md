@@ -1,6 +1,6 @@
 # US1241: The review brief names the harness and model to dispatch the reviewer to when the family setting is on
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** high
 > **Delivers:** CR0698
 > **Depends on:** US1240
@@ -26,6 +26,7 @@
 - **When** `critic.py brief --unit <id> --seat qa` is printed
 - **Then** the brief's dispatch line names one harness `lanes.BINARIES` knows and a model of a family other than the builder's, in the form `sprint lane run --harness` takes, and `reference-review.md` describes that line. Fails on: a line naming the builder's own family, or a harness the headless lane cannot run
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_the_brief_names_a_harness_and_model_of_another_family
+- **Verified:** yes (2026-12-22)
 
 ### AC2: With the setting off, the brief carries no dispatch line
 
@@ -33,6 +34,7 @@
 - **When** `critic.py brief` is printed for each
 - **Then** neither brief carries a dispatch line, and both have the text and fingerprint they have with the key absent. Fails on: a dispatch line, or a changed fingerprint, in a project that never opted in
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_no_dispatch_line_when_the_setting_is_any
+- **Verified:** yes (2026-12-22)
 
 ### AC3: Where no other family can be named, the brief says so
 
@@ -40,6 +42,7 @@
 - **When** `critic.py brief` is printed
 - **Then** the brief says no reviewer of a different family can be named and why, and names no harness or model. Fails on: a harness and model named on a guess, which `record` would then refuse
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_an_unknown_builder_family_names_no_dispatch
+- **Verified:** yes (2026-12-22)
 
 ### AC4: Single-model harness (D0694): no other model to name
 
@@ -47,13 +50,14 @@
 - **When** `critic.py brief --unit <id> --seat qa` is printed
 - **Then** the brief says plainly that the project declares no other model, so no reviewer of a different family can be named, names no model and falls back to no vendor's model, and the brief is not refused. Fails on: a vendor model named as a fallback, or a refused brief
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_a_single_model_harness_names_no_dispatch_and_falls_back_to_nothing
+- **Verified:** yes (2026-12-22)
 
-> **AC4 wording, provisional (2026-12-22):** the criterion first read "the brief says plainly that
+> **AC4 wording (2026-12-22):** the criterion first read "the brief says plainly that
 > this harness offers one model so no reviewer of a different family can be named". It changed
 > because the brief can read only the models the project declares (`routing.models`), not what a
 > harness offers, so the first wording asked for a claim the tool cannot check. The project's
-> coordinator, a Claude session, picked the new wording while Darren Benson was away. It is not
-> Darren's ruling, and he can reverse it before the v6.8 cut.
+> coordinator picked the new wording while Darren Benson was away; he ruled it kept on
+> 2026-12-22 (D0744).
 
 ## Revision History
 
@@ -62,3 +66,4 @@
 | 2026-11-17 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-12-21 | Claude Opus 5.5 (product seat, v6.8 run 3) | Groomed for run 3 (D0736): added D0694 single-model AC4, 2 to 3 points |
 | 2026-12-22 | Claude (orchestrator, v6.8 run 4) | AC4 reworded from "this harness offers one model" to "the project declares no other model", provisionally, on the project coordinator's pick; not Darren Benson's ruling, reversible before the cut |
+| 2026-12-22 | Claude (v6.8 run 5) | AC4's rewording is no longer provisional: Darren Benson ruled it kept (D0744) |

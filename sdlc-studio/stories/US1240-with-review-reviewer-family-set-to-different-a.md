@@ -1,6 +1,6 @@
 # US1240: With review.reviewer_family set to different, a same-family verdict is refused and an unknown needs a waiver
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** high
 > **Delivers:** CR0698
 > **Depends on:** --
@@ -27,6 +27,7 @@
 - **When** `critic.py record` records a verdict whose reviewer ran on the builder's own model family, on a high-risk unit
 - **Then** the row is recorded as it is today, with no family message and counted as the unit's independent review. Fails on: a default that behaves as `different`, warn or block, or a default the reference states differently from the shipped file
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_setting.py::ReviewerFamilyTests::test_the_defaults_change_nothing_and_a_same_family_verdict_records
+- **Verified:** yes (2026-12-22)
 
 ### AC2: With reviewer_family different, a same-family verdict is refused, naming both models
 
@@ -34,6 +35,7 @@
 - **When** `critic.py record` is run for each
 - **Then** the first exits non-zero, writes no row and names the builder's model, the reviewer's model and the family they share; the second is recorded. Fails on: a refusal only when the two model ids are identical, a row written and then warned about, or the other-family verdict refused too
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_setting.py::ReviewerFamilyTests::test_a_same_family_verdict_is_refused_naming_both
+- **Verified:** yes (2026-12-22)
 
 ### AC3: An unknown family is accepted only with a recorded waiver
 
@@ -41,6 +43,7 @@
 - **When** `critic.py record` is run without a waiver, then again with one
 - **Then** the first run refuses and names the waiver that would admit it; the second records the row, and the row carries the waiver so `critic.py show` prints it. Fails on: an unknown family read as different, or a waiver that admits the row and leaves no record of itself
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_setting.py::ReviewerFamilyTests::test_an_unknown_family_needs_a_recorded_waiver
+- **Verified:** yes (2026-12-22)
 
 ### AC4: A value that is not in a setting's vocabulary is refused
 
@@ -48,6 +51,7 @@
 - **When** `critic.py record` reads each setting
 - **Then** it refuses, naming the key, the value and the values allowed (any and different; off, warn and block), and records nothing. Fails on: a misspelt value read as `any` or `off`, which turns the gate off without a word
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_setting.py::ReviewerFamilyTests::test_an_unrecognised_value_is_refused_not_read_as_off
+- **Verified:** yes (2026-12-22)
 
 ### AC5: cross_family block and warn act on high-risk units only
 
@@ -55,6 +59,7 @@
 - **When** each verdict is recorded
 - **Then** under block both high-risk verdicts are written but `independence` reads neither as the unit's independent review, each naming the models (or the unknown side) and the setting, and the standard unit's verdict counts; under warn the same-family verdict counts, prints one warning naming both models and is marked so a report can count it, and the no-model high-risk record is refused with nothing written, naming `--author-model` and `--reviewer-model`. Fails on: a same-family or unknown-family review clearing a high-risk unit under block, block or warn reaching a standard or elevated unit, or a high-risk record with no models written under warn
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_cross_family_gate.py::BlockTests::test_block_and_warn_act_on_high_risk_units_only
+- **Verified:** yes (2026-12-22)
 
 ### AC6: Single-model harness (D0694): cross_family warn on a model the table does not list
 
@@ -62,6 +67,7 @@
 - **When** `critic.py record` binds a high-risk verdict from it
 - **Then** the row is written and counted, the warning says the family is `unknown` and never names a vendor model as a fallback, and nothing is refused. Fails on: a guessed family, a refusal as a vendor model, or a fallback to another model
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_cross_family_gate.py::WarnTests::test_an_unlisted_single_model_id_warns_unknown_and_is_not_refused
+- **Verified:** yes (2026-12-22)
 
 ## Notes
 

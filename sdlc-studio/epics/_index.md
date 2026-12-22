@@ -9,8 +9,8 @@
 | Draft | 53 |
 | Ready | 0 |
 | Approved | 0 |
-| In Progress | 8 |
-| Done | 319 |
+| In Progress | 6 |
+| Done | 321 |
 | Superseded | 40 |
 | **Total** | **420** |
 
@@ -48,14 +48,14 @@
 | [EP0329](EP0329-one-command-writes-a-unit-s-changelog-fragment.md) | One command writes a unit's changelog fragment from its title and acceptance criteria | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0330](EP0330-agents-find-a-symbol-s-line-range-from.md) | Agents find a symbol's line range from the repo map and from their brief, without searching | Draft | 3 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0331](EP0331-a-reviewer-works-from-one-complete-brief-and.md) | A reviewer works from one complete brief and no longer re-fetches what the brief could carry | Draft | 6 | -- | 2026-11-17 | 2026-11-17 |
-| [EP0332](EP0332-one-reviewer-takes-up-to-three-small-units.md) | One reviewer takes up to three small units of a wave, and a fresh round two reviewer is named | In Progress | 3 | -- | 2026-11-17 | 2026-11-17 |
+| [EP0332](EP0332-one-reviewer-takes-up-to-three-small-units.md) | One reviewer takes up to three small units of a wave, and a fresh round two reviewer is named | Done | 3 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0333](EP0333-an-author-s-self-check-proves-each-criterion.md) | An author's self-check proves each criterion at its observable before a reviewer is briefed | Draft | 4 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0334](EP0334-three-shipped-steps-stop-leaving-state-that-the.md) | Three shipped steps stop leaving state that the next step refuses | Draft | 3 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0335](EP0335-a-project-s-own-seat-cards-and-the.md) | A project's own seat cards and the card template carry the hand-back contract | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0336](EP0336-the-gate-host-doctor-reports-the-release-gate.md) | The gate host doctor reports the release gate's prerequisites before the release cut | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0337](EP0337-a-project-that-lost-its-lessons-log-rebuilds.md) | A project that lost its lessons log rebuilds it from the committed digest with one command | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0338](EP0338-an-engineering-review-checks-a-change-s-failure.md) | An engineering review checks a change's failure behaviour and signals against what the TRD declares | Draft | 3 | -- | 2026-11-17 | 2026-11-17 |
-| [EP0341](EP0341-a-project-can-require-a-reviewer-from-a.md) | A project can require a reviewer from a different model family, and reads what that buys | In Progress | 5 | -- | 2026-11-17 | 2026-11-17 |
+| [EP0341](EP0341-a-project-can-require-a-reviewer-from-a.md) | A project can require a reviewer from a different model family, and reads what that buys | Done | 5 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0342](EP0342-the-instruction-text-every-agent-loads-is-cut.md) | The instruction text every agent loads is cut to what current models need, every gated rule kept | Draft | 4 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0343](EP0343-a-consolidation-unit-can-opt-in-to-an.md) | A consolidation unit can opt in to an ownership line, kept only if a measured trial earns it | Draft | 3 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0344](EP0344-the-plan-s-dollar-forecast-matches-what-the.md) | The plan's dollar forecast matches what the report measures | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
