@@ -20036,5 +20036,133 @@ class RoundTwoHandoverBriefTierTests(unittest.TestCase):
         self.assertEqual("full", self._tier("full", None))
 
 
+class ReviewBatchDispatchTests(unittest.TestCase):
+    """`sprint.py lane review` groups a wave's units into reviewer batches: at most three units of
+    at most 3 points each to a reviewer, a larger or unsized unit alone, every author excluded."""
+
+    RULE = ("At most three units go to a reviewer, each of at most 3 points, with one brief and "
+            "one verdict file for each unit.")
+
+    def _wave(self, root: Path, specs: list[tuple]) -> list[str]:
+        """Stories for `(number, points, author, risk_path)` rows, a brief naming a verdict file
+        for each, and a self-check row for each unit that has an author."""
+        (root / "sdlc-studio" / "reviews").mkdir(parents=True)
+        (root / "sdlc-studio" / ".config.yaml").write_text(
+            "risk:\n  components:\n    src/hi: high\n", encoding="utf-8")
+        critic = _load_critic()
+        ledger = critic._SELF_CHECK_HEADER
+        ids = []
+        for num, points, author, risky in specs:
+            uid = f"US{num:04d}"
+            ids.append(uid)
+            _lane_story(root, num, "", affects="src/hi/a.py" if risky else "src/lane.py")
+            story = next((root / "sdlc-studio" / "stories").glob(f"{uid}-*.md"))
+            text = story.read_text(encoding="utf-8").replace("> **Points:** 2\n", "")
+            if points is not None:
+                text = text.replace("## User Story", f"> **Points:** {points}\n\n## User Story")
+            story.write_text(text, encoding="utf-8")
+            brief = root / "sdlc-studio" / ".local" / "briefs" / f"{uid}-qa.txt"
+            brief.parent.mkdir(parents=True, exist_ok=True)
+            brief.write_text(f"{root}/sdlc-studio/reviews/verdicts/{uid}/qa-r1.txt\n"
+                             f"UNIT: {uid}\nBRIEF: abc\n", encoding="utf-8")
+            if author:
+                ledger += f"| {uid} | {author} | 2026-12-22 | c | m | d |\n"
+        (root / "sdlc-studio" / "reviews" / critic.SELF_CHECK_FILE).write_text(
+            ledger, encoding="utf-8")
+        return ids
+
+    def _review(self, root: Path, ids: list[str]) -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, "-B", str(SCRIPT), "lane", "review", "--units",
+                               *ids, "--root", str(root)], capture_output=True, text=True,
+                              timeout=120, check=False)
+
+    def test_small_units_are_grouped_three_to_a_reviewer(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            ids = self._wave(root, [(901, 1, "A (engineering)", False),
+                                    (902, 2, "A (engineering)", False),
+                                    (903, 3, "A (engineering)", False),
+                                    (904, 3, "A (engineering)", False),
+                                    (905, 5, "A (engineering)", False)])
+            r = self._review(root, ids)
+            self.assertEqual(0, r.returncode, r.stderr)
+            heads = [ln for ln in r.stdout.splitlines() if ln.startswith("reviewer ")]
+            self.assertEqual(["reviewer 1: US0901, US0902, US0903",
+                              "reviewer 2: US0904 alone",
+                              "reviewer 3: US0905 alone (5 points, over 3)"], heads, r.stdout)
+            for uid in ids:
+                self.assertIn(f"{uid}: brief sdlc-studio/.local/briefs/{uid}-qa.txt; verdict "
+                              f"file {d}/sdlc-studio/reviews/verdicts/{uid}/qa-r1.txt",
+                              r.stdout)
+            # control: a high-risk unit keeps its second seat in a batch, a standard one has none
+            self.assertNotIn("high-risk", r.stdout)
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            ids = self._wave(root, [(901, 1, "A (engineering)", True),
+                                    (902, 2, "A (engineering)", False)])
+            out = self._review(root, ids).stdout
+            self.assertIn("reviewer 1: US0901, US0902", out)
+            self.assertEqual(1, out.count("needs two independent seats"), out)
+            self.assertIn("critic.py brief --unit US0901 --seat", out)
+        # refusal: an id no artefact carries is refused, and the same wave without it is not
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            ids = self._wave(root, [(901, 1, None, False)])
+            bad = self._review(root, [*ids, "US0999"])
+            self.assertEqual(2, bad.returncode)
+            self.assertIn("US0999", bad.stderr)
+            self.assertEqual("", bad.stdout)
+            self.assertEqual(0, self._review(root, ids).returncode)
+
+    def test_a_batch_names_every_units_author_as_excluded(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            ids = self._wave(root, [(901, 1, "Dani (engineering)", False),
+                                    (902, 2, "Abena (product)", False),
+                                    (903, 3, "Dani (engineering)", False)])
+            out = self._review(root, ids).stdout
+            self.assertIn("the reviewer must be none of: US0901 by Dani (engineering); "
+                          "US0902 by Abena (product); US0903 by Dani (engineering)", out)
+            self.assertIn("record it against its own author (Abena (product))", out)
+        # an unknown author is said to be unknown, and the author who is known is still named
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            ids = self._wave(root, [(901, 1, "Dani (engineering)", False),
+                                    (902, 2, None, False)])
+            out = self._review(root, ids).stdout
+            self.assertIn("US0901 by Dani (engineering); US0902 by UNKNOWN", out)
+
+    def test_a_single_or_unsized_unit_is_alone_and_the_grouping_is_stable(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            [one] = self._wave(root, [(901, 2, "A (engineering)", False)])
+            first, second = self._review(root, [one]), self._review(root, [one])
+            self.assertEqual(first.stdout, second.stdout)
+            self.assertEqual(1, first.stdout.count("brief sdlc-studio"), first.stdout)
+            self.assertIn("reviewer 1: US0901 alone", first.stdout)
+            self.assertNotIn("unsized", first.stdout)  # control: a sized unit is not unsized
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            ids = self._wave(root, [(901, 1, "A (engineering)", False),
+                                    (902, None, "A (engineering)", False),
+                                    (903, 2, "A (engineering)", False),
+                                    (904, 3, "A (engineering)", False)])
+            first, second = self._review(root, ids), self._review(root, ids)
+            self.assertEqual(first.stdout, second.stdout)
+            heads = [ln for ln in first.stdout.splitlines() if ln.startswith("reviewer ")]
+            self.assertEqual(["reviewer 1: US0901, US0903, US0904",
+                              "reviewer 2: US0902 alone (unsized: it declares no Points, or "
+                              "none the scale reads)"], heads, first.stdout)
+
+    def test_the_references_state_the_review_batch_rule(self) -> None:
+        skill = Path(__file__).resolve().parents[2]
+        for page in ("reference-sprint.md", "reference-sprint-toolchain.md"):
+            text = " ".join((skill / page).read_text(encoding="utf-8").split())
+            with self.subTest(page=page):
+                self.assertEqual(1, text.count(self.RULE))
+                self.assertNotIn("One independent reviewer per unit", text)
+                self.assertNotIn("one reviewer for each unit", text.lower())
+
+
 if __name__ == "__main__":
     unittest.main()

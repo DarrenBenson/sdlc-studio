@@ -43,7 +43,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import prices, run_state, sdlc_md  # noqa: E402
+from lib import model_family, prices, run_state, sdlc_md  # noqa: E402
 import retro  # noqa: E402
 
 
@@ -3059,7 +3059,7 @@ def _page_readings(page: dict | None) -> dict:
     if page is None:
         return {"points": None, "findings": None, "carried": None, "waivers": None, "roles": None,
                 "cache_writes": None, "price_table": None, "effort": None, "release_cfr": None,
-                "origins": None}
+                "origins": None, "reviewer_family": None}
     rows = {s.get("key"): s.get("rows") or [] for s in page.get("sections") or []}
 
     def val(row: dict, key: str):
@@ -3099,7 +3099,11 @@ def _page_readings(page: dict | None) -> dict:
                        if key in dict(EFFORT_FIGURES).values()} or None,
             # A bug's Origin line can be corrected after the run: the signed count is replayed.
             "origins": (_section_of(page, "known_issues").get("figures") or {}).get(
-                "filed_by_origin")}
+                "filed_by_origin"),
+            # The later bugs charged to an approval and the Risk-class tags and component map
+            # move after the run: the signed escapes and high-risk figures are replayed.
+            "reviewer_family": next((s for s in page.get("sections") or []
+                                     if s.get("key") == "reviewer_family"), None)}
 
 
 def leaf_figures(report: dict):
@@ -3646,7 +3650,7 @@ SCHEMA = 2
 #: The front page, in order, and the appendix beneath it.
 FRONT_PAGE = ("goal", "estimates", "delivered", "known_issues", "signoff")
 APPENDIX = ("goal_judgement", "cost", "dora", "release_cfr", "calibration", "solution_review",
-            "review_yield", "rulings",
+            "review_yield", "reviewer_family", "rulings",
             "waivers", "lane_yield", "lessons")
 
 
@@ -4077,6 +4081,8 @@ def _unit_ledger(root: Path, state: dict, state_rel: str, filed_points: dict | N
             # Each of those rows' Issues cell, in the same order, for the Review yield.
             "issues": (None if run_rows is None else
                        [str(r.get("issues") or "") for r in run_rows]),
+            # The rows themselves, for the reviewer-family section's Source and supersession.
+            "run_rows": run_rows,
             # Each seat whose last of those rows is a REJECT, for the Delivered table's note.
             "standing_rejects": _standing_rejects(root, run_rows or []),
             "rounds_rel": ledger_rel})
@@ -5681,6 +5687,138 @@ def _solution_review_section(root: Path, state: dict, state_rel: str, ledger: li
     return _section("solution_review", title, rows=rows)
 
 
+#: The families the reviewer-family section lists, in order: each named family, then `unknown`.
+FAMILY_ORDER = (*model_family.FAMILIES, model_family.UNKNOWN)
+_RF_NO_ROWS = "no delivery verdict row was recorded in the run"
+
+
+def _high_risk_reviews(root: Path, ledger: list[dict]) -> dict[str, list[str]]:
+    """The run's high-risk units by how the family of the reviewer of each one's latest
+    delivery verdict among the run's frozen rows compares with its author's: `different`, `same` or `unknown`, each a list of
+    the units' shown ids. A side whose family reads unknown makes the unit `unknown`; the family
+    is read by `critic.row_models`, so through `lib/model_family.py` and never a second table."""
+    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+    from lib import risk_class  # noqa: PLC0415 - only this reading needs the component map
+    rmap = risk_class.load_map(root)
+    out: dict[str, list[str]] = {"different": [], "same": [], "unknown": []}
+    for u in ledger:
+        live = list(u.get("run_rows") or [])  # the rows frozen at PREPARE, as they were live
+        found = sdlc_md.find_by_id(root, u["id"])
+        if not live or not found or critic.unit_risk_class(
+                root, sdlc_md.read_text_safe(found[0]), rmap) != "high":
+            continue
+        got = critic.row_models(live[-1])
+        pair = (got["reviewer_family"], got["author_family"])
+        out["unknown" if model_family.UNKNOWN in pair else
+            "same" if pair[0] == pair[1] else "different"].append(u["shown"])
+    return out
+
+
+def _family_escapes(root: Path, retro_id: str, vrel: str) -> tuple[Counter, str | None, str]:
+    """`(escapes per family, why none could be read, where it was read from)`. The escapes are
+    the later bugs `retro.seat_misses` charges to an approval as missed, each placed in the
+    family of the reviewer-model its approving row records (`critic.row_models`)."""
+    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+    path = retro.find_retro(root, retro_id)
+    if path is None:
+        return Counter(), f"no retro file for {retro_id}", f"{vrel}, sdlc-studio/bugs"
+    # Never the retro's own path: its prose is no figure's source (the retro only dates the window).
+    src = f"{vrel}, sdlc-studio/bugs"
+    misses = retro.seat_misses(root, path)
+    if misses["window"]["until"] is None:
+        return Counter(), (f"{retro_id} carries no Date, so no later bug is charged to an "
+                           f"approval"), src
+    live: dict[str, list[dict]] = {}
+    for row in critic.read_verdicts(root):
+        if not critic.is_superseded(row):
+            live.setdefault(sdlc_md.norm_id(row.get("unit", "")), []).append(row)
+    counted: Counter = Counter()
+    for seat in misses["seats"].values():
+        for miss in seat["missed"]:
+            row = next((r for r in reversed(live.get(sdlc_md.norm_id(miss["unit"]), []))
+                        if r.get("reviewer") == miss["reviewer"]
+                        and str(r.get("verdict") or "").strip().upper() == critic.APPROVE
+                        and retro._day(r.get("date")) == miss["approved"]), None)
+            counted[critic.row_models(row)["reviewer_family"] if row
+                    else model_family.UNKNOWN] += 1
+    return counted, None, src
+
+
+def _reviewer_family_section(root: Path, state_rel: str, ledger: list[dict],
+                             retro_id: str, replay: dict | None = None) -> dict:
+    """The run's delivery reviews by the model family of the reviewer: one row per family with
+    the reviews done (a verdict row of the run), the rejections upheld (a REJECT no supersession
+    retires as recorded in error) and the escapes traced to the family's approvals
+    (`_family_escapes`), then how many of the run's high-risk units a different family reviewed
+    (`_high_risk_reviews`). A row whose `Source` names no model, or one the table does not list,
+    is `unknown`, never a guessed family, and the families' reviews sum to the run's rows. With
+    no high-risk unit the three high-risk figures read NOT MEASURED, never `0 of 0`; with no
+    retro, or none dated, the escapes read NOT MEASURED."""
+    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+    title = "Reviews by model family"
+    vrel = _rel(root, critic.verdicts_path(root, "delivery"))
+    if all(u["rounds"] is None for u in ledger):
+        return _section("reviewer_family", title, not_measured=unmeasured(
+            "reviewer_family", vrel, f"no verdict ledger at {vrel}"))
+    reviews: Counter = Counter()
+    upheld: Counter = Counter()
+    for u in ledger:
+        for row in u.get("run_rows") or []:
+            fam = critic.row_models(row)["reviewer_family"]
+            reviews[fam] += 1
+            # The rows are the run's own, frozen when live (`_run_rows`): a supersession
+            # recorded after the signature moves none.
+            if str(row.get("verdict") or "").strip().upper() == critic.REJECT:
+                upheld[fam] += 1
+    total = sum(reviews.values())
+    if not total:
+        return _section("reviewer_family", title, not_measured=unmeasured(
+            "reviewer_family", vrel, _RF_NO_ROWS))
+    # A signed page replays the two readings that move after the run (`replay`): the escapes,
+    # read from later bugs, and the high-risk units, read from Risk-class tags and the map.
+    held = (replay or {}).get("figures") or {}
+    held_rows = {r["rf_family"]["value"]: r["rf_escapes"] for r in (replay or {}).get("rows") or []
+                 if isinstance(r.get("rf_family"), dict) and isinstance(r.get("rf_escapes"), dict)}
+    if replay is not None and not replay.get("not_measured"):
+        escapes, why, esrc = Counter(), None, f"{vrel}, sdlc-studio/bugs"
+        risk = None
+    else:
+        escapes, why, esrc = _family_escapes(root, retro_id, vrel)
+        risk = _high_risk_reviews(root, ledger)
+    judged = sum(len(v) for v in risk.values()) if risk is not None else 0
+    nameless = reviews[model_family.UNKNOWN]
+    figures = {
+        "rf_rows": fig("rf_rows", total, vrel),
+        "rf_unknown": fig("rf_unknown", (
+            f"{nameless} of {total} verdict row(s) name no model the family table lists and are "
+            f"counted as unknown; no family is guessed" if nameless else
+            f"every one of {total} verdict row(s) names a model the family table lists"), vrel)}
+    if risk is None:
+        figures.update({k: dict(held[k]) for k in
+                        ("rf_high_risk", "rf_high_risk_same", "rf_high_risk_unknown") if k in held})
+    elif judged:
+        join = lambda ids: ", ".join(ids) or "none"  # noqa: E731
+        figures.update({
+            "rf_high_risk": fig("rf_high_risk", f"{len(risk['different'])} of {judged}", vrel),
+            "rf_high_risk_same": fig("rf_high_risk_same", join(risk["same"]), vrel),
+            "rf_high_risk_unknown": fig("rf_high_risk_unknown", join(risk["unknown"]), vrel)})
+    else:
+        gone = "the run's judged units hold no high-risk unit"
+        figures.update({k: unmeasured(k, vrel, gone) for k in
+                        ("rf_high_risk", "rf_high_risk_same", "rf_high_risk_unknown")})
+    rows = [{"rf_family": fig("rf_family", fam, vrel),
+             "rf_reviews": fig("rf_reviews", reviews[fam], vrel),
+             "rf_upheld": fig("rf_upheld", upheld[fam], vrel),
+             "rf_escapes": (dict(held_rows.get(fam) or fig("rf_escapes", 0, esrc))
+                            if risk is None else
+                            fig("rf_escapes", escapes[fam], esrc) if why is None
+                            else unmeasured("rf_escapes", esrc, why))}
+            for fam in FAMILY_ORDER
+            if reviews[fam] or escapes[fam]
+            or (risk is None and held_rows.get(fam, {}).get("value") not in (None, 0))]
+    return _section("reviewer_family", title, figures, rows)
+
+
 #: The earlier signed runs the Review yield sets this run's dollars per point beside.
 YIELD_COST_RUNS = 5
 _YIELD_NO_ROWS = "no delivery verdict row was recorded in the run"
@@ -6220,7 +6358,7 @@ PORTABLE_PATHS = "record_paths"
 #: The evidence annex version a page is filed under, as `reference-evidence-schema.md`'s masthead
 #: states it, stamped on the envelope as `run_state.EVIDENCE_SCHEMA`. A page filed before the
 #: stamp carries none and is re-derived without one. An envelope field, never a figure.
-EVIDENCE_SCHEMA_VERSION = "1.13"
+EVIDENCE_SCHEMA_VERSION = "1.14"
 
 #: The envelope mark of a page whose tokens ratio is withheld unless every delivered unit's
 #: delegated spend was supplied (`_tokens_ratio_withheld`). A page filed before the rule carries
@@ -6444,7 +6582,9 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                  cost_forecast_rule: bool = True, effort_rule: bool = True,
                  filed_effort: dict | None = None, cache_trend_rule: bool = True,
                  cache_writes_rule: bool = True, solution_review_rule: bool = True,
+                 reviewer_family_rule: bool = True,
                  release_cfr_rule: bool = True, filed_release_cfr: dict | None = None,
+                 filed_reviewer_family: dict | None = None,
                  review_yield_rule: bool = True, roles_models_rule: bool = True,
                  unit_id_rule: bool = True, harness_rule: bool = True,
                  origin_rule: bool = True, reject_rule: bool = True,
@@ -6500,6 +6640,9 @@ def build_report(root, retro_id: str, as_of: str | None = None,
     page's own handed in by `revalidate`, and neither is read afresh.
     `roles_models_rule` states the `roles_models` figure in Cost by role, and a re-derivation
     passes whether the filed page's `cost_roles` section carries it.
+    `reviewer_family_rule` adds the Reviews by model family section after the Review yield
+    (`_reviewer_family_section`); a re-derivation passes whether the page carries it, and a
+    signed page's escapes and high-risk figures are replayed, else `filed_reviewer_family`.
     `solution_review_rule` sets the units that took a solution review beside those that took
     none, after Calibration; a re-derivation passes whether the page carries it too.
     `yield_bugs_rule` adds the bugs filed per judged unit and the gaps recorded to the Review
@@ -6673,6 +6816,10 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                 (COST_LEAD_RULE, cost_lead_rule)) if on),
             (state, state.get("started_at"), _iso(f_end)) if yield_bugs_rule else None)
         if review_yield_rule else None,
+        _reviewer_family_section(root, state_rel, ledger, retro_id,
+                                 readings["reviewer_family"] if filed is not None
+                                 else filed_reviewer_family)
+        if reviewer_family_rule else None,
         _rulings_section(state, state_rel),
         # Bounded by the run's own window, like DORA: a decision taken after it cannot move a
         # signed page, and one taken before it is listed only if it answered a checklist row or
@@ -8212,9 +8359,11 @@ def revalidate(root, report_id: str, record: dict | None = None) -> dict:
                              for r in _section_of(basis, "delivered").get("rows") or []),
                          solution_review_rule=bool(_section_of(basis, "solution_review")),
                          review_yield_rule=bool(_section_of(basis, "review_yield")),
+                         reviewer_family_rule=bool(_section_of(basis, "reviewer_family")),
                          release_cfr_rule=bool(_section_of(basis, "release_cfr")),
                          # The page's own section, used only where no signed page is replayed.
                          filed_release_cfr=_page_readings(stored)["release_cfr"],
+                         filed_reviewer_family=_page_readings(stored)["reviewer_family"],
                          # Unsigned, the page's own effort: a clone without its plan reads it.
                          filed_effort=_page_readings(stored)["effort"] if anchor is None
                          else None,

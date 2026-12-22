@@ -411,6 +411,24 @@ footer { border-top:1px solid var(--line); padding-top:18px; color:var(--muted);
   </table></div>
 <!-- end -->
 
+<!-- when: reviewer_family_present -->
+<!-- when: reviewer_family_measured -->
+  <p class="lede"><strong>Reviews by model family.</strong> The run's delivery verdict rows by the family of the model that reviewed, read from each row's <code>reviewer-model</code> through the one family table. Reviews are verdict rows, so the families' reviews sum to {{rf_rows}}; rejections upheld are the REJECT rows no supersession retires as recorded in error; escapes are the later bugs <code>retro.py seats</code> charges to a family's approvals as missed. A row naming no model, or one the table does not list, is counted as unknown and never as a guessed family, so a harness with one model and no tier map reads unknown throughout: {{rf_unknown}}.</p>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">Family</th><th scope="col" class="num">Reviews</th><th scope="col" class="num">Rejections upheld</th><th scope="col" class="num">Escapes</th></tr></thead>
+    <tbody>
+<!-- repeat: reviewer_family -->
+      <tr><th scope="row">{{rf_family}}</th><td class="num">{{rf_reviews}}</td><td class="num">{{rf_upheld}}</td><td class="num">{{rf_escapes}}</td></tr>
+<!-- end -->
+    </tbody>
+  </table></div>
+  <p>High-risk units reviewed by a different family: {{rf_high_risk}}. Same family: {{rf_high_risk_same}}. Family unknown: {{rf_high_risk_unknown}}. Each unit counts once, by its latest delivery verdict.</p>
+<!-- end -->
+<!-- unless: reviewer_family_measured -->
+  <p class="unmeasured"><b>Reviews by model family: NOT MEASURED</b> - {{reviewer_family_reason}}</p>
+<!-- end -->
+<!-- end -->
+
   <h3>Rulings</h3>
 <!-- when: rulings_measured -->
   <p>Persona seats ruled {{persona_rulings}} time(s), {{cited_rulings}} of them by citing a precedent; the operator ruled {{operator_rulings}} time(s).</p>

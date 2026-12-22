@@ -540,6 +540,7 @@
  "test_report_cites_committed_record": 0,
  "test_report_effort": 0,
  "test_report_pricing_snapshot": 0,
+ "test_report_reviewer_family": 0,
  "test_report_roles_models_filed_basis": 0,
  "test_report_trend_basis": 0,
  "test_report_usd": 0,

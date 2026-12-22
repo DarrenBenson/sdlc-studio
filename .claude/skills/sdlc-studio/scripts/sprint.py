@@ -11993,6 +11993,90 @@ def _lane_author(root, unit: str | None, author: str | None) -> str | None:
                  and row["author"].strip() not in ("", "-")), None)
 
 
+#: The review batch rule: at most this many units to a reviewer, each of at most this many points.
+REVIEW_BATCH_UNITS = 3
+REVIEW_BATCH_POINTS = 3
+
+
+def review_batches(root, units: list[str]) -> list[dict]:
+    """A wave's review dispatch: the units in the wave's own order, grouped into reviewer batches.
+
+    A unit of at most `REVIEW_BATCH_POINTS` points joins the next batch of at most
+    `REVIEW_BATCH_UNITS`; a larger unit, and a unit whose Points are absent or unreadable
+    (`sdlc_md.read_points`, the one reader), goes to a reviewer alone, the latter named as
+    unsized. Batches come in the order of their first unit, so two runs over one wave agree.
+    Each row of a batch is `{unit, points, path, brief, verdict, author, risk_second}`."""
+    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+    from lib import drive, lanes, risk_class  # noqa: PLC0415 - only the review dispatch needs them
+    rows = []
+    for uid in units:
+        hit = sdlc_md.find_by_id(Path(root), uid)
+        text = sdlc_md.read_text_safe(Path(hit[0])) if hit else ""
+        brief = lanes.BRIEFS / f"{uid}-qa.txt"
+        saved = sdlc_md.read_text_safe(Path(root) / brief)
+        verdict = drive._verdict_file(saved)  # noqa: SLF001 - the one reader of a brief's verdict path
+        high = bool(hit) and critic.unit_risk_class(root, text) == risk_class.CLASSES[-1]
+        rows.append({"unit": uid, "found": bool(hit), "points": sdlc_md.read_points(text),
+                     "brief": brief.as_posix() if saved else None,
+                     "verdict": str(verdict) if verdict else None,
+                     "author": _lane_author(root, uid, None),
+                     "second_seat": second_review_seat(root) if high else None})
+    batches: list[list[dict]] = []
+    open_batch: list[dict] | None = None
+    for row in rows:
+        small = row["points"] is not None and row["points"] <= REVIEW_BATCH_POINTS
+        if not small:
+            batches.append([row])
+            continue
+        if open_batch is None or len(open_batch) >= REVIEW_BATCH_UNITS:
+            open_batch = []
+            batches.append(open_batch)
+        open_batch.append(row)
+    return [{"units": b, "alone": len(b) == 1} for b in batches]
+
+
+def _lane_review(args: argparse.Namespace, units: list[str]) -> int:
+    """`sprint lane review`: one dispatch for each reviewer batch of the wave, naming every
+    unit's brief and verdict file, every unit's author as someone the reviewer must not be, and a
+    high-risk unit's second seat. Reads only; exit 2 for a unit no artefact carries the id of."""
+    root = Path(args.root)
+    batches = review_batches(root, units)
+    missing = [r["unit"] for b in batches for r in b["units"] if not r["found"]]
+    if missing:
+        print(f"sprint lane review: no artefact carries the id {', '.join(missing)}, so no "
+              f"dispatch was made", file=sys.stderr)
+        return 2
+    if getattr(args, "format", "text") == "json":
+        print(json.dumps(batches, indent=2))
+        return 0
+    print(f"review dispatch: {len(batches)} reviewer(s) for {len(units)} unit(s); a reviewer takes "
+          f"at most {REVIEW_BATCH_UNITS} units of at most {REVIEW_BATCH_POINTS} points each")
+    for n, batch in enumerate(batches, 1):
+        rows = batch["units"]
+        names = ", ".join(r["unit"] for r in rows)
+        why = ""
+        if batch["alone"]:
+            pts = rows[0]["points"]
+            why = (" (unsized: it declares no Points, or none the scale reads)" if pts is None
+                   else f" ({pts} points, over {REVIEW_BATCH_POINTS})"
+                   if pts > REVIEW_BATCH_POINTS else "")
+        print(f"reviewer {n}: {names}{' alone' if batch['alone'] else ''}{why}")
+        authors = []
+        for r in rows:
+            who = r["author"] or "UNKNOWN (no self-check records one)"
+            authors.append(f"{r['unit']} by {who}")
+        print(f"  the reviewer must be none of: {'; '.join(authors)}")
+        for r in rows:
+            print(f"  {r['unit']}: brief {r['brief'] or 'NOT WRITTEN (`lane land` writes it)'}; "
+                  f"verdict file {r['verdict'] or 'NONE NAMED'}; record it against its own "
+                  f"author ({r['author'] or 'UNKNOWN'})")
+            if r["second_seat"]:
+                print(f"    high-risk: needs two independent seats; a second reviewer at the "
+                      f"{r['second_seat']} seat briefs it alone with `critic.py brief --unit "
+                      f"{r['unit']} --seat {r['second_seat']}`")
+    return 0
+
+
 def _lane_self_review(root, unit: str | None, cell: str | None, author: str | None) -> str | None:
     """The refusal when the Reviewer cell `lane accept` would record reads as the same identity
     as the author (`critic.same_identity`): `critic.py record` would write a self-review, while
@@ -12076,6 +12160,8 @@ def cmd_lane(args: argparse.Namespace) -> int:
               "some. An empty lane is reported, never treated as a lane with nothing to do.",
               file=sys.stderr)
         return 2
+    if args.action == "review":
+        return _lane_review(args, units)
     if args.action == "run" and (refusal := _lane_run_refusal(args, units)):
         print(f"sprint lane run: {refusal}", file=sys.stderr)
         return 2
@@ -17006,8 +17092,11 @@ def build_parser() -> argparse.ArgumentParser:
              "or Fixed and returns its lane. `run` briefs one unit and runs that brief headless "
              "in a supported CLI (--harness) in the lane's worktree under a timeout, recording "
              "the session id, model and usage the CLI printed, which `return` prices the lane "
-             "from; a CLI that fails or prints no usage leaves the lane unmetered, never zero.")
-    ln.add_argument("action", choices=("brief", "return", "land", "accept", "run"))
+             "from; a CLI that fails or prints no usage leaves the lane unmetered, never zero. `review` "
+             "reads only: it groups the units into reviewer batches (at most three units of at "
+             "most 3 points each, a larger or unsized unit alone) and names each unit's brief, "
+             "verdict file and author.")
+    ln.add_argument("action", choices=("brief", "return", "land", "accept", "run", "review"))
     ln.add_argument("--harness", default=None, choices=("claude", "cursor", "codex", "copilot",
                                                         "opencode"),
                     help="(run) the CLI the lane's brief runs in, one fresh headless session")

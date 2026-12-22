@@ -26,7 +26,7 @@ sr, tsr = ry.sr, ry.tsr
 SKILL = Path(__file__).resolve().parents[2]
 ANNEX = SKILL / "reference-evidence-schema.md"
 #: The annex version the unit started from, and the one it states.
-WAS, NOW = "1.12", "1.13"
+WAS, NOW = "1.13", "1.14"
 #: The cost rule marks, typed here and not read from the code under test.
 USD = ("usd_cost", "per-model-dollars-and-roles")
 LEAD = ("dollar_cost_lead", "dollars-lead-weighted-is-comparison")

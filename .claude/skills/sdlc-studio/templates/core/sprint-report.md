@@ -379,6 +379,32 @@ difference can be measurement.
 <!-- end -->
 <!-- end -->
 
+<!-- when: reviewer_family_present -->
+<!-- when: reviewer_family_measured -->
+
+**Reviews by model family.** The run's delivery verdict rows by the family of the model that
+reviewed, read from each row's `reviewer-model` through the one family table. Reviews are verdict
+rows, so the families' reviews sum to {{rf_rows}}; rejections upheld are the REJECT rows no
+supersession retires as recorded in error; escapes are the later bugs `retro.py seats` charges to
+a family's approvals as missed. A row naming no model, or one the table does not list, is counted
+as unknown and never as a guessed family, so a harness with one model and no tier map reads unknown
+throughout: {{rf_unknown}}.
+
+| Family | Reviews | Rejections upheld | Escapes |
+| --- | --- | --- | --- |
+<!-- repeat: reviewer_family -->
+| {{rf_family}} | {{rf_reviews}} | {{rf_upheld}} | {{rf_escapes}} |
+<!-- end -->
+
+High-risk units reviewed by a different family: {{rf_high_risk}}. Same family: {{rf_high_risk_same}}.
+Family unknown: {{rf_high_risk_unknown}}. Each unit counts once, by its latest delivery verdict.
+<!-- end -->
+<!-- unless: reviewer_family_measured -->
+
+**Reviews by model family: NOT MEASURED** - {{reviewer_family_reason}}
+<!-- end -->
+<!-- end -->
+
 ### Rulings
 
 <!-- when: rulings_measured -->
