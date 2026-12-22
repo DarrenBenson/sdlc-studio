@@ -5867,11 +5867,11 @@ _UNSEEN = re.compile("[\x00-\x08\x0e-\x1b\x7f-\x84\x86-\x9f\u00ad\u034f\u061c\u1
                      "\u180b-\u180f\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff"
                      "\uffa0\ufff0-\ufffb\U0001bca0-\U0001bca3\U0001d173-\U0001d17a"
                      "\U000e0000-\U000e0fff]")
-#: Markdown that stands inside a sentence and is not in what it says: an emphasis or inline HTML
-#: mark between two letters, and a link's address, which is one piece with no space in it. Words
-#: in a link's title stay, so nothing said there is lost.
-_IN_WORD = re.compile(r"(?<=\w)(?:\*+|~~|`+|</?(?:b|i|u|s|em|strong|del|mark|span|sub|sup)>)+(?=\w)")
-_LINK_ADDRESS = re.compile(r"\](?:\((?:<[^\s<>]*>|(?:[^\s()]|\([^\s()]*\))*)|\[[^\s\[\]]*\])")
+#: What markdown and HTML do not show: a comment, a tag, what follows a link's text, the marks, and
+#: the controls that are white space only to a program. `_readings` takes them out with nothing in
+#: their place, so a mark inside a word leaves the word whole.
+_MARKUP = re.compile(r"<!--.*?-->|</?[a-z][^<>\n]*>|\]\((?:[^()\n]|\([^()\n]*\))*\)|\]\[[^\[\]\n]*\]"
+                     "|[*`~\\[\\]\x0b\x0c\x1c-\x1f]", re.I | re.S)
 #: Follows such a letter that a quote follows, so `_words` can tell it.
 _QUOTED = "\x01"
 #: A field's name, on a metadata line or on the `Verified` line a run of the criteria writes.
@@ -5890,21 +5890,29 @@ class _Outside(NamedTuple):
     runs: dict[tuple[str, ...], dict[tuple[str, ...], set[str]]]
 
 
+def _readings(text: str) -> list[str]:
+    """`text` as it is written and, where that differs, as it reads once rendered (`_MARKUP`), its
+    lines kept. A copy is looked for in both, from both readings of its source: the second finds
+    one marked up another way, and the first keeps what the second takes for markup, as it does two
+    labels in brackets side by side, or a link's title."""
+    text = "\n".join(html.unescape(line).replace("\n", " ") for line in text.split("\n"))
+    shown = _MARKUP.sub(lambda m: "\n" * m[0].count("\n"), text)
+    return [text] if shown == text else [text, shown]
+
+
 def _words(text: str) -> list[tuple[str, int, bool]]:
-    """The words of `text` as copies of it are compared, each with the number of its line and
-    whether it is a letter a string can open with and a quote follows: lower case, less what
-    prints as nothing (`_UNSEEN`), an accented letter spelt one way (NFKC), less markdown, inside
-    a word too (`_IN_WORD`), and a link's address (`_LINK_ADDRESS`), less
-    punctuation, and diff and comment markers, a path or an id one word, a number `0`, an `AC1`
-    label or a `:12` line reference left out, and each letter of a script written with no spaces
-    a word of its own."""
+    """The words of `text`, one of a text's `_readings`, as copies of it are compared, each with
+    the number of its line and whether it is a letter a string can open with and a quote follows:
+    lower case, less what prints as nothing (`_UNSEEN`), an accented letter spelt one way (NFKC),
+    less punctuation, and diff and comment markers, a path or an id one word, a number `0`, an
+    `AC1` label or a `:12` line reference left out, and each letter of a script written with no
+    spaces a word of its own."""
     out: list[tuple[str, int, bool]] = []
     for n, line in enumerate(text.split("\n")):
-        plain = html.unescape(line).replace("\\n", " ").replace("\\", "")
+        plain = line.replace("\\n", " ").replace("\\", "")
         if not (plain.isascii() and plain.isprintable()):
             plain = unicodedata.normalize("NFKC", _UNSEEN.sub("", plain))
-        plain = _IN_WORD.sub("", _LINK_ADDRESS.sub("] ", plain.casefold()))
-        for part in _WORD_BREAK.split(_PREFIX_QUOTE.sub(rf" \1{_QUOTED} ", plain)):
+        for part in _WORD_BREAK.split(_PREFIX_QUOTE.sub(rf" \1{_QUOTED} ", plain.casefold())):
             for piece in (part,) if part.isascii() else _WORD_PIECE.findall(part):
                 word = re.sub(r":\d+(?:-\d+)?$", "", _WORD_EDGE.sub("", piece))
                 if word and not re.fullmatch(r"ac\d+", word):
@@ -5923,12 +5931,13 @@ def _runs(text: str, whole: bool = False) -> set[tuple[str, ...]]:
     and numbers, which carries no sentence. `whole` adds a shorter text of three words or more.
     A letter a quote follows may open a string or be the text's own, as a plan's name is, so a run
     that holds one is given with it and without it, each judged on its own (`_PREFIX`)."""
-    words = _words(text)
-    size = OUTSIDE_RUN_WORDS
-    if whole and _OUTSIDE_WHOLE_WORDS <= len(words) < size:
-        size = len(words)
-    runs = {tuple(w for w, _n, quoted in words[i:i + size] if own or not quoted)
-            for i in range(len(words) - size + 1) for own in (True, False)}
+    runs: set[tuple[str, ...]] = set()
+    for words in map(_words, _readings(text)):
+        size = OUTSIDE_RUN_WORDS
+        if whole and _OUTSIDE_WHOLE_WORDS <= len(words) < size:
+            size = len(words)
+        runs |= {tuple(w for w, _n, quoted in words[i:i + size] if own or not quoted)
+                 for i in range(len(words) - size + 1) for own in (True, False)}
     return {run for run in runs if sum(bool(_PROSE_WORD.fullmatch(w)) for w in run) * 2 > len(run)}
 
 
@@ -5936,7 +5945,7 @@ def _passages(text: str) -> list[str]:
     """An artefact's body in the passages a copy is taken from: each heading, table row and field
     alone, and the lines between them joined up to a blank one."""
     out: list[list[str]] = [[]]
-    for line in text.splitlines():
+    for line in text.split("\n"):
         field = _FIELD_NAME.match(line)
         if field or line.startswith("#") or line.lstrip().startswith("|"):
             out += [[line[field.end():] if field else _HEADING_MARK.sub("", line, count=1)], []]
@@ -5948,10 +5957,10 @@ def _passages(text: str) -> list[str]:
 
 
 @functools.lru_cache(maxsize=1)
-def _shipped_words() -> tuple[tuple[str, ...], tuple[str, ...]]:
+def _shipped_words() -> tuple[tuple[str, ...], ...]:
     """The words of the shipped templates and of the scripts that write artefacts, each file ended
-    by a break, so a run every artefact holds is known for the tools' own: with the letters a quote
-    follows, and without them, as `_runs` gives a run."""
+    by a break, so a run every artefact holds is known for the tools' own: in each of its
+    `_readings`, with the letters a quote follows and without them, as `_runs` gives a run."""
     here = Path(__file__).resolve().parent
     texts = [sdlc_md.UNGROOMED_AC_MARKER]
     texts += [sdlc_md.read_text_safe(p) for p in sorted((here.parent / "templates").rglob("*"))
@@ -5959,7 +5968,7 @@ def _shipped_words() -> tuple[tuple[str, ...], tuple[str, ...]]:
     # what an f-string fills in is compared as a number is
     texts += [re.sub(r"\{[^{}\n]*\}", "0", sdlc_md.read_text_safe(here / name))
               for name in _ARTEFACT_WRITERS]
-    words = [w for text in texts for w in [*_words(text), ("", 0, False)]]
+    words = [w for text in texts for shown in _readings(text) for w in [*_words(shown), ("", 0, False)]]
     return tuple(w for w, _n, _q in words), tuple(w for w, _n, quoted in words if not quoted)
 
 
@@ -6029,7 +6038,13 @@ def _outside_lines(root: Path | str, text: str) -> dict[int, set[str]]:
     outside text, or a shorter copy of its body, is printed as the project's own."""
     held = _outside(root)
     found: dict[int, set[str]] = {}
-    words = _words(text) if held.runs else []
+    for words in map(_words, _readings(text) if held.runs else ()):
+        _mark_copies(held, words, found)
+    return found
+
+
+def _mark_copies(held: _Outside, words: list[tuple[str, int, bool]], found: dict[int, set[str]]) -> None:
+    """Add to `found` the lines of `words`, one reading of a text, that a run in `held` is on."""
     kept = [i for i, (w, _n, _q) in enumerate(words) if not _PREFIX_WORD.fullmatch(w)]
     for size in {len(run) for run in held.runs}:
         for k in range(len(kept) - size + 1):
@@ -6043,7 +6058,6 @@ def _outside_lines(root: Path | str, text: str) -> dict[int, set[str]]:
                 if at := _in_order(run, [w for w, _n, _q in words[first:last]]):
                     for n in range(words[first + at[0]][1], words[first + at[-1]][1] + 1):
                         found.setdefault(n, set()).update(ids)
-    return found
 
 
 def _in_order(run: tuple[str, ...], words: list[str]) -> list[int]:

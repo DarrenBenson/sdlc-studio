@@ -43,3 +43,4 @@ Say on the page which files rule a change out, which the brief names, and which 
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
 | 2026-12-22 | Claude (v6.8 run 5) | Groomed: each criterion given its test |
+| 2026-12-22 | Claude (v6.8 run 5) | Round 1 REJECT answered: the page says a file under `sdlc-studio/`, and one another unit of the commit declares, is not named, and the test runs each clause |

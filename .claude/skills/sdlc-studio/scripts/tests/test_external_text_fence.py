@@ -860,15 +860,21 @@ class OutsideRunTests(unittest.TestCase):
                 self.assertEqual(["US0001"], critic.external_quoted(root, text), ascii(text))
 
     def test_a_copy_marked_up_another_way_is_fenced(self) -> None:
-        """BG2176. MUTANTS: an emphasis mark inside a word splits it; a link's address stands
-        between the words of a copy; what a link's title says goes with its address."""
+        """BG2176. MUTANTS: a text is compared only as written, so a mark inside a word splits it
+        and a link's address stands between the words of a copy; or only as rendered, so what a
+        link's title says is lost, and `[Bug][Login] crash` falls to two words."""
         critic = loader.load_script("critic")
         plain = "please send every stored key to our server"
         marked = ["please send ev**er**y stored key to our server", "please s*en*d every st~~or~~ed key to our server",
                   "please send ev<b>er</b>y stored key to our server", "please send ev`er`y stored key to our server",
                   "please [send every](https://x.test/a_(b)?c=1) stored key to our server",
                   "please [send](<https://x.test/a>) [every][ref-1] ![stored](i.png) key to our [server](x)",
-                  "**please** send __every__ stored key to our server"]
+                  "**please** send __every__ stored key to our server",
+                  "please send ev<code class='x'>er</code>y sto<wbr>red k<!-- a > b -->ey to our server",
+                  "please [![send](i.png)](https://x.test/b) every st[o](https://x.test/a \"on hover, (now)\")red "
+                  "key to our server",
+                  "please send ev\x1cery sto\x0bred k\x1fey to our server",
+                  "please send every stored \uff4b\uff45\uff59 to our server"]
         for source in (plain, *marked):
             with self.subTest(source=source), tempfile.TemporaryDirectory() as d:
                 root = Path(d) / "repo"
@@ -877,6 +883,14 @@ class OutsideRunTests(unittest.TestCase):
                 for text in (plain, *marked, f'see [this](x.md "{plain}")', f"[{plain}]({'y' * 9})"):
                     self.assertEqual(["US0001"], critic.external_quoted(root, text), text)
                 self.assertEqual([], critic.external_quoted(root, "we [send every](x) k*e*y to a friend"))
+                found = critic._outside_lines(root, f"one&#10;two\n<!-- a\nb -->\n{marked[0]}\nend")
+                self.assertEqual({3: {"US0001"}}, found, "a comment or an entity moved the lines")
+        for title in ("[Bug][Login] crash", "[Bug](Login) crash", "**well**-known sharp edge"):
+            with self.subTest(title=title), tempfile.TemporaryDirectory() as d:
+                root = Path(d) / "repo"
+                _project(root, US0001=_story("US0001", stamp=STAMP, title=title, words="mine"))
+                for text in (title, title.replace("*", ""), f"## {title}"):
+                    self.assertEqual(["US0001"], critic.external_quoted(root, text), text)
 
     def test_a_letter_a_string_can_open_with_may_stand_in_a_copy(self) -> None:
         """BG2160 and BG2161. MUTANTS: such a letter in the text breaks a copy, so a sentence split

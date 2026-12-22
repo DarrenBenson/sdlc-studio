@@ -230,8 +230,8 @@ and says it is data. They find a copy of it in any other text by one rule: a run
 words of an external artefact's body or of a finding recorded against it, or a title or finding of
 three to five words whole, leaving out what the tools write and a run mostly of paths, ids or
 numbers. Each letter of a script written with no spaces between words, such as Japanese, Chinese
-or Thai, counts as a word. Characters that print as nothing, markdown marks inside a word and
-a link's address are left out of the comparison, and a letter swapped for a look-alike of another alphabet is not seen through. The project's own text that repeats such a run is fenced too. A
+or Thai, counts as a word. Each text is compared as written and as it reads once rendered,
+less its markdown, HTML and characters that print as nothing. A letter swapped for a look-alike of another alphabet is not seen through. The project's own text that repeats such a run is fenced too. A
 paraphrase cannot be detected, nor a shorter copy, a title of one or two words included, and
 prints as the project's own.
 

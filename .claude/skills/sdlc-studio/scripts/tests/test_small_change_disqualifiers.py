@@ -163,28 +163,33 @@ class SmallChangeDisqualifierTests(unittest.TestCase):
 
     def test_the_page_says_which_undeclared_files_are_caught(self) -> None:
         """BG2177. MUTANT: the page says every undeclared file rules the change out. Each clause of
-        its sentence is run: a test and a document do not, and the brief names them only from a
-        commit that names the unit."""
+        its sentence is run: a test, a document and a workspace file do not, and the brief names
+        the first two only from a commit that names the unit, unless another unit it names
+        declares them."""
         page = (SCR.parent / "reference-sprint.md").read_text(encoding="utf-8")
         self.assertIn("`outgrew-declaration` (production files outside `Affects` changed since the base). A test "
-                      "or a markdown file outside `Affects` does not rule the change out: the review brief names "
-                      "it when the commit's subject or `Refs:` line names the unit, and nothing shows one in a "
-                      "commit that names no unit", page)
+                      "or a markdown file outside `Affects`, or any file under `sdlc-studio/`, does not rule the "
+                      "change out. The review brief names one only when it is outside `sdlc-studio/`, its "
+                      "commit's subject or `Refs:` line names the unit, and no other unit that commit names "
+                      "declares it. Nothing shows any other, so declare every file you change.", page)
         critic = loader.load_script("critic")
-        for message, named in (("tidy up", False), ("fix(BG0001): tidy up", True)):
+        both, docs = {"tests/test_z.py", "README.md"}, {"README.md"}
+        for message, named in (("tidy up", set()), ("fix(BG0009): tidy up", set()),
+                               ("fix(BG0001): tidy up", both), ("tidy up\n\nRefs: BG0001", both),
+                               ("fix(BG0001, BG0002): tidy up", docs)):
             with self.subTest(message), tempfile.TemporaryDirectory() as d:
-                root = _project(Path(d))
+                root = _project(d)
                 _unit(root, "BG0001", "src/a.py")
+                _unit(root, "BG0002", "tests/test_z.py")
                 base = self.started(root)
-                (root / "tests").mkdir(exist_ok=True)
-                for name in ("tests/test_z.py", "README.md"):
-                    (root / name).write_text("edited\n", encoding="utf-8")
+                changed = {*both, "sdlc-studio/prd.md"}
+                for name in changed:
+                    _write(root, name, "edited\n")
                 gitutil.git(["add", "-A"], root)
                 gitutil.git(["commit", "-q", "-m", message], root)
                 self.assertEqual(self.check(root, "BG0001")[0], 0)
                 block = critic._undeclared_block(root, "BG0001", "BG0001", base, ["src/a.py"])
-                for name in ("tests/test_z.py", "README.md"):
-                    self.assertEqual(named, name in block, block)
+                self.assertEqual(named, {n for n in changed if n in block}, block)
 
     def started(self, root: Path, uid: str = "BG0001") -> str:
         _commit(root)
