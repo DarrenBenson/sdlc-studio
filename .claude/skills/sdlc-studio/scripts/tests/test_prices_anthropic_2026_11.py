@@ -3,8 +3,10 @@
 and Mythos 5.2, and Haiku 5.5's price for a prompt over 100,000 tokens, and the Claude run meter
 prices each Haiku request at the rate its own prompt bills.
 
+BG2135 adds the list's rates for Claude Opus 5.6 and Claude Sonnet 5.6, read on 2026-12-22.
+
 Each figure below is the list as read at https://platform.claude.com/docs/en/about-claude/pricing
-on 2026-11-30, in US dollars a million tokens. A fixture transcript is priced through the shipped
+on the date given beside it, in US dollars a million tokens. A fixture transcript is priced through the shipped
 reader (`run_state.claude_tokens`) and the shipped pricer (`run_state.usd`), as `sprint.py report`
 prices a run's dollars."""
 # test-census-subject: .claude/skills/sdlc-studio/scripts/lib/prices.py
@@ -37,6 +39,13 @@ HAIKU_BASE = {"input": 0.1, "output": 0.5, "cache_write_5m": 0.125, "cache_write
 HAIKU_LONG = {"input": 0.5, "output": 2.5, "cache_write_5m": 0.625, "cache_write_1h": 1.0,
               "cache_read": 0.05}
 HAIKU = "claude-haiku-5-5"
+#: The list read on 2026-12-22.
+LIST_5_6 = {
+    "claude-opus-5-6": {"input": 4.0, "output": 20.0, "cache_write_5m": 5.0,
+                        "cache_write_1h": 8.0, "cache_read": 0.2},
+    "claude-sonnet-5-6": {"input": 2.0, "output": 10.0, "cache_write_5m": 2.5,
+                          "cache_write_1h": 4.0, "cache_read": 0.1},
+}
 
 
 def _usd(components: dict, rates: dict) -> float:
@@ -106,6 +115,29 @@ class AnthropicPricesTests(unittest.TestCase):
         self.assertEqual([], got["unpriced"], got["reason"])
         self.assertTrue(math.isclose(got["usd"], _usd(comps, LIST_5_2), rel_tol=1e-12),
                         f"{got['usd']!r} != {_usd(comps, LIST_5_2)!r}")
+        self.assertEqual(1.0, got["covered"])
+
+    def test_opus_and_sonnet_5_6_are_priced_at_the_list(self) -> None:
+        raw = {e["model"]: e for e in json.loads(SHIPPED.read_text(encoding="utf-8"))["models"]}
+        table = prices.load()
+        for model, rates in LIST_5_6.items():
+            with self.subTest(model=model):
+                self.assertIn(model, raw, "the shipped table lists the model")
+                entry = raw[model]
+                self.assertEqual({c: entry[c] for c in rates}, rates)
+                self.assertEqual("2026-12-22", entry["effective"], "dated when read")
+                self.assertTrue(entry["source"].startswith(PAGE), "sourced to the list")
+                self.assertIsNone(prices.long_context(model, table),
+                                  "the list bills the full context window at one rate")
+
+    def test_a_session_on_opus_and_sonnet_5_6_is_priced(self) -> None:
+        comps = {"input": 3_000, "output": 7_000, "cache_write_5m": 20_000,
+                 "cache_write_1h": 5_000, "cache_read": 900_000}
+        reading = self._meter(*(_record(f"msg_{model}", model, comps) for model in LIST_5_6))
+        got = run_state.usd(reading[run_state.BY_MODEL], prices.load(self.root))
+        self.assertEqual([], got["unpriced"], got["reason"])
+        want = sum(_usd(comps, rates) for rates in LIST_5_6.values())
+        self.assertTrue(math.isclose(got["usd"], want, rel_tol=1e-12), f"{got['usd']!r} != {want!r}")
         self.assertEqual(1.0, got["covered"])
 
     def test_a_haiku_request_over_100k_prices_at_the_long_rate(self) -> None:
