@@ -3523,7 +3523,9 @@ def verify_story(
         # in two environments was green while its second line failed.
         verifier, result = first_red(run_lines(block.verifiers, run_one))
         fingerprint = verifier_fingerprint(block)
-        report.flaky.extend({"ac": block.ac_id, **found} for found in retried)
+        # A retried line is reported only when the criterion as a whole is green: another line
+        # red alone, or the author's recorded verdict, leaves the criterion red and not flaky.
+        flaked = [{"ac": block.ac_id, **found} for found in retried]
         retried.clear()
 
         if result.ok:
@@ -3560,6 +3562,7 @@ def verify_story(
                 continue
             report.verified += 1
             report.passed.append(block.ac_id)
+            report.flaky.extend(flaked)
             report.verifier_fingerprints[block.ac_id] = fingerprint
             borrowed = (prior_fingerprints.get(block.ac_id) != fingerprint
                         and current_holders[fingerprint] > prior_holders[fingerprint])

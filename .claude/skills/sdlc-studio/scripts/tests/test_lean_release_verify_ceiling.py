@@ -30,22 +30,36 @@ class ReleaseVerifyCeilingTests(unittest.TestCase):
     def _ceilings(self, env: dict) -> list:
         """The timeout the verify lane hands each verifier it runs, under `env`."""
         seen = []
-        # the module the lane's own `import verify_ac` resolves now: a sibling test may have
-        # replaced the entry since this module loaded, and patching a stale one records nothing
-        current = sys.modules.get("verify_ac", verify_ac)
+        missing = object()
+        # `gate._verify_acs` runs `import verify_ac` on every call, which answers with whatever
+        # `sys.modules["verify_ac"]` holds at that moment, and a sibling test may have replaced the
+        # entry since this module loaded. Patch the object the entry holds now and hold the entry
+        # on that object for the call, so the lane and the recorder cannot name different modules.
+        # Only this one entry is set and restored: patching the whole of `sys.modules` would drop
+        # modules another test imports meanwhile.
+        held = sys.modules.get("verify_ac", missing)
+        current = verify_ac if held is missing else held
         real = current.verify_story
 
         def recording(*args, **kwargs):
             seen.append(kwargs.get("timeout"))
             return real(*args, **kwargs)
 
-        with tempfile.TemporaryDirectory() as t:
-            stories = Path(t) / "sdlc-studio" / "stories"
-            stories.mkdir(parents=True)
-            (stories / "US9301-x.md").write_text(STORY, encoding="utf-8")
-            with mock.patch.dict(os.environ, env, clear=True), \
-                    mock.patch.object(current, "verify_story", recording):
-                gate._verify_acs(t)
+        try:
+            sys.modules["verify_ac"] = current
+            with tempfile.TemporaryDirectory() as t:
+                stories = Path(t) / "sdlc-studio" / "stories"
+                stories.mkdir(parents=True)
+                (stories / "US9301-x.md").write_text(STORY, encoding="utf-8")
+                with mock.patch.dict(os.environ, env, clear=True), \
+                        mock.patch.object(current, "verify_story", recording):
+                    gate._verify_acs(t)
+        finally:
+            if held is missing:
+                sys.modules.pop("verify_ac", None)
+            else:
+                sys.modules["verify_ac"] = held
+        self.assertTrue(seen, "the verify lane ran no verifier, so no ceiling was recorded")
         return seen
 
     def test_the_verify_ceiling_defaults_to_the_gate_host_figure(self) -> None:

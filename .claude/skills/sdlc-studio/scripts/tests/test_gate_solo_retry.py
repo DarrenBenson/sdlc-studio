@@ -49,7 +49,7 @@ class SoloRetryTests(unittest.TestCase):
 
         def fake_alone(expr, limit, cwd, **kw):
             timeouts.append(limit)
-            return alone
+            return alone(expr) if callable(alone) else alone
 
         probe = {"mode": "warn", "threshold": 4.0, "load": 18.0, "runs": [], "over": True}
         from lib import drive
@@ -76,6 +76,21 @@ class SoloRetryTests(unittest.TestCase):
         self.assertEqual(report.flaky, [])
         self.assertEqual(report.failures[0]["ac"], "AC1")
         self.assertIn("failed in the batch", report.failures[0]["stderr"])
+
+    def test_a_criterion_red_alone_on_a_second_line_is_not_flaky(self) -> None:
+        """A criterion whose first line flakes and whose second line is red alone fails the lane
+        and is not listed as flaky, so the flake history never counts a criterion judged red.
+        MUTANT: extending the flaky list from every retried line whatever the verdict."""
+        root = self._root()
+        story = root / "sdlc-studio" / "stories" / "US0001-demo.md"
+        story.write_text(STORY + "- **Verify:** pytest tools/tests/test_demo.py::test_two\n",
+                         encoding="utf-8")
+        report, timeouts = self._verify(root, lambda expr: _result(
+            expr.endswith("test_ok"), 0 if expr.endswith("test_ok") else 1, "red alone"))
+        self.assertEqual(len(timeouts), 2)
+        self.assertEqual(report.failed, 1)
+        self.assertEqual(report.flaky, [])
+        self.assertEqual(report.passed, [])
 
     def test_retry_timeout_is_scaled_by_the_config_factor(self) -> None:
         root = self._root("gate:\n  solo_retry_timeout_factor: 3\n")

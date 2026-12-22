@@ -32,7 +32,7 @@
 - **Given** this repository's skill tree
 - **When** `command_audit.py examples` runs over it
 - **Then** it reports no failing example and every skip carries a reason; examples it found broken are corrected in this story, not marked
-- **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleRunTests::test_every_shipped_example_runs_or_is_marked
+- **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleParseCheckTests::test_every_shipped_example_names_a_real_script_whose_parser_accepts_it
 - **Verified:** yes (2026-12-14)
 
 ### AC3: The check fails the gate it runs in

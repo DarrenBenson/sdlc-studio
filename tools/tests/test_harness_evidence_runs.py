@@ -254,7 +254,7 @@ class _HarnessRun:
     def setUpClass(cls):
         cls.page = PAGE.read_text(encoding="utf-8")
 
-    def test_a_cell_moves_only_on_a_dated_run(self):
+    def check_a_cell_moves_only_on_a_dated_run(self):
         self.assertEqual(moved_problems(self.page, self.harness, self.title), [])
         for capability in UNTESTED_BEFORE[self.harness]:
             self.assertRegex(cell(self.page, self.harness, capability), UNTESTED,
@@ -278,6 +278,9 @@ class _HarnessRun:
 class CopilotRunTests(_HarnessRun, unittest.TestCase):
     harness, title = "GitHub Copilot", COPILOT
 
+    def test_a_cell_moves_only_on_a_dated_run(self):
+        self.check_a_cell_moves_only_on_a_dated_run()
+
     def test_the_copilot_record_is_dated_or_not_run_with_a_reason(self):
         record = records(self.page)[self.title]
         self.assertEqual(record_problems(record), [])
@@ -298,6 +301,9 @@ class CopilotRunTests(_HarnessRun, unittest.TestCase):
 
 class CodexRunTests(_HarnessRun, unittest.TestCase):
     harness, title = "Codex", CODEX
+
+    def test_a_cell_moves_only_on_a_dated_run(self):
+        self.check_a_cell_moves_only_on_a_dated_run()
 
     def test_the_codex_record_is_dated_or_not_run_with_a_reason(self):
         record = records(self.page)[self.title]
