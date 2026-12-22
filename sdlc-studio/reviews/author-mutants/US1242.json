@@ -1,0 +1,79 @@
+{
+  "unit": "US1242",
+  "digest": "820be38ab40278b6 at a35cc47f93ba",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1242/US1242-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "upheld re-filtered by a supersession recorded after the freeze",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "            if str(row.get(\"verdict\") or \"\").strip().upper() == critic.REJECT:\n                upheld[fam] += 1",
+      "new": "            if str(row.get(\"verdict\") or \"\").strip().upper() == critic.REJECT and not critic.is_superseded(row):\n                upheld[fam] += 1",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_reviewer_family.py::ReviewerFamilyReportTests::test_nothing_recorded_after_the_signature_moves_a_figure",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "escapes and high-risk units re-read live on a signed page",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    if replay is not None and not replay.get(\"not_measured\"):",
+      "new": "    if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_reviewer_family.py::ReviewerFamilyReportTests::test_nothing_recorded_after_the_signature_moves_a_figure",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "signed page's reviewer_family reading not replayed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "                                 readings[\"reviewer_family\"] if filed is not None\n                                 else filed_reviewer_family)",
+      "new": "                                 None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_reviewer_family.py::ReviewerFamilyReportTests::test_nothing_recorded_after_the_signature_moves_a_figure",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unknown family counted as different or same",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "\"unknown\" if model_family.UNKNOWN in pair else",
+      "new": "\"unknown\" if False else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_reviewer_family.py::ReviewerFamilyReportTests::test_the_report_counts_cross_family_reviews_of_high_risk_units_and_no_figure_without_any",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "first verdict read for the unit instead of the latest",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "got = critic.row_models(live[-1])",
+      "new": "got = critic.row_models(live[0])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_reviewer_family.py::ReviewerFamilyReportTests::test_the_report_counts_cross_family_reviews_of_high_risk_units_and_no_figure_without_any",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "escape charged to the author's family",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "critic.row_models(row)[\"reviewer_family\"] if row",
+      "new": "critic.row_models(row)[\"author_family\"] if row",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_reviewer_family.py::ReviewerFamilyReportTests::test_each_family_states_reviews_upheld_rejections_and_escapes",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "annex version left at 1.13",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "EVIDENCE_SCHEMA_VERSION = \"1.14\"",
+      "new": "EVIDENCE_SCHEMA_VERSION = \"1.13\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_reviewer_family.py::ReviewerFamilyReportTests::test_the_annex_catalogues_the_reviewer_family_section",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "rows with no model dropped from the count",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "            reviews[fam] += 1\n",
+      "new": "            reviews[fam] += 1 if fam != model_family.UNKNOWN else 0\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_reviewer_family.py::ReviewerFamilyReportTests::test_rows_with_no_model_are_counted_as_unknown",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

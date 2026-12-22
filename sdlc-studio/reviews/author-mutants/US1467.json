@@ -1,68 +1,41 @@
 {
   "unit": "US1467",
-  "digest": "86812101e5a74069 at 2e07a87ec5e5",
+  "digest": "f06e3aa431ca7d22 at 16a729ef6ffa",
   "report": "sdlc-studio/.local/lane/landed/lane-us1467/US1467-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "drop shared setup",
+      "mutant": "the end anchor comes back",
       "file": ".claude/skills/sdlc-studio/reference-test-e2e-guidelines.md",
-      "old": "walking the flow once with shared setup, with",
-      "new": "walking the flow once, with",
+      "old": "@US0001-AC2\\b'",
+      "new": "@US0001-AC2$'",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_template_selector_steer.py::SelectorSteerTests::test_references_state_selector_and_journey_rules",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "Prefer to Avoid",
+      "mutant": "the warning about the end anchor is dropped",
       "file": ".claude/skills/sdlc-studio/reference-test-e2e-guidelines.md",
-      "old": "Prefer one spec per user flow",
-      "new": "Avoid one spec per user flow",
+      "old": " A `$` anchor finds a tag only when it is\nthe last one on the test.",
+      "new": "",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_template_selector_steer.py::SelectorSteerTests::test_references_state_selector_and_journey_rules",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "That beats to worse",
-      "file": ".claude/skills/sdlc-studio/reference-test-e2e-guidelines.md",
-      "old": "That beats one spec",
-      "new": "That is worse than one spec",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_template_selector_steer.py::SelectorSteerTests::test_references_state_selector_and_journey_rules",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "drop regex warning",
-      "file": ".claude/skills/sdlc-studio/reference-test-e2e-guidelines.md",
-      "old": "also selects `@US0001-AC20`",
-      "new": "selects it",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_template_selector_steer.py::SelectorSteerTests::test_references_state_selector_and_journey_rules",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "drop whole-suite exception",
+      "mutant": "best practices apply to old criteria too",
       "file": ".claude/skills/sdlc-studio/reference-test-best-practices.md",
-      "old": "and is the exception. This applies",
-      "new": "and is fine. This applies",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_template_selector_steer.py::SelectorSteerTests::test_references_state_selector_and_journey_rules",
+      "old": "applies to new criteria only,",
+      "new": "applies to new criteria and old,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_template_selector_steer.py::SelectorSteerTests::test_guidance_is_forward_only",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "template playwright back to npx",
-      "file": ".claude/skills/sdlc-studio/templates/core/story.md",
-      "old": "(`shell npx playwright test --grep @tag`)",
-      "new": "(`npx playwright test --grep @tag`)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_template_selector_steer.py::AdvisedFormsTests::test_every_advised_form_is_accepted_by_the_verifier",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "best practices vitest back to npx",
-      "file": ".claude/skills/sdlc-studio/reference-test-best-practices.md",
-      "old": "`vitest path/to/file.test.ts -t \"name\"` or",
-      "new": "`npx vitest run path/to/file.test.ts -t \"name\"` or",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_template_selector_steer.py::AdvisedFormsTests::test_every_advised_form_is_accepted_by_the_verifier",
+      "mutant": "the e2e page adds a sweep of closed stories",
+      "file": ".claude/skills/sdlc-studio/reference-test-e2e-guidelines.md",
+      "old": "closed stories.",
+      "new": "closed stories. Then sweep closed stories too.",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_template_selector_steer.py::SelectorSteerTests::test_guidance_is_forward_only",
       "result": "killed",
       "answer": ""
     }

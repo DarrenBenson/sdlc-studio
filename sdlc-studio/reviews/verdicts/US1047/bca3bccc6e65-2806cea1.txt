@@ -1,0 +1,11 @@
+UNIT: US1047
+BRIEF: bca3bccc6e65-2806cea1
+VERDICT: REJECT
+ISSUES: [regression] Adding small_change.py as the 75th script turns tools/tests/test_lean_prd_refresh.py::PrdRulesTests::test_derived_counts_are_bands red (test_lean_prd_refresh.py:1647, "60+ scripts holds in [60, 75), 75 counted"), 1 failed at 8e050614c and 1 passed at its parent 2e07a87ec;
+[new] `start --base` cannot replace a recorded base when an undeclared production file changed since the old one, because `disqualifiers` measures the recorded base (small_change.py:141-146, called at :231) before `--base` is read (:240). Probe: start, commit an unrelated src/c.py, `start --base HEAD` is refused with outgrew-declaration on src/c.py although nothing changed since HEAD. reference-scripts-verify.md says `--base` replaces the base, and the story's notes say it applies to an In Progress unit;
+[new] A first `start --base REF` records a base its own predicate then rejects: with src/a.py and an undeclared src/c.py committed since REF, start exits 0 and the next check exits 1 with outgrew-declaration, since the requested base is never measured (small_change.py:231-241);
+[new] With the fix uncommitted in the working tree, start refuses saying every criterion passes at HEAD and HEAD holds the change, which is false (small_change.py:245-249). The dry run reads the working tree, and `git show HEAD:src/a.py` in the probe held no fix. `--base HEAD` gets past it;
+[gap] Five guards survive deletion with both test files green: the non-story non-bug refusal (small_change.py:194), the terminal-status refusal (:229), the git-tree guard (:237), and the unresolvable and non-ancestor `--base` refusals (:205, :207). A probe confirmed the terminal, git-tree and unresolvable refusals work as written
+BLOCKING: [regression] Adding small_change.py as the 75th script turns tools/tests/test_lean_prd_refresh.py::PrdRulesTests::test_derived_counts_are_bands red;
+[new] `start --base` cannot replace a recorded base when an undeclared production file changed since the old one
+RULINGS: AC1 to AC5 pass by verify_ac dry run, and each criterion's named mutant was applied and killed. Of 117 related test files run at 8e050614c, 3958 tests passed and 1 failed, the regression above.

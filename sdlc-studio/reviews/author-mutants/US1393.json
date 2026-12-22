@@ -1,0 +1,43 @@
+{
+  "unit": "US1393",
+  "digest": "002303173038a18f at 16a729ef6ffa",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1392b/US1393-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "apply/add --epic-title stamps nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "    external = _is_external(rpath)\n    minted: list[Path] = []\n    try:\n        ep = artifact.new(",
+      "new": "    external = False\n    minted: list[Path] = []\n    try:\n        ep = artifact.new(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine_external_provenance.py::RefineExternalProvenanceTests::test_apply_and_add_stamp_every_story",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "--into path stamps nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "    external = _is_external(rpath)\n    minted: list[Path] = []\n    try:\n        story_ids: list[str] = []",
+      "new": "    external = False\n    minted: list[Path] = []\n    try:\n        story_ids: list[str] = []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine_external_provenance.py::RefineExternalProvenanceTests::test_a_story_added_into_an_existing_epic_is_stamped_too",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every request is read as external",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "return not verify_ac.shell_allowed_for(rpath.read_text(encoding=\"utf-8\"))",
+      "new": "return True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine_external_provenance.py::RefineExternalProvenanceTests::test_the_stamp_is_the_one_verify_ac_reads_and_an_ordinary_request_adds_none",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reference sentence reversed",
+      "file": ".claude/skills/sdlc-studio/reference-cr.md",
+      "old": "a CR with no stamp mints stories with none.",
+      "new": "a CR with no stamp mints stories with the stamp.",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine_external_provenance.py::RefineExternalProvenanceTests::test_the_reference_states_the_carry_and_its_opposite",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

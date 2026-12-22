@@ -1,6 +1,6 @@
 # US1047: Start a small change outside a run with one command that records its base commit
 
-> **Status:** Ready
+> **Status:** Done
 > **Delivers:** CR0626
 > **Created:** 2026-10-09
 > **Created-by:** sdlc-studio new
@@ -20,14 +20,19 @@
 
 - **AC1:** Given an Open bug whose executable criterion fails at HEAD, in a git tree with no open run, when `small_change.py start --unit BG0001` runs, then the bug is In Progress, carries `Small-change: <HEAD sha>`, and the output names the remaining commands of the path.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py::SmallChangeStartTests::test_start_moves_the_unit_and_records_its_base
+  - **Verified:** yes (2026-12-22)
 - **AC2:** Given a change request id, when `small_change.py start` runs on it, then it exits non-zero naming `refine.py apply`, and nothing is written.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py::SmallChangeStartTests::test_a_request_is_refused_until_refined
+  - **Verified:** yes (2026-12-22)
 - **AC3:** Given a bug whose criteria carry no Verify line, when `small_change.py start` runs on it, then it exits non-zero saying the path keeps an executable criterion, and nothing is written.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py::SmallChangeStartTests::test_a_unit_without_an_executable_criterion_is_refused
+  - **Verified:** yes (2026-12-22)
 - **AC4:** Given a started small change whose recorded base is an earlier commit, when `small_change.py start` runs again at a later HEAD, then the recorded base is unchanged.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py::SmallChangeStartTests::test_a_second_start_keeps_the_first_base
+  - **Verified:** yes (2026-12-22)
 - **AC5:** Given an Open bug whose fix is already committed, so every executable criterion passes at HEAD, when `small_change.py start` runs without `--base`, then it exits non-zero naming `--base <ref>`, and nothing is written.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py::SmallChangeStartTests::test_a_base_that_already_holds_the_change_is_refused
+  - **Verified:** yes (2026-12-22)
 
 ## Notes
 

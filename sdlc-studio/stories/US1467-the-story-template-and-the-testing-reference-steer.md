@@ -1,6 +1,6 @@
 # US1467: The story template and the testing reference steer each executable criterion to a named test or tag
 
-> **Status:** In Progress
+> **Status:** Done
 > **Forced-override:** 2026-12-22: --force waived 1 gate(s) on In Progress - US1467 is Done: moving it back to In Progress would reopen it, which only an explicit ask does
 > **Risk-class:** elevated
 > **Delivers:** CR0793

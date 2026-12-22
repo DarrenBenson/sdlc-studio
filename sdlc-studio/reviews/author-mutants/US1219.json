@@ -1,0 +1,52 @@
+{
+  "unit": "US1219",
+  "digest": "4cd8913b972fc77b at a35cc47f93ba",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1219/US1219-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "a 3-point unit is not small",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "row[\"points\"] <= REVIEW_BATCH_POINTS",
+      "new": "row[\"points\"] < REVIEW_BATCH_POINTS",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_small_units_are_grouped_three_to_a_reviewer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "four units to a reviewer",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "REVIEW_BATCH_UNITS = 3",
+      "new": "REVIEW_BATCH_UNITS = 4",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_small_units_are_grouped_three_to_a_reviewer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "only the first unit's author excluded",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "{'; '.join(authors)}",
+      "new": "{authors[0]}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_a_batch_names_every_units_author_as_excluded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unsized unit treated as small",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "row[\"points\"] is not None and row[\"points\"] <= REVIEW_BATCH_POINTS",
+      "new": "(row[\"points\"] or 0) <= REVIEW_BATCH_POINTS",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_a_single_or_unsized_unit_is_alone_and_the_grouping_is_stable",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the sprint reference states another point limit",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "each of at most 3 points",
+      "new": "each of at most 5 points",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_the_references_state_the_review_batch_rule",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,23 +1,68 @@
 {
   "unit": "BG2108",
-  "digest": "cbf6b6f7ad499377 at f6f9aae9bbdb",
+  "digest": "13807a5e12a11702 at 16a729ef6ffa",
   "report": "sdlc-studio/.local/lane/landed/lane-bg2118/BG2108-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "hook skips the PRD row call (no host)",
-      "file": ".githooks/commit-msg",
-      "old": "if [ -f \"$prd_row\" ] &&",
-      "new": "if false && [ -f \"$prd_row\" ] &&",
-      "test": "tools/tests/test_prd_changelog_row.py::PrdChangelogRowHookTests::test_the_hook_refuses_a_prd_change_with_no_row_and_takes_one_with_it",
+      "mutant": "strict utf-8 read",
+      "file": "tools/prd_changelog_row.py",
+      "old": ".decode(\"utf-8\", errors=\"replace\")",
+      "new": ".decode(\"utf-8\")",
+      "test": "tools/tests/test_prd_changelog_row.py::PrdChangelogRowTests::test_a_message_that_is_not_utf8_is_judged_not_refused_with_a_traceback",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "refusal does not name the unit",
+      "mutant": "strict utf-8 read, real hook",
       "file": "tools/prd_changelog_row.py",
-      "old": "add a \"\n            f\"row naming {units[0]}, the",
-      "new": "add a \"\n            f\"row naming its unit, the",
-      "test": "tools/tests/test_prd_changelog_row.py::PrdChangelogRowTests::test_the_refusal_names_the_committing_unit",
+      "old": ".decode(\"utf-8\", errors=\"replace\")",
+      "new": ".decode(\"utf-8\")",
+      "test": "tools/tests/test_prd_changelog_row.py::PrdChangelogRowHookTests::test_a_non_utf8_message_with_its_row_lands_and_a_prd_refusal_gives_the_prd_remedy",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "whole PRD searched",
+      "file": "tools/prd_changelog_row.py",
+      "old": "    table = section(prd, \"## Changelog\")\n    if any",
+      "new": "    table = prd\n    if any",
+      "test": "tools/tests/test_prd_changelog_row.py::PrdChangelogRowTests::test_the_row_must_sit_in_the_changelog_and_one_named_unit_is_enough",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every named unit needs a row",
+      "file": "tools/prd_changelog_row.py",
+      "old": "if any(re.search(rf\"\\b{u}\\b\", table) for u in units):\n        return []",
+      "new": "if all(re.search(rf\"\\b{u}\\b\", table) for u in units):\n        return []",
+      "test": "tools/tests/test_prd_changelog_row.py::PrdChangelogRowTests::test_the_row_must_sit_in_the_changelog_and_one_named_unit_is_enough",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "working tree read for the PRD",
+      "file": "tools/prd_changelog_row.py",
+      "old": "_git(root, \"show\", f\":{PRD}\")",
+      "new": "subprocess.CompletedProcess([], 0, (root / PRD).read_text(encoding=\"utf-8\"), \"\")",
+      "test": "tools/tests/test_prd_changelog_row.py::PrdChangelogRowTests::test_the_row_must_sit_in_the_changelog_and_one_named_unit_is_enough",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "body names the unit",
+      "file": "tools/prd_changelog_row.py",
+      "old": "return lines[0] if lines else None",
+      "new": "return \" \".join(lines) if lines else None",
+      "test": "tools/tests/test_prd_changelog_row.py::PrdChangelogRowTests::test_the_row_must_sit_in_the_changelog_and_one_named_unit_is_enough",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "hook keeps the Refs-only advice",
+      "file": ".githooks/commit-msg",
+      "old": "for a PRD refusal, name the unit in the subject and add a Changelog row naming that id to sdlc-studio/prd.md; otherwise ",
+      "new": "",
+      "test": "tools/tests/test_prd_changelog_row.py::PrdChangelogRowHookTests::test_a_non_utf8_message_with_its_row_lands_and_a_prd_refusal_gives_the_prd_remedy",
       "result": "killed",
       "answer": ""
     }

@@ -1,6 +1,6 @@
 # EP0286: A small change takes a documented, tooled path: an executable criterion, an independent review and the terminal transition, without a run
 
-> **Status:** Draft
+> **Status:** In Progress
 > **Derived Point Total:** 21
 > **Parent:** CR0626
 > **Created:** 2026-10-09
@@ -14,7 +14,7 @@ Decomposed from CR0626. Delivers the work CR0626 requested.
 
 ## Story Breakdown
 
-- [ ] [US1047: Start a small change outside a run with one command that records its base commit](../stories/US1047-start-a-small-change-outside-a-run-with.md)
+- [x] [US1047: Start a small change outside a run with one command that records its base commit](../stories/US1047-start-a-small-change-outside-a-run-with.md)
 - [ ] [US1048: The small-change check refuses a change the path does not fit, naming every reason at once](../stories/US1048-the-small-change-check-refuses-a-change-the.md)
 - [ ] [US1049: The review brief and revert-check diff against the base a small change recorded](../stories/US1049-the-review-brief-and-revert-check-diff-against.md)
 - [ ] [US1050: A small change reaches its terminal status only on an independent approval at the derived depth while it still qualifies, and then owes no sprint close](../stories/US1050-a-small-change-reaches-its-terminal-status-only.md)

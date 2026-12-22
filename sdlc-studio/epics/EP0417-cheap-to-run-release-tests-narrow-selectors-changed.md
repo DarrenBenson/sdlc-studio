@@ -15,7 +15,7 @@ Decomposed from CR0793. Delivers the work CR0793 requested.
 ## Story Breakdown
 
 - [x] [US1466: `verify_ac` lint warns on a new whole-suite Verify line, names the narrower form, and refuses it when armed unless an escape names why](../stories/US1466-verify-ac-lint-warns-on-a-new-whole.md)
-- [ ] [US1467: The story template and the testing reference steer each executable criterion to a named test or tag](../stories/US1467-the-story-template-and-the-testing-reference-steer.md)
+- [x] [US1467: The story template and the testing reference steer each executable criterion to a named test or tag](../stories/US1467-the-story-template-and-the-testing-reference-steer.md)
 - [x] [US1468: gate.py --release verifies only the criteria reached by files changed since the last green full verify, always running a criterion whose test file changed](../stories/US1468-gate-py-release-verifies-only-the-criteria-reached.md)
 - [x] [US1469: The release report names the verify mode, its base commit and the count not run, and --full or the configured schedule runs the whole corpus](../stories/US1469-the-release-report-names-the-verify-mode-its.md)
 - [x] [US1470: A criterion red in the parallel release pass is retried alone with a scaled timeout and reported as flaky under load, with the load read, instead of failing the lane](../stories/US1470-a-criterion-red-in-the-parallel-release-pass.md)

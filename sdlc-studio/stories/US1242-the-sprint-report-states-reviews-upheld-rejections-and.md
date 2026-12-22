@@ -1,6 +1,6 @@
 # US1242: The sprint report states reviews, upheld rejections and traced escapes for each reviewer model family
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0698
 > **Depends on:** --
@@ -27,6 +27,7 @@
 - **When** `sprint_report.py` builds the run's report
 - **Then** its reviewer-family section has one row per family stating the reviews done, the rejections upheld (a REJECT not superseded as recorded in error) and the escapes traced to that family's approvals. Fails on: the superseded REJECT counted as upheld, the escape charged to the other family, or one total for all reviewers
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_reviewer_family.py::ReviewerFamilyReportTests::test_each_family_states_reviews_upheld_rejections_and_escapes
+- **Verified:** yes (2026-12-22)
 
 ### AC2: Verdicts naming no model are a row of their own
 
@@ -34,6 +35,7 @@
 - **When** the report is built
 - **Then** those rows are counted under `unknown`, and the families' review counts sum to the run's delivery verdict rows. Fails on: rows with no model dropped from the table, or folded into a named family
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_reviewer_family.py::ReviewerFamilyReportTests::test_rows_with_no_model_are_counted_as_unknown
+- **Verified:** yes (2026-12-22)
 
 ### AC3: The annex catalogues the section the builder emits
 
@@ -41,6 +43,7 @@
 - **When** the page's sections and row keys are read against the annex tables
 - **Then** the annex lists the section, its placement, when it is emitted and every row key it carries, and the annex's minor version is raised. Fails on: a section or row key the page carries and the annex does not, or an unchanged annex version
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_reviewer_family.py::ReviewerFamilyReportTests::test_the_annex_catalogues_the_reviewer_family_section
+- **Verified:** yes (2026-12-22)
 
 ### AC4: The report counts the high-risk units reviewed by a different family, out of how many
 
@@ -48,6 +51,7 @@
 - **When** the sprint report is built
 - **Then** it states that 1 of 3 high-risk units was reviewed by a different model family, names the same-family unit and the unknown unit separately, counts only each unit's latest delivery verdict, and reads the family through `lib/model_family.py`; a run with no high-risk unit prints no figure. Fails on: an unknown family counted as different, a unit counted once per review round, or a `0 of 0` line read as a measured result
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_reviewer_family.py::ReviewerFamilyReportTests::test_the_report_counts_cross_family_reviews_of_high_risk_units_and_no_figure_without_any
+- **Verified:** yes (2026-12-22)
 
 ### AC5: Single-model harness (D0694): its verdicts are unknown, never a guessed family
 
@@ -55,6 +59,7 @@
 - **When** the report is built
 - **Then** its verdicts are counted under `unknown` in the family table and as unknown in the high-risk line, with no refusal and no fallback to a vendor's family, said plainly in the section. Fails on: a guessed family, or the report refusing to build
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_reviewer_family.py::ReviewerFamilyReportTests::test_a_single_model_harness_reads_unknown_and_the_report_still_builds
+- **Verified:** yes (2026-12-22)
 
 ## Notes
 

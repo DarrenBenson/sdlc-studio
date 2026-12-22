@@ -1,0 +1,52 @@
+{
+  "unit": "US1392",
+  "digest": "91fc572e3b03e721 at 16a729ef6ffa",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1392b/US1392-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "Delivers is not looked through",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "for token in re.split(r\"[\\s,;]+\", sdlc_md.extract_field(text, \"Delivers\") or \"\"):\n            token = token.strip",
+      "new": "for token in []:\n            token = token.strip",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_the_plan_names_and_refuses_each_external_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a stray confirmation is ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "stray = [c for c in wanted if c not in external]",
+      "new": "stray = []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_a_confirmation_admits_only_its_unit_and_is_recorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "one confirmation admits every external unit",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "owed = [u for u in external if u not in wanted]",
+      "new": "owed = [] if wanted else list(external)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_a_confirmation_admits_only_its_unit_and_is_recorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the confirmation is not recorded",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "extra[\"external_confirmed\"] = sorted(external)",
+      "new": "extra[\"external_confirmed\"] = []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_a_confirmation_admits_only_its_unit_and_is_recorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "--write does not refuse",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if refusal and getattr(args, \"write\", False):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_the_plan_names_and_refuses_each_external_unit",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

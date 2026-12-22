@@ -1,0 +1,6 @@
+UNIT: US1393
+BRIEF: 0130e3fe37a5-cdcc9d4f
+VERDICT: APPROVE
+ISSUES: [gap] no test covers an RFC, the second kind of request the changelog fragment claims, nor `apply --into`. Both CR and RFC were executed under schema v3 and every story was stamped;
+  [pre-existing] a request stamped `external (github #12)` hands on no stamp, because `verify_ac.shell_allowed_for` (verify_ac.py:3306) reads only the bare word. The shell gate reads the request the same way
+BLOCKING: none

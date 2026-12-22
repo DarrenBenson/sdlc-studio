@@ -1,26 +1,8 @@
 {
   "unit": "US1047",
-  "digest": "4be72c5e7bef42de at 8e050614c590",
-  "report": "sdlc-studio/.local/lane/landed/lane-us1047/US1047-mutation-edits.json",
+  "digest": "51d18ecc55dd19de at 16a729ef6ffa",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1047r/US1047-mutation-edits.json",
   "mutants": [
-    {
-      "mutant": "start moves the status but writes no base",
-      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
-      "old": "        transition.annotate(root, uid, FIELD, sha)\n",
-      "new": "        pass\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py::SmallChangeStartTests::test_start_moves_the_unit_and_records_its_base",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a re-run overwrites the base with HEAD",
-      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
-      "old": "    elif recorded:\n        sha = recorded",
-      "new": "    elif False:\n        sha = recorded",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py::SmallChangeStartTests::test_a_second_start_keeps_the_first_base",
-      "result": "killed",
-      "answer": ""
-    },
     {
       "mutant": "start records HEAD without the dry run",
       "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
@@ -31,20 +13,92 @@
       "answer": ""
     },
     {
-      "mutant": "a change request is accepted as a unit",
+      "mutant": "a re-run overwrites the base with HEAD",
       "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
-      "old": "    if type_ == \"cr\":",
-      "new": "    if False:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py::SmallChangeStartTests::test_a_request_is_refused_until_refined",
+      "old": "(recorded or head)",
+      "new": "head",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py::SmallChangeStartTests::test_a_second_start_keeps_the_first_base",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a unit with only manual criteria is accepted",
+      "mutant": "the requested base is not measured",
       "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
-      "old": "    if not _executable(text):",
+      "old": "reasons = disqualifiers(root, uid, text, base=sha)",
+      "new": "reasons = disqualifiers(root, uid, text)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py::SmallChangeStartTests::test_base_replaces_an_old_base_past_an_undeclared_change",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the first base is not measured against its diff",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "reasons = disqualifiers(root, uid, text, base=sha)",
+      "new": "reasons = []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py::SmallChangeStartTests::test_a_first_base_whose_diff_does_not_fit_is_refused_and_not_recorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an uncommitted fix is said to be held by HEAD",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "            if dirty:",
+      "new": "            if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py::SmallChangeStartTests::test_an_uncommitted_fix_is_not_said_to_be_held_by_head",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a rfc is accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "    if type_ not in (\"story\", \"bug\"):",
       "new": "    if False:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py::SmallChangeStartTests::test_a_unit_without_an_executable_criterion_is_refused",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py::SmallChangeStartTests::test_only_a_story_or_a_bug_is_started",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a finished unit is started again",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "    if sdlc_md.is_terminal_status(type_, canon or \"\") and not (started and checking):",
+      "new": "    if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py::SmallChangeStartTests::test_a_finished_unit_is_not_started_again",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the git-tree guard is dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "    if _git(root, \"rev-parse\", \"--git-dir\").returncode != 0 or not _rev(root, \"HEAD\"):",
+      "new": "    if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py::SmallChangeStartTests::test_start_needs_a_git_tree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unresolvable base is accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "    if not sha:\n        raise Refusal(f\"--base",
+      "new": "    if False:\n        raise Refusal(f\"--base",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py::SmallChangeStartTests::test_a_base_must_resolve_and_be_an_ancestor_of_head",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a non-ancestor base is accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "\"--is-ancestor\", sha, \"HEAD\").returncode != 0",
+      "new": "\"--is-ancestor\", sha, \"HEAD\").returncode < 0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py::SmallChangeStartTests::test_a_base_must_resolve_and_be_an_ancestor_of_head",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "start drops the empty-protected note",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "    if note:\n        print(note)\n    print(\"Next",
+      "new": "    if False:\n        print(note)\n    print(\"Next",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py::SmallChangeStartTests::test_start_says_when_no_protected_surface_is_configured",
       "result": "killed",
       "answer": ""
     }

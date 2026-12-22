@@ -1,0 +1,14 @@
+UNIT: US1048
+BRIEF: 4195b1948bee-4e971490
+VERDICT: REJECT
+ISSUES: [new] `check` fails open when the recorded base is not in the clone: `_since_base` ignores git's exit code (small_change.py:104), so a failed diff reads as no committed or tracked change. Probe: a unit with an undeclared committed src/c.py exits 1 in the full clone and prints "fits the small-change path" with exit 0 in a `--depth 1` clone of the same commit. An unknown sha gives the same false pass with src/c.py edited and uncommitted;
+[new] Moving an undeclared production file onto a declared path passes: `git diff --name-only` detects the rename and lists only the new name (small_change.py:104). Probe: Affects src/new.py, `git mv src/b.py src/new.py`, commit, check exits 0 though src/b.py is gone;
+[new] A `small_change.protected` written as one string is dropped and the output then says the setting is empty (small_change.py:83-84, :178). Probe: `protected: "src/a.py"` with a unit declaring src/a.py prints "small_change.protected is empty" and fits, exit 0, while `config.py show` prints the value;
+[new] Paths with spaces are split and non-ASCII ones stay quoted (small_change.py:104-105), so a declared `src/a b.py` is refused as "b.py, src/a changed";
+[new] `check` prints that a change request fits the path with exit 0, and says the same of a Fixed bug and a bug with no Verify line, all of which start refuses (small_change.py:280-296);
+[new] A declared `./src/a.py` is refused as undeclared once src/a.py is edited, since the names are compared unnormalised (small_change.py:144);
+[gap] Seven mutants survive both test files: the configured `max_production_files` ignored (small_change.py:89), an unreadable run record read as no reason (:156), untracked files not read (:105), only uncommitted edits read (:104), the markdown and test exemption dropped from `_is_production` (:110), and the empty-protected note dropped from check (:289) and from start (:269)
+BLOCKING: [new] `check` fails open when the recorded base is not in the clone;
+[new] Moving an undeclared production file onto a declared path passes;
+[new] A `small_change.protected` written as one string is dropped and the output then says the setting is empty
+RULINGS: AC1 to AC5 pass by verify_ac dry run, and the criteria's named mutants I applied were killed. The script-count test regression in this commit is recorded on US1047, which adds the script.

@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 145 |
-| Ready | 14 |
+| Ready | 11 |
 | Planned | 0 |
-| In Progress | 1 |
+| In Progress | 0 |
 | Review | 0 |
-| Done | 1109 |
+| Done | 1113 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 100 |
@@ -38,7 +38,7 @@
 | [US1026](US1026-refine-apply-breakdown-mints-each-story-with-the.md) | refine apply --breakdown mints each story with the persona, user story and criteria its entry carries | Draft | EP0283 | 2026-10-09 | 2026-10-09 |
 | [US1027](US1027-a-breakdown-entry-artifact-py-new-would-refuse.md) | A breakdown entry artifact.py new would refuse is refused before anything is minted, naming the story | Draft | EP0283 | 2026-10-09 | 2026-10-09 |
 | [US1028](US1028-a-breakdown-entry-s-depends-on-and-notes.md) | A breakdown entry's depends_on and notes land on the story refine mints | Draft | EP0283 | 2026-10-09 | 2026-10-09 |
-| [US1047](US1047-start-a-small-change-outside-a-run-with.md) | Start a small change outside a run with one command that records its base commit | Ready | EP0286 | 2026-10-09 | 2026-10-09 |
+| [US1047](US1047-start-a-small-change-outside-a-run-with.md) | Start a small change outside a run with one command that records its base commit | Done | EP0286 | 2026-10-09 | 2026-10-09 |
 | [US1048](US1048-the-small-change-check-refuses-a-change-the.md) | The small-change check refuses a change the path does not fit, naming every reason at once | Ready | EP0286 | 2026-10-09 | 2026-10-09 |
 | [US1049](US1049-the-review-brief-and-revert-check-diff-against.md) | The review brief and revert-check diff against the base a small change recorded | Ready | EP0286 | 2026-10-09 | 2026-10-09 |
 | [US1050](US1050-a-small-change-reaches-its-terminal-status-only.md) | A small change reaches its terminal status only on an independent approval at the derived depth while it still qualifies, and then owes no sprint close | Ready | EP0286 | 2026-10-09 | 2026-10-09 |
@@ -102,7 +102,7 @@
 | [US1239](US1239-each-recorded-verdict-states-the-reviewer-s-model.md) | Each recorded verdict states the reviewer's model and harness, or unknown where the store gives neither | Done | EP0341 | 2026-11-17 | 2026-11-17 |
 | [US1240](US1240-with-review-reviewer-family-set-to-different-a.md) | With review.reviewer_family set to different, a same-family verdict is refused and an unknown needs a waiver | Ready | EP0341 | 2026-11-17 | 2026-11-17 |
 | [US1241](US1241-the-review-brief-names-the-harness-and-model.md) | The review brief names the harness and model to dispatch the reviewer to when the family setting is on | Ready | EP0341 | 2026-11-17 | 2026-11-17 |
-| [US1242](US1242-the-sprint-report-states-reviews-upheld-rejections-and.md) | The sprint report states reviews, upheld rejections and traced escapes for each reviewer model family | Ready | EP0341 | 2026-11-17 | 2026-11-17 |
+| [US1242](US1242-the-sprint-report-states-reviews-upheld-rejections-and.md) | The sprint report states reviews, upheld rejections and traced escapes for each reviewer model family | Done | EP0341 | 2026-11-17 | 2026-11-17 |
 | [US1243](US1243-the-prompt-audit-of-the-instruction-files-is.md) | The prompt audit of the instruction files is committed, each finding dispositioned and each kept gate named | Draft | EP0342 | 2026-11-17 | 2026-11-17 |
 | [US1244](US1244-this-repository-s-always-loaded-instruction-files-take.md) | This repository's always-loaded instruction files take the accepted cuts, sizes reported before and after | Draft | EP0342 | 2026-11-17 | 2026-11-17 |
 | [US1245](US1245-the-shipped-instruction-templates-and-skill-md-take.md) | The shipped instruction templates and SKILL.md take the accepted cuts and reach projects on project upgrade | Draft | EP0342 | 2026-11-17 | 2026-11-17 |
@@ -180,7 +180,7 @@
 | [US1390](US1390-sprint-cost-anatomy-and-the-sprint-report-price.md) | sprint cost --anatomy and the sprint report price every session of a run handed over under D0682 | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1391](US1391-lane-brief-and-critic-brief-print-a-unit.md) | lane brief and critic brief print a unit's externally sourced text inside a fence that names its source and says it is data | Ready | EP0391 | 2026-12-06 | 2026-12-06 |
 | [US1392](US1392-sprint-plan-names-each-unit-of-external-provenance.md) | sprint plan names each unit of external provenance and refuses it until the operator confirms it | Ready | EP0391 | 2026-12-06 | 2026-12-06 |
-| [US1393](US1393-refine-carries-the-external-provenance-stamp-from-a.md) | refine carries the external provenance stamp from a CR to every story it decomposes into | Ready | EP0391 | 2026-12-06 | 2026-12-06 |
+| [US1393](US1393-refine-carries-the-external-provenance-stamp-from-a.md) | refine carries the external provenance stamp from a CR to every story it decomposes into | Done | EP0391 | 2026-12-06 | 2026-12-06 |
 | [US1394](US1394-the-shipped-routing-effort-default-for-docs-units.md) | The shipped routing.effort default for docs units is set from run thirty's measurement, or stays inherit | Draft | EP0392 | 2026-12-06 | 2026-12-06 |
 | [US1395](US1395-backlog-triage-s-duplicate-lens-skips-a-pair.md) | `backlog_triage`'s duplicate lens skips a pair one side rules distinct, by a Distinct-from line or a dated audit ruling naming the other | Draft | EP0393 | 2026-12-06 | 2026-12-06 |
 | [US1396](US1396-the-close-the-report-the-retro-and-sprint.md) | The close and the report lead with price-table dollars per model and component, label the weighted figure as a comparison unit, and put a one-line cost under the verdict | Done | EP0394 | 2026-12-06 | 2026-12-06 |
@@ -254,7 +254,7 @@
 | [US1464](US1464-the-run-report-states-the-bugs-its-reviews.md) | The run report states the bugs its reviews filed per unit judged and the gaps left recorded | Done | EP0415 | 2026-12-17 | 2026-12-17 |
 | [US1465](US1465-cut-v6-7-0.md) | Cut v6.7.0 | Done | EP0416 | 2026-12-17 | 2026-12-17 |
 | [US1466](US1466-verify-ac-lint-warns-on-a-new-whole.md) | `verify_ac` lint warns on a new whole-suite Verify line, names the narrower form, and refuses it when armed unless an escape names why | Done | EP0417 | 2026-12-20 | 2026-12-20 |
-| [US1467](US1467-the-story-template-and-the-testing-reference-steer.md) | The story template and the testing reference steer each executable criterion to a named test or tag | In Progress | EP0417 | 2026-12-20 | 2026-12-20 |
+| [US1467](US1467-the-story-template-and-the-testing-reference-steer.md) | The story template and the testing reference steer each executable criterion to a named test or tag | Done | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1468](US1468-gate-py-release-verifies-only-the-criteria-reached.md) | gate.py --release verifies only the criteria reached by files changed since the last green full verify, always running a criterion whose test file changed | Done | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1469](US1469-the-release-report-names-the-verify-mode-its.md) | The release report names the verify mode, its base commit and the count not run, and --full or the configured schedule runs the whole corpus | Done | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1470](US1470-a-criterion-red-in-the-parallel-release-pass.md) | A criterion red in the parallel release pass is retried alone with a scaled timeout and reported as flaky under load, with the load read, instead of failing the lane | Done | EP0417 | 2026-12-20 | 2026-12-20 |

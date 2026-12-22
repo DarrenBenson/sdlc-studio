@@ -1,6 +1,6 @@
 # US1393: refine carries the external provenance stamp from a CR to every story it decomposes into
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0763
 > **Created:** 2026-12-06
@@ -25,6 +25,7 @@
 - **When** `refine.py apply` decomposes it, and `refine.py add` then appends a third
 - **Then** all three stories carry `> **Provenance:** external`, written by the tool. Fails on: only the first story stamped, or `add` missing the stamp `apply` writes
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_refine_external_provenance.py::RefineExternalProvenanceTests::test_apply_and_add_stamp_every_story
+- **Verified:** yes (2026-12-22)
 
 ### AC2: The stamp holds the shell verifiers, and an ordinary request adds none
 
@@ -32,6 +33,7 @@
 - **When** `verify_ac.py run` runs on the first, and the second is refined
 - **Then** the shell verifier is refused as external, and the second request's stories carry no Provenance line. Fails on: a stamp verify_ac does not read, or a stamp on every story
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_refine_external_provenance.py::RefineExternalProvenanceTests::test_the_stamp_is_the_one_verify_ac_reads_and_an_ordinary_request_adds_none
+- **Verified:** yes (2026-12-22)
 
 ## Revision History
 

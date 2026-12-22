@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 2 |
+| Open | 4 |
 | In Progress | 0 |
 | Fixed | 1640 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2123** |
+| **Total** | **2125** |
 
 ## All Bugs
 
@@ -377,6 +377,8 @@
 | [BG2122](BG2122-us1473-reached-the-review-cap-on-a-cr0793.md) | US1473 reached the review cap on a CR0793 criteria count its source did not reproduce | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2123](BG2123-us1482-renamed-cursor-to-grok-build-in-readme.md) | US1482 renamed Cursor to Grok Build in README's 6.3 cost paragraph, which names the meters the report reads | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2124](BG2124-the-whole-suite-lint-advice-names-npx-verify.md) | The whole-suite lint advice names npx Verify forms the verifier refuses | Fixed | Low | 2026-12-22 | 2026-12-22 |
+| [BG2125](BG2125-us1048-did-not-converge-in-review-round-2.md) | US1048 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2126](BG2126-bg2108-did-not-converge-in-review-round-2.md) | BG2108 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
 
 ## Archived Releases
 

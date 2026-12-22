@@ -1,68 +1,140 @@
 {
   "unit": "US1048",
-  "digest": "a153973b7bac938a at 8e050614c590",
-  "report": "sdlc-studio/.local/lane/landed/lane-us1047/US1048-mutation-edits.json",
+  "digest": "028d0a930f0bd008 at 16a729ef6ffa",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1047r/US1048-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "a not-yet-created file is not counted as production",
+      "mutant": "the configured file limit is ignored",
       "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
-      "old": "production = targets[\"production\"] + targets[\"unresolvable\"]",
-      "new": "production = targets[\"production\"]",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_more_production_files_than_the_limit_is_refused",
+      "old": "    limit = _max_files(root)",
+      "new": "    limit = 1",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_a_bad_file_limit_is_refused_and_a_larger_one_is_honoured",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "the spec_paths reading is dropped",
+      "mutant": "an unreadable run record is no reason",
       "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
-      "old": "glob = _glob_hits(path, spec_globs)",
-      "new": "glob = None",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_each_protected_surface_is_refused",
+      "old": "return [_reason(\"run-unreadable\", error=exc)]",
+      "new": "return []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_an_unreadable_run_record_is_a_reason",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "the runtime field is not read",
+      "mutant": "untracked files are not read",
       "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
-      "old": "    if runtime and runtime",
-      "new": "    if False and runtime and runtime",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_each_protected_surface_is_refused",
+      "old": "    changed += _git_names(root, \"ls-files\", \"-z\", \"--others\", \"--exclude-standard\")\n    return sorted({_norm(n)",
+      "new": "    return sorted({_norm(n)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_what_is_read_since_the_base",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "the awaiting-signature check is dropped",
+      "mutant": "only uncommitted edits are read",
       "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
-      "old": "    for rec in waiting:",
-      "new": "    for rec in []:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_each_collision_with_a_run_is_refused",
+      "old": "\"--no-renames\", base)",
+      "new": "\"--no-renames\", \"HEAD\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_what_is_read_since_the_base",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "the shared-file check is dropped",
+      "mutant": "markdown and tests are production",
       "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
-      "old": "            if shared:",
-      "new": "            if False:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_each_collision_with_a_run_is_refused",
+      "old": "    return not (verify_ac._is_markdown(path) or verify_ac.is_test_path(path)\n                or path.startswith",
+      "new": "    return not (path.startswith",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_what_is_read_since_the_base",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "start runs a predicate without the protected arm",
+      "mutant": "a rename is detected as one name",
       "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
-      "old": "    reasons = disqualifiers(root, uid, text)\n    if reasons:\n        raise",
-      "new": "    reasons = [r for r in disqualifiers(root, uid, text) if r[0] != 'protected-path']\n    if reasons:\n        raise",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_every_reason_is_named_in_one_pass_by_both_verbs",
+      "old": "\"-z\", \"--no-renames\", base)",
+      "new": "\"-z\", base)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_a_rename_onto_a_declared_path_counts_the_old_file_as_changed",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "untracked and uncommitted files are not read",
+      "mutant": "git output is not NUL separated",
       "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
-      "old": "    changed = _git(root, \"diff\", \"--name-only\", base).stdout.split()",
-      "new": "    changed = _git(root, \"diff\", \"--name-only\", base, \"HEAD\").stdout.split()",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_a_change_that_outgrew_its_declaration_no_longer_qualifies",
+      "old": "\"diff\", \"--name-only\", \"-z\", \"--no-renames\", base",
+      "new": "\"diff\", \"--name-only\", \"--no-renames\", base",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_each_changed_name_is_read_whole_even_with_spaces_and_accents",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "names are compared unnormalised",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "    return posixpath.normpath(path.strip().strip(\"`\").replace(\"\\\\\", \"/\"))",
+      "new": "    return path",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_spaces_non_ascii_and_dot_slash_names_compare_as_declared",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a failed diff reads as no change",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "    if done.returncode != 0:",
+      "new": "    if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_a_diff_git_cannot_read_is_a_refusal_naming_git",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a base missing from the clone is not refused",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "    if _git(root, \"cat-file\", \"-e\", f\"{base}^{{commit}}\").returncode != 0:",
+      "new": "    if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_a_base_missing_from_the_clone_is_a_refusal_not_a_pass",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "one string is dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "    if isinstance(raw, str):\n        return [raw]",
+      "new": "    if isinstance(raw, str):\n        return []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_protected_given_as_one_string_is_one_glob_and_a_bad_value_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a malformed protected value is read as empty",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "    raise Refusal(\"small_change.protected must be",
+      "new": "    return []\n    raise Refusal(\"small_change.protected must be",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_protected_given_as_one_string_is_one_glob_and_a_bad_value_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "check does not refuse a request",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "    if type_ == \"cr\":",
+      "new": "    if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_check_refuses_the_units_start_refuses",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "check drops the empty-protected note",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "    for key, sentence in reasons:\n        print(f\"not eligible: [{key}] {sentence}\")\n    if note:",
+      "new": "    for key, sentence in reasons:\n        print(f\"not eligible: [{key}] {sentence}\")\n    if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_the_empty_protected_note_is_printed_only_when_nothing_is_configured",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a started finished unit is refused by check",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "and not (started and checking)",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_a_started_unit_may_be_finished_when_checked",
       "result": "killed",
       "answer": ""
     }
