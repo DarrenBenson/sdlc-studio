@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 4 |
+| Open | 5 |
 | In Progress | 0 |
 | Fixed | 1635 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2120** |
+| **Total** | **2121** |
 
 ## All Bugs
 
@@ -374,6 +374,7 @@
 | [BG2119](BG2119-us1480-and-us1481-stamp-a-test-their-class.md) | US1480 and US1481 stamp a test their class inherits, so the retired-surface check reads it as deleted | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2120](BG2120-the-claude-code-plugin-installs-with-no-skill.md) | The Claude Code plugin installs with no skill from a checkout that does not keep symlinks | Open | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2121](BG2121-a-repair-round-briefed-at-the-light-tier.md) | A repair round briefed at the light tier moves a unit Done that conformance then refuses for want of a full-tier review | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2122](BG2122-us1473-reached-the-review-cap-on-a-cr0793.md) | US1473 reached the review cap on a CR0793 criteria count its source did not reproduce | Open | Low | 2026-12-22 | 2026-12-22 |
 
 ## Archived Releases
 
