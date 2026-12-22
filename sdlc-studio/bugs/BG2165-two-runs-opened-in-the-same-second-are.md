@@ -1,6 +1,6 @@
 # BG2165: Two runs opened in the same second are read back in a random order
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_run_state.py, changelog.d/BG2165.md, .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py
@@ -33,6 +33,7 @@ Record the start to the microsecond, or an ordinal written when the run is archi
 
 - [ ] **AC1 (invariant)** Archived runs read back in the order they were opened, however close together: a tie on the start second goes to the run archived first
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::LatestDeliveryBaseTests::test_runs_opened_in_one_second_are_read_in_the_order_they_were_archived
+  - **Verified:** yes (2026-12-22)
 
 ## Revision History
 

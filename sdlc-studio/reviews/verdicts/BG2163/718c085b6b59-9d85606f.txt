@@ -1,0 +1,7 @@
+UNIT: BG2163
+BRIEF: 718c085b6b59-9d85606f
+VERDICT: APPROVE
+ISSUES: [gap] an entry that names two closes prints one review line for both, so a reader cannot tell which close each review judged (evidence_pack.py, `_small_changes`)
+[gap] a unit closed on the path and later set to Won't Fix reads "Since that close the unit was reopened: it is Won't Fix in this release" (evidence_pack.py, `_small_changes`), and no test covers that wording
+BLOCKING: none
+RULINGS: Reviewer: Claude (qa). "a small change vanishes from the pack when its unit takes the path a second time in the same release": CLOSED, the round 2 steps now give one entry with both closes, each with its own base. "two of the round 1 mutants still survive": CLOSED, dropping the bare tag and dropping `CONFIG_REL` are each killed. "a unit whose file was deleted after its close reads reopened": CLOSED. Six mutants on the change were applied and all killed, among them naming only the last close, only the first, and one from before the release. Also probed and right: a merged side branch, a close on a side branch with a parallel edit on main (listed once), a unit closed before the release that a run delivers after it, and a run's delivery reopened and closed on the path. AC1, AC2 and AC4 go red at c7d48b1b2. The `tag_check` change in the same diff belongs to BG2162 and was not judged.

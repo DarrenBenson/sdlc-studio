@@ -1,0 +1,7 @@
+UNIT: BG2147
+BRIEF: d9a12f300829-6e3e8d0a
+VERDICT: APPROVE
+ISSUES: [gap] an entry that names two closes prints one review line for both, so a reader cannot tell which close each review judged (evidence_pack.py, `_small_changes`)
+[gap] a unit closed on the path and later set to Won't Fix reads "Since that close the unit was reopened: it is Won't Fix in this release" (evidence_pack.py, `_small_changes`)
+BLOCKING: none
+RULINGS: Reviewer: Claude (qa). "a small change vanishes from the pack when its unit takes the path a second time in the same release": CLOSED, the steps rerun at 43bde1091 name both closes with their own bases. "two of the round 1 mutants still survive": CLOSED, both are killed. "a unit whose file was deleted after its close reads reopened": CLOSED. The round 1 routes were run again with the shipped commands and hold: a change after a signed report is listed and said to be outside that signature, and a change whose unit was reopened stays listed. AC1 to AC4 pass.

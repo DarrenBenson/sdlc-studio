@@ -35,11 +35,11 @@ Clear the field when a run takes the unit into its batch, on every route a unit 
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** A unit a run delivered always owes that run's close, by every route into a batch (plan, re-plan, batch add, swap, add-epic, boundary)
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_every_route_into_a_batch_clears_the_field
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_run_that_delivers_the_unit_clears_the_field
 - [ ] **AC2** A run stopped with no close leaves such a unit owed, and a unit that only took the path still owes nothing
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_stopped_run_leaves_the_unit_owed
-- [ ] **AC3** A unit a run took off the small-change path and that leaves its batch undelivered, by `batch drop`, `batch swap --out` or a carry's drop, gets its `Small-change` field back with the base it held, said in one line, so it is refused a delivered status without a review and its brief carries its diff
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_every_route_out_of_a_batch_puts_the_field_back
+- [ ] **AC3** A small-change unit that a run held and did not deliver (`batch drop`, `batch swap --out`, a carry's drop, a called sprint, a stopped run, a later run that drops it) still carries its `Small-change` field and base, so it is refused a delivered status without a review and its brief carries its diff
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_every_route_out_of_a_run_leaves_the_unit_on_the_path
 
 ## Revision History
 
@@ -48,3 +48,4 @@ Clear the field when a run takes the unit into its batch, on every route a unit 
 | 2026-12-22 | sdlc-studio | Filed |
 | 2026-12-22 | Claude (v6.8 run 5) | Groomed for run 5: each criterion names its test |
 | 2026-12-22 | Claude (v6.8 run 5) | AC3 answers the REJECT of brief c7f32c392733-41a18d0d: a planned and then dropped small change lost its review gate and its base |
+| 2026-12-22 | Claude (v6.8 run 5) | AC1 and AC3 reworded for the round 2 REJECT: the field stays until a run delivers the unit, where it was cleared on entry and put back |

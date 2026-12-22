@@ -1,7 +1,7 @@
 {
   "unit": "BG2161",
-  "digest": "82bb19bfdb0319fa at c7d48b1b21c9",
-  "report": "sdlc-studio/.local/lane/landed/lane-r5ci/BG2161-mutation-edits.json",
+  "digest": "9836167d4dd23680 at 43bde1091e6b",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5twin/BG2161-mutation-edits.json",
   "mutants": [
     {
       "mutant": "a string prefix is a word",
@@ -18,6 +18,15 @@
       "old": "_WORD_PIECE.findall(part):",
       "new": "(part,):",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_a_copy_in_a_script_without_spaces_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a letter before a closing quote is a prefix",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "(?=[\\\"']+[\\w{])\")",
+      "new": "(?=[\\\"'])\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_letter_before_a_closing_quote_is_a_word",
       "result": "killed",
       "answer": ""
     }

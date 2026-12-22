@@ -8,12 +8,12 @@
 | --- | --- |
 | Open | 21 |
 | In Progress | 0 |
-| Fixed | 1664 |
+| Fixed | 1667 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2166** |
+| **Total** | **2169** |
 
 ## All Bugs
 
@@ -399,7 +399,7 @@
 | [BG2144](BG2144-a-verdict-file-written-from-a-script-records.md) | A verdict file written from a script records its reviewer model as unknown | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2145](BG2145-an-unrelated-production-commit-after-a-small-fix.md) | An unrelated production commit after a small fix starts pushes the fix off the short path | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2146](BG2146-the-review-dispatch-misstates-which-seats-a-high.md) | The review dispatch misstates which seats a high-risk unit still owes in two rare states | Open | Low | 2026-12-22 | 2026-12-22 |
-| [BG2147](BG2147-a-release-s-evidence-pack-leaves-out-every.md) | A release's evidence pack leaves out every fix that took the small-change path, and does not say so | Open | Medium | 2026-12-22 | 2026-12-22 |
+| [BG2147](BG2147-a-release-s-evidence-pack-leaves-out-every.md) | A release's evidence pack leaves out every fix that took the small-change path, and does not say so | Fixed | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2148](BG2148-ci-reuse-lets-the-release-verify-pass-a.md) | CI reuse lets the release verify pass a story with no verifier or a deleted test | Open | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2149](BG2149-a-high-risk-unit-closes-on-one-review.md) | A high-risk unit closes on one review seat through the small-change path | Fixed | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2150](BG2150-a-unit-a-run-delivered-is-excused-from.md) | A unit a run delivered is excused from its sprint close by an old Small-change field | Open | Medium | 2026-12-22 | 2026-12-22 |
@@ -415,11 +415,14 @@
 | [BG2160](BG2160-bg2142-did-not-converge-in-review-round-2.md) | BG2142 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2161](BG2161-bg2139-did-not-converge-in-review-round-2.md) | BG2139 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2162](BG2162-bg2148-did-not-converge-in-review-round-2.md) | BG2148 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
-| [BG2163](BG2163-bg2147-did-not-converge-in-review-round-2.md) | BG2147 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2163](BG2163-bg2147-did-not-converge-in-review-round-2.md) | BG2147 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2164](BG2164-bg2150-did-not-converge-in-review-round-2.md) | BG2150 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
-| [BG2165](BG2165-two-runs-opened-in-the-same-second-are.md) | Two runs opened in the same second are read back in a random order | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2165](BG2165-two-runs-opened-in-the-same-second-are.md) | Two runs opened in the same second are read back in a random order | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2166](BG2166-a-high-risk-small-fix-that-both-seats.md) | A high-risk small fix that both seats reject once cannot close without a ruling | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2167](BG2167-a-brief-fences-the-project-s-own-japanese.md) | A brief fences the project's own Japanese text when it shares one six-letter word with outside text | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2168](BG2168-bg2158-did-not-converge-in-review-round-2.md) | BG2158 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2169](BG2169-bg2160-did-not-converge-in-review-round-2.md) | BG2160 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2170](BG2170-bg2161-did-not-converge-in-review-round-2.md) | BG2161 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
 
 ## Archived Releases
 

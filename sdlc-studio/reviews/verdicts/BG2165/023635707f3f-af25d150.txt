@@ -1,0 +1,7 @@
+UNIT: BG2165
+BRIEF: 023635707f3f-af25d150
+VERDICT: APPROVE
+ISSUES: [gap] the order is the archive file's last write, not its first (lib/run_state.py:558 and 598-600), so a run archived again after a later one in the same second reads as the newer. Executed: runs A and B opened and closed in one second read A, B, and after `adopt_tracked` takes A up again they read B, A. A plain copy of the archive that does not keep file times loses the order too. Neither is worse than before, when the random id decided, and both need two runs in one second, but the comment "the one archived first was opened first" and the changelog do not say it. An ordinal kept in the record, as the bug proposed, would hold;
+[gap] the test writes the archive files and sets their times by hand, so no test opens two runs in one second through the library and reads them back
+BLOCKING: none
+RULINGS: AC1 is met for runs opened, closed and archived in turn: three runs opened and closed through the library inside one second came back in order in 10 of 10 trials, against 2 of 10 at c7d48b1b2. The criterion is red at 2aae41e04, the commit before the fix. Reversing the new sort key was applied once and killed. Cycle order still comes before it, so a rolling run's cycles read as they did. test_small_change_base_ref.py and test_run_state.py pass. The rest of this commit's change to run_state.py, the `Small-change` field staying until delivery, belongs to BG2164 and is not judged here.

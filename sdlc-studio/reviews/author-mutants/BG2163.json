@@ -1,0 +1,43 @@
+{
+  "unit": "BG2163",
+  "digest": "f389cf5c74c64d29 at 43bde1091e6b",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5twin/BG2163-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "only the last close is named",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "            closed.append((commit, now[1], text or \"\"))",
+      "new": "            closed = [(commit, now[1], text or \"\")]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SmallChangeSectionTests::test_every_close_since_the_release_is_named_and_none_before_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a removed file reads as reopened",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "        if text is None:\n            entries.append(\"- Since that close the unit's file was removed.\")\n        elif",
+      "new": "        if text is not None and",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SmallChangeSectionTests::test_every_close_since_the_release_is_named_and_none_before_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "only a tag with a leading v is the release's",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "for tag in (f\"v{name}\", name):",
+      "new": "for tag in (f\"v{name}\",):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SmallChangeSectionTests::test_an_untagged_or_unreadable_previous_release",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the project's own statuses are not read",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "(LEDGER_REL, SELF_CHECKS_REL, CONFIG_REL)",
+      "new": "(LEDGER_REL, SELF_CHECKS_REL)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SmallChangeSectionTests::test_a_projects_own_status_is_read_from_its_committed_config",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

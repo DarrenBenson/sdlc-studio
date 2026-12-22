@@ -1,0 +1,52 @@
+{
+  "unit": "BG2162",
+  "digest": "7f8b33c56167c70c at 43bde1091e6b",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5twin/BG2162-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "--full takes a CI job's word",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "(scope[\"run\"], []) if full else ci_reuse_split",
+      "new": "(scope[\"run\"], []) if False else ci_reuse_split",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_a_full_verify_takes_nothing_by_reference",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tag-check passes a green that took a reference",
+      "file": ".claude/skills/sdlc-studio/scripts/release_cut.py",
+      "old": "    if acs:     # an older",
+      "new": "    if False:     # an older",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_the_stamp_carries_the_reference_count",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a skip in the file is not looked for",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "re.search(\"skip\", text, re.I)",
+      "new": "False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_a_test_whose_file_shows_a_skip_is_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a file name pytest does not collect is referred",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    if not re.fullmatch(r\"test_.*\\.py|.*_test\\.py\", path.name):\n        return True\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_a_test_whose_file_shows_a_skip_is_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a conftest.py is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "\"conftest.py\", None) or \"skip(\")",
+      "new": "\"conftest.py\", None) and \"\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_a_test_whose_file_shows_a_skip_is_run",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

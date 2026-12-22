@@ -1,0 +1,16 @@
+{
+  "unit": "BG2165",
+  "digest": "2cb2fc6a38fa4b5e at 43bde1091e6b",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5twin/BG2165-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the random run id breaks the tie",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "_index(w[1]), w[0], _rid(w[1])",
+      "new": "_index(w[1]), _rid(w[1])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::LatestDeliveryBaseTests::test_runs_opened_in_one_second_are_read_in_the_order_they_were_archived",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

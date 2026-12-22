@@ -1,0 +1,61 @@
+{
+  "unit": "BG2164",
+  "digest": "3105275f99fd60c5 at 43bde1091e6b",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5twin/BG2164-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "a delivery in a run leaves the field",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "        new_text = _without_field(new_text, \"Small-change\")\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_run_that_delivers_the_unit_clears_the_field",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an abandoned unit loses its field",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "            and sdlc_md.is_delivered_terminal(type_, target_canon or \"\")\n            and _open_run_holds(root, sdlc_md.norm_id(artifact_id))):\n        base",
+      "new": "            and sdlc_md.is_terminal_status(type_, target_canon or \"\")\n            and _open_run_holds(root, sdlc_md.norm_id(artifact_id))):\n        base",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_dry_run_and_an_abandonment_leave_the_field",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any delivery clears the field",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "            and _open_run_holds(root, sdlc_md.norm_id(artifact_id))):\n        base",
+      "new": "            ):\n        base",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_run_that_delivers_the_unit_clears_the_field",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an ended run's base beats an undelivered unit's field",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    if field and not delivered:\n        return field\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_every_route_out_of_a_run_leaves_the_unit_on_the_path",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a stale field on a delivered unit always wins",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    if field and not delivered:",
+      "new": "    if field:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::SmallChangeBaseRefTests::test_a_run_that_redelivered_the_unit_overrides_a_stale_recorded_base",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a stopped run excuses the unit",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "        new_text = _without_field(new_text, \"Small-change\")\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_stopped_run_leaves_the_unit_owed",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

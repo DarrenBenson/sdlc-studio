@@ -1,7 +1,7 @@
 {
   "unit": "BG2160",
-  "digest": "5159d4a40f94e758 at c7d48b1b21c9",
-  "report": "sdlc-studio/.local/lane/landed/lane-r5ci/BG2160-mutation-edits.json",
+  "digest": "34fdab58680e7a41 at 43bde1091e6b",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5twin/BG2160-mutation-edits.json",
   "mutants": [
     {
       "mutant": "a sentence with no spaces is one word",
@@ -18,6 +18,15 @@
       "old": "if ln[:1] != mark) for mark in \"-+\")",
       "new": "if ln[:1] != mark) for mark in \"-\")",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_a_copy_in_a_script_without_spaces_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a letter before a closing quote is a prefix",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "(?=[\\\"']+[\\w{])\")",
+      "new": "(?=[\\\"'])\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_letter_before_a_closing_quote_is_a_word",
       "result": "killed",
       "answer": ""
     }

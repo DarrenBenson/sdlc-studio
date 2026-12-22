@@ -37,8 +37,8 @@ Refer a story only when every criterion has a verifier and every node it names i
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_a_missing_verifier_or_test_is_run_not_referred
 - [ ] **AC2** The green stamp carries the count verified by reference and its CI run, and `tag-check` prints it; an older stamp reads as before
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_the_stamp_carries_the_reference_count
-- [ ] **AC3** A story naming a test that CI may have skipped, deselected or not collected is run and not referred, however the skip is written: in the file, a conftest, an imported project file or a pytest setting
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_a_test_ci_could_have_skipped_or_not_collected_is_run
+- [ ] **AC3** A test CI skipped, deselected or did not collect never lets a red story reach a tag, however the skip is written: `--full` takes nothing by reference, and `tag-check` refuses a green that did
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_a_full_verify_takes_nothing_by_reference
 
 ## Revision History
 
@@ -47,3 +47,4 @@ Refer a story only when every criterion has a verifier and every node it names i
 | 2026-12-22 | sdlc-studio | Filed |
 | 2026-12-22 | Claude (v6.8 run 5) | Groomed for run 5: each criterion names its test |
 | 2026-12-22 | Claude (v6.8 run 5) | AC3 added for the product seat's REJECT: a test CI skipped or never collected |
+| 2026-12-22 | Claude (v6.8 run 5) | AC3 reworded for the round 2 REJECTs: reading the source cannot show that CI ran a test, so a tag takes nothing by reference |
