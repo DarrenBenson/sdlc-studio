@@ -2616,12 +2616,13 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
         scope_clause += (f" CONFIG: gate.full_verify_every {bad_every!r} is not recognised "
                          f"(weekly, never or a whole number of 1 or more), so the default "
                          f"weekly schedule applies.")
+    ref_acs = sum(len(r["criteria"]) for r in referenced)
     scope_clause += (f" VERIFY MODE: {scope['mode']}"
                      + (f" ({scope['reason']})" if scope["mode"] == "full" else "")
                      + (f", base {scope['base'][:9]}" if scope["base"] else "")
-                     + f", {not_in_scope_acs} AC(s) not run.")
+                     + f", {not_in_scope_acs + ref_acs} AC(s) not run"
+                     + (f", {ref_acs} of them taken by reference." if ref_acs else "."))
 
-    ref_acs = sum(len(r["criteria"]) for r in referenced)
     if referenced:
         run_ids = ", ".join(sorted({f"{r['run']} ({r['commit'][:9]}, job {r['job']})"
                                     for r in referenced}))

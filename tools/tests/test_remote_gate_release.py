@@ -276,7 +276,7 @@ class RemoteReleaseGateTests(unittest.TestCase):
         """AC3. Mutants: green is recorded before the exit is read, or on any exit, or for HEAD
         rather than <sha>, or for <sha> as typed rather than the commit it names; a connection
         that fails after the host's gate passed records green; the marker is rewritten on a
-        refusal with the same content."""
+        refusal with the same content; this clone's own verify record decides the host's green."""
         fx = self.fx
         red = fx.commit("a red candidate", verdict="1\n")
         self.assertEqual(fx.release(red).returncode, 1)
@@ -301,6 +301,12 @@ class RemoteReleaseGateTests(unittest.TestCase):
         r = fx.release(green[:12])
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertNotEqual(fx.head(), green)
+        # This clone's own verify of that commit was red, and said it took criteria by reference.
+        fx.marker.with_name("last-release-verify.json").write_text(json.dumps(
+            {"commit": green, "mode": "changed-only", "count": 2, "by_reference": [{"run": "1"}]}),
+            encoding="utf-8")
+        r = fx.release(green[:12])
+        self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(json.loads(fx.marker.read_text(encoding="utf-8")), {"commit": green},
                          "the green does not name exactly the commit the host passed")
 

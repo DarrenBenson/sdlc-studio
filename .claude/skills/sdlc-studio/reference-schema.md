@@ -129,7 +129,8 @@ may contain is part of the contract:
   small-change path and the commit its change is measured against. `small_change.py start`
   writes it once and a re-run keeps it; name it as `--base` to `verify_ac.py revert-check`.
   A run that delivers the unit renames it `Small-change-delivered`: the unit's base is then the
-  run's. A move out of a delivered status names it back, and a unit a run did not deliver keeps it.
+  run's. A move out of a delivered status names it back, and once that run has ended leaves
+  both, since its close is still owed. A unit a run did not deliver keeps it.
 
 Fields are additive: a consumer must tolerate an unknown field rather than reject the
 artefact, because a new optional field is a minor-version change (see Compatibility Policy).

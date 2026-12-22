@@ -16,7 +16,8 @@ Its verbs:
   in CHANGELOG.md: an owed review is reported, never a refusal.
 
 - `record-green --commit <sha>` stamps the full sha the named commit resolves to, and refuses a
-  name git cannot resolve to a commit; `tag-check --commit <sha>` resolves its argument the same
+  name git cannot resolve to a commit, and a commit whose release verify this clone last recorded
+  red, unless `--elsewhere` says another machine's gate passed it; `tag-check --commit <sha>` resolves its argument the same
   way and refuses unless the stamp names the same commit. A tag asserting a green measured on a
   different tree is the false claim this exists to prevent (US0348 AC3). It also refuses a
   generated evidence page or evidence pack the tagged commit holds out of date with the records
@@ -211,7 +212,7 @@ def cut_changelog(root: Path | str, version: str) -> str:
     return new_header
 
 
-def record_green(root: Path | str, commit: str) -> Path:
+def record_green(root: Path | str, commit: str, elsewhere: bool = False) -> Path:
     """Stamp the commit the pre-tag gate passed on, as the full sha `commit` resolves to.
 
     When the release verify's own record is for that commit, the stamp also carries its mode, its
@@ -220,7 +221,9 @@ def record_green(root: Path | str, commit: str) -> Path:
     A name such as HEAD or a branch moves with every commit, so a stamp holding it would match
     whatever commit it names when the tag is checked, a tree the gate never ran on. Raises
     ValueError, writing nothing, when git cannot resolve `commit` to a commit, or when that
-    record says criteria were red on it."""
+    record says criteria were red on it. `elsewhere` says the gate passed on another machine, as
+    `remote-gate.sh push --release` runs it: this clone's record is then of some other run, so it is
+    not read, and the stamp holds the commit alone."""
     sha = _resolve_commit(root, commit)
     if sha is None:
         raise ValueError(f"`{(commit or '').strip()}` does not resolve to a commit in this "
@@ -229,6 +232,8 @@ def record_green(root: Path | str, commit: str) -> Path:
     try:
         run = json.loads((Path(root) / VERIFY_RUN_REL).read_text(encoding="utf-8"))
     except (OSError, ValueError, UnicodeDecodeError):
+        run = None
+    if elsewhere:
         run = None
     if isinstance(run, dict) and run.get("commit") == sha and run.get("count"):
         raise ValueError(f"the last release verify of {sha[:9]} was red ({run['count']} "
@@ -733,7 +738,7 @@ def _cmd_cut(args: argparse.Namespace) -> int:
 
 def _cmd_record_green(args: argparse.Namespace) -> int:
     try:
-        record_green(args.root, args.commit)
+        record_green(args.root, args.commit, elsewhere=args.elsewhere)
     except ValueError as exc:
         print(f"record-green refused: {exc}", file=sys.stderr)
         return 2
@@ -768,6 +773,8 @@ def build_parser() -> argparse.ArgumentParser:
     c.set_defaults(func=_cmd_cut)
     r = sub.add_parser("record-green", help="stamp the commit the pre-tag gate passed on")
     r.add_argument("--commit", required=True)
+    r.add_argument("--elsewhere", action="store_true",
+                   help="the gate passed on another machine: do not read this clone's verify record")
     r.set_defaults(func=_cmd_record_green)
     t = sub.add_parser("tag-check", help="refuse a tag unless the gate was green on that commit")
     t.add_argument("--commit", required=True)

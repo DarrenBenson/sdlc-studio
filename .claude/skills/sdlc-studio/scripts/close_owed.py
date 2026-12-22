@@ -593,15 +593,16 @@ def owed(root: Path) -> dict:
 
 
 def _small_change_accounted(root: Path, cid: str) -> bool:
-    """Is this terminal unit one the small-change path accounts for: it carries the field and
-    `transition.small_change_standing` finds nothing against it. Unreadable is not accounted."""
+    """Is this terminal unit one the small-change path accounts for: it carries the field, no
+    run that ended delivered it, and `transition.small_change_standing` finds nothing against it.
+    Unreadable is not accounted."""
     import transition  # noqa: PLC0415 - deferred sibling; only the detector's scan pays for it
     found = sdlc_md.find_by_id(root, cid)
     if not found:
         return False
     text = sdlc_md.read_text_safe(found[0])
-    return transition.carries_small_change(text) and not transition.small_change_standing(
-        root, sdlc_md.norm_id(cid), text, closed=True)
+    return (transition.carries_small_change(text) and not transition.delivered_by_a_run(text)
+            and not transition.small_change_standing(root, sdlc_md.norm_id(cid), text, closed=True))
 
 
 def _owed(root: Path) -> dict:

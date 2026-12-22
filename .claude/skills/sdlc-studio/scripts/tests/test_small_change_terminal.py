@@ -832,6 +832,19 @@ class SecondSeatRoundTests(_Fixture):
         proc = self._record("sam (qa)", "REJECT")
         self.assertEqual(2, proc.returncode, "alex's review closed none of the qa seat's")
 
+    def test_a_review_finished_with_no_seat_leaves_every_seat_its_first(self) -> None:
+        """BG2168, by its review's own steps. MUTANT: every seatless row counts against a seat, so
+        two approvals by one such reviewer refuse the seats' first review and the fix cannot
+        close. Only the last of their reviews counts."""
+        self._config()
+        self._recorded(("alex", "APPROVE"))
+        (self.root / "src" / "app.py").write_text("fixed again\n", encoding="utf-8")
+        self._commit("fix(BG0001): again")
+        self._verify()
+        self._recorded(("alex", "APPROVE"), ("sam (qa)", "APPROVE"), ("lee (product)", "APPROVE"))
+        proc = self._set()
+        self.assertEqual(0, proc.returncode, self._out(proc))
+
     def test_a_run_and_a_carried_unit_count_both_seats_together(self) -> None:
         """AC2. The same verdicts in a run refuse the second seat; so do they for a unit once
         carried at the cap, outside a run. MUTANTS: either is counted per seat."""
@@ -970,8 +983,10 @@ class RunTakesTheUnitTests(_Fixture):
     def _plan(self, *units: str, extra: tuple = ()) -> str:
         work = self.root / "work.txt"
         work.write_text("\n".join(units) + "\n", encoding="utf-8")
-        return self._sprint("plan", "--worklist", str(work), "--no-fetch", "--skip-personas",
+        said = self._sprint("plan", "--worklist", str(work), "--no-fetch", "--skip-personas",
                             "--sprint-goal", "every fix is in", "--write", *extra)
+        work.unlink()
+        return said
 
     def _delivered(self, uid: str, path: Path, status: str) -> None:
         """The open run delivers `uid`: its field goes, once, and the move says so with the base."""
@@ -1092,7 +1107,39 @@ class RunTakesTheUnitTests(_Fixture):
         self._sprint("stop", "--reason", "out of time", "--force")
         self._still_on_the_path("BG0003", self.head, "src/BG0003.py")
         move("BG0004", "Open")
-        self._still_on_the_path("BG0004", self.head, "src/BG0004.py")
+        text = (self.root / "sdlc-studio" / "bugs" / "BG0004-x.md").read_text(encoding="utf-8")
+        for name in ("Small-change", "Small-change-delivered"):
+            self.assertIn(f"> **{name}:** {self.head}", text)
+        proc = self._run("transition.py", "set", "BG0004", "Fixed")
+        self.assertEqual(1, proc.returncode, self._out(proc))
+        self.assertIn("small-change path", self._out(proc))
+        self._plan("BG0004")
+        self.assertIn(self.CLEARED, move("BG0004", "Fixed"))
+        text = (self.root / "sdlc-studio" / "bugs" / "BG0004-x.md").read_text(encoding="utf-8")
+        self.assertEqual(1, text.count("**Small-change-delivered:**"), "a second run's mark is one")
+        self.assertNotIn("**Small-change:**", text)
+
+    def test_an_empty_field_comes_back_empty_and_is_refused(self) -> None:
+        """BG2171. MUTANT: a field with no value reads as none, so the unit leaves the path."""
+        path = self._unit("BG0003", field="\n> **Small-change:**")
+        self._plan("BG0001", "BG0003")
+        for status in ("Fixed", "Open"):
+            self.assertEqual(0, self._run("transition.py", "set", "BG0003", status, "--force").returncode)
+        self.assertIn("**Small-change:**", path.read_text(encoding="utf-8"))
+        self.assertNotIn("**Small-change-delivered:**", path.read_text(encoding="utf-8"))
+        self._sprint("batch", "drop", "BG0003", "--reason", "r")
+        proc = self._run("transition.py", "set", "BG0003", "Fixed")
+        self.assertEqual(1, proc.returncode, self._out(proc))
+        self.assertIn("holds no base commit", self._out(proc))
+        # Delivered by a run and reopened twice after it, the empty field is not filled in.
+        self._sprint("stop", "--reason", "out of time", "--force")
+        self._plan("BG0003")
+        self.assertEqual(0, self._run("transition.py", "set", "BG0003", "Fixed", "--force").returncode)
+        self._commit("chore(BG0003): x")
+        self._sprint("stop", "--reason", "out of time", "--force")
+        for status in ("Open", "In Progress", "Fixed", "Open"):
+            self.assertEqual(0, self._run("transition.py", "set", "BG0003", status, "--force").returncode)
+        self.assertRegex(path.read_text(encoding="utf-8"), r"(?m)^> \*\*Small-change:\*\*\s*$")
 
     def test_a_plan_torn_down_leaves_the_field(self) -> None:
         unit = self._unit("BG0003")
@@ -1119,6 +1166,38 @@ class RunTakesTheUnitTests(_Fixture):
         proc = self._run("close_owed.py", "detect")
         self.assertNotEqual(0, proc.returncode, self._out(proc))
         self.assertIn("BG0001", self._out(proc))
+        # BG2171: reopened after that run and closed again, twice, the run's close is still owed.
+        base = self.sprint.run_state.unit_run_base_ref(self.root, "BG0001")
+        for _ in range(2):
+            self.assertEqual(0, self._set("In Progress").returncode)
+            self.assertEqual(base, self.sprint.run_state.unit_base_ref(self.root, "BG0001"))
+            self._verify()
+            proc = self._set()
+            self.assertEqual(0, proc.returncode, self._out(proc))
+            proc = self._run("close_owed.py", "detect")
+            self.assertNotEqual(0, proc.returncode, "a reopen cleared the run's close")
+            self.assertIn("BG0001", self._out(proc))
+
+    def test_a_delivery_undone_inside_the_run_owes_the_run_nothing(self) -> None:
+        """BG2171. MUTANT: every reopen keeps the mark, so a unit the run then drops, reviewed and
+        closed on the path, owes the close of a run that did not deliver it."""
+        self._unit("BG0002", field="")
+        self._commit("chore(BG0002): planned")
+        self.bug.write_text(self.bug.read_text(encoding="utf-8").replace(
+            self._field("Small-change"), gitutil.git(["rev-parse", "HEAD"], self.root)
+            .stdout.decode().strip()), encoding="utf-8")
+        self._plan("BG0001", "BG0002")
+        self.assertEqual(0, self._run("transition.py", "set", "BG0001", "Fixed", "--force").returncode)
+        self.assertEqual(0, self._set("In Progress").returncode)
+        self._sprint("batch", "drop", "BG0001", "--reason", "r")
+        self._sprint("stop", "--reason", "out of time", "--force")
+        self.assertEqual(0, self._run("close_owed.py", "baseline").returncode)
+        self._verify()
+        self._verdict("APPROVE", "qa", "dev", "full")
+        proc = self._set()
+        self.assertEqual(0, proc.returncode, self._out(proc))
+        proc = self._run("close_owed.py", "detect")
+        self.assertEqual(0, proc.returncode, self._out(proc))
 
 
 if __name__ == "__main__":

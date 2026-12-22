@@ -18,7 +18,7 @@
 #       The same, but the host runs the commit's own `gate.py --release --full`, the pre-tag gate with its
 #       verify lane (US1114), so the release gate stops occupying this machine. 0 passed, 1 refused,
 #       3 and 4 as above. Only on 0 is <sha>, in full, recorded green here through
-#       `release_cut.py record-green`, which `tag-check` reads; a refusal or a failed connection
+#       `release_cut.py record-green --elsewhere`, which `tag-check` reads; a refusal or a failed connection
 #       leaves sdlc-studio/.local/release-gate-green.json as it was, and 2 also means the green
 #       could not be recorded. Four settings a local `gate.py --release` or its verifiers read
 #       from this shell go with it: SDLC_VERIFY_TIMEOUT, SDLC_VERIFY_BATCH_TIMEOUT and SDLC_VERIFY_WORKERS, each
@@ -320,7 +320,7 @@ while os.getppid() == parent:
     # Green only here, on the pass the host's exit reports, and for the commit it judged.
     local top
     if ! top="$(git rev-parse --show-toplevel)" \
-        || ! python3 "$top/.claude/skills/sdlc-studio/scripts/release_cut.py" --root "$top" record-green --commit "$commit" 1>&2; then
+        || ! python3 "$top/.claude/skills/sdlc-studio/scripts/release_cut.py" --root "$top" record-green --elsewhere --commit "$commit" 1>&2; then
       die "$host's release gate passed commit $commit, but its green could not be recorded here"
     fi
   elif [ "$rc" -ne 0 ]; then

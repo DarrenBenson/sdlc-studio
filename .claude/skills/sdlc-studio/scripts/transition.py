@@ -1208,16 +1208,24 @@ def _unanswered_delivery_reject(root, uid: str) -> str | None:
     return f"{sdlc_md.display_id(root, uid)} carries an {UNANSWERED_REJECT} ({who}): {detail}"
 
 
-#: Where the base of a small change goes when a run delivers its unit, kept for a reopen.
+#: Where the base of a small change goes when a run delivers its unit, kept for a reopen. Beside
+#: a `Small-change` field it says a run that has ended delivered the unit, so its close is owed.
 SMALL_CHANGE_DELIVERED = "Small-change-delivered"
 #: The `Small-change` field line a unit that took the small-change path carries. Its mere presence
 #: binds the gate below, so an empty or unreadable value is refused, never read as "not on the path".
 _SMALL_CHANGE_LINE = re.compile(r"(?:^|\u00b7)[ \t]*>?[ \t]*\*\*Small-change:\*\*", re.M)
+_DELIVERED_LINE = re.compile(_SMALL_CHANGE_LINE.pattern.replace("Small-change", SMALL_CHANGE_DELIVERED),
+                             re.M)
 
 
 def carries_small_change(text: str) -> bool:
     """Does this unit's text carry the `Small-change` field, whatever its value?"""
     return bool(_SMALL_CHANGE_LINE.search(text))
+
+
+def delivered_by_a_run(text: str) -> bool:
+    """Does this unit's text carry the `SMALL_CHANGE_DELIVERED` field, whatever its value?"""
+    return bool(_DELIVERED_LINE.search(text))
 
 
 def _open_run_holds(root, uid: str) -> bool:
@@ -1940,7 +1948,9 @@ def transition(repo_root: Path | str, artifact_id: str, new_status: str,
     # its base is the run's (`run_state.unit_base_ref`). Until that moment the field stays, so a
     # unit a run drops, or stops with undelivered, is still held to the path's own review. The
     # base stays under `SMALL_CHANGE_DELIVERED`, and a move out of a delivered status, whatever
-    # run is open, puts the field back: the unit is undelivered again.
+    # run is open, puts the field back: the unit is undelivered again. Where the open run holds
+    # the unit its delivery is undone; where none does, a run that ended still owes its close, so
+    # the mark stays too.
     if (type_ in ("story", "bug") and carries_small_change(new_text)
             and sdlc_md.is_delivered_terminal(type_, target_canon or "")
             and _open_run_holds(root, sdlc_md.norm_id(artifact_id))):
@@ -1949,11 +1959,12 @@ def transition(repo_root: Path | str, artifact_id: str, new_status: str,
         said = (f"the open run delivers {result['id']}, so its `Small-change` field (base "
                 f"{base or 'not recorded'}) is cleared and the run's close accounts for it")
         gate_warn = result["warning"] = f"{gate_warn}; {said}" if gate_warn else said
-    elif (sdlc_md.extract_field(new_text, SMALL_CHANGE_DELIVERED) is not None
+    elif (delivered_by_a_run(new_text) and not carries_small_change(new_text)
             and not sdlc_md.is_delivered_terminal(type_, target_canon or "")):
-        new_text = (_without_field(new_text, SMALL_CHANGE_DELIVERED)
-                    if carries_small_change(new_text)
-                    else _renamed_field(new_text, SMALL_CHANGE_DELIVERED, "Small-change"))
+        kept = (sdlc_md.extract_field(new_text, SMALL_CHANGE_DELIVERED) or "").strip()
+        new_text = _renamed_field(new_text, SMALL_CHANGE_DELIVERED, "Small-change")
+        if not _open_run_holds(root, sdlc_md.norm_id(artifact_id)):
+            new_text = _upsert_field(new_text, SMALL_CHANGE_DELIVERED, kept or "none")
         said = (f"{result['id']} is no longer delivered, so it is back on the small-change path "
                 f"from the base it held")
         gate_warn = result["warning"] = f"{gate_warn}; {said}" if gate_warn else said

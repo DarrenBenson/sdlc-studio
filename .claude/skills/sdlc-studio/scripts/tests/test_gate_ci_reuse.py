@@ -224,7 +224,10 @@ class ReuseNeverHidesARedTests(unittest.TestCase):
                   "        assert False\n",
         "US0036": "from needs import SKIP_SLOW\n\n\n@SKIP_SLOW\ndef test_in():\n    assert False\n",
     }
-    NODE = {"US0032": "::TestIn", "US0033": "::TestIn", "US0034": "::Shape::test_in",
+    PASSED_OVER["US0037"] = "class TestIn:\n    __test__ = False\n\n    def test_in(self):\n        assert False\n"
+    PASSED_OVER["US0041"] = ("from needs import Base\n\n\nclass TestIn(Base):\n    def test_in(self):\n"
+                             "        assert False\n")
+    NODE = {"US0037": "::TestIn::test_in", "US0041": "::TestIn::test_in", "US0032": "::TestIn", "US0033": "::TestIn", "US0034": "::Shape::test_in",
             "US0035": "::TestIn::test_in"}
 
     def test_a_test_whose_file_shows_a_skip_is_run(self) -> None:
@@ -253,7 +256,7 @@ class ReuseNeverHidesARedTests(unittest.TestCase):
                     str(root), sorted((root / "sdlc-studio" / "stories").glob("US*.md")))
             return [p.name[:6] for p in run], [r["story"] for r in refs]
         run, referred = split()
-        self.assertEqual(run, [*sorted(self.PASSED_OVER), "US0038"], "checks.py is no name pytest collects")
+        self.assertEqual(run, sorted([*self.PASSED_OVER, "US0038"]), "checks.py is no name pytest collects")
         self.assertEqual(referred, ["US0001", "US0002", "US0040"], "the positive controls are "
                          "referred, one importing a helper that only names the word skip")
         for name, text in (("tools/tests/conftest.py", "def pytest_collection_modifyitems(items):\n    pass\n"),
@@ -320,6 +323,7 @@ class ReuseNeverHidesARedTests(unittest.TestCase):
         root, runs = self._root({"US0010": [ok, ok]})
         res, ran = _lane(root, runs)
         self.assertEqual((res["count"], ran), (0, []), res["detail"])
+        self.assertRegex(res["detail"], r"VERIFY MODE: .*, 4 AC\(s\) not run, 4 of them taken by reference\.")
         release_cut.record_green(root, "HEAD")
         stamp = release_cut.green_stamp(root)
         self.assertEqual((stamp["by_reference_acs"], stamp["by_reference_runs"]), (4, ["9001"]),
@@ -335,6 +339,17 @@ class ReuseNeverHidesARedTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "was red .2 finding"):
             release_cut.record_green(root, "HEAD")
         self.assertEqual(release_cut.green_stamp(root), stamp)
+        # Another commit's red is not this one's, and a gate passed elsewhere is not this record's.
+        record.write_text(gate.json.dumps({**gate.json.loads(kept), "count": 2, "commit": "0" * 40}),
+                          encoding="utf-8")
+        release_cut.record_green(root, "HEAD")
+        self.assertEqual(release_cut.green_stamp(root), {"commit": stamp["commit"]})
+        for red in (0, 2):
+            record.write_text(gate.json.dumps({**gate.json.loads(kept), "count": red}), encoding="utf-8")
+            with mock.patch("builtins.print"):
+                self.assertEqual(release_cut.main(["--root", str(root), "record-green", "--elsewhere",
+                                                   "--commit", "HEAD"]), 0)
+            self.assertEqual(release_cut.green_stamp(root), {"commit": stamp["commit"]})
         record.write_text(kept, encoding="utf-8")
         # An older stamp holds no count: the verdict is the one it always gave.
         for key in ("by_reference_acs", "by_reference_runs"):

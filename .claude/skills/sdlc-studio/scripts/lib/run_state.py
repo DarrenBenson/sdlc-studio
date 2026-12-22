@@ -2780,7 +2780,7 @@ def unit_base_ref(repo_root: Path | str, unit: str) -> str:
     the base of the latest ended run that named it (`unit_run_base_ref`). A run that delivers a
     unit clears its field (`transition.transition`), so a unit that still carries one and is not
     delivered is on the small-change path, whatever run held it since. A delivered unit can carry
-    a field an earlier version left: there the run's base answers when it is the later of the two,
+    a field an earlier version left, and one reopened after a run that ended carries both fields: there the run's base answers when it is the later of the two,
     that is when the field's commit is its ancestor and differs from it. A run about other work is never read. The brief, revert-check and the line-coverage
     report read it here, so they agree about a unit's base, except a unit carried at the review cap,
     whose brief diffs from the commit the capping REJECT judged and prints that commit in its
@@ -2800,6 +2800,7 @@ def unit_base_ref(repo_root: Path | str, unit: str) -> str:
         field = (sdlc_md.extract_field(text, SMALL_CHANGE_FIELD) or "").strip()
         delivered = sdlc_md.is_delivered_terminal(found[1], sdlc_md.canonical_status(
             sdlc_md.extract_field(text, "Status"), sdlc_md.status_vocab(found[1], repo_root)) or "")
+        delivered = delivered or "**Small-change-delivered:**" in text.split("\n## ", 1)[0]
     if field and not delivered:
         return field
     run = unit_run_base_ref(repo_root, unit)

@@ -504,7 +504,7 @@ class ReleaseScopeTests(_Fixture):
         self.assertEqual(1, r.returncode, r.stderr)
         for name in ("Python 3.10", "pdftotext"):
             self.assertNotIn(f"{name} is not found", r.stderr, r.stderr)
-        self.assertEqual([["--release"]], [run["argv"] for run in fx.gate_runs()], r.stderr)
+        self.assertEqual([["--release", "--full"]], [run["argv"] for run in fx.gate_runs()], r.stderr)
         r = fx.push(host_path=bare)
         for name in ("Python 3.10", "pdftotext"):
             self.assertNotIn(f"{name} is not found", r.stderr, "a push's preflight checked it")

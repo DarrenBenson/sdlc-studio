@@ -1344,7 +1344,9 @@ def _seat_rounds(repo_root: Path | str, unit: str, seat: str | None) -> list[dic
     (every row for a `seat` of None) since the APPROVE that closed the previous review,
     numbered from 1: `delivery_rounds` as it reads outside a run, over one seat's rows. An
     APPROVE closes a review here only when the next row is this seat's own (for a `seat` of None,
-    a reviewer's who names none), so nobody else's verdict hands a seat fresh rounds."""
+    a reviewer's who names none), so nobody else's verdict hands a seat fresh rounds. A review
+    another seat, or the reviewers who name none, finished among themselves counts against no
+    one: only their last one does."""
     uid = sdlc_md.norm_id(unit)
     rows = [r for r in read_verdicts(repo_root) if sdlc_md.norm_id(r.get("unit", "")) == uid]
     depth_held = depth_held_rows(repo_root, uid)
@@ -1355,12 +1357,24 @@ def _seat_rounds(repo_root: Path | str, unit: str, seat: str | None) -> list[dic
         or not _is_seat(repo_root, at))]
     who = [at if _is_seat(repo_root, at) else None
            for at in (verdict_seat(repo_root, r.get("reviewer") or "") for r in rows)]
+    # each group's finished reviews first, by its own rows alone, then those this seat finished
+    done = {id(r) for group in set(who)
+            for r in _finished(repo_root, [r for r, at in zip(rows, who) if at == group])}
+    live = [(r, at) for r, at in zip(rows, who) if id(r) not in done]
+    rows, who = [r for r, _at in live], [at for _r, at in live]
+    return _numbered_rounds(repo_root, rows[len(_finished(
+        repo_root, rows, [at == seat for at in who])):])
+
+
+def _finished(repo_root: Path | str, rows: list[dict], own: list[bool] | None = None) -> list[dict]:
+    """The rows of `rows` up to the last APPROVE that the next row, in a round of its own, follows;
+    with `own`, only where that next row's entry is true."""
     numbered = _numbered_rounds(repo_root, rows)
     closed = [i for i, r in enumerate(rows[:-1])
               if str(r.get("verdict") or "").upper() == APPROVE
-              and who[i + 1] == seat
+              and (own is None or own[i + 1])
               and numbered[i + 1]["round"] != numbered[i]["round"]]
-    return _numbered_rounds(repo_root, rows[closed[-1] + 1:] if closed else rows)
+    return rows[:closed[-1] + 1] if closed else []
 
 
 def _top_class(repo_root: Path | str, unit: str) -> bool:
@@ -5840,10 +5854,14 @@ _UNSPACED = (r"[\u0e01-\u0e30\u0e32\u0e33\u0e40-\u0e46\u0e81-\u0eb0\u0eb2\u0eb3\
 _UNSPACED_WORD = re.compile(_UNSPACED)
 _WORD_PIECE = re.compile(rf"{_UNSPACED}|(?:(?!{_UNSPACED}).)+", re.S)
 #: What can open a Python string, and so stand between the halves of a split sentence. No quote
-#: beside it says whether it opens a string or ends one, as in `plan B"`, so it is never a word.
+#: beside it says whether it opens a string or ends one, as in `plan B"`, so a copy may hold one
+#: its source does not, and one right before a quote in the source may be missing from a copy.
 _PREFIX = r"(?:[bfrtu]|[bft]r|r[bft])"
 _PREFIX_WORD = re.compile(_PREFIX)
-_PREFIX_QUOTE = re.compile(rf"(?:^[^\w']*|(?<='))\b{_PREFIX}(?=')")
+#: Not the end of a path or an id, nor the `t` of `don't`.
+_PREFIX_QUOTE = re.compile(rf"(?<!\w)(?<!\w[/.\-:@#~])(?!(?<=\w['\u2019])t[\"'])({_PREFIX})(?=[\"'])")
+#: Follows such a letter that a quote follows, so `_words` can tell it.
+_QUOTED = "\x01"
 #: A field's name, on a metadata line or on the `Verified` line a run of the criteria writes.
 _FIELD_NAME = re.compile(r">?\s*(?:\*\*[A-Za-z][A-Za-z -]*|- \*\*Verified):\*\*")
 _HEADING_MARK = re.compile(r"#+\s*(?:\S+:\s)?")
@@ -5853,42 +5871,47 @@ _ARTEFACT_WRITERS = ("artifact.py", "refine.py", "file_finding.py", "triage.py",
 
 class _Outside(NamedTuple):
     """The workspace's text from outside the project: the external artefacts' `ids`, `{norm_id:
-    the id as its file spells it}`, and each word run that marks a copy with the ids it is from."""
+    the id as its file spells it}`, and each word run that marks a copy with the ids it is from,
+    under its words less those a string can open with (`_PREFIX`)."""
 
     ids: dict[str, str]
-    runs: dict[tuple[str, ...], set[str]]
+    runs: dict[tuple[str, ...], dict[tuple[str, ...], set[str]]]
 
 
-def _words(text: str, prefixes: bool = False) -> list[tuple[str, int]]:
-    """The words of `text` as copies of it are compared, each with the number of its line: lower
-    case, less markdown, punctuation, and diff and comment markers, a path or an id one word, a
-    number `0`, an `AC1` label or a `:12` line reference left out, and each letter of a script
-    written with no spaces a word of its own. A word a Python string can open with (`_PREFIX`) is
-    left out too, unless `prefixes`."""
-    out: list[tuple[str, int]] = []
+def _words(text: str) -> list[tuple[str, int, bool]]:
+    """The words of `text` as copies of it are compared, each with the number of its line and
+    whether it is a letter a string can open with and a quote follows: lower case, less markdown,
+    punctuation, and diff and comment markers, a path or an id one word, a number `0`, an `AC1`
+    label or a `:12` line reference left out, and each letter of a script written with no spaces
+    a word of its own."""
+    out: list[tuple[str, int, bool]] = []
     for n, line in enumerate(text.split("\n")):
         plain = html.unescape(line).replace("\\n", " ").replace("\\", "").casefold()
-        for part in _WORD_BREAK.split(plain):
+        for part in _WORD_BREAK.split(_PREFIX_QUOTE.sub(rf" \1{_QUOTED} ", plain)):
             for piece in (part,) if part.isascii() else _WORD_PIECE.findall(part):
-                word = re.sub(r":\d+(?:-\d+)?$", "", _WORD_EDGE.sub("", _PREFIX_QUOTE.sub("", piece)))
-                if (word and not re.fullmatch(r"ac\d+", word)
-                        and (prefixes or not _PREFIX_WORD.fullmatch(word))):
-                    out.append(("0" if re.fullmatch(r"[\d.-]+", word) else word, n))
+                word = re.sub(r":\d+(?:-\d+)?$", "", _WORD_EDGE.sub("", piece))
+                if word and not re.fullmatch(r"ac\d+", word):
+                    out.append(("0" if re.fullmatch(r"[\d.-]+", word) else word, n,
+                                piece.endswith(_QUOTED)))
     return out
+
+
+def _bare(words: Iterable[str]) -> tuple[str, ...]:
+    """`words` less those a string can open with."""
+    return tuple(w for w in words if not _PREFIX_WORD.fullmatch(w))
 
 
 def _runs(text: str, whole: bool = False) -> set[tuple[str, ...]]:
     """Each run of `OUTSIDE_RUN_WORDS` words of `text`, less one that is half or more paths, ids
     and numbers, which carries no sentence. `whole` adds a shorter text of three words or more.
-    A run is counted in all its words and held without those `_words` leaves out of a text, so a
-    copy of that many words matches however many of them a string could open with."""
-    words = [w for w, _n in _words(text, prefixes=True)]
+    A letter a quote follows is counted, and then left out of the run (`_PREFIX`)."""
+    words = _words(text)
     size = OUTSIDE_RUN_WORDS
     if whole and _OUTSIDE_WHOLE_WORDS <= len(words) < size:
         size = len(words)
-    runs = {tuple(w for w in words[i:i + size] if not _PREFIX_WORD.fullmatch(w))
+    runs = {tuple(w for w, _n, quoted in words[i:i + size] if not quoted)
             for i in range(len(words) - size + 1)}
-    return {r for r in runs if sum(bool(_PROSE_WORD.fullmatch(w)) for w in r) * 2 > len(r)}
+    return {run for run in runs if sum(bool(_PROSE_WORD.fullmatch(w)) for w in run) * 2 > len(run)}
 
 
 def _passages(text: str) -> list[str]:
@@ -5914,11 +5937,10 @@ def _shipped_words() -> tuple[str, ...]:
     texts = [sdlc_md.UNGROOMED_AC_MARKER]
     texts += [sdlc_md.read_text_safe(p) for p in sorted((here.parent / "templates").rglob("*"))
               if p.is_file()]
-    # an f-string's prefix is no word, and what it fills in is compared as a number is
-    texts += [re.sub(r"\{[^{}\n]*\}", "0", re.sub(r"\b[rf]{1,2}(?=[\"'])", "",
-                                                  sdlc_md.read_text_safe(here / name)))
+    # what an f-string fills in is compared as a number is
+    texts += [re.sub(r"\{[^{}\n]*\}", "0", sdlc_md.read_text_safe(here / name))
               for name in _ARTEFACT_WRITERS]
-    return tuple(w for text in texts for w in [*(w for w, _n in _words(text)), ""])
+    return tuple(w for text in texts for w in [*(w for w, _n, quoted in _words(text) if not quoted), ""])
 
 
 def _outside(root: Path | str) -> _Outside:
@@ -5934,7 +5956,7 @@ def _outside(root: Path | str) -> _Outside:
         if key in cache:
             return cache[key]
         rows = verify_ac.artefact_texts(root)
-        held = _Outside({}, {})
+        held, found = _Outside({}, {}), {}
         # the ids stamped, less their prefix: only a text holding one can deliver a stamped request,
         # unless a migration's alias spells it another way
         stamped = [sdlc_md.norm_id(sdlc_md.extract_record_id(p.stem)).lstrip("CEPRFUSBGTWLI")
@@ -5965,11 +5987,13 @@ def _outside(root: Path | str) -> _Outside:
                 runs = set().union(*(_runs(t, whole=True) for t in [title, *findings]),
                                    *(_runs(t) for t in _passages(text)))
                 for run in runs:
-                    held.runs.setdefault(run, set()).add(rid)
-            shipped = _shipped_words() if held.runs else ()
-            for size in {len(run) for run in held.runs}:
+                    found.setdefault(run, set()).add(rid)
+            shipped = _shipped_words() if found else ()
+            for size in {len(run) for run in found}:
                 for i in range(len(shipped) - size + 1):
-                    held.runs.pop(shipped[i:i + size], None)
+                    found.pop(shipped[i:i + size], None)
+            for run, ids in found.items():
+                held.runs.setdefault(_bare(run), {})[run] = ids
         cache[key] = held
         return held
 
@@ -5986,12 +6010,31 @@ def _outside_lines(root: Path | str, text: str) -> dict[int, set[str]]:
     held = _outside(root)
     found: dict[int, set[str]] = {}
     words = _words(text) if held.runs else []
+    kept = [i for i, (w, _n, _q) in enumerate(words) if not _PREFIX_WORD.fullmatch(w)]
     for size in {len(run) for run in held.runs}:
-        for i in range(len(words) - size + 1):
-            if ids := held.runs.get(tuple(w for w, _n in words[i:i + size])):
-                for n in range(words[i][1], words[i + size - 1][1] + 1):
-                    found.setdefault(n, set()).update(ids)
+        for k in range(len(kept) - size + 1):
+            hits = held.runs.get(tuple(words[i][0] for i in kept[k:k + size]))
+            if not hits:
+                continue
+            # the run's words, with every letter between this text's words before and after them
+            first = kept[k - 1] + 1 if k else 0
+            last = kept[k + size] if k + size < len(kept) else len(words)
+            for run, ids in hits.items():
+                if at := _in_order(run, [w for w, _n, _q in words[first:last]]):
+                    for n in range(words[first + at[0]][1], words[first + at[-1]][1] + 1):
+                        found.setdefault(n, set()).update(ids)
     return found
+
+
+def _in_order(run: tuple[str, ...], words: list[str]) -> list[int]:
+    """Where each word of `run` is in `words`, in order with others between; [] when one is not."""
+    at: list[int] = []
+    for word in run:
+        try:
+            at.append(words.index(word, at[-1] + 1 if at else 0))
+        except ValueError:
+            return []
+    return at
 
 
 def external_quoted(root: Path | str, text: str) -> list[str]:
