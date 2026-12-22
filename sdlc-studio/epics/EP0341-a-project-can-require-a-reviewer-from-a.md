@@ -18,7 +18,7 @@ Decomposed from CR0698. Delivers the work CR0698 requested.
 - [ ] [US1240: With review.reviewer_family set to different, a same-family verdict is refused and an unknown needs a waiver](../stories/US1240-with-review-reviewer-family-set-to-different-a.md)
 - [ ] [US1241: The review brief names the harness and model to dispatch the reviewer to when the family setting is on](../stories/US1241-the-review-brief-names-the-harness-and-model.md)
 - [ ] [US1242: The sprint report states reviews, upheld rejections and traced escapes for each reviewer model family](../stories/US1242-the-sprint-report-states-reviews-upheld-rejections-and.md)
-- [ ] [US1483: `review.reviewer_family` and `review.cross_family` share one family table and the stricter setting holds when both are set](../stories/US1483-review-reviewer-family-and-review-cross-family-share.md)
+- [x] [US1483: `review.reviewer_family` and `review.cross_family` share one family table and the stricter setting holds when both are set](../stories/US1483-review-reviewer-family-and-review-cross-family-share.md)
 
 ## Acceptance Criteria (Epic Level)
 
