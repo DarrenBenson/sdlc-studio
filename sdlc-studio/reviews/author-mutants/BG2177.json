@@ -1,0 +1,16 @@
+{
+  "unit": "BG2177",
+  "digest": "a1fd6a7653b7cab5 at 9187afe27209",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5zero/BG2177-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the page claims every undeclared file",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "(production files outside `Affects` changed since the base)",
+      "new": "(files outside `Affects` changed since the base)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_the_page_says_which_undeclared_files_are_caught",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

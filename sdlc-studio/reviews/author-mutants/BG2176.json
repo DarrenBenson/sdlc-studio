@@ -1,0 +1,70 @@
+{
+  "unit": "BG2176",
+  "digest": "25858d4560d9937e at 9187afe27209",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5zero/BG2176-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "unseen characters stay in a word",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "_UNSEEN.sub(\"\", plain)",
+      "new": "plain",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_with_characters_nobody_sees_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an accented letter keeps its two spellings",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "unicodedata.normalize(\"NFKC\", _UNSEEN.sub(\"\", plain))",
+      "new": "_UNSEEN.sub(\"\", plain)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_with_characters_nobody_sees_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an ASCII control stays in a word",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if not (plain.isascii() and plain.isprintable()):",
+      "new": "if not plain.isascii():",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_with_characters_nobody_sees_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "only the zero-width characters are dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "\\u180b-\\u180f\\u200b-\\u200f\\u202a-\\u202e\\u2060-\\u206f\\u3164\\ufe00-\\ufe0f\\ufeff",
+      "new": "\\u200b-\\u200f",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_with_characters_nobody_sees_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a mark inside a word splits it",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "_IN_WORD.sub(\"\", _LINK",
+      "new": "(\"{}\".format)(_LINK",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a link's address stands between the words",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "_LINK_ADDRESS.sub(\"] \", plain.casefold())",
+      "new": "plain.casefold()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a link's title goes with its address",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "|(?:[^\\s()]|\\([^\\s()]*\\))*)|",
+      "new": "|[^()]*)|",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
