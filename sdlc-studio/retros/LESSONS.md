@@ -6,6 +6,15 @@
 <!-- Per-project tier (this repo only). Cross-project wisdom is promoted to the
      skill's lessons/ folder ONLY once it clearly generalises - see help/lessons.md. -->
 
+## L-0523: Hand off and resume in a fresh session at each batch of reviews: the main thread averaged over 200,000 tokens of context a call
+
+- **Added:** 2026-12-22
+- **Review-by:** 2027-03-22
+
+Hand off and resume in a fresh session at each batch of reviews: the main thread averaged over 200,000 tokens of context a call.
+
+Recorded from retro RETRO0186.
+
 ## L-0522: Trust this repository for worktree isolation on agentbox01 before run 4, so builder subagents can run again
 
 - **Added:** 2026-12-22
