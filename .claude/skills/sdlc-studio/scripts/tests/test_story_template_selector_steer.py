@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import re
+import sys
 import unittest
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(SKILL / "scripts"))
+import verify_ac  # noqa: E402
+
 TEMPLATE = SKILL / "templates" / "core" / "story.md"
 BEST = SKILL / "reference-test-best-practices.md"
 E2E = SKILL / "reference-test-e2e-guidelines.md"
@@ -23,23 +27,49 @@ def _section(path: Path, marker: str) -> str:
     return text[start:start + 700]
 
 
+_SPAN = re.compile(r"`([^`]+)`")
+_RUNNER_HEADS = verify_ac._DSL_VERBS | {"npx", "npm", "yarn", "pnpm", "playwright"}
+_WHOLE_SUITE_LINES = ("shell npx vitest run", "shell npx playwright test", "npm test",
+                      "pytest tests/test_x.py")
+
+
+def _forms(text: str) -> list[str]:
+    """Each backticked span that reads as a Verify line: a runner word, then arguments."""
+    out = []
+    for span in _SPAN.findall(text):
+        words = span.split()
+        if len(words) > 1 and words[0] in _RUNNER_HEADS:
+            out.append(span)
+    return out
+
+
 class SelectorSteerTests(unittest.TestCase):
     def test_template_names_the_narrow_selector_forms(self) -> None:
         text = _section(TEMPLATE, "**Verify** names")
         for form in ("pytest path/to/test_file.py::Class::test_name",
-                     "vitest run path/to/file.test.ts -t",
-                     "playwright test --grep @tag"):
-            self.assertIn(form.lower(), text.lower().replace("npx ", ""))
-        self.assertIn("whole-suite command is the exception", text)
+                     'vitest path/to/file.test.ts -t "name"',
+                     "shell npx playwright test --grep @tag"):
+            self.assertIn(f"`{form}`", text)
+        self.assertIn("A whole-suite command is the exception, kept for a criterion about the "
+                      "suite itself.", text)
 
     def test_references_state_selector_and_journey_rules(self) -> None:
         best = _section(BEST, "### Select a named test")
         self.assertIn("Select a named test for each executable criterion", best)
         self.assertIn("pytest node", best)
+        self.assertIn("A whole-suite command runs far more than the criterion needs and is the "
+                      "exception.", best)
+        for form in ('`vitest path/to/file.test.ts -t "name"`',
+                     "`shell npx playwright test --grep @tag`"):
+            self.assertIn(form, best)
         e2e = _section(E2E, "## One Spec Per User Flow")
-        self.assertIn("one spec per user flow", e2e.lower())
-        self.assertIn("tagged per criterion", e2e)
-        self.assertIn("one spec per criterion", e2e)
+        self.assertIn("Prefer one spec per user flow, walking the flow once with shared setup, "
+                      "with each criterion's assertion tagged per criterion", e2e)
+        self.assertIn("That beats one spec per criterion, which repeats the setup and the "
+                      "browser start for every criterion.", e2e)
+        self.assertIn("Playwright reads `--grep` as a regular expression, so "
+                      "`--grep @US0001-AC2` also selects `@US0001-AC20`: anchor it, as in "
+                      "`shell npx playwright test --grep '@US0001-AC2$'`.", e2e)
 
     def test_guidance_is_forward_only(self) -> None:
         for path, marker in ((TEMPLATE, "**Verify** names"),
@@ -48,6 +78,40 @@ class SelectorSteerTests(unittest.TestCase):
             text = _section(path, marker)
             self.assertIn("applies to new criteria", text, path.name)
             self.assertIn("no rewrite of closed stories", text, path.name)
+
+
+class AdvisedFormsTests(unittest.TestCase):
+    """Every Verify form the template and the lint advise is one the verifier's parser accepts."""
+
+    def _advice(self) -> list[str]:
+        texts = [" ".join(verify_ac._WHOLE_SUITE_NARROWER.values())]
+        for line in _WHOLE_SUITE_LINES:
+            advice = verify_ac.lint_whole_suite(line)
+            self.assertIsNotNone(advice, line)
+            texts.append(advice)
+        return [f for t in texts for f in _forms(t)]
+
+    def test_every_advised_form_is_accepted_by_the_verifier(self) -> None:
+        sources = {
+            "story template": _forms(_section(TEMPLATE, "**Verify** names")),
+            "lint advice": self._advice(),
+            "best practices": _forms(_section(BEST, "### Select a named test")),
+            "e2e guidelines": _forms(_section(E2E, "## One Spec Per User Flow")),
+        }
+        for name, forms in sources.items():
+            self.assertGreaterEqual(len(forms), 1, f"{name}: no advised forms found")
+            for form in forms:
+                self.assertIsNone(verify_ac.parse_refusal(form), f"{name}: {form!r}")
+        heads = {f.split()[0] for forms in sources.values() for f in forms}
+        self.assertTrue({"pytest", "vitest", "shell"} <= heads, heads)
+
+    def test_a_bare_npx_form_fails_the_parser(self) -> None:
+        for bare in ('npx vitest run path/to/file.test.ts -t "name"',
+                     "npx playwright test --grep @tag"):
+            self.assertEqual(_forms(f"use `{bare}` here"), [bare])
+            refusal = verify_ac.parse_refusal(bare)
+            self.assertIsNotNone(refusal, bare)
+            self.assertIn("unrecognised verifier 'npx'", refusal)
 
 
 if __name__ == "__main__":

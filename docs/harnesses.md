@@ -28,6 +28,14 @@ in an editor is untested. The install path is the folder each installer writes, 
 then the one `--local` writes; one `--target agents` install also serves Codex, Gemini CLI and
 Copilot CLI.
 
+## Where the source lives
+
+The skill's source sits under `.claude/skills/sdlc-studio/` because this repository
+dogfoods it in Claude Code, which reads skills from that folder. The path is only this
+repository's own copy, not a dependency: the installers copy the skill to each harness's own
+folder, the ones the matrix above lists. The skill does not require Claude Code
+or a Claude model.
+
 ## Agents in each harness
 
 `init` writes the `sdlc-builder` and `sdlc-reviewer` agents for each harness a project lists under

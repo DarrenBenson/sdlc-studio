@@ -1287,9 +1287,9 @@ WHOLE_SUITE_KEY = "quality.refuse_whole_suite_verify"
 WHOLE_SUITE_ESCAPE_RE = re.compile(r"^\s*-?\s*\*\*Whole-suite:\*\*\s*(.*?)\s*$", re.IGNORECASE)
 _WHOLE_SUITE_NARROWER = {
     "pytest": "name a pytest node id (`pytest path/test_x.py::Class::test_name`) or select with `-k`",
-    "vitest": "name the file and the test (`npx vitest run <file> -t \"name\"`)",
-    "playwright": "name the spec or select with `--grep` (`npx playwright test --grep @tag`)",
-    "npm": "run one file and one test directly (`npx vitest run <file> -t \"name\"`, or a pytest node id)",
+    "vitest": "name the file and the test (`vitest <file> -t \"name\"`)",
+    "playwright": "name the spec or select with `--grep` (`shell npx playwright test --grep @tag`)",
+    "npm": "run one file and one test directly (`vitest <file> -t \"name\"`, or a pytest node id)",
 }
 
 

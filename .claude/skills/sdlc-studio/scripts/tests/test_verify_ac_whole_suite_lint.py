@@ -67,8 +67,8 @@ class WholeSuiteLintTests(unittest.TestCase):
         for line in WHOLE:
             self.assertIn(f"{line!r}\n    -> whole-suite", out)
         self.assertIn("pytest node id", out)
-        self.assertIn("vitest run <file> -t", out)
-        self.assertIn("playwright test --grep", out)
+        self.assertIn("`vitest <file> -t \"name\"`", out)
+        self.assertIn("`shell npx playwright test --grep @tag`", out)
         self.assertNotIn("REFUSED", out)
 
     def test_narrowed_lines_are_not_flagged(self) -> None:

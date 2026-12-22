@@ -374,9 +374,9 @@ pytest -W error --tb=short -q
 ### Select a named test {#select-a-named-test}
 
 Select a named test for each executable criterion: a pytest node
-(`pytest path/to/test_file.py::Class::test_name`), `vitest -t "name"` or Playwright
-`--grep @tag`. A whole-suite command runs far more than the criterion needs and is the exception.
-This applies to new criteria only, with no rewrite of closed stories.
+(`pytest path/to/test_file.py::Class::test_name`), `vitest path/to/file.test.ts -t "name"` or
+`shell npx playwright test --grep @tag`. A whole-suite command runs far more than the criterion
+needs and is the exception. This applies to new criteria only, with no rewrite of closed stories.
 
 ### Unicode and Encoding {#unicode-and-encoding}
 

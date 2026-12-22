@@ -93,8 +93,8 @@ Related: help/story.md, reference-story.md
 >
 > **Verify** names the narrowest selector that proves the criterion: a pytest node
 > (`pytest path/to/test_file.py::Class::test_name`), a vitest name filter
-> (`npx vitest run path/to/file.test.ts -t "name"`) or a Playwright tag
-> (`npx playwright test --grep @tag`). A whole-suite command is the exception, kept for a criterion
+> (`vitest path/to/file.test.ts -t "name"`) or a Playwright tag
+> (`shell npx playwright test --grep @tag`). A whole-suite command is the exception, kept for a criterion
 > about the suite itself. This applies to new criteria only, with no rewrite of closed stories.
 
 ---

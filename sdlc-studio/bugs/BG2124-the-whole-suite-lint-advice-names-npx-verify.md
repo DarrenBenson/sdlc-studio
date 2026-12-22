@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_story_template_selector_steer.py, changelog.d/BG2124.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_story_template_selector_steer.py, changelog.d/BG2124.md, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_whole_suite_lint.py
 > **Origin:** regression (US1466 (d451f8dc8))
 > **Created:** 2026-12-22
 > **Created-by:** sdlc-studio file
