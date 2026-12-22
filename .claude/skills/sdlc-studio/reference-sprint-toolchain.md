@@ -8,6 +8,28 @@ shape it replaces**, so the entry is findable from the wrong instinct as well as
 
 Read this at plan time. `sprint plan` prints it.
 
+## 0. A small change, outside a run
+
+A fix that fits one production file needs no run. The rows run in order; `reference-sprint.md`
+(`#small-change`) says what the path keeps, what it skips and what rules a change out.
+
+| Do | Command | Instead of |
+| --- | --- | --- |
+| File the bug (a story: `artifact.py new`) | `file_finding.py file --fields-file <doc>` | writing the bug file by hand |
+| Ask whether it fits the path | `small_change.py check --unit <id>` | judging the size by eye |
+| Take the path and record the base commit | `small_change.py start --unit <id>` | noting `git rev-parse HEAD` yourself |
+| Run the criterion before the fix: it must fail | `verify_ac.py run --id <id>` | claiming the test fails without it |
+| Run the criterion after the fix: it must pass | `verify_ac.py run --id <id>` | claiming the fix works |
+| Show the criterion fails at the base | `verify_ac.py revert-check --unit <id> --base <base>` | reverting the file by hand with `git checkout` |
+| Brief an independent reviewer at the derived tier | `critic.py brief --unit <id> --seat <seat>` | writing the review prompt yourself |
+| Record the verdict | `critic.py record --unit <id> --from-verdict <verdict> --brief <fingerprint> --tier <tier> --reviewer "<holder> (<role>)" --author "<holder> (<role>)"` | retyping the reviewer's reply |
+| Close it: the transition holds the review and the path's limits | `transition.py set <id> <status>` | editing the Status line |
+
+`revert-check` rewrites the unit's production files in the working tree while it runs, then
+restores them: edit and commit nothing until it returns.
+
+`<status>` is Fixed for a bug and Done for a story.
+
 ## 1. Orient
 
 | Do | Command | Instead of |
@@ -36,7 +58,7 @@ Read this at plan time. `sprint plan` prints it.
 | Wait for the builder | its completion notification | polling its output or sleeping |
 | Accept its return | `sprint.py lane return --units <id>` | reading the builder's diff or transcript into the orchestrating context |
 | Land a builder's staged worktree | `sprint.py lane land --worktree <path> --units <id>`: commits through the hooks, rebases, fast-forwards, removes the worktree, records each self-check and writes each QA brief; it refuses, before anything moves, a unit `review.solution_review` names that has no agreed approach (no approach note in the worktree's hand-in, or no GO recorded against the note as it stands) | committing, rebasing and briefing by hand, or paying the hook's minutes in an agent's context |
-| Dispatch the reviewers | `sprint.py lane review --units <id> <id> ...`: reads only and prints one dispatch for each reviewer. At most three units go to a reviewer, each of at most 3 points, with one brief and one verdict file for each unit. A larger unit, or one with no Points, is dispatched alone and named as unsized; each dispatch names every author the reviewer must not be, and a high-risk unit still takes a second independent seat | a reviewer spawned for every unit, or a hand-grouped batch |
+| Dispatch the reviewers | `sprint.py lane review --units <id> <id> ...`: reads only and prints one dispatch for each reviewer. At most three units go to a reviewer, each of at most 3 points, with one brief and one verdict file for each unit. A larger unit is dispatched alone, as is one with no Points, which is named as unsized; each dispatch names every author the reviewer must not be, and a high-risk unit still takes a second independent seat | a reviewer spawned for every unit, or a hand-grouped batch |
 | Finish a reviewed unit | `sprint.py lane accept --unit <id> --verdict <file> --reviewer "<holder> (<role>)"`: records the verdict against the brief the reviewer answered (the saved QA brief, or the one a verdict file's `BRIEF:` line names, refusing a line that names none of the unit's), keeping the reviewer's value and giving it the briefed seat's `(<role>)` group, and refusing a value that names no seat the unit was briefed for or that reads as the unit's author; on an APPROVE runs the criteria, moves the unit to Done or Fixed and returns its lane | four hand-run commands, or a script reading the fingerprint and tier out of the brief's footer |
 | Repair a refused landing or a REJECT | `sprint.py lane brief --units <id> --repair`: the unit's brief with the landing's refusal from its `commit.log` and the unanswered REJECT's ISSUES and BLOCKING quoted verbatim; it recreates the worktree `lane land` removed, at the same path, on its branch at the landed commit, so the builder that built the unit can be resumed there, and says why when it cannot (no land record, or the path occupied, which is never overwritten); otherwise it is handed to a fresh repair agent. The orchestrator does not edit the code or run its tests in its own context, and a unit with nothing to repair is refused | fixing it in the orchestrating context, or retelling the refusal or the findings to a repair agent |
 | Hand over at a wave boundary (every lane of the wave accepted, none in flight) | `sprint.py handoff [--agent <unit>=<agent id>] [--issue <text>]`: writes the run's resume brief to `sdlc-studio/.local/resume-brief.md` | running the next wave, or the close, in the session that built the last one |

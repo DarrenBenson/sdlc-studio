@@ -592,6 +592,18 @@ def owed(root: Path) -> dict:
         return _owed(root)
 
 
+def _small_change_accounted(root: Path, cid: str) -> bool:
+    """Is this terminal unit one the small-change path accounts for: it carries the field and
+    `transition.small_change_standing` finds nothing against it. Unreadable is not accounted."""
+    import transition  # noqa: PLC0415 - deferred sibling; only the detector's scan pays for it
+    found = sdlc_md.find_by_id(root, cid)
+    if not found:
+        return False
+    text = sdlc_md.read_text_safe(found[0])
+    return transition.carries_small_change(text) and not transition.small_change_standing(
+        root, sdlc_md.norm_id(cid), text, closed=True)
+
+
 def _owed(root: Path) -> dict:
     """`owed` without its sweep; `owed` is the only caller."""
     # The scan is wrapped so an UNREADABLE tree can be told from an empty one. Every read below
@@ -605,6 +617,11 @@ def _owed(root: Path) -> dict:
     dead_ids: list[list[str]] = []
     for cid, t in terminal:
         if sdlc_md.norm_id(cid) in covered:
+            continue
+        # A unit taken through `small_change.py` was reviewed and closed on its own path, so no
+        # sprint close is owed for it: but only while it carries the field, still qualifies and is
+        # covered. The field alone accounts for nothing.
+        if t in ("story", "bug") and _small_change_accounted(root, cid):
             continue
         # ONLY an epic inherits coverage from its children. An epic does not reach terminal by
         # being worked; it is DERIVED terminal once every child is terminal, and that derivation

@@ -2286,11 +2286,19 @@ def _accept(root: Path, unit: str, verdict: Path, reviewer: str, author: str | N
     if not author:
         raise LandError(f"name --author: {unit} has no recorded self-check to name its author, "
                         f"and a verdict is recorded against the author it reviews", 2)
+    models = []
+    if critic._family_settings(root) != ("any", "off") and (
+            built := builder_of(root, unit)[1]) and critic.model_family.ID_RE.fullmatch(built):
+        # the builder's own record names its model, so a family setting can compare it
+        models = ["--author-model", built]
     rec = _script(root, "critic.py", "record", "--unit", unit, "--from-verdict", str(verdict),
-                  "--reviewer", reviewer, "--author", author, "--brief", fp, "--tier", tier, timeout=CRITIC_TIMEOUT)
+                  "--reviewer", reviewer, "--author", author, "--brief", fp, "--tier", tier, *models, timeout=CRITIC_TIMEOUT)
     if rec.returncode:
         raise LandError(f"`critic.py record` exited {rec.returncode}, so {unit} was not moved:"
-                        f"\n{_tail(rec.stderr + rec.stdout)}", rec.returncode)
+                        f"\n{_tail(rec.stderr + rec.stdout)}"
+                        + ("\nrecord the verdict by hand with `critic.py record --author-model "
+                           "<id> --reviewer-model <id>`" if "--author-model" in rec.stderr else ""),
+                        rec.returncode)
     row = re.search(r"^recorded \S+ (APPROVE|REJECT) \[delivery\](?: round (\d+))?",
                     rec.stdout, re.M)
     if not row:
@@ -2326,6 +2334,10 @@ def _accept(root: Path, unit: str, verdict: Path, reviewer: str, author: str | N
                     f"repair: the unit is carried, or a further round takes a ruling"
                     if rnd.isdigit() and int(rnd) >= cap else
                     f"its REJECT shares round {rnd} and opens the repair")
+        if "review.cross_family: block" in owed:
+            _say(f"{unit}: NOT moved to {target}: its risk class is high and review.cross_family "
+                 f"is block, so a blocked APPROVE is no independent seat ({owed})")
+            return 1
         _say(f"{unit}: NOT moved to {target}: its risk class is high, so it takes two "
              f"independent seats and a second seat is owed ({owed}). Its APPROVE, accepted "
              f"here, moves the unit; {rejected}")
@@ -2653,6 +2665,21 @@ def _close_gaps(root: Path, unit: str, terminal: dict[str, str], timeout: int,
         _say("\n".join(said))
         _say_gap_route(root, unit)
         return 1
+    import conformance  # noqa: PLC0415 - sibling; imports critic, so it is read late
+    if conformance.depth_owed(root, unit):
+        # The commit that closed the gaps can widen the unit's Affects into a band that demands
+        # the full tier: the same question `lane accept --verdict` asks before it moves a unit.
+        try:
+            critic.hold_for_depth(root, unit)
+        except (OSError, ValueError) as exc:
+            _say(f"  WARNING the APPROVE could not be held for depth ({exc}), so the full "
+                 f"review takes a round of its own", err=True)
+        tier = (critic.verdict_for(root, unit) or {}).get("tier") or "light"
+        _say(f"{unit}: NOT moved to {target}: its APPROVE was taken at the {tier} tier and "
+             f"conformance demands the full tier for this unit now. Run the full-tier brief, "
+             f"`critic.py brief --unit {unit} --seat <seat> --tier full`, and accept its "
+             f"verdict here: that review shares round {rnd} and is not refused by the review cap")
+        return 1
     ran = _script(root, "verify_ac.py", "run", "--id", unit, "--timeout", str(timeout))
     if ran.returncode:
         _say(f"{unit}: NOT moved to {target}: `verify_ac.py run` exited {ran.returncode}, so a "
@@ -2698,26 +2725,29 @@ _TIERS_LARGEST_FIRST = ("xlarge", "large", "medium", "small", "tiny")
 
 
 def builder_of(root: Path | str, unit: str) -> tuple[str | None, str | None]:
-    """`(harness, model)` of the latest lane run that built `unit`, from its run records
-    (the model the CLI reported, else the one `lane run --model` named), or `(None, None)`."""
-    best = None
-    for path in sorted((Path(root) / RUN_RECORDS / sdlc_md.norm_id(unit)).glob("*.json")):
+    """`(harness, model)` of the latest lane run of `unit` that staged work (the model the CLI
+    reported, else the one `lane run --model` named), as `run_readings` passes over a run that
+    staged nothing; the latest run when none staged, `(None, None)` with no record."""
+    runs = []
+    for path in (Path(root) / RUN_RECORDS / sdlc_md.norm_id(unit)).glob("*.json"):
         try:
             rec = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        if isinstance(rec, dict) and (best is None or str(rec.get("started_at") or "")
-                                      >= str(best.get("started_at") or "")):
-            best = rec
-    if not best:
+        if isinstance(rec, dict):
+            runs.append((str(rec.get("started_at") or ""), path.name, rec))
+    built = [r for r in sorted(runs, key=lambda r: r[:2]) if r[2].get("staged")]
+    pick = (built or sorted(runs, key=lambda r: r[:2]))[-1:]
+    if not pick:
         return None, None
-    return best.get("harness") or None, best.get("usage_model") or best.get("model") or None
+    rec = pick[0][2]
+    return rec.get("harness") or None, rec.get("usage_model") or rec.get("model") or None
 
 
 def reviewer_dispatch(root: Path | str, harness: str | None,
                       builder_model: str | None) -> tuple[str | None, str]:
     """Where to dispatch a reviewer of a family other than the builder's: `(command, line)`.
-    `command` is the `sprint lane run --harness H --model M` form, naming a harness `BINARIES`
+    `command` is the `--harness H --model M` form `lane run` takes, naming a harness `BINARIES`
     knows and a model from `routing.models` (largest tier first) of another known family; None
     where none can be named, and `line` then says why. A model is never guessed or taken from
     a vendor's list: only the project's own declared models are named."""
@@ -2730,10 +2760,9 @@ def reviewer_dispatch(root: Path | str, harness: str | None,
                       "not recorded, so its family reads unknown and is never guessed")
     mine = model_family.family(named)
     if not models:
-        where = f"{harness} offers" if harness else "this harness offers"
-        return None, (f"no reviewer of a different family can be named: {where} one model "
-                      f"({named}) and routing.models maps no tier to another, so none is named "
-                      f"and no vendor's model is used in its place")
+        return None, (f"no reviewer of a different family can be named: the project declares no "
+                      f"other model (routing.models is empty), so none is named and no vendor's "
+                      f"model is used in its place")
     if mine == model_family.UNKNOWN:
         return None, (f"no reviewer of a different family can be named: the builder's model "
                       f"{named} is not in the family table, so its family reads unknown")
@@ -2743,9 +2772,11 @@ def reviewer_dispatch(root: Path | str, harness: str | None,
         other = str(value or "").strip()
         fam = model_family.family(other)
         if other and fam not in (mine, model_family.UNKNOWN) and fam in FAMILY_HARNESS:
-            return (f"sprint lane run --harness {FAMILY_HARNESS[fam]} --model {other}",
-                    f"dispatch the reviewer with `sprint lane run --harness {FAMILY_HARNESS[fam]} "
-                    f"--model {other}`: {fam} where the builder's {named} is {mine}")
+            return (f"--harness {FAMILY_HARNESS[fam]} --model {other}",
+                    f"give this brief to a fresh session of --harness {FAMILY_HARNESS[fam]} "
+                    f"--model {other} ({fam}, where the builder's {named} is {mine}); "
+                    f"`sprint lane run` builds and does not review, so it is not how this "
+                    f"reviewer is run")
     return None, (f"no reviewer of a different family can be named: routing.models declares no "
                   f"model of a family other than {mine} that a harness here runs")
 

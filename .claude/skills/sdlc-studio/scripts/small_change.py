@@ -72,8 +72,21 @@ def _rev(root: Path, ref: str) -> str:
     return out.stdout.strip() if out.returncode == 0 else ""
 
 
-def _declared(text: str) -> list[str]:
-    return sdlc_md.affects_files(text)
+def _declared(text: str, strict: bool = True) -> list[str]:
+    """The unit's declared paths, read once: normalised, deduplicated, in declared order, so
+    every comparison below (globs, the file count, the run-share and outgrown checks) sees
+    `src/b.py`, `./src/b.py`, `src//b.py` and `src/x/../b.py` as one file. With `strict`, a path
+    that climbs out of the repository or is absolute is a refusal, never a pass."""
+    seen: dict[str, None] = {}
+    for raw in sdlc_md.affects_files(text):
+        path = _norm(raw)
+        if posixpath.isabs(path) or path == ".." or path.startswith("../"):
+            if strict:
+                raise Refusal(f"the unit declares {raw}, a path outside the repository: the "
+                              f"small-change path covers files inside it")
+            continue
+        seen.setdefault(path)
+    return list(seen)
 
 
 def _reason(key: str, **fields) -> tuple[str, str]:
@@ -158,13 +171,14 @@ def disqualifiers(root, unit_id: str, text: str,
     out: list[tuple[str, str]] = []
     declared = _declared(text)
     targets = verify_ac.revert_targets(root, text)
-    production = targets["production"] + targets["unresolvable"]
+    production = list(dict.fromkeys(
+        _norm(p) for p in targets["production"] + targets["unresolvable"]))
     limit = _max_files(root)
     if len(production) > limit:
         out.append(_reason("production-files", count=len(production),
                            files=", ".join(production), limit=limit))
-    protected = _protected_globs(root)
-    spec_globs = spec_guard.spec_paths(root)
+    protected = [_norm(g) for g in _protected_globs(root)]
+    spec_globs = [_norm(g) for g in spec_guard.spec_paths(root)]
     for path in declared:
         glob = _glob_hits(path, protected)
         if glob:
@@ -176,10 +190,10 @@ def disqualifiers(root, unit_id: str, text: str,
     runtime = _RUNTIME_RE.search(text)
     if runtime and runtime.group(1).strip("`*.,").lower() in _TRUE:
         out.append(_reason("production-runtime", value=runtime.group(1).strip("`*.,")))
-    out.extend(_run_reasons(root, unit_id, {_norm(d) for d in declared}))
+    out.extend(_run_reasons(root, unit_id, set(declared)))
     base = (base or sdlc_md.extract_field(text, FIELD) or "").strip()
     if base:
-        named = {_norm(d) for d in declared}
+        named = set(declared)
         outgrown = [p for p in _since_base(root, base) if _is_production(p) and p not in named]
         if outgrown:
             out.append(_reason("outgrew-declaration", files=", ".join(outgrown)))
@@ -203,8 +217,8 @@ def _run_reasons(root: Path, unit_id: str, declared: set[str]) -> list[tuple[str
             found = sdlc_md.find_by_id(root, other)
             if not found:
                 continue
-            shared = sorted(declared & {_norm(d) for d in
-                                        _declared(sdlc_md.read_text_safe(found[0]))})
+            shared = sorted(declared & set(_declared(sdlc_md.read_text_safe(found[0]),
+                                                     strict=False)))
             if shared:
                 out.append(_reason("run-shares-file", run=run, other=sdlc_md.norm_id(other),
                                    files=", ".join(shared)))

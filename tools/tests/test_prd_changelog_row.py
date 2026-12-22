@@ -189,12 +189,20 @@ class PrdChangelogRowHookTests(unittest.TestCase):
     """The real hook, in a throwaway repository, with and without a gate host."""
 
     def run_hook(self, rows: str, message: str | bytes, *, host: bool, tool: bool = True,
-                 mid: str | None = None, suites: bool = True) -> tuple[subprocess.CompletedProcess, list[str]]:
+                 mid: str | None = None, suites: bool = True, locale: dict | None = None,
+                 bad_byte: bool = False, bad_name: bool = False) -> tuple[subprocess.CompletedProcess, list[str]]:
         with tempfile.TemporaryDirectory(prefix="prd_row_hook_") as d:
             tmp = Path(d)
             root = tmp / "repo"
             root.mkdir()
             _repo(root, rows)
+            if bad_byte:
+                prd = root / PRD
+                prd.write_bytes(prd.read_bytes() + b"\n| caf\xe9 |\n")
+                _git(root, "add", PRD)
+            if bad_name:
+                (root / os.fsdecode(b"x\xff.txt")).write_text("x\n", encoding="utf-8")
+                _git(root, "add", "-A")
             skill = root / ".claude" / "skills" / "sdlc-studio"
             skill.mkdir(parents=True)
             (skill / "scripts").symlink_to(SKILL_SCRIPTS)
@@ -214,8 +222,10 @@ class PrdChangelogRowHookTests(unittest.TestCase):
             msg = root / ".git" / "COMMIT_EDITMSG"
             msg.write_bytes(message if isinstance(message, bytes) else message.encode("utf-8"))
             run = subprocess.run(["bash", str(HOOK), str(msg)], cwd=root,
-                                 env=_env(STUB_LOG=str(log), TMPDIR=str(tmp)),
+                                 env=_env(STUB_LOG=str(log), TMPDIR=str(tmp), **(locale or {})),
                                  capture_output=True, text=True, timeout=120)
+            refusals = root / "sdlc-studio" / ".local" / "refusals.jsonl"
+            self.refusal_log = refusals.read_text(encoding="utf-8") if refusals.exists() else ""
             calls = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
             return run, calls
 
@@ -272,6 +282,47 @@ class PrdChangelogRowHookTests(unittest.TestCase):
             self.assertEqual(0, run.returncode, (message, kw, run.stdout + run.stderr))
         refused, _ = self.run_hook("| x |", "fix(BG9999): edit\n", host=False, suites=False)
         self.assertEqual(1, refused.returncode)
+
+
+    def test_an_8_bit_locale_and_a_non_utf8_prd_never_refuse_with_a_traceback(self) -> None:
+        """BG2126 AC2. Through the real hook, under a locale whose codec cannot encode the
+        replacement character or an em dash, a commit whose row is there lands; a staged PRD
+        holding a byte that is not UTF-8 is judged, row or no row. Mutant: `_git` on the
+        locale's codec (`text=True`)."""
+        eight_bit = {"LC_ALL": "C", "LANG": "C", "PYTHONCOERCECLOCALE": "0", "PYTHONUTF8": "0"}
+        message = "fix(BG2108): caf\xe9 \u2014 a dash\n".encode("utf-8")
+        for name, kwargs in (("8-bit locale", {"locale": eight_bit}),
+                             ("bad PRD byte", {"bad_byte": True}),
+                             ("both", {"locale": eight_bit, "bad_byte": True})):
+            with self.subTest(case=name):
+                landed, _ = self.run_hook("| BG2108 row |", message, host=False, suites=False,
+                                          **kwargs)
+                out = landed.stdout + landed.stderr
+                self.assertEqual(0, landed.returncode, out)
+                self.assertNotIn("Traceback", out)
+                refused, _ = self.run_hook("| x |", message, host=False, suites=False, **kwargs)
+                out = refused.stdout + refused.stderr
+                self.assertEqual(1, refused.returncode, out)
+                self.assertNotIn("Traceback", out)
+                self.assertIn("BG2108", out)
+
+    def test_a_staged_name_that_is_not_utf8_still_gets_its_refusal_logged(self) -> None:
+        """BG2126 AC2, the same path: the hook's refusal log reads `git diff --cached -z`
+        output. Mutant: the locale's codec, which cannot decode the name and drops the line."""
+        refused, _ = self.run_hook("| x |", "fix(BG9999): a PRD edit\n", host=False,
+                                   suites=False, bad_name=True)
+        self.assertEqual(1, refused.returncode, refused.stdout + refused.stderr)
+        self.assertIn('"lane": "message-refs"', self.refusal_log)
+
+    def test_the_listed_message_refs_rule_states_the_prd_clause(self) -> None:
+        """BG2126 AC3. `--list` prints the lane's `enforces` text; it must carry the PRD rule
+        in its own words. Mutant: the clause deleted from the text."""
+        listed = subprocess.run(["bash", str(HOOK), "--list"], cwd=REPO, env=_env(),
+                                capture_output=True, text=True, timeout=60)
+        line = next(l for l in listed.stdout.splitlines() if l.startswith("message-refs"))
+        self.assertIn("a commit that changes sdlc-studio/prd.md needs a row in the PRD's "
+                      "Changelog table naming a unit its subject names (a unit id in the body "
+                      "alone does not count)", line)
 
 
 if __name__ == "__main__":

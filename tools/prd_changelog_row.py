@@ -55,8 +55,11 @@ def revision_problems(prd: str, commits: list[tuple[str, str]]) -> list[str]:
 
 
 def _git(root: Path, *args: str, stdin: str | None = None) -> subprocess.CompletedProcess:
+    # UTF-8 with replacement, never the locale's codec: under an 8-bit locale the replacement
+    # character cannot be encoded, and a staged PRD with one stray byte cannot be decoded; either
+    # would refuse a commit with a traceback instead of judging it.
     return subprocess.run(["git", *args], cwd=root, input=stdin, capture_output=True,
-                          text=True, check=False)
+                          encoding="utf-8", errors="replace", check=False)
 
 
 def message_subject(root: Path, message: str) -> str | None:

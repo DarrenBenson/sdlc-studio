@@ -364,6 +364,15 @@ component ranked above its tag, naming the file, the component and both classes.
 nothing and asks nothing per unit: keep or re-tag the unit when you approve the plan. With no
 map it prints one line saying every unit is standard.
 
+## A small change needs no run
+
+A single story or bug that declares one production file can skip the run through
+`small_change.py`: [what the path keeps, skips and rules out](../reference-sprint.md#small-change),
+and the commands in order in section 0 of
+[the toolchain runbook](../reference-sprint-toolchain.md). When `sprint plan` previews a batch of
+exactly one unit that passes `small_change.py check`, it prints the `small_change.py start`
+command for it. The line is advice: the plan goes ahead either way.
+
 ## What happens
 
 The steps, in order, with the command for each, are in
@@ -870,6 +879,10 @@ delivery: the seat whose REJECT stands at the same `<unit>-qa.txt`, the path `la
 `<unit>-<seat>-seat.txt`, named on the unit's line. An APPROVE given before the REJECT no longer
 counts, and the rejecting seat's reviewer still records round two first. A first delivery still
 takes the qa brief.
+`sprint lane review [--units <ids>]` reads only and prints the review dispatch: at most three units
+of at most 3 points each to a reviewer, a larger unit or one with no Points alone, each unit's saved
+brief and verdict file, every author the reviewer must not be, and the seats a high-risk unit
+still owes, with the brief each is to read.
 Where the project sets `sdlc.gateHost` and a push gate is running on it, `lane land` says the gate host is
 held by a push gate before it starts the commit's hooks, waits for the gate's marker to clear for up to 1500 s, then
 stops with a message naming that wait, so the hooks are not left to run into the 1800 s commit timeout. The marker

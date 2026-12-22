@@ -4045,7 +4045,7 @@ def coverage_report(root, unit_path: Path, unit: str, *, base_ref: str | None = 
     root = Path(root)
     text = sdlc_md.read_text_safe(unit_path)
     uid = sdlc_md.norm_id(unit)
-    base = str(base_ref or run_state.unit_run_base_ref(root, uid) or "").strip()
+    base = str(base_ref or run_state.unit_base_ref(root, uid) or "").strip()
     if not base:
         raise CoverageUnavailable(
             f"{COVERAGE_NO_BASE}: no run's approved batch names {uid}, and no `--base <ref>` "
@@ -6156,11 +6156,12 @@ def revert_check(root, unit: str, base_ref: str | None = None, *,
     result: dict = {"ok": False, "status": "error", "unit": uid, "path": str(path),
                     "criteria": [], "reverted": [], "errors": [], "base": ""}
 
-    base = str(base_ref or run_state.base_ref(root) or "").strip()
+    base = str(base_ref or run_state.unit_base_ref(root, uid) or "").strip()
     if not base:
         result["errors"].append(
-            f"{uid}: no base ref - the open run recorded none. This check must not invent one: "
-            f"a ref nobody owns is the defect, not the fix. Name it with `--base <ref>`")
+            f"{uid}: no base ref - no run's batch names it and it records no `Small-change` base. "
+            f"This check must not invent one: a ref nobody owns is the defect, not the fix. "
+            f"Record one with `small_change.py start --unit {uid}`, or name it with `--base <ref>`")
         return result
     if not _ref_exists(root, base):
         result["errors"].append(f"{uid}: base ref `{base}` does not resolve to a commit here")

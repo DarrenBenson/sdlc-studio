@@ -3431,7 +3431,9 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
                  "affects": sdlc_md.affects_files(contract["text"]),
                  # a bug's reach, quoted from the bug by critic's reader, so the builder and the
                  # review seat are briefed on the same paths
-                 "reach": critic.builder_reach_lines(contract["type"], contract["text"]),
+                 "reach": critic.builder_reach_lines(contract["type"], contract["text"],
+                                                     critic.external_sources(root, contract["id"])
+                                                     or None),
                  "goal_line": critic.sprint_goal_line(root),
                  "blast": critic.blast_section(root, contract["id"]),
                  "self_check": _hand_in_self_check(
@@ -3445,6 +3447,10 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
                  "role_tiers": tiers}
         if review:
             brief["solution_review"] = review
+        # Text taken from outside the project: its brief prints it only inside a fence, and the
+        # JSON form carries the sources and the rule beside the fields, which stay values.
+        if sources := critic.external_sources(root, contract["id"]):
+            brief["external"] = {"sources": sources, "note": sdlc_md.EXTERNAL_FENCE_NOTE}
         briefs.append(brief)
     # THE FILES' HISTORY, the section the unit's reviewer will read (`critic.py brief`), from the
     # same renderer under the same bounds. One corpus cache around every unit, so the Done-unit
@@ -3720,10 +3726,13 @@ def _lane_restore_worktree(root: Path | str, unit: str) -> str:
                 f"read ({type(exc).__name__}: {exc})")
 
 
-def lane_repair_text(scope: dict) -> str:
+def lane_repair_text(scope: dict, sources: list[str] | None = None) -> str:
     """The repair section `lane brief --repair` prints after the unit's brief: the landing's
     refusal and the REJECT's findings, each quoted byte for byte from the file named beside it,
-    never summarised."""
+    never summarised. For a unit of text from outside the project (`sources`), each quotation is
+    inside a fence that says it is data: a refusal or a finding can repeat the unit's words."""
+    def quote(body: str) -> list[str]:
+        return sdlc_md.fence_external(body.splitlines(), sources) if sources else [body]
     unit = scope["unit"]
     out = [f"--- REPAIR: what this repair of {unit} answers, quoted verbatim ---",
            "Carry only the blocking fix and the pins that kill it, and file the rest."]
@@ -3731,15 +3740,18 @@ def lane_repair_text(scope: dict) -> str:
         body = ref["output"] if ref["output"].endswith("\n") else ref["output"] + "\n"
         out += [f"The landing's refusal: the commit hook refused the landing of "
                 f"{ref['landing']}. Its output, byte for byte, from {ref['log']}:",
-                "----- begin commit.log -----", body + "----- end commit.log -----"]
+                "----- begin commit.log -----",
+                *(quote(body) if sources else [body + "----- end commit.log -----"])]
+        if sources:
+            out.append("----- end commit.log -----")
     if rej := scope.get("reject"):
         bound = "" if rej["bound"] else (" (the row is bound to no verdict file, so its ledger "
                                          "cell is quoted)")
         out += [f"The REJECT this repair answers: recorded {rej['date']} by {rej['reviewer']}, "
-                f"verbatim from {rej['source']}{bound}:", "ISSUES:", rej["issues"] or "none"]
+                f"verbatim from {rej['source']}{bound}:", "ISSUES:", *quote(rej["issues"] or "none")]
         if rej["bound"]:
             out += ["BLOCKING (every finding here blocks the unit; an issue above that is not "
-                    "here does not):", rej["blocking"] or "none"]
+                    "here does not):", *quote(rej["blocking"] or "none")]
     return "\n".join(out)
 
 
@@ -3751,7 +3763,8 @@ def lane_repair_brief_text(brief: dict, scope: dict | None, worktree: str | None
     as one of them. With neither a scope nor a line it is the build brief alone."""
     out = [lane_brief_text(brief)]
     if scope:
-        out.append(lane_repair_text(scope))
+        sources = (brief.get("external") or {}).get("sources")
+        out.append(lane_repair_text(scope, sources) if sources else lane_repair_text(scope))
     if worktree:
         out += ["", worktree]
     return "\n".join(out)
@@ -3803,25 +3816,46 @@ def lane_brief_text(brief: dict) -> str:
     identically. A brief marked `lessons_of` (`share_lessons_with`), the id of an earlier unit
     whose brief prints in the same text, has its lesson block as one line pointing at that
     unit's; alone, a brief carries its own."""
+    ext = (brief.get("external") or {}).get("sources") or []
+    # An outside unit's own text is collected here and printed in one fence; the lines around it
+    # are the project's. Its path (the file name follows its title) goes inside as well.
+    fenced: list[str] = [f"Path: {sdlc_md.one_line(brief.get('path') or 'path unknown')}"]
     lines = [brief.get("goal_line") or "Sprint goal: none set for this run",
-             f"Unit: {brief['id']} ({brief.get('path') or 'path unknown'})",
-             f"Acceptance criteria ({len(brief['criteria'])}) - these are the contract:"]
+             (f"Unit: {brief['id']}" if ext else
+              f"Unit: {brief['id']} ({brief.get('path') or 'path unknown'})"),
+             f"Acceptance criteria ({len(brief['criteria'])}) - these are the contract"
+             + (f", in the fenced block below ({sdlc_md.EXTERNAL_FENCE_NOTE}):" if ext
+                else ":")]
+    if ext:
+        fenced.append(f"Acceptance criteria ({len(brief['criteria'])}):")
     for crit in brief["criteria"]:
         # Built outside the f-string, not inside its braces: a replacement field spanning two
         # lines is a 3.12+ grammar (PEP 701) and a SyntaxError on the 3.10 floor this skill
         # supports - it would not fail here, it would fail on somebody else's machine.
         declared = crit["verifier"] or ("NONE DECLARED - this criterion proves nothing until "
                                         "one is authored")
+        if ext:
+            fenced += [f"  {sdlc_md.one_line(crit['ac'])}: {sdlc_md.one_line(crit['title'])}",
+                       f"    Verify: {sdlc_md.one_line(declared)}"]
+            continue
         lines.append(f"  {crit['ac']}: {crit['title']}")
         lines.append(f"    Verify: {declared}")
     affects = brief.get("affects") or []
     if affects:
         lines.append(f"Affects ({len(affects)}) - the files this unit changes, and the only "
-                     f"ones its commit stages:")
-        lines.extend(f"  {path}" for path in affects)
+                     f"ones its commit stages" + (", in the fenced block:" if ext else ":"))
+        if ext:
+            fenced += [f"Affects ({len(affects)}):", *(f"  {sdlc_md.one_line(a)}" for a in affects)]
+            lines += sdlc_md.fence_external(fenced, ext)
+            # a plain line below may name a path only as a plain token
+            affects, _held = sdlc_md.plain_tokens(affects)
+        else:
+            lines.extend(f"  {path}" for path in affects)
     else:
         lines.append("Affects: NONE DECLARED - declare the files this unit changes before "
                      "building it.")
+        if ext:
+            lines += sdlc_md.fence_external(fenced, ext)
     if brief.get("blast"):
         lines.append(brief["blast"])
     lines.extend(brief.get("reach") or [])
@@ -3855,6 +3889,8 @@ def lane_brief_text(brief: dict) -> str:
     lines.extend(f"  {r['component']}: {r['constraint']}" for r in rules)
     for seam in brief.get("seams") or []:
         other = [u for u in seam["units"] if u != brief["id"]]
+        if ext:  # shared paths came from the units' Affects: plain tokens only, outside a fence
+            seam = {**seam, "shared": sdlc_md.plain_tokens(list(seam["shared"]))[0]}
         owned = (f"owned by {', '.join(seam['owners'])}" if seam.get("owners")
                  else "NOBODY states what the other must not regress - you are the first "
                       "actor who can")
@@ -4582,15 +4618,16 @@ def review_seats(repo_root: Path | str) -> tuple[list[str], bool]:
 FIRST_REVIEW_SEAT = "qa"
 
 
-def second_review_seat(repo_root: Path | str) -> str:
+def second_review_seat(repo_root: Path | str, build_role: str | None = None) -> str:
     """The seat a high-class unit's second independent review takes: the first of the project's
     review seats, in `review_seats` order, that is neither the first review seat nor the seat a
     lane builds the unit at by default (`critic.BUILD_SEAT`), so the record command the second
     seat's brief prints never names the author as reviewer. A project whose own seats hold no
-    such seat gets the first shipped seat that is neither."""
+    such seat gets the first shipped seat that is neither. `build_role`, the seat a lane built
+    the unit at, is passed over too, so a unit built at the product seat is not reviewed by it."""
     import critic  # noqa: PLC0415 - deferred sibling; it owns the default building seat
     import persona_resolve  # noqa: PLC0415 - deferred sibling; the shipped seats
-    taken = (FIRST_REVIEW_SEAT, critic.BUILD_SEAT)
+    taken = (FIRST_REVIEW_SEAT, build_role or critic.BUILD_SEAT)
     seats, _shipped = review_seats(repo_root)
     return next((s for s in [*seats, *persona_resolve.SEATS] if s not in taken))
 
@@ -6365,6 +6402,35 @@ def _render_capacity(data: dict) -> None:
           f"({app['units_source']}) / {spend} ({app.get('spend_source')}){wall}")
 
 
+def _small_change_line(data: dict, root) -> list[str]:
+    """The one line a plan prints when its whole batch is a single unit that passes
+    `small_change.check`: that unit can skip the run, and the command that starts it. Empty for a
+    batch of two or more, for a unit the check rules out or refuses, and when the check could not
+    run: a line is printed only on a pass, so an unread answer is never reported as one, and this
+    reader can never stop a plan."""
+    batch = data.get("batch") or []
+    if len(batch) != 1 or data.get("count") != 1:
+        return []
+    try:
+        import small_change  # noqa: PLC0415 - call time: only a one-unit plan pays for it
+        uid = sdlc_md.norm_id(batch[0]["id"])
+        _path, type_, text = small_change._load(Path(root), uid)
+        small_change._unit_refusals(Path(root), uid, type_, text)
+        if small_change.disqualifiers(root, uid, text):
+            return []
+    except Exception:  # noqa: BLE001 - advisory: a check that could not run says nothing
+        return []
+    return [f"small-change path: {uid} passes the small-change check, so it can skip the run: "
+            f"python3 scripts/small_change.py start --unit {uid} (steps: section 0 of "
+            f"{RUNBOOK_REL})"]
+
+
+def _render_small_change(data: dict, root) -> None:
+    for line in _small_change_line(data, root):
+        print("")
+        print(f"  {line}")
+
+
 def _render_plan(args: argparse.Namespace, data: dict, queries: list, worklist, epics) -> None:
     """Render a built plan to stdout: JSON, or the human batch header + provenance + waves.
     The JSON carries `unspecified_criteria`, each unit holding a criterion with no Verify line
@@ -6397,6 +6463,7 @@ def _render_plan(args: argparse.Namespace, data: dict, queries: list, worklist, 
     _render_cost_forecast(data)
     _render_capacity(data)
     _render_gate_briefing(data)
+    _render_small_change(data, args.root)
     _render_phase_lessons(data)
 
 
@@ -10601,8 +10668,14 @@ def _cmd_batch_add_epic(args: argparse.Namespace, root: Path) -> int:
             print("\n".join(_breakdown_detail(bd)), file=sys.stderr)
             print(_breakdown_fix(bd, f"--epic {epic}"), file=sys.stderr)
             return 2
+    external, refusal = _external_gate(root, fresh, args)
+    if refusal:
+        print(f"sprint batch add-epic REFUSED: {refusal}\nNOTHING was added to the batch.",
+              file=sys.stderr)
+        return 2
     for uid in fresh:
         state = run_state.add_to_batch(root, uid, reason=reason)
+    _record_external(root, external)
     points = _swap_points(root, fresh)
     if getattr(args, "format", "text") == "json":
         print(json.dumps({"epic": epic, "status": status, "added": fresh,
@@ -10653,12 +10726,17 @@ def _cmd_batch_swap(args: argparse.Namespace, root: Path) -> int:
               f"before anything is written, because a half-applied swap leaves the batch in a "
               f"state nobody chose", file=sys.stderr)
         return 2
+    external, refusal = _external_gate(root, [u for u in in_ids if u not in out_ids], args)
+    if refusal:
+        print(f"sprint batch swap REFUSED: {refusal}\nNOTHING was swapped.", file=sys.stderr)
+        return 2
     out_pts, in_pts = _swap_points(root, out_ids), _swap_points(root, in_ids)
     try:
         for uid in out_ids:
             state = run_state.drop_from_batch(root, uid, reason=f"swap: {reason}")
         for uid in in_ids:
             state = run_state.add_to_batch(root, uid, reason=f"swap: {reason}")
+        _record_external(root, external)
     except run_state.RunStateError as exc:
         print(f"sprint batch swap: {exc}", file=sys.stderr)
         return 1
@@ -10772,12 +10850,20 @@ def cmd_batch(args: argparse.Namespace) -> int:
                   f"sprint.affects_check is `block`. The unit was NOT added - declare the path "
                   f"or correct the Verify line.", file=sys.stderr)
             return 2
+    external: dict[str, str] = {}
+    if action == "add":
+        external, refusal = _external_gate(root, [args.id], args)
+        if refusal:
+            print(f"sprint batch add REFUSED {sdlc_md.display_id(root, args.id)}: {refusal}\n"
+                  f"NOTHING was added.", file=sys.stderr)
+            return 2
     try:
         if action == "drop":
             state = run_state.drop_from_batch(root, args.id, reason=args.reason)
         else:
             state = run_state.add_to_batch(root, args.id, reason=args.reason)
             _promote_out_of_batch_base(root, args.id)
+        _record_external(root, external)
     except run_state.RunStateError as exc:
         print(f"sprint batch {action}: {exc}", file=sys.stderr)
         return 1
@@ -11993,6 +12079,46 @@ def _lane_author(root, unit: str | None, author: str | None) -> str | None:
                  and row["author"].strip() not in ("", "-")), None)
 
 
+def _lane_authors(root, unit: str) -> list[str]:
+    """Every distinct author a unit's recorded self-checks name, oldest first: a unit one
+    author built and another repaired has been written by both, and a reviewer must be neither."""
+    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+    uid = sdlc_md.norm_id(unit)
+    out: list[str] = []
+    for row in critic.read_self_checks(root):
+        who = row["author"].strip()
+        if sdlc_md.norm_id(row["unit"]) == uid and who not in ("", "-") and who not in out:
+            out.append(who)
+    return out
+
+
+def _owed_seats(root, uid: str, build_role: str | None) -> list[dict]:
+    """The seats a high-risk unit's review still needs, each `{seat, brief}` (`brief` the saved
+    brief's path, or None where no file is saved and `critic.py brief --seat` writes it).
+
+    On a repair the seat whose REJECT stands is first, at `<unit>-qa.txt`, then each other seat
+    `lane land` briefed again at `<unit>-<seat>-seat.txt` (`critic.repair_seat`); a seat still
+    owed that no landing briefed fills the pair, since two seats are owed
+    (`critic.second_seat_owed`). The second seat is never the seat that built the unit."""
+    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+    from lib import lanes  # noqa: PLC0415 - only the review dispatch needs it
+    qa_file = (lanes.BRIEFS / f"{uid}-qa.txt").as_posix()
+    first, others = critic.repair_seat(root, uid)
+    pair = [FIRST_REVIEW_SEAT, second_review_seat(root, build_role)]
+    if not first:
+        return [{"seat": pair[0], "brief": qa_file}, {"seat": pair[1], "brief": None}]
+    seats = [{"seat": first, "brief": qa_file}]
+    for row in others:
+        other = critic.verdict_seat(root, row.get("reviewer") or "")
+        if other not in {x["seat"] for x in seats}:
+            seats.append({"seat": other, "brief": (lanes.BRIEFS / lanes.REPAIR_BRIEF.format(
+                unit=uid, seat=other)).as_posix()})
+    for seat in pair:
+        if len(seats) < 2 and seat not in {x["seat"] for x in seats}:
+            seats.append({"seat": seat, "brief": None})
+    return seats
+
+
 #: The review batch rule: at most this many units to a reviewer, each of at most this many points.
 REVIEW_BATCH_UNITS = 3
 REVIEW_BATCH_POINTS = 3
@@ -12005,22 +12131,28 @@ def review_batches(root, units: list[str]) -> list[dict]:
     `REVIEW_BATCH_UNITS`; a larger unit, and a unit whose Points are absent or unreadable
     (`sdlc_md.read_points`, the one reader), goes to a reviewer alone, the latter named as
     unsized. Batches come in the order of their first unit, so two runs over one wave agree.
-    Each row of a batch is `{unit, points, path, brief, verdict, author, risk_second}`."""
+    A repeated id is one unit and an id in another case is the unit it names. Each row of a
+    batch is `{unit, found, points, brief, verdict, author, authors, seats}`: `author` the
+    latest self-check's, `authors` every one, `seats` a high-risk unit's owed seats
+    (`_owed_seats`) or None."""
     import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
     from lib import drive, lanes, risk_class  # noqa: PLC0415 - only the review dispatch needs them
     rows = []
-    for uid in units:
+    for uid in dict.fromkeys(u.strip().upper() for u in units):
         hit = sdlc_md.find_by_id(Path(root), uid)
         text = sdlc_md.read_text_safe(Path(hit[0])) if hit else ""
         brief = lanes.BRIEFS / f"{uid}-qa.txt"
         saved = sdlc_md.read_text_safe(Path(root) / brief)
         verdict = drive._verdict_file(saved)  # noqa: SLF001 - the one reader of a brief's verdict path
+        from lib import run_state  # noqa: PLC0415 - the seat the unit's lane was briefed at
         high = bool(hit) and critic.unit_risk_class(root, text) == risk_class.CLASSES[-1]
         rows.append({"unit": uid, "found": bool(hit), "points": sdlc_md.read_points(text),
                      "brief": brief.as_posix() if saved else None,
                      "verdict": str(verdict) if verdict else None,
                      "author": _lane_author(root, uid, None),
-                     "second_seat": second_review_seat(root) if high else None})
+                     "authors": _lane_authors(root, uid),
+                     "seats": (_owed_seats(root, uid, run_state.lane_seat(root, uid))
+                               if high else None)})
     batches: list[list[dict]] = []
     open_batch: list[dict] | None = None
     for row in rows:
@@ -12049,7 +12181,8 @@ def _lane_review(args: argparse.Namespace, units: list[str]) -> int:
     if getattr(args, "format", "text") == "json":
         print(json.dumps(batches, indent=2))
         return 0
-    print(f"review dispatch: {len(batches)} reviewer(s) for {len(units)} unit(s); a reviewer takes "
+    count = sum(len(b["units"]) for b in batches)
+    print(f"review dispatch: {len(batches)} reviewer(s) for {count} unit(s); a reviewer takes "
           f"at most {REVIEW_BATCH_UNITS} units of at most {REVIEW_BATCH_POINTS} points each")
     for n, batch in enumerate(batches, 1):
         rows = batch["units"]
@@ -12063,29 +12196,37 @@ def _lane_review(args: argparse.Namespace, units: list[str]) -> int:
         print(f"reviewer {n}: {names}{' alone' if batch['alone'] else ''}{why}")
         authors = []
         for r in rows:
-            who = r["author"] or "UNKNOWN (no self-check records one)"
+            who = ", ".join(r["authors"]) or "UNKNOWN (no self-check records one)"
             authors.append(f"{r['unit']} by {who}")
         print(f"  the reviewer must be none of: {'; '.join(authors)}")
         for r in rows:
             print(f"  {r['unit']}: brief {r['brief'] or 'NOT WRITTEN (`lane land` writes it)'}; "
                   f"verdict file {r['verdict'] or 'NONE NAMED'}; record it against its own "
                   f"author ({r['author'] or 'UNKNOWN'})")
-            if r["second_seat"]:
-                print(f"    high-risk: needs two independent seats; a second reviewer at the "
-                      f"{r['second_seat']} seat briefs it alone with `critic.py brief --unit "
-                      f"{r['unit']} --seat {r['second_seat']}`")
+            if r["seats"]:
+                print("    high-risk: needs two independent seats, one reviewer for each:")
+                for st in r["seats"]:
+                    how = (f"saved brief {st['brief']}" if st["brief"] else
+                           f"brief it with `critic.py brief --unit {r['unit']} --seat "
+                           f"{st['seat']}`")
+                    print(f"      {st['seat']} seat: {how}")
     return 0
 
 
 def _lane_self_review(root, unit: str | None, cell: str | None, author: str | None) -> str | None:
     """The refusal when the Reviewer cell `lane accept` would record reads as the same identity
-    as the author (`critic.same_identity`): `critic.py record` would write a self-review, while
-    an APPROVE moves the unit as independently reviewed. None otherwise."""
+    as the author, or as any author a recorded self-check of the unit names
+    (`critic.same_identity`): `critic.py record` would write a self-review, while an APPROVE
+    moves the unit as independently reviewed. None otherwise."""
     import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
-    if not cell or not author or not critic.same_identity(cell, author):
+    if not cell or not unit:
         return None
-    return (f"sprint lane accept refused: the reviewer {cell!r} reads as the author of {unit}, "
-            f"{author!r}, so the verdict would be recorded as a self-review and nothing was "
+    same = next((a for a in [author, *_lane_authors(root, unit)]
+                 if a and critic.same_identity(cell, a)), None)
+    if not same:
+        return None
+    return (f"sprint lane accept refused: the reviewer {cell!r} reads as an author of {unit}, "
+            f"{same!r}, so the verdict would be recorded as a self-review and nothing was "
             f"recorded. Name the reviewer's own instance, as in --reviewer "
             f"\"<seat>-seat-{unit}-r1 (<seat>)\".")
 
@@ -14521,49 +14662,88 @@ def _resolve_sprint_goal(args: argparse.Namespace) -> str | None:
     return None
 
 
-def _external_units(root: Path | str, batch: list[dict]) -> dict[str, str]:
-    """Each unit of the batch whose provenance is external, as `{id: source}`: the source is the
-    unit itself when it is stamped `Provenance: external`, else the request its `Delivers` names
-    that is. The stamp is read by `verify_ac.shell_allowed_for`, the one reader the shell gate
-    asks, so the plan and the gate cannot disagree about what is external."""
-    import verify_ac  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+def _external_units(root: Path | str, ids: list[str]) -> dict[str, str]:
+    """Each of `ids` whose provenance is external or unreadable, as `{normalised id: reason}`.
+    The reading is `critic.external_provenance`, the one reader the briefs and the shell gate
+    share: the unit itself stamped `Provenance: external`, or a request its `Delivers` lines
+    name that is, or a request they name that no file carries, said as such and never passed in
+    silence."""
+    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
     found: dict[str, str] = {}
-    for unit in batch:
-        hit = sdlc_md.find_by_id(root, unit["id"])
-        if not hit:
-            continue
-        text = sdlc_md.read_text_safe(hit[0])
-        if not verify_ac.shell_allowed_for(text):
-            found[unit["id"]] = "the unit itself"
-            continue
-        for token in re.split(r"[\s,;]+", sdlc_md.extract_field(text, "Delivers") or ""):
-            token = token.strip("[]()`*")
-            via = sdlc_md.find_by_id(root, token) if token else None
-            if via and not verify_ac.shell_allowed_for(sdlc_md.read_text_safe(via[0])):
-                found[unit["id"]] = f"{sdlc_md.norm_id(token)}, the request it delivers"
-                break
+    for uid in ids:
+        sources, missing = critic.external_provenance(root, uid)
+        why = []
+        if sources:
+            own = sdlc_md.norm_id(sources[0]) == sdlc_md.norm_id(uid)
+            why.append("the unit itself" if own else
+                       f"{', '.join(sources)}, the request it delivers")
+        if missing:
+            why.append(f"{', '.join(missing)}, a request no file carries, so its provenance "
+                       "is unknown")
+        if why:
+            found[sdlc_md.norm_id(uid)] = "; ".join(why)
     return found
 
 
-def _external_refusal(external: dict[str, str], confirmed: list[str]) -> str:
-    """Why this batch may not open a run while it holds external units nobody confirmed, or a
-    confirmation names a unit that is not one of them; "" when it may."""
+def _confirmed_external(root: Path | str) -> set[str]:
+    """The normalised ids the OPEN run already holds a confirmation for; empty when no run is
+    open, since a run that opens afterwards starts with none."""
+    try:
+        state = run_state.read(root) or {}
+    except run_state.RunStateError:
+        return set()
+    if not state.get("run_id") or run_state.is_spent(state):
+        return set()
+    return {sdlc_md.norm_id(u) for u in state.get("external_confirmed") or []}
+
+
+def _external_refusal(root: Path | str, external: dict[str, str], confirmed: list[str],
+                      held: set[str] | None = None) -> str:
+    """Why these units may not enter a run: external units nobody confirmed, or a confirmation
+    that names a unit that is not one of them; "" when they may. Ids compare as `norm_id` and are
+    shown as the project spells them. `held` are units a confirmation already covers."""
     wanted = [sdlc_md.norm_id(c) for raw in confirmed for c in raw.split(",") if c.strip()]
-    stray = [c for c in wanted if c not in external]
+    show = lambda ids: ", ".join(sdlc_md.display_id(root, u) for u in ids)   # noqa: E731
     lines = []
-    if stray:
-        lines.append(f"--confirm-external names {', '.join(stray)}, which "
+    if stray := [c for c in wanted if c not in external]:
+        lines.append(f"--confirm-external names {show(stray)}, which "
                      f"{'is' if len(stray) == 1 else 'are'} not external unit(s) of this batch"
-                     + (f" (the external units are {', '.join(external)})" if external
+                     + (f" (the external units are {show(external)})" if external
                         else " (it has none)"))
-    owed = [u for u in external if u not in wanted]
-    if owed:
+    if owed := [u for u in external if u not in wanted and u not in (held or set())]:
         lines.append(f"{len(owed)} unit(s) of external provenance need the operator's "
-                     "confirmation before a run opens, because their text came from "
+                     "confirmation before they enter a run, because their text came from "
                      "outside the project:")
-        lines += [f"  {u} - external through {external[u]}; admit it with "
-                  f"--confirm-external {u}" for u in owed]
+        lines += [f"  {sdlc_md.display_id(root, u)} - external through {external[u]}; admit it "
+                  f"with --confirm-external {sdlc_md.display_id(root, u)}" for u in owed]
     return "\n".join(lines)
+
+
+def _external_gate(root: Path | str, ids: list[str], args: argparse.Namespace
+                   ) -> tuple[dict[str, str], str]:
+    """The ONE gate every route into a run asks: `(external units of ids, refusal or "")`."""
+    external = _external_units(root, ids)
+    confirm = list(getattr(args, "confirm_external", None) or [])
+    return external, _external_refusal(root, external, confirm, _confirmed_external(root))
+
+
+def _confirmed_record(root: Path | str, prior: list, external: dict[str, str],
+                      batch: list) -> list[str]:
+    """The run's `external_confirmed`: what it already held plus these units, spelled as the
+    project spells them, minus any unit that has left `batch`."""
+    inside = {sdlc_md.norm_id(u) for u in batch}
+    keys = dict.fromkeys(sdlc_md.norm_id(u) for u in [*(prior or []), *external])
+    return sorted(sdlc_md.display_id(root, k) for k in keys if k in inside)
+
+
+def _record_external(root: Path | str, external: dict[str, str]) -> None:
+    """Keep the confirmations on the OPEN run: accumulate `external`, drop a unit that left the
+    batch. Writes nothing when there is nothing to keep and nothing was kept."""
+    state = run_state.read(root) or {}
+    prior = state.get("external_confirmed")
+    kept = _confirmed_record(root, prior or [], external, state.get("batch") or [])
+    if kept or prior:
+        run_state.update(root, external_confirmed=kept)
 
 
 def cmd_plan(args: argparse.Namespace) -> int:
@@ -14723,19 +14903,17 @@ def cmd_plan(args: argparse.Namespace) -> int:
     rc = _origin_drift_preflight(args, data)
     if rc is not None:
         return rc
-    # THE EXTERNAL-PROVENANCE GATE. A unit stamped external, or delivering a request so stamped,
-    # opens a run only once the operator names it with `--confirm-external`; a preview says what
-    # `--write` would refuse. Refused here, ahead of every write, so a refusal leaves no trace.
-    confirm = list(getattr(args, "confirm_external", None) or [])
-    external = _external_units(args.root, data["batch"])
-    if external or confirm:
-        refusal = _external_refusal(external, confirm)
-        if refusal and getattr(args, "write", False):
-            print(f"plan refused: {refusal}", file=sys.stderr)
-            return 2
-        if refusal:
-            print(f"external provenance (a preview; --write would refuse):\n{refusal}",
-                  file=sys.stderr if args.format == "json" else sys.stdout)
+    # THE EXTERNAL-PROVENANCE GATE. A unit stamped external, or delivering a request so stamped
+    # or unreadable, opens a run only once the operator names it with `--confirm-external`; a
+    # preview says what `--write` would refuse. Refused here, ahead of every write, so a refusal
+    # leaves no trace. `batch add`, `swap`, `add-epic` and `boundary` ask the same gate.
+    external, refusal = _external_gate(args.root, [u["id"] for u in data["batch"]], args)
+    if refusal and getattr(args, "write", False):
+        print(f"plan refused: {refusal}", file=sys.stderr)
+        return 2
+    if refusal:
+        print(f"external provenance (a preview; --write would refuse):\n{refusal}",
+              file=sys.stderr if args.format == "json" else sys.stdout)
     data["sprint_goal"] = sprint_goal
     # THE SEAT READ ADVISES. What the seats said is recorded beside the goal and printed with the
     # plan; an objection is advice for the operator approving the plan, never a refusal.
@@ -14883,8 +15061,12 @@ def cmd_plan(args: argparse.Namespace) -> int:
         # The digest of the plan this write left, on every write: a re-plan rewrites the file,
         # so a digest kept from the open would name a plan that no longer exists.
         extra: dict = {"appetite": appetite, run_state.PLAN_DIGEST: run_state.content_digest(out)}
-        if external:   # the units the operator admitted by name, kept on the run
-            extra["external_confirmed"] = sorted(external)
+        # The units the operator admitted by name, kept on the run: a re-plan adds to what the
+        # run already held, and a unit that has left the batch is let go.
+        kept = _confirmed_record(args.root, prior.get("external_confirmed") or [], external,
+                                 state.get("batch") or [])
+        if kept or prior.get("external_confirmed"):
+            extra["external_confirmed"] = kept
         # Never erase a recorded goal on a mid-run re-cut: like open_run's rung goal,
         # an absent value preserves, only a stated one writes (run_state never-discard).
         if data.get("sprint_goal") is not None:
@@ -15167,7 +15349,8 @@ def _render_preview(data: dict, index: int) -> None:
     _render_capacity(data)
 
 
-def _open_next_cycle(root, policy: dict, data: dict, prev: dict) -> dict:
+def _open_next_cycle(root, policy: dict, data: dict, prev: dict,
+                     external_confirmed: list | None = None) -> dict:
     """Mint the next cycle's run: fresh id and start time, its own batch and forecast, the
     standing policy carried, the counter decremented.
 
@@ -15203,6 +15386,8 @@ def _open_next_cycle(root, policy: dict, data: dict, prev: dict) -> dict:
                      **run_state.spend_record(cap["spend"], capacity(root)["spend"])},
         "sprint_goal": policy.get("sprint_goal"),
     }
+    if external_confirmed:
+        extra["external_confirmed"] = external_confirmed
     run_state.update(root, **extra)
     state = record_plan_snapshot(root, data["batch"])
     print(f"opened cycle {index} of {policy['cycles']} as run {state['run_id']} "
@@ -15229,6 +15414,7 @@ def cmd_boundary(args: argparse.Namespace) -> int:
         return 2
     cycle = state.get("cycle") or {"index": 1, "remaining": max(policy["cycles"] - 1, 0)}
     index, remaining = int(cycle.get("index") or 1), int(cycle.get("remaining") or 0)
+    carried = list(state.get("external_confirmed") or [])   # what the closing cycle was given
 
     # [1/4] CLOSE DOWN. The next cycle must plan on judged, reconciled state, so the cycle
     # that just ran is properly closed first - retro, lessons, gate - or the run halts here.
@@ -15331,9 +15517,25 @@ def cmd_boundary(args: argparse.Namespace) -> int:
 
     # [4/4] PREVIEW, then open. The preview is printed BEFORE the cycle exists, so the record
     # of what this cycle was about to do survives even if it never starts.
+    # THE EXTERNAL-PROVENANCE GATE. A rolling run is unattended, so it opens no external unit on
+    # its own: only what the run already held, or this call's `--confirm-external`, is admitted.
+    external = _external_units(root, [u["id"] for u in data["batch"]])
+    external_held = {sdlc_md.norm_id(u) for u in carried}
+    if refusal := _external_refusal(root, external, list(getattr(args, "confirm_external", None)
+                                                         or []), external_held):
+        for line in refusal.splitlines():
+            print(f"cycle {index + 1} | {line}", file=sys.stderr)
+        return _boundary_stop(
+            root, "refused-plan",
+            f"the regenerated batch holds external unit(s) nobody confirmed: "
+            f"{', '.join(sdlc_md.display_id(root, u) for u in external if u not in external_held)}",
+            "admit each by name with `sprint.py boundary --retro <RETROxxxx> --confirm-external "
+            "<id>`, or take it out of the backlog, then re-run the boundary")
     print(f"boundary [4/4] {BOUNDARY_STEPS[3]}: cycle {index + 1}")
     _render_preview(data, index + 1)
-    _open_next_cycle(root, policy, data, run_state.read(root))
+    _open_next_cycle(root, policy, data, run_state.read(root),
+                     external_confirmed=_confirmed_record(root, carried, external,
+                                                          [u["id"] for u in data["batch"]]))
     return 0
 
 
@@ -16833,6 +17035,9 @@ def build_parser() -> argparse.ArgumentParser:
     bo.add_argument("--strict", action="store_true",
                     help="Stop the run at a boundary where local is behind origin, instead "
                          "of warning and continuing.")
+    bo.add_argument("--confirm-external", action="append", metavar="ID", dest="confirm_external",
+                    help="admit a unit of external provenance into the next cycle; repeatable. "
+                         "A boundary never confirms one by itself")
     bo.add_argument("--no-fetch", action="store_true", dest="no_fetch",
                     help="Compare against origin without fetching first (offline).")
     bo.add_argument("--root", default=".", help="Repo root (default: .)")
@@ -17045,6 +17250,9 @@ def build_parser() -> argparse.ArgumentParser:
                     help="(swap) unit(s) leaving the batch; repeat or pass a comma list")
     bt.add_argument("--in", action="append", dest="in_units", metavar="ID",
                     help="(swap) unit(s) joining the batch; repeat or pass a comma list")
+    bt.add_argument("--confirm-external", action="append", metavar="ID", dest="confirm_external",
+                    help="(add, swap --in, add-epic) admit a unit of external provenance; "
+                         "repeatable, one id each")
     bt.add_argument("--epic", help="(add-epic) the epic whose stories join the batch")
     bt.add_argument("--status", default="Ready",
                     help="(add-epic) the story status to add (default: Ready)")

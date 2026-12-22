@@ -19,7 +19,7 @@ from test_critic_verdict_provenance import _critic, _project, _write  # noqa: E4
 from lib import lanes  # noqa: E402
 
 critic = loader.load_script("critic")
-LINE = re.compile(r"sprint lane run --harness (\S+) --model ([^\s`:]+)")
+LINE = re.compile(r"--harness (\S+) --model ([^\s`:]+)")
 NONE = "no reviewer of a different family can be named"
 
 
@@ -60,11 +60,14 @@ class ReviewerFamilyDispatchTests(unittest.TestCase):
             harness, model = found.groups()
             self.assertIn(harness, lanes.BINARIES)
             self.assertEqual(("codex", "gpt-5.4"), (harness, model))
+            block = r.stdout.split("REVIEWER DISPATCH")[1].split("---")[1]
+            self.assertIn("give this brief to a fresh session of", block)
+            self.assertIn("`sprint lane run` builds and does not review", block)
             self.assertEqual("openai", critic.model_family.family(model))
             self.assertNotIn("claude-sonnet-5.5", r.stdout.split("REVIEWER DISPATCH")[1][:400])
         ref = (Path(loader.__file__).resolve().parents[2] / "reference-review.md").read_text(
             encoding="utf-8")
-        self.assertRegex(ref, r"REVIEWER DISPATCH[^\n]*sprint lane run --harness")
+        self.assertRegex(ref, r"REVIEWER DISPATCH[^\n]*--harness H --model M[^\n]*does not review")
 
     def test_no_dispatch_line_when_the_setting_is_any(self) -> None:
         """AC2. Mutants: a dispatch line under `any` or with the key unset; a changed brief
@@ -102,10 +105,71 @@ class ReviewerFamilyDispatchTests(unittest.TestCase):
             self.assertEqual(0, r.returncode, r.stderr)
             block = r.stdout.split("REVIEWER DISPATCH")[1].split("---")[1]
             self.assertIn(NONE, block)
-            self.assertIn("copilot offers one model (grok-4.7)", block)
+            self.assertIn("the project declares no other model (routing.models is empty)", block)
+            self.assertNotIn("offers one model", block)
             self.assertIsNone(LINE.search(r.stdout))
             for vendor in ("claude", "gpt-", "gemini"):
                 self.assertNotIn(vendor, block)
+
+    def _runs(self, root: Path, *runs: tuple) -> None:
+        for n, (name, harness, model, staged, at) in enumerate(runs):
+            _write(root, f"{lanes.RUN_RECORDS}/US0001/{name}.json", json.dumps(
+                {"unit": "US0001", "harness": harness, "model": None, "usage_model": model,
+                 "started_at": at, "staged": staged}))
+
+    def _named(self, d: str, models: str, *runs: tuple, builder: tuple | None = None) -> str:
+        root = _tree(d, "  reviewer_family: different\n", models, builder)
+        self._runs(root, *runs)
+        r = _brief(root)
+        self.assertEqual(0, r.returncode, r.stderr)
+        return r.stdout.split("REVIEWER DISPATCH")[1].split("---")[1]
+
+    def test_the_builder_is_the_latest_run_that_staged_work(self) -> None:
+        """US1241 repair. Mutants: a later run that staged nothing read as the builder; the
+        earliest run read instead of the latest that staged."""
+        models = "    xlarge: claude-sonnet-5.5\n    large: gpt-5.4\n"
+        with tempfile.TemporaryDirectory() as d:
+            block = self._named(d, models,
+                                ("a", "claude", "claude-opus-5-5", ["x.py"], "2026-12-22T01:00:00Z"),
+                                ("b", "codex", "gpt-5.4", [], "2026-12-22T02:00:00Z"))
+            self.assertIn("--harness codex --model gpt-5.4", block)
+        with tempfile.TemporaryDirectory() as d:
+            block = self._named(d, models,
+                                ("a", "codex", "gpt-5.4", ["x.py"], "2026-12-22T01:00:00Z"),
+                                ("b", "claude", "claude-opus-5-5", ["x.py"], "2026-12-22T02:00:00Z"))
+            self.assertIn("--harness codex --model gpt-5.4", block)
+            self.assertNotIn("--model claude", block)
+
+    def test_the_last_recorded_author_model_stands_where_no_lane_ran(self) -> None:
+        """US1241 repair. Mutant: the author-model fallback dropped."""
+        with tempfile.TemporaryDirectory() as d:
+            root = _tree(d, "  reviewer_family: different\n", "    large: gpt-5.4\n")
+            rec = _critic(root.parent, "record", "--unit", "US0001", "--verdict", "REJECT",
+                          "--reviewer", "qa-seat", "--author", "builder (engineering)",
+                          "--issues", "[new] x", "--author-model", "claude-opus-5-5",
+                          "--reviewer-model", "gpt-5.4", "--root", str(root))
+            self.assertEqual(0, rec.returncode, rec.stdout + rec.stderr)
+            r = _brief(root)
+            self.assertIn("--harness codex --model gpt-5.4",
+                          r.stdout.split("REVIEWER DISPATCH")[1].split("---")[1])
+
+    def test_an_unlisted_builder_with_a_tier_map_and_unharnessed_families_name_nothing(self) -> None:
+        """US1241 repair. Mutants: the unlisted-builder branch removed (a model named on a
+        guess); a family with no harness (google) mapped to one; the smaller tier named first."""
+        with tempfile.TemporaryDirectory() as d:
+            block = self._named(d, "    large: gpt-5.4\n",
+                                ("a", "copilot", "grok-4.7", ["x.py"], "2026-12-22T01:00:00Z"))
+            self.assertIn("not in the family table", block)
+            self.assertIsNone(LINE.search(block))
+        with tempfile.TemporaryDirectory() as d:
+            block = self._named(d, "    large: gemini-3-pro\n",
+                                ("a", "claude", "claude-opus-5-5", ["x.py"], "2026-12-22T01:00:00Z"))
+            self.assertIn(NONE, block)
+            self.assertIsNone(LINE.search(block))
+        with tempfile.TemporaryDirectory() as d:
+            block = self._named(d, "    small: gemini-3-pro\n    medium: gpt-5.3\n    xlarge: gpt-5.4\n",
+                                ("a", "claude", "claude-opus-5-5", ["x.py"], "2026-12-22T01:00:00Z"))
+            self.assertIn("--model gpt-5.4", block)
 
 
 if __name__ == "__main__":

@@ -1156,6 +1156,66 @@ def _unanswered_delivery_reject(root, uid: str) -> str | None:
     return f"{sdlc_md.display_id(root, uid)} carries an {UNANSWERED_REJECT} ({who}): {detail}"
 
 
+#: The `Small-change` field line a unit that took the small-change path carries. Its mere presence
+#: binds the gate below, so an empty or unreadable value is refused, never read as "not on the path".
+_SMALL_CHANGE_LINE = re.compile(r"(?:^|\u00b7)[ \t]*>?[ \t]*\*\*Small-change:\*\*", re.M)
+
+
+def carries_small_change(text: str) -> bool:
+    """Does this unit's text carry the `Small-change` field, whatever its value?"""
+    return bool(_SMALL_CHANGE_LINE.search(text))
+
+
+def small_change_standing(root, uid: str, text: str, *, closed: bool = False) -> list[str]:
+    """What stops a unit that took the small-change path from counting as a reviewed one: empty
+    when it still qualifies and is covered, else one sentence per reason. Reads only.
+
+    The predicate is `small_change.disqualifiers` less its run arms (a run holding the unit
+    matters only when the path starts), and "covered" is `conformance.critiqued_unmet`: an
+    independent APPROVE at the depth the unit's risk band demands. A base or a read that cannot
+    be taken is a reason, never a pass.
+
+    `closed=True` is for a reader judging a unit after it closed (`close_owed`): it drops the
+    `outgrew-declaration` reason only, because the transition enforced that rule at the moment of
+    closing and later unrelated commits must not reopen it. Every other reason still applies. The
+    limit: a change that outgrew its declaration after closing goes unnoticed here."""
+    import conformance  # noqa: PLC0415 - call time: both import this module
+    import small_change  # noqa: PLC0415
+    import critic  # noqa: PLC0415
+    shown = sdlc_md.display_id(root, uid)
+    base = (sdlc_md.extract_field(text, small_change.FIELD) or "").strip()
+    if not base:
+        return [f"{shown}'s `Small-change` field holds no base commit, so what it changed cannot "
+                f"be read; start it again with `small_change.py start --unit {shown}`"]
+    try:
+        small_change._base_from_ref(Path(root), base)
+        reasons = [f"[{k}] {sentence}" for k, sentence in
+                   small_change.disqualifiers(root, uid, text) if not k.startswith("run-")
+                   and not (closed and k == "outgrew-declaration")]
+    except small_change.Refusal as exc:
+        return [f"{shown}'s recorded base cannot be read ({exc})"]
+    except Exception as exc:  # noqa: BLE001 - a check that could not run is a refusal, never a pass
+        return [f"{shown} could not be checked against the small-change path ({exc})"]
+    if reasons:
+        return [f"{shown} no longer qualifies for the small-change path: " + "; ".join(reasons)
+                + ". Plan it as ordinary work with `sprint plan`"]
+    try:
+        owed = conformance.critiqued_unmet(root, uid)
+        verdict = critic.verdict_for(root, uid)
+    except Exception as exc:  # noqa: BLE001
+        return [f"{shown}'s review could not be read ({exc})"]
+    if not owed:
+        return []
+    why = ""
+    if verdict and verdict.get("verdict") == critic.APPROVE and not critic.is_independent(verdict):
+        why = " (its APPROVE is a self-review: the reviewer is the author)"
+    elif owed[0] == conformance.HALF_TIER:
+        why = " (the recorded review is lighter than its risk band demands)"
+    return [f"{shown} took the small-change path and still owes {owed[0]}{why}: run "
+            f"`python3 scripts/critic.py brief --unit {shown}`, have a different reviewer judge "
+            f"it, and record the verdict"]
+
+
 def _pre_write_gates(root, artifact_id, new_status, type_, path, text,
                      target_canon, from_canon, force, dry_run, triaged_by,
                      coverage_opts: dict | None = None) -> str | None:
@@ -1281,6 +1341,14 @@ def _pre_write_gates(root, artifact_id, new_status, type_, path, text,
             blocks.append(f"{block}. Override with --force")
         if cov["warning"]:
             gate_warn = f"{gate_warn}; {cov['warning']}" if gate_warn else cov["warning"]
+    # A unit that took the small-change path has no run to review it, so its delivered terminal is
+    # held to a review here, and to the path's own limits, which the change may have outgrown since
+    # `small_change.py start`. Only units carrying the field, only delivered terminals: Won't Fix
+    # still closes one, and every other unit's transition is as it was.
+    if (not force and type_ in ("story", "bug") and carries_small_change(text)
+            and sdlc_md.is_delivered_terminal(type_, target_canon or "")):
+        for reason in small_change_standing(root, sdlc_md.norm_id(artifact_id), text):
+            blocks.append(f"{reason}. Override with --force")
     # AN UNANSWERED DELIVERY REJECT holds every DELIVERED terminal - Done, Fixed, Verified,
     # Closed - by whatever route, and whatever status is being left: a bug reaches Verified or
     # Closed without passing Fixed, and one already at Fixed must not walk on past a rejection

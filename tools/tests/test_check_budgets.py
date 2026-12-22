@@ -249,7 +249,8 @@ class DriftTests(unittest.TestCase):
             # delivered behaviour rather than a generated guide, and tightened by four lines
             # before the ceiling moved. The mutant this criterion is about - a ceiling raised to
             # fit a GENERATOR - still fails here, because the value is still pinned.
-            "reference-sprint.md": 859,
+            # 859 -> 868: US1051's small-change section, hand-written doctrine, not a guide.
+            "reference-sprint.md": 868,
             "reference-consult.md": 634,
             "reference-prd.md": 660,
         }

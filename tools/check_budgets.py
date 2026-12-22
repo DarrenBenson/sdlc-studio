@@ -95,7 +95,12 @@ ALLOWLIST = {
     # the prose was tightened by four lines first, and the rule still costs four it cannot give
     # back. The pinned value in tools/tests/test_check_budgets.py moves with it, so a ceiling
     # raised to fit a GENERATOR is still refused.
-    "reference-sprint.md": 859,  # +the compulsory checklist as loop step 9 (EP0192): the one place
+    # Raised 859 -> 868 for US1051: the small-change path is written down once, in a section of
+    # this page ({#small-change}), because the path's disqualifiers must be compared with the
+    # set small_change.py publishes. Hand-written doctrine for a delivered behaviour, not a
+    # generated guide, and kept to eight lines plus one guide row; the pinned value in
+    # tools/tests/test_check_budgets.py moves with it.
+    "reference-sprint.md": 868,  # +the compulsory checklist as loop step 9 (EP0192): the one place
                                  # the whole cycle is stated as a checkable set. Raised 724 -> 740
                                  # deliberately - the file was AT its +5% tolerance, so the step
                                  # could not land without saying so here.

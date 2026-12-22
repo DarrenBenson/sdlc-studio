@@ -11,8 +11,12 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import json  # noqa: E402
 import loader  # noqa: E402
 from test_critic_verdict_provenance import _critic, _write  # noqa: E402
+from test_lane_accept import APPROVE, GREEN, AcceptFixture, _status  # noqa: E402
+
+from lib import lanes  # noqa: E402
 
 critic = loader.load_script("critic")
 SEATS = ("--reviewer", "qa-seat", "--author", "builder (engineering)")
@@ -37,8 +41,8 @@ def _tree(d: str, cross: str, *units: str) -> tuple[Path, Path]:
     return base, root
 
 
-def _record(base: Path, root: Path, unit: str, *models: str):
-    flags = []
+def _record(base: Path, root: Path, unit: str, *models: str, waiver: str | None = None):
+    flags = ["--family-waiver", waiver] if waiver else []
     for flag, value in zip(("--author-model", "--reviewer-model"), models):
         flags += [flag, value]
     return _critic(base, "record", "--unit", unit, "--verdict", "APPROVE", *SEATS, *flags,
@@ -95,6 +99,105 @@ class BlockTests(unittest.TestCase):
             dry = _critic(base, "record", "--unit", "US5003", "--verdict", "APPROVE", *SEATS,
                           "--root", str(root), "--dry-run")
             self.assertNotEqual(0, dry.returncode, dry.stdout + dry.stderr)
+
+
+def _show(base: Path, root: Path) -> str:
+    return _critic(base, "show", "--root", str(root)).stdout
+
+
+class MarkTests(unittest.TestCase):
+
+    def test_the_marks_and_the_waiver_are_pinned_and_a_waiver_admits_an_unknown_side(self) -> None:
+        """Mutants: the family-block or family-warn text dropped from `show`; the waiver branch
+        removed from the cross check (an unknown side then reads blocked or warns); a warn record
+        naming one model refused; `different` not taking precedence over `cross_family`."""
+        with tempfile.TemporaryDirectory() as d:
+            base, root = _tree(d, "block", "US5001", "US5002")
+            _record(base, root, "US5001", "claude-opus-5-5", "claude-sonnet-5.5")
+            ok = _record(base, root, "US5002", "claude-opus-5-5", "grok-4.7",
+                         waiver="D0100")
+            self.assertEqual(0, ok.returncode, ok.stderr)
+            self.assertNotIn("WARNING", ok.stderr)
+            self.assertTrue(_independent(root, "US5002")[0])
+            shown = _show(base, root)
+            self.assertIn("[family-block same]", shown)
+            self.assertNotIn("family-block unknown", shown)
+        with tempfile.TemporaryDirectory() as d:
+            base, root = _tree(d, "warn", "US5001", "US5002", "US5003")
+            r = _record(base, root, "US5001", "claude-opus-5-5", "claude-sonnet-5.5")
+            self.assertIn("[family-warn same]", _show(base, root))
+            wv = _record(base, root, "US5002", "claude-opus-5-5", "grok-4.7",
+                         waiver="D0100")
+            self.assertEqual(0, wv.returncode, wv.stderr)
+            self.assertNotIn("WARNING", wv.stderr)
+            one = _record(base, root, "US5003", "claude-opus-5-5")
+            self.assertEqual(0, one.returncode, one.stdout + one.stderr)
+            self.assertIn("reviewer's model unknown", one.stderr)
+            only = _critic(base, "record", "--unit", "US5003", "--verdict", "APPROVE", *SEATS,
+                           "--reviewer-model", "gpt-5.4", "--root", str(root), "--dry-run")
+            self.assertEqual(0, only.returncode, only.stdout + only.stderr)
+            self.assertEqual(0, r.returncode)
+        with tempfile.TemporaryDirectory() as d:
+            base, root = _tree(d, "warn", "US5001")
+            _write(root, "sdlc-studio/.config.yaml", "review:\n  reviewer_family: different\n"
+                   "  cross_family: warn\nrisk:\n  components:\n    src/pay: high\n")
+            r = _critic(base, "record", "--unit", "US5001", "--verdict", "APPROVE", *SEATS,
+                        "--family-waiver", "D0100", "--root", str(root))
+            self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+
+
+class BlockAcceptTests(AcceptFixture, unittest.TestCase):
+    """`sprint lane accept` under `review.cross_family: block` on a high-risk unit."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        _write(self.root, "sdlc-studio/.config.yaml",
+               "review:\n  cross_family: block\nrisk:\n  components:\n    src: high\n")
+        _write(self.root, "sdlc-studio/personas/seats/engineering.md",
+               "<!-- role: engineering -->\n# Dani\n\ncharter\n\n## Lens\n\nx\n\n"
+               "## Pushes Back When\n\nx\n\n## Shadow\n\nx\n")
+        notes = self.root / "sdlc-studio/.local/briefs.jsonl"
+        notes.write_text(notes.read_text(encoding="utf-8") + json.dumps(
+            {"fp": self.fp[GREEN], "unit": GREEN, "seat": "engineering", "tier": "full"}) + "\n",
+            encoding="utf-8")
+        _write(self.root, f"{lanes.RUN_RECORDS}/{GREEN}/s1.json", json.dumps(
+            {"unit": GREEN, "harness": "claude", "model": None, "usage_model": "claude-opus-5-5",
+             "started_at": "2026-12-22T01:00:00Z", "staged": ["src/a.py"]}))
+
+    def _seat(self, reviewer: str, model: str | None):
+        """Accept an APPROVE by `reviewer`, its model given to the record as a transcript would."""
+        real = lanes._script
+
+        def stub(root, script, *args, **kw):
+            if script == "critic.py" and model:
+                args = (*args, "--reviewer-model", model)
+            return real(root, script, *args, **kw)
+        return self._accept(GREEN, APPROVE, reviewer=reviewer, stub=stub,
+                            at=Path(f"verdicts/{reviewer.split()[0]}.txt"))
+
+    def test_two_blocked_approves_leave_the_unit_unmoved_and_say_why(self) -> None:
+        for reviewer in ("qa-seat", "eng-seat (engineering)"):
+            rc, out, err = self._seat(reviewer, None)
+            self.assertEqual(1, rc, out + err)
+            self.assertEqual("Review", _status(self.root, GREEN))
+            self.assertIn("review.cross_family: block", out + err)
+            self.assertIn("NOT moved", out + err)
+        self.assertIn("reviewer's model unknown", err)
+        self.assertIn("--family-waiver", err)
+
+    def test_one_blocked_and_one_other_family_seat_still_owes_a_seat(self) -> None:
+        rc, out, err = self._seat("qa-seat", "gpt-5.4")
+        self.assertEqual(1, rc, out + err)
+        rc, out, err = self._seat("eng-seat (engineering)", None)
+        self.assertEqual(1, rc, out + err)
+        self.assertEqual("Review", _status(self.root, GREEN))
+        self.assertIn("only the qa seat has approved", out + err)
+
+    def test_two_other_family_seats_move_the_unit(self) -> None:
+        self.assertEqual(1, self._seat("qa-seat", "gpt-5.4")[0])
+        rc, out, err = self._seat("eng-seat (engineering)", "gemini-3-pro")
+        self.assertEqual(0, rc, out + err)
+        self.assertEqual("Done", _status(self.root, GREEN))
 
 
 class WarnTests(unittest.TestCase):

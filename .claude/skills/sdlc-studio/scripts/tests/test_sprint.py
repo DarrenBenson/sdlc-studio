@@ -6820,7 +6820,7 @@ class UnansweredUnitHoldsTheCloseTests(unittest.TestCase):
                                         "why": mod.WHY_PASS_OWED, "filed": []}], "RETRO0001")
         cmd = re.search(r"`critic\.py (brief [^`]*)`", way).group(1).replace("<id>", "US0115")
         args = critic.build_parser().parse_args(shlex.split(cmd))
-        self.assertEqual(("US0115", "qa"), (args.unit, args.seat))
+        self.assertEqual((["US0115"], "qa"), (args.unit, args.seat))
 
 
 class AbandonedUnitIsNotFannedToDoneTests(unittest.TestCase):
@@ -20162,6 +20162,89 @@ class ReviewBatchDispatchTests(unittest.TestCase):
                 self.assertEqual(1, text.count(self.RULE))
                 self.assertNotIn("One independent reviewer per unit", text)
                 self.assertNotIn("one reviewer for each unit", text.lower())
+                self.assertNotIn("A larger unit, or one with no Points, is dispatched alone "
+                                 "and named as unsized", text)
+        helped = (skill / "help" / "sprint.md").read_text(encoding="utf-8")
+        self.assertIn("`sprint lane review [--units <ids>]` reads only", helped)
+
+    def _verdicts(self, root: Path, unit: str, *rows: tuple[str, str]) -> None:
+        """The unit's delivery verdict rows `(verdict, reviewer)`, oldest first."""
+        critic = _load_critic()
+        body = "".join(f"| {unit} | {v} | {who} | builder | 2026-12-22 | {'a' * 12} | full | - "
+                       f"| {'[new] a defect' if v == 'REJECT' else 'none'} |\n"
+                       for v, who in rows)
+        (root / "sdlc-studio" / "reviews" / "critic-verdicts.md").write_text(
+            critic.HEADER + body, encoding="utf-8")
+        if rows and rows[-1][0] == "REJECT" and len(rows) > 1:  # `lane accept` held the APPROVE
+            (root / "sdlc-studio" / "reviews" / "critic-verdicts.md").write_text(
+                critic.HEADER + body.rsplit("\n", 2)[0] + "\n", encoding="utf-8")
+            critic.hold_for_second_seat(root, unit)
+            (root / "sdlc-studio" / "reviews" / "critic-verdicts.md").write_text(
+                critic.HEADER + body, encoding="utf-8")
+
+    def test_every_recorded_author_of_a_unit_is_excluded(self) -> None:
+        critic = _load_critic()
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            ids = self._wave(root, [(901, 1, "Dani (engineering)", False)])
+            ledger = root / "sdlc-studio" / "reviews" / critic.SELF_CHECK_FILE
+            ledger.write_text(ledger.read_text(encoding="utf-8")
+                              + "| US0901 | Claude (orchestrator) | 2026-12-22 | c | m | d |\n",
+                              encoding="utf-8")
+            out = self._review(root, ids).stdout
+            self.assertIn("US0901 by Dani (engineering), Claude (orchestrator)", out)
+            # `lane accept` refuses a reviewer who wrote an earlier round, not only the latest
+            for who, refused in (("Dani (engineering)", True), ("Zed (qa)", False)):
+                with self.subTest(reviewer=who):
+                    self.assertEqual(refused, bool(sprint._lane_self_review(
+                        root, "US0901", who, "Claude (orchestrator)")))
+
+    def test_a_high_risk_repair_names_the_seats_the_landing_saved(self) -> None:
+        qa, prod = "agent-q (qa)", "agent-p (product)"
+        cases = (
+            ("held qa APPROVE then a product REJECT", [("APPROVE", qa), ("REJECT", prod)],
+             ["product seat: saved brief sdlc-studio/.local/briefs/US0901-qa.txt",
+              "qa seat: saved brief sdlc-studio/.local/briefs/US0901-qa-seat.txt"]),
+            ("a product-only REJECT", [("REJECT", prod)],
+             ["product seat: saved brief sdlc-studio/.local/briefs/US0901-qa.txt",
+              "qa seat: brief it with `critic.py brief --unit US0901 --seat qa`"]),
+            ("a qa-only REJECT", [("REJECT", qa)],
+             ["qa seat: saved brief sdlc-studio/.local/briefs/US0901-qa.txt",
+              "product seat: brief it with `critic.py brief --unit US0901 --seat product`"]),
+            ("a first delivery", [],
+             ["qa seat: saved brief sdlc-studio/.local/briefs/US0901-qa.txt",
+              "product seat: brief it with `critic.py brief --unit US0901 --seat product`"]))
+        for name, rows, want in cases:
+            with self.subTest(name), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                [uid] = self._wave(root, [(901, 1, "A (engineering)", True)])
+                self._verdicts(root, uid, *rows)
+                out = self._review(root, [uid]).stdout
+                seats = [ln.strip() for ln in out.splitlines() if " seat: " in ln]
+                self.assertEqual(want, seats, out)
+
+    def test_a_unit_built_at_the_product_seat_is_not_sent_to_it(self) -> None:
+        for built, second in (("product", "engineering"), ("engineering", "product")):
+            with self.subTest(built=built), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                [uid] = self._wave(root, [(901, 1, "A (engineering)", True)])
+                from lib import run_state
+                run_state.path(root).parent.mkdir(parents=True, exist_ok=True)
+                run_state.path(root).write_text('{"run_id": "RUN-T"}', encoding="utf-8")
+                run_state.record_lane_start(root, uid, built)
+                out = self._review(root, [uid]).stdout
+                self.assertIn(f"{second} seat: brief it with", out)
+                self.assertNotIn(f"{built} seat: brief it with", out)
+
+    def test_a_repeated_or_lowercase_id_is_one_unit(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            ids = self._wave(root, [(901, 1, "A (engineering)", False),
+                                    (902, 1, "A (engineering)", False)])
+            out = self._review(root, [ids[0], ids[1], ids[0], ids[1].lower()]).stdout
+            self.assertIn("1 reviewer(s) for 2 unit(s)", out)
+            self.assertIn("reviewer 1: US0901, US0902\n", out)
+            self.assertIn("US0902: brief sdlc-studio/.local/briefs/US0902-qa.txt;", out)
 
 
 if __name__ == "__main__":

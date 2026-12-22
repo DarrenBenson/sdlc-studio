@@ -579,8 +579,14 @@ def repair_stays_light(root, rid, since: str) -> bool:
 
 def depth_owed(root, rid) -> bool:
     """Whether `rid`'s latest verdict is an independent APPROVE owing only review depth, the
-    one reading `critiqued_unmet` makes (`HALF_TIER`): `lane accept` holds such a unit."""
-    return critiqued_unmet(root, rid) == [HALF_TIER]
+    one reading `critiqued_unmet` makes (`HALF_TIER`): `lane accept` holds such a unit. Not a
+    repair's light re-review that will count once its full REJECT's row is committed
+    (`repair_count_pending`), the reading `critic.under_depth_notice` makes too, so the hold and
+    the notice cannot disagree: no deeper review is owed there."""
+    if critiqued_unmet(root, rid) != [HALF_TIER]:
+        return False
+    verdict = critic.verdict_for(root, rid)
+    return not (verdict and repair_count_pending(root, rid, verdict))
 
 
 def _owed_half(root, rid) -> str:

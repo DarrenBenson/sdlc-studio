@@ -6,7 +6,7 @@
 > **Created:** 2026-11-17
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_several_units.py, tools/test-noise-baseline.json, changelog.d/US1218.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_several_units.py, tools/test-noise-baseline.json, changelog.d/US1218.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
 > **Epic:** EP0332
 > **Points:** 3
 > **Persona:** Abena Osei
@@ -45,3 +45,4 @@
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-17 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-22 | Claude (orchestrator) | Affects gains test_sprint.py: its parse of the printed brief command expects the repeatable --unit |

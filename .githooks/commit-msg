@@ -166,7 +166,7 @@ log_refusals() {
 import json, subprocess, sys, time
 ts = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 out = subprocess.run(["git", "diff", "--cached", "--raw", "-z", "--no-abbrev", "--no-renames"],
-                     capture_output=True, text=True).stdout.split("\0")
+                     capture_output=True, encoding="utf-8", errors="replace").stdout.split("\0")
 blobs = {path: meta.split()[3] for meta, path in zip(out[0::2], out[1::2]) if meta[:1] == ":"}
 with open("sdlc-studio/.local/refusals.jsonl", "a", encoding="utf-8") as log:
     for lane in sys.argv[1:]:

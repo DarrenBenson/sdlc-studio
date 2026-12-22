@@ -55,6 +55,11 @@ class ReviewerFamilyTests(unittest.TestCase):
         self.assertTrue(row, "the reference does not state the defaults `any`, `off`")
         with tempfile.TemporaryDirectory() as d:
             base, root = _tree(d, "US0001")
+            # a high-risk unit, where a default of `warn` or `block` would act
+            (root / "sdlc-studio").mkdir(exist_ok=True)
+            (root / "sdlc-studio" / ".config.yaml").write_text(
+                "risk:\n  components:\n    src: high\n", encoding="utf-8")
+            self.assertTrue(critic._top_class(root, "US0001"))
             r = _record(base, root, "US0001", "claude-opus-5-5", "claude-sonnet-5.5")
             self.assertEqual(0, r.returncode, r.stdout + r.stderr)
             self.assertNotIn("WARNING", r.stderr)

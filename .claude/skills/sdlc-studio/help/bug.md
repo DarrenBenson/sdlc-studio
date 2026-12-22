@@ -161,6 +161,10 @@ List bugs with optional filtering.
 
 Start fixing a bug with proper documentation.
 
+A bug that declares one production file can be fixed outside a run: `small_change.py check`
+says whether it fits, and [the path](../reference-sprint.md#small-change) keeps an independent
+review before `transition.py set` marks it Fixed.
+
 **What happens:**
 
 1. Reads bug details

@@ -315,6 +315,71 @@ class SmallChangeDisqualifierTests(unittest.TestCase):
         self.assertIn("not read as fitting", out)
         self.assertNotIn("fits the small-change path", out)
 
+    def test_every_spelling_of_a_path_reads_as_one_file(self) -> None:
+        spellings = ("src/b.py", "./src/b.py", "src//b.py", "src/x/../b.py")
+        for glob in ("src/b*.py", "./src/b.py"):
+            for spelled in spellings:
+                with self.subTest(glob=glob, declared=spelled), \
+                        tempfile.TemporaryDirectory() as d:
+                    root = _project(d, f"small_change:\n  protected: ['{glob}']\n")
+                    _unit(root, "BG0001", spelled)
+                    rc, out = self.check(root, "BG0001")
+                    self.assertNotEqual(rc, 0)
+                    self.assertIn("[protected-path]", out)
+                    rc, _out, err = _cli(["start", "--unit", "BG0001", "--root", str(root)])
+                    self.assertNotEqual(rc, 0)
+        # positive control: an unprotected file in the same spellings fits
+        root = _project(self.tmp, "small_change:\n  protected: ['src/b*.py']\n")
+        _unit(root, "BG0001", "./src/a.py")
+        self.assertEqual(self.check(root, "BG0001")[0], 0)
+
+    def test_one_file_declared_in_several_spellings_is_one_production_file(self) -> None:
+        root = _project(self.tmp)
+        _unit(root, "BG0001", "src/a.py, ./src/a.py, src//a.py, src/x/../a.py")
+        rc, out = self.check(root, "BG0001")
+        self.assertEqual(rc, 0, out)
+        _unit(root, "BG0002", "src/a.py, ./src/b.py")  # control: two files are still two
+        rc, out = self.check(root, "BG0002")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("limit is 1", out)
+
+    def test_a_path_that_climbs_out_of_the_repository_is_refused(self) -> None:
+        root = _project(self.tmp)
+        for declared in ("../outside.py", "src/../../outside.py", "/etc/outside.py"):
+            with self.subTest(declared=declared):
+                _unit(root, "BG0001", declared)
+                rc, out = self.check(root, "BG0001")
+                self.assertNotEqual(rc, 0)
+                self.assertIn("outside the repository", out)
+                rc, _out, err = _cli(["start", "--unit", "BG0001", "--root", str(root)])
+                self.assertNotEqual(rc, 0)
+                self.assertIn("outside the repository", err)
+
+    def test_a_run_share_is_found_whatever_the_spelling(self) -> None:
+        for mine, theirs in (("./src/b.py", "src/b.py"), ("src/b.py", "src/x/../b.py")):
+            with self.subTest(mine=mine, theirs=theirs), tempfile.TemporaryDirectory() as d:
+                root = _project(d)
+                _unit(root, "BG0002", mine)
+                _unit(root, "BG0003", theirs)
+                run_state.write(root, {"run_id": "RUN-A", "outcome": run_state.RUNNING,
+                                       "batch": ["BG0003"]})
+                rc, out = self.check(root, "BG0002")
+                self.assertNotEqual(rc, 0)
+                self.assertIn("run RUN-A holds BG0003, which also declares src/b.py", out)
+
+    def test_start_refuses_a_finished_unit_that_already_carries_a_base(self) -> None:
+        root = _project(self.tmp)
+        _unit(root, "BG0001", "src/a.py")
+        self.started(root)
+        path = root / "sdlc-studio" / "bugs" / "BG0001-a-unit.md"
+        path.write_text(path.read_text().replace("Status:** In Progress", "Status:** Fixed"),
+                        encoding="utf-8")
+        before = _tree(root)
+        rc, _out, err = _cli(["start", "--unit", "BG0001", "--root", str(root)])
+        self.assertNotEqual(rc, 0)
+        self.assertIn("finished", err)
+        self.assertEqual(_tree(root), before)
+
 
 if __name__ == "__main__":
     unittest.main()
