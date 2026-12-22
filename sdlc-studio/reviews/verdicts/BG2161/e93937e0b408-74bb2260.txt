@@ -1,0 +1,6 @@
+UNIT: BG2161
+BRIEF: e93937e0b408-74bb2260
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Claude (qa). Prior finding "AC3 is not met, a copied sentence split over two adjacent f-strings prints unfenced again": CLOSED, fenced in the UNIT DIFF with the space before or after the break, with `f` and with `rb`. Prior finding "AC5 is not met for a quoted title ending in b, f, r, t or u": CLOSED, the README heading `## "Switch us to plan B"{#p}` is fenced. Prior gap on split strings in the tests: CLOSED. The leak of a quoted letter that held this carry last time is closed too. All 6 criteria pass on this commit.

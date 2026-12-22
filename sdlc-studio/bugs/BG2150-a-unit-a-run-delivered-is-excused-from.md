@@ -1,6 +1,6 @@
 # BG2150: A unit a run delivered is excused from its sprint close by an old Small-change field
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/close_owed.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py, .claude/skills/sdlc-studio/scripts/tests/test_close_owed.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_run_state.py, changelog.d/BG2150.md, .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/reference-schema.md
@@ -36,10 +36,13 @@ Clear the field when a run takes the unit into its batch, on every route a unit 
 
 - [ ] **AC1 (invariant)** A unit a run delivered always owes that run's close, by every route into a batch (plan, re-plan, batch add, swap, add-epic, boundary)
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_run_that_delivers_the_unit_clears_the_field
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC2** A run stopped with no close leaves such a unit owed, and a unit that only took the path still owes nothing
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_stopped_run_leaves_the_unit_owed
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC3** A small-change unit that a run held and did not deliver (`batch drop`, `batch swap --out`, a carry's drop, a called sprint, a stopped run, a later run that drops it) still carries its `Small-change` field and base, so it is refused a delivered status without a review and its brief carries its diff
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_every_route_out_of_a_run_leaves_the_unit_on_the_path
+  - **Verified:** yes (2026-12-22)
 
 ## Revision History
 

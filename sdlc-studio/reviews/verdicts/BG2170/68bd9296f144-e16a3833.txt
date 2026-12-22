@@ -1,0 +1,6 @@
+UNIT: BG2170
+BRIEF: 68bd9296f144-e16a3833
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Claude (qa). Prior finding "AC9 is still not met in the UNIT DIFF when the letter in a short title is itself in quotes": CLOSED, README.md gaining `## Upgrade "R" 4.2` or `## Move to "B"` is fenced in US0002's full brief. Prior gap "no test copies a title whose own letter is quoted": CLOSED, three such titles are now in `OutsideRunTests` and keeping or dropping the letter alone is killed. All 10 criteria pass on this commit.

@@ -1,0 +1,6 @@
+UNIT: BG2142
+BRIEF: 6d119817b3b1-bcb7e772
+VERDICT: APPROVE
+ISSUES: [gap] the reworded AC1 is weaker than the one first groomed, which allowed no outside text outside a fence at all: it lets through a title of one or two words, a body copy under six words and a paraphrase, and it does not say that a letter of an unspaced script counts as a word. This approval is against AC1 as it is written now, and the owner's answer on the wording is still awaited
+BLOCKING: none
+RULINGS: Claude (qa). Prior finding "the repair unfences a copy that round one fenced": CLOSED, a Japanese phrase planted in every source printed outside no fence in 46 briefs (lane, repair, review, joint, approach, rejoinder). Prior gap "a title of one or two words is no longer matched": CLOSED as a limit the page states. Prior gap "dropping the old side of a diff": CLOSED, pinned by a test I saw fail under that mutant in an earlier round. The leaks its follow-up repairs brought, the last being a title with a quoted letter, are all closed: nothing 2489cb68d fenced is lost over 540 made-up texts in 11 copied forms. All three criteria pass on this commit.

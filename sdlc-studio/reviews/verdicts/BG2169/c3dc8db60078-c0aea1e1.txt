@@ -1,0 +1,6 @@
+UNIT: BG2169
+BRIEF: c3dc8db60078-c0aea1e1
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Claude (qa). Prior finding "AC9 is still not met when the letter in a short title is itself in quotes": CLOSED, `Upgrade "R" 4.2`, `Move to "B"` and `Support 'R' 4` are fenced in both briefs, and 540 made-up texts in 11 copied forms lost nothing that 2489cb68d or 43bde1091 fenced. Prior gap "leaving a quoted letter out of a source's run is pinned by no test": CLOSED, a mutant that always keeps the letter and one that always drops it are both killed. Prior gap on `Iterable`: CLOSED. All 11 criteria pass on this commit. The one gap left is recorded on BG2173.

@@ -1,0 +1,6 @@
+UNIT: BG2173
+BRIEF: 177373c75537-d5b50135
+VERDICT: APPROVE
+ISSUES: [gap] returning only the shipped text with its quoted letters from `_shipped_words` (critic.py:5946) survives `OutsideRunTests`, so the second form is pinned by no test there. Losing it could only fence more, never less
+BLOCKING: none
+RULINGS: Claude (qa). All 15 criteria pass and revert-check goes red on four. The carried blocker is answered: `Upgrade "R" 4.2`, `Move to "B"` and `Support 'R' 4`, copied word for word into US0002's AC1 and a README heading, are fenced in `sprint.py lane brief` and `critic.py brief --tier full`, as are `Upgrade R 4.2`, `Move T to B`, `"Switch us to plan B"{#p}` and a sentence split over two prefixed strings with the space on either side. I compared 540 made-up titles and body lines, full of single letters, quotes, numbers and paths, in 11 copied forms with 2489cb68d and 43bde1091: nothing either commit fenced is lost. A Japanese phrase planted in every source printed outside no fence in 46 briefs. The project's own text is not fenced more: over 1,800 pairs of this repository's units, the title, criteria and Affects matched 13 times, the same as at 2489cb68d, and `our kubernetes page` stays unfenced beside the title `Kubernetes B R`. Mutants that give a run only with, or only without, its quoted letters are killed. The unimported `Iterable` is gone.

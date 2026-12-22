@@ -1,0 +1,6 @@
+UNIT: BG2139
+BRIEF: 0daefdfed06a-8f10d776
+VERDICT: APPROVE
+ISSUES: [gap] the reworded AC1 is weaker than the one first groomed, which allowed no copied text outside the fence at all: it lets through a title of one or two words, a body copy under six words and a paraphrase. This approval is against AC1 as it is written now, and the owner's answer on the wording is still awaited
+BLOCKING: none
+RULINGS: Claude (qa). Prior finding "the repair unfences a copy in the UNIT DIFF that round one fenced": CLOSED, no Japanese phrase escaped a fence in any review brief of the sweep. Prior gap "a copied sentence split over two adjacent f-strings prints unfenced": CLOSED, with the space on either side of the break. Prior gap "dropping the old side of a diff": CLOSED, pinned by a test I saw fail under that mutant in an earlier round. The later leaks in the diff, the last being a title with a quoted letter, are closed. Both criteria pass on this commit.

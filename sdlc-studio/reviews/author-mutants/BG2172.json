@@ -1,12 +1,12 @@
 {
   "unit": "BG2172",
-  "digest": "dfe2425f7eb50d50 at 80ab2727acae",
-  "report": "sdlc-studio/.local/lane/landed/lane-r5host/BG2172-mutation-edits.json",
+  "digest": "7e0e175fb75c27e6 at 984bcda6814d",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5stamp/BG2172-mutation-edits.json",
   "mutants": [
     {
       "mutant": "this clone's record decides another machine's green",
       "file": ".claude/skills/sdlc-studio/scripts/release_cut.py",
-      "old": "    if elsewhere:\n        run = None\n",
+      "old": "    if elsewhere:\n        run, stamp[\"verify_mode\"] = None, \"full\"\n",
       "new": "",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_the_stamp_carries_the_reference_count",
       "result": "killed",
@@ -53,6 +53,15 @@
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
       "old": "{not_in_scope_acs + ref_acs} AC(s) not run\"",
       "new": "{not_in_scope_acs} AC(s) not run\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_the_stamp_carries_the_reference_count",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the gate host's green says no mode",
+      "file": ".claude/skills/sdlc-studio/scripts/release_cut.py",
+      "old": "run, stamp[\"verify_mode\"] = None, \"full\"",
+      "new": "run = None",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_the_stamp_carries_the_reference_count",
       "result": "killed",
       "answer": ""

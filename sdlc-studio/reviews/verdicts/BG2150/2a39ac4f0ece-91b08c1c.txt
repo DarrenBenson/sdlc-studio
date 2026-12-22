@@ -1,0 +1,6 @@
+UNIT: BG2150
+BRIEF: 2a39ac4f0ece-91b08c1c
+VERDICT: APPROVE
+ISSUES: [pre-existing] an edit committed on the small-change path before a run takes the unit is not in the brief while that run holds it, because the open run's base wins. It is the same at eb4aa4fbd. AC3 speaks of a unit the run did not deliver, and there the edit is in the brief
+BLOCKING: none
+RULINGS: Reviewer: Claude (qa). "a run that stops with a small-change unit still undelivered loses the unit's review gate for good": CLOSED. After the stop the field and its base stay, the brief diffs from that base, Fixed is refused with no review and `close_owed.py detect` owes nothing. The same holds when a second run takes the unit and drops it, and when a run about other work opens. "no test stops a run with a small-change unit undelivered in it, or drops the unit from a second run": CLOSED by `test_every_route_out_of_a_run_leaves_the_unit_on_the_path`. AC1 and AC2: a unit a run delivered stays owed after a stop, a drop, a reopen with no run open and a reopen inside a second run, and a unit that only took the path owes nothing. All three criteria go red at c7d48b1b21c9. The test gaps are listed under BG2171.

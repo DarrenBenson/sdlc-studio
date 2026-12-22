@@ -1,8 +1,62 @@
 {
   "unit": "BG2171",
-  "digest": "76d08a081d661255 at 80ab2727acae",
-  "report": "sdlc-studio/.local/lane/landed/lane-r5host/BG2171-mutation-edits.json",
+  "digest": "251b843b617bae7a at 984bcda6814d",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5stamp/BG2171-mutation-edits.json",
   "mutants": [
+    {
+      "mutant": "a reopen inside a run removes an earlier run's name",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "        runs = [r for r in runs if r != run_state.open_run_id(root)]\n",
+      "new": "        runs = [] if run_state.open_run_id(root) else runs\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_second_run_undoes_only_its_own_delivery",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a reopen inside the run keeps its own name",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "        runs = [r for r in runs if r != run_state.open_run_id(root)]\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_delivery_undone_inside_the_run_owes_the_run_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a second delivery drops the first run",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "[r for r in run_state.delivered_mark(new_text)[1] if r != run] + [run]",
+      "new": "[run]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_second_run_undoes_only_its_own_delivery",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the base is the last run that held the unit",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "(_base_of_run(repo_root, runs[-1]) or base) if runs else unit_run_base_ref(repo_root, unit)",
+      "new": "unit_run_base_ref(repo_root, unit)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_second_run_undoes_only_its_own_delivery",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "only the live record is read for a named run",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "reversed(archived(repo_root)) if r.get(\"run_id\") == run_id)",
+      "new": "[] if r.get(\"run_id\") == run_id)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_second_run_undoes_only_its_own_delivery",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a reopened unit is measured from its first base",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "if field and not (delivered or runs):",
+      "new": "if field and not delivered:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_stopped_run_leaves_the_unit_owed",
+      "result": "killed",
+      "answer": ""
+    },
     {
       "mutant": "a reopen excuses the run",
       "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
@@ -13,28 +67,10 @@
       "answer": ""
     },
     {
-      "mutant": "every reopen keeps the mark",
+      "mutant": "an empty value is read on into the next line",
       "file": ".claude/skills/sdlc-studio/scripts/transition.py",
-      "old": "        if not _open_run_holds(root, sdlc_md.norm_id(artifact_id)):\n",
-      "new": "        if True:\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_delivery_undone_inside_the_run_owes_the_run_nothing",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a reopen moves the base back",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
-      "old": "        delivered = delivered or \"**Small-change-delivered:**\" in text.split(\"\\n## \", 1)[0]\n",
-      "new": "",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_stopped_run_leaves_the_unit_owed",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "an empty field reads as none",
-      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
-      "old": "    return bool(_DELIVERED_LINE.search(text))\n",
-      "new": "    return bool(sdlc_md.extract_field(text, SMALL_CHANGE_DELIVERED))\n",
+      "old": "[^\\n]*?(?=[ \\t]*{_VALUE_END})\", lambda _m: said",
+      "new": "\\s*[^\\n]*?(?=[ \\t]*{_VALUE_END})\", lambda _m: said",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_an_empty_field_comes_back_empty_and_is_refused",
       "result": "killed",
       "answer": ""
@@ -42,8 +78,8 @@
     {
       "mutant": "an older mark is left beside the new one",
       "file": ".claude/skills/sdlc-studio/scripts/transition.py",
-      "old": "    text = _without_field(text, new)\n",
-      "new": "",
+      "old": "    text = _without_field(text, new)\n    cut",
+      "new": "    cut",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_unit_delivered_and_then_reopened_is_back_on_the_path",
       "result": "killed",
       "answer": ""
@@ -53,7 +89,7 @@
       "file": ".claude/skills/sdlc-studio/scripts/transition.py",
       "old": "(delivered_by_a_run(new_text) and not carries_small_change(new_text)\n",
       "new": "(delivered_by_a_run(new_text)\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_an_empty_field_comes_back_empty_and_is_refused",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_stopped_run_leaves_the_unit_owed",
       "result": "killed",
       "answer": ""
     }

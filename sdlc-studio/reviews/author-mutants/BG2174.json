@@ -1,0 +1,25 @@
+{
+  "unit": "BG2174",
+  "digest": "39f50e07d5313adf at 984bcda6814d",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5stamp/BG2174-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "a letter of the text breaks a copy",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if not _PREFIX_WORD.fullmatch(w)]\n    for size",
+      "new": "if True]\n    for size",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_letter_a_string_can_open_with_may_stand_in_a_copy",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the diff drops a title with a quoted letter",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if own or not quoted)",
+      "new": "if not quoted)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_short_title_is_matched_with_its_letters",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

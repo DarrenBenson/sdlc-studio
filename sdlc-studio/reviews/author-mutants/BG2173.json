@@ -1,0 +1,34 @@
+{
+  "unit": "BG2173",
+  "digest": "8e5d31ffcb463a76 at 984bcda6814d",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5stamp/BG2173-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "a quoted letter is never the text's own",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "for own in (True, False)}",
+      "new": "for own in (False,)}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_short_title_is_matched_with_its_letters",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a quoted letter is always the text's own",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "for own in (True, False)}",
+      "new": "for own in (True,)}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_short_title_is_matched_with_its_letters",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "shipped text is known only without its quoted letters",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "_shipped_words() if found else ()",
+      "new": "_shipped_words()[1:] if found else ()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_short_title_is_matched_with_its_letters",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

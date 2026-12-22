@@ -1,0 +1,6 @@
+UNIT: BG2164
+BRIEF: d10d927b1c39-4a48ddf6
+VERDICT: APPROVE
+ISSUES: [gap] no test drives a run that is stopped, resumed with `sprint.py reopen` and delivers the unit again. Run by hand it is right: the run is named once, and a reopen inside it puts the unit back on the path
+BLOCKING: none
+RULINGS: Reviewer: Claude (qa). "two status moves clear the close a run is owed": CLOSED. The steps were re-run with no second run, with a second run that holds the unit, and with one that does not, and `close_owed.py detect` exits 1 and names the unit each time. "reopening a unit after a later-based run delivered it moves its base back": CLOSED, revert-check exits 1 before and after the reopen and the brief keeps the run's base. "a unit whose `Small-change` field is empty is not put back": CLOSED, it comes back empty and Fixed is refused, also across two runs. "two mutants survive `RunTakesTheUnitTests`": CLOSED, both were killed at 80ab2727a and the tests that kill them stand. "no test runs `close_owed.py detect`": CLOSED. The two later blockers raised under BG2171 are closed on this commit as well. Drop, carry, called sprint, stop, a second run's drop, a re-plan and a unit delivered then dropped were all re-run and hold. Revert-check passes from eb4aa4fbd0c8. The remaining test gaps are listed under BG2171.

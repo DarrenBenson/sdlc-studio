@@ -1,0 +1,6 @@
+UNIT: BG2174
+BRIEF: d307e78bb000-adeba25a
+VERDICT: APPROVE
+ISSUES: [gap] the tests of a quoted letter call `external_quoted` alone, and none copies such a title into a file and reads the UNIT DIFF. I ran that by hand and it is fenced
+BLOCKING: none
+RULINGS: Claude (qa). All 13 criteria pass and revert-check goes red on three. The carried blocker is answered: README.md gaining `## Upgrade "R" 4.2`, `## Move to "B"` or `## Support 'R' 4` is fenced in the UNIT DIFF of US0002's full brief, and so are the same titles unquoted, the quoted title before a brace and both forms of the split string. A line of the project's own, `kubernetes notes`, stays unfenced beside the title `Kubernetes B R`. The wider comparison is on BG2173's verdict.
