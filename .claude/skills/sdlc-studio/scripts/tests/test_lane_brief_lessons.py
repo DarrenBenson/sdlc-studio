@@ -1,5 +1,5 @@
 """BG2105: a lane brief carries only the build lessons that bear on its unit, each at most once,
-and names the rest by a pointer; every unit of a multi-unit lane carries its own block.
+and names the rest by a pointer; a multi-unit lane prints the block once.
 
 `phase_digest` still carries every live build class (BG1482); the narrowing is the lane brief's.
 The tests drive `sprint.py lane brief` in-process against a throwaway project with a lessons
@@ -108,17 +108,62 @@ class LaneBriefLessonsTests(unittest.TestCase):
             self.assertLessEqual(out.count(f"LC-{n:03d} class"), 1)
         self.assertNotIn("more active, fewer hits", out)
 
-    def test_every_unit_of_a_lane_carries_its_own_narrowed_block(self) -> None:
-        """AC2. Each brief can go to a separate agent, so each carries the block, narrowed.
-        MUTANT: give a later brief no block - a header is missing. MUTANT: the full digest in
-        each - twelve rules print per brief."""
+    def test_a_lane_prints_the_block_once_and_each_brief_alone_carries_its_own(self) -> None:
+        """AC2. The text printing three units together carries the block once, the later units
+        pointing at it; each brief rendered alone, as one can go to a separate agent, carries
+        its own. MUTANT: a block on every unit in the combined text - three headers.
+        MUTANT: no pointer in a later unit. MUTANT: a lone brief without its block."""
         out = _brief(self.root, *BATCH)
-        self.assertEqual(3, out.count("Lessons for build (8 of 12"), out)
-        self.assertNotIn("the same block as", out)
-        for part in out.split("Sprint goal:")[1:]:
-            for n in range(1, 13):
-                self.assertLessEqual(part.count(f"LC-{n:03d} class"), 1)
-            self.assertEqual(8, sum(f"LC-{n:03d} class" in part for n in range(1, 13)))
+        self.assertEqual(1, out.count(HEADER), out)
+        self.assertEqual(2, out.count("see the block printed with US0101 above"), out)
+        for n in range(1, 13):
+            self.assertLessEqual(out.count(f"LC-{n:03d} class"), 1)
+        sprint = _live("sprint")
+        for uid in BATCH:
+            dispatch = json.loads(_brief(self.root, uid, fmt="json"))
+            alone = sprint.lane_brief_text(dispatch["briefs"][0])
+            self.assertEqual(1, alone.count(HEADER), alone)
+            self.assertEqual(8, sum(f"LC-{n:03d} class" in alone for n in range(1, 13)))
+            self.assertNotIn("see the block printed with", alone)
+
+    def test_a_lesson_naming_only_an_affects_file_is_carried_for_that_unit(self) -> None:
+        """AC1. The new class names a file only US0101's Affects lists (its criterion names
+        src/app.py). MUTANT: leave Affects out of the unit text - LC-014 is cut. MUTANT: do not
+        lower-case the lesson's names - `tests/test_US0101.py` never matches. The same name in
+        another unit's brief is not a match."""
+        row = _row(14, rule="Run `tests/test_US0101.py` first.")
+        with (self.root / lessons.STORE_FILE).open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row) + "\n")
+        mine = _brief(self.root, "US0101")
+        other = _brief(self.root, "US0102")
+        self.assertIn("LC-014 class 14", mine)
+        self.assertNotIn("LC-014 class 14", other)
+
+    def test_a_basename_and_a_placeholder_name_match_a_real_path(self) -> None:
+        """AC1. MUTANT: match whole names only - `lib/lanes.py` misses `scripts/lanes.py`. MUTANT:
+        match a placeholder literally - `changelog.d/<id>.md` misses `changelog.d/BG2105.md`.
+        A name that is only a placeholder matches nothing."""
+        blob = "lib/lanes.py\nchangelog.d/bg2105.md".lower()
+        self.assertTrue(lessons._token_in("lib/lanes.py", "scripts/lanes.py"))
+        self.assertTrue(lessons._token_in("changelog.d/<id>.md", blob))
+        self.assertFalse(lessons._token_in("changelog.d/<id>.txt", blob))
+        self.assertFalse(lessons._token_in("<id>", blob))
+
+    def test_a_bugs_reach_counts_toward_its_lessons(self) -> None:
+        """AC1. MUTANT: leave `reach` out of the unit text - the class naming only the Reach
+        path is cut."""
+        bugs = self.root / "sdlc-studio" / "bugs"
+        bugs.mkdir(parents=True)
+        (bugs / "BG0101-x.md").write_text(
+            "# BG0101: x\n\n> **Status:** Open\n> **Severity:** Low\n> **Points:** 1\n"
+            "> **Affects:** src/app.py\n\n## Summary\n\nx\n\n## Reach\n\n"
+            "- src/only_in_reach.py\n\n## Acceptance Criteria\n\n### AC1: it holds\n\n"
+            "- **Verify:** file src/app.py\n", encoding="utf-8")
+        run_state.open_run(self.root, batch=[*BATCH, "BG0101"], goal="g")
+        row = _row(14, rule="Read `src/only_in_reach.py` twice.")
+        with (self.root / lessons.STORE_FILE).open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row) + "\n")
+        self.assertIn("LC-014 class 14", _brief(self.root, "BG0101"))
 
     def test_the_block_is_far_shorter_than_the_full_digest_on_a_grown_store(self) -> None:
         """AC2. MUTANT: render the full digest in the brief - the block is not under a third

@@ -3452,7 +3452,8 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
     # wider, because nothing else in the dispatch was written to read a memoised tree.
     import reconcile  # noqa: PLC0415 - sibling; the corpus walk is the already-delivered lane's
     # The lessons a lane brief carries: those relevant to that unit, capped. Each unit's brief
-    # carries its own block, since each can go to a separate agent. The dispatch's own
+    # rendered alone carries its own block, since each can go to a separate agent; the text that
+    # prints several together prints the block once. The dispatch's own
     # `lessons` stays the full digest.
     for b in briefs:
         text = "\n".join([*b["affects"], *(c["title"] for c in b["criteria"]),
@@ -3787,13 +3788,21 @@ def _lane_agent_choice(root: Path | str, unit: str) -> dict:
             "line": lanes.resume_line(decision, f"the builder that built {unit}")}
 
 
+def share_lessons_with(brief: dict, first_id: str) -> dict:
+    """A copy of `brief` for the combined print of several briefs, its lesson block replaced by
+    a pointer at the first unit's. The brief itself, and so its render alone, is untouched."""
+    return {**brief, "lessons_of": first_id}
+
+
 def lane_brief_text(brief: dict) -> str:
     """One lane's brief as the text handed to whoever (or whatever) picks the unit up: the
     criteria it is held to, its Affects, a bug's reach, the base to build on and the
     fast-forward that reaches it, the seat card to adopt, the history of the files it touches, the proof its unit owes, the standing obligations, the lessons injected at build,
     the author self-check, and the commands that run its criteria, hand its work in and stage it,
     within its call budget. Composed purely from the brief record, so the same dispatch renders
-    identically."""
+    identically. A brief marked `lessons_of` (`share_lessons_with`), the id of an earlier unit
+    whose brief prints in the same text, has its lesson block as one line pointing at that
+    unit's; alone, a brief carries its own."""
     lines = [brief.get("goal_line") or "Sprint goal: none set for this run",
              f"Unit: {brief['id']} ({brief.get('path') or 'path unknown'})",
              f"Acceptance criteria ({len(brief['criteria'])}) - these are the contract:"]
@@ -3864,7 +3873,11 @@ def lane_brief_text(brief: dict) -> str:
     lines.append("Obligations on this lane:")
     lines.extend(f"  - {ob}" for ob in brief.get("obligations", ()))
     lines.append(f"  - {lane_question_line(brief['id'], bool(brief.get('home_isolated')))}")
-    lines.extend(lessons.render_lane(brief.get("lessons") or {"phase": "build"}))
+    if brief.get("lessons_of"):
+        lines.append(f"Build lessons: see the block printed with {brief['lessons_of']} above; it "
+                     f"applies to this unit too.")
+    else:
+        lines.extend(lessons.render_lane(brief.get("lessons") or {"phase": "build"}))
     # A unit the solution review setting names writes its approach note before any build step.
     if review := brief.get("solution_review"):
         lines += ["", *_solution_review_lines(brief["id"], review)]
@@ -12209,8 +12222,10 @@ def cmd_lane(args: argparse.Namespace) -> int:
         if getattr(args, "format", "text") == "json":
             print(json.dumps(dispatch, indent=2))
         else:
-            for brief in dispatch["briefs"]:
-                print(lane_repair_brief_text(brief, brief.get("repair"), brief.get("worktree")))
+            for i, brief in enumerate(dispatch["briefs"]):
+                shown = (share_lessons_with(brief, dispatch["briefs"][0]["id"]) if i
+                         else brief)
+                print(lane_repair_brief_text(shown, brief.get("repair"), brief.get("worktree")))
                 if brief.get("agent"):
                     print(brief["agent"]["line"])
                 print("")

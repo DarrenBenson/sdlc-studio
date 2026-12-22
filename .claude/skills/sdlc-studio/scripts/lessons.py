@@ -2334,6 +2334,20 @@ def _lesson_tokens(row: dict) -> set:
     return {t.strip(".,;:()").lower() for t in _TOKEN_RE.findall(text)}
 
 
+def _token_in(token: str, blob: str) -> bool:
+    """Whether a lesson's backticked name occurs in a unit's text: the whole name, its basename
+    (`lib/lanes.py` reads `scripts/lanes.py`), or, for a name with a `<placeholder>` part, a path that
+    fills it (`changelog.d/<id>.md` reads `changelog.d/BG2105.md`)."""
+    if "<" in token:
+        parts = re.split(r"<[^>]*>", token)
+        if len("".join(parts)) < 3:
+            return False
+        pattern = r"[^/\s]+".join(re.escape(part) for part in parts)
+        return re.search(pattern, blob) is not None
+    base = token.rsplit("/", 1)[-1]
+    return token in blob or (len(base) >= 4 and "." in base and base in blob)
+
+
 def lane_digest(digest: dict, units: list, cap: int = LANE_MAX) -> dict:
     """The build digest narrowed to what a lane's units bear on, for the lane brief only
     (`phase_digest` still carries every live class, BG1482). `units` is one text per unit: its
@@ -2347,7 +2361,7 @@ def lane_digest(digest: dict, units: list, cap: int = LANE_MAX) -> dict:
     blob = "\n".join(units).lower()
 
     def match(r: dict) -> int:
-        return sum(1 for t in _lesson_tokens(r) if t in blob)
+        return sum(1 for t in _lesson_tokens(r) if _token_in(t, blob))
 
     scored = [(match(r), len(r.get("hits") or ()), int(r["id"][3:]), r) for r in rows]
     scored.sort(key=lambda x: (-x[0], -x[1], -x[2]))
