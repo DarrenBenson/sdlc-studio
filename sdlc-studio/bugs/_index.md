@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 6 |
+| Open | 5 |
 | In Progress | 0 |
-| Fixed | 1635 |
+| Fixed | 1636 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -375,7 +375,7 @@
 | [BG2120](BG2120-the-claude-code-plugin-installs-with-no-skill.md) | The Claude Code plugin installs with no skill from a checkout that does not keep symlinks | Open | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2121](BG2121-a-repair-round-briefed-at-the-light-tier.md) | A repair round briefed at the light tier moves a unit Done that conformance then refuses for want of a full-tier review | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2122](BG2122-us1473-reached-the-review-cap-on-a-cr0793.md) | US1473 reached the review cap on a CR0793 criteria count its source did not reproduce | Open | Low | 2026-12-22 | 2026-12-22 |
-| [BG2123](BG2123-us1482-renamed-cursor-to-grok-build-in-readme.md) | US1482 renamed Cursor to Grok Build in README's 6.3 cost paragraph, which names the meters the report reads | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2123](BG2123-us1482-renamed-cursor-to-grok-build-in-readme.md) | US1482 renamed Cursor to Grok Build in README's 6.3 cost paragraph, which names the meters the report reads | Fixed | Low | 2026-12-22 | 2026-12-22 |
 
 ## Archived Releases
 

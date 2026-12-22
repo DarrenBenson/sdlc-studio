@@ -1,0 +1,6 @@
+UNIT: BG2123
+BRIEF: 4090c5562c5a-b5ca31c6
+VERDICT: APPROVE
+ISSUES: [gap] AC1's second clause, that the README harness sentence still names Grok Build, is not asserted by AC1's Verify test: tools/tests/test_lean_docs_v63.py names no Grok Build, so a revert of README.md:23 to Cursor would leave AC1's named test green (the sentence holds today at README.md:23)
+BLOCKING: none
+RULINGS: The diff restores README.md:74 to exactly its pre-US1482 text ("OpenCode or Cursor"), matching token_meters.HARNESSES (claude, codex, copilot, opencode, cursor) as test_lean_docs_v63.py:41-42 maps them, and leaves README.md:23 (Grok Build) as 3400202b5 set it; the fragment changelog.d/BG2123.md says the same and nothing else changed in the declared Affects. Both named tests pass (2 passed) and verify_ac --dry-run reports ac=2 pass=2 fail=0. Mutant: in a detached scratch worktree, replacing the one occurrence of "OpenCode or Cursor." with "OpenCode or Grok Build." and purging __pycache__ turned test_the_public_pages_name_what_63_adds red (killed); the worktree was removed.

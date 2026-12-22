@@ -1,6 +1,6 @@
 # BG2123: US1482 renamed Cursor to Grok Build in README's 6.3 cost paragraph, which names the meters the report reads
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** README.md,changelog.d/BG2123.md
@@ -31,8 +31,10 @@ Restore 'OpenCode or Cursor' in the 6.3 cost paragraph; keep the harness sentenc
 
 - [ ] **AC1 (invariant)** README's 6.3 cost paragraph names exactly the harnesses the token meter reads, and the README's harness sentence still names Grok Build as US1482 left it.
   - **Verify:** pytest tools/tests/test_lean_docs_v63.py::DocsV63Tests::test_the_public_pages_name_what_63_adds
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC2** Filing a finding turns no tools test red.
   - **Verify:** pytest tools/tests/test_lean_release_notes.py::FrozenNotesTests::test_filing_a_finding_reddens_no_test
+  - **Verified:** yes (2026-12-22)
 
 ## Revision History
 
