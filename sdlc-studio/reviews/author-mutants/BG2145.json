@@ -1,0 +1,52 @@
+{
+  "unit": "BG2145",
+  "digest": "2707ee6eae226f87 at ac5014f9fdd1",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5try/BG2145-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "a commit naming this unit among others is left out",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "return bool(units) and sdlc_md.norm_id(uid) not in units",
+      "new": "return bool(units - {sdlc_md.norm_id(uid)})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::OtherUnitsCommitTests::test_a_commit_naming_this_unit_or_none_disqualifies",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the newest commit alone decides",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "theirs[name] = theirs.get(name, True) and sha in others",
+      "new": "theirs.setdefault(name, sha in others)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::OtherUnitsCommitTests::test_a_commit_naming_this_unit_or_none_disqualifies",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a merge is read by its subject",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "if len(parents.split()) < 2 and _names_only_others",
+      "new": "if _names_only_others",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::OtherUnitsCommitTests::test_a_commit_naming_this_unit_or_none_disqualifies",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a commit naming no unit is left out",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "return bool(units) and",
+      "new": "return",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::OtherUnitsCommitTests::test_unattributed_and_uncommitted_changes_still_count",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "Refs trailers are not read",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": ", *engagement_floor._REFS_LINE_RE.findall(message)]",
+      "new": "]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::OtherUnitsCommitTests::test_another_units_commit_leaves_the_fix_qualified",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

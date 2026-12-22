@@ -1,0 +1,43 @@
+{
+  "unit": "BG2139",
+  "digest": "808d5cabea3b7b1f at ac5014f9fdd1",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5try/BG2139-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "a workspace file is fenced only for a whole copy",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "name.startswith((_WORKSPACE, \"changelog.d/\"))",
+      "new": "name.startswith(\"changelog.d/\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::UnitDiffWorkspaceTests::test_an_index_row_quoting_an_external_title_is_never_unfenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "each file gets the whole cap",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "kept, cut = own[:room], len(own[room:])",
+      "new": "kept, cut = own[:cap], len(own[cap:])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::UnitDiffWorkspaceTests::test_an_index_row_quoting_an_external_title_is_never_unfenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the diff of a deleted external artefact is plain",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    return verify_ac.is_external(\"\\n\".join(ln[1:]",
+      "new": "    return False and verify_ac.is_external(\"\\n\".join(ln[1:]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::UnitDiffWorkspaceTests::test_an_index_row_quoting_an_external_title_is_never_unfenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "workspace files fenced with no external text held",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if held:\n        return (name",
+      "new": "    if True:\n        return (name",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::UnitDiffWorkspaceTests::test_a_workspace_with_no_external_unit_has_the_same_diff",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

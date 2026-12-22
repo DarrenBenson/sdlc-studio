@@ -1,0 +1,34 @@
+{
+  "unit": "BG2141",
+  "digest": "ecdcf17db4256651 at ac5014f9fdd1",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5try/BG2141-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "every id in a note is ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if inside and beside else",
+      "new": "if inside else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_a_request_named_only_in_a_note_and_missing_is_named",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any id outside the note counts as a request",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "any(not inside and sdlc_md.norm_id(rid).startswith(_REQUEST_PREFIXES)",
+      "new": "any(not inside",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_a_request_named_only_in_a_note_and_missing_is_named",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no id in a note is ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "(noted if inside and beside else named)",
+      "new": "(named)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_an_id_in_a_note_is_no_missing_request_but_an_external_one_still_counts",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

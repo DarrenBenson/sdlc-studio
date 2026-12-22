@@ -1,0 +1,52 @@
+{
+  "unit": "BG2143",
+  "digest": "e4ebafd88f6b82fd at ac5014f9fdd1",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5try/BG2143-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "index and HEAD are not compared",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "if tree != was[0] or (not tree_only and any(blob not in was for blob in rest)):",
+      "new": "if tree != was[0]:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCodeTests::test_every_way_a_declared_file_moves_after_approval_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the refusal names no file",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "f\"{', '.join(moved)} changed since the approval.",
+      "new": "f\"a file changed since the approval.",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCodeTests::test_a_file_changed_after_approval_is_named",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the green run's own code is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "moved := small_change.moved_since(root, text, entry[\"code\"], tree_only=True)",
+      "new": "moved := []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCodeTests::test_no_recorded_green_run_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a closed unit is still asked about its code",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "if closed or review_only:",
+      "new": "if review_only:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCodeTests::test_an_unchanged_approved_fix_closes_and_stays_accounted",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the code is read at the record, not at the brief",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "return [str(t) for t in (noted or {}).get(\"code\") or now]",
+      "new": "return now",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCodeTests::test_an_edit_between_the_brief_and_the_record_is_refused",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

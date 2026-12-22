@@ -1,6 +1,6 @@
 # BG2134: A decorated external stamp such as external (github #12) reads as not external
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, changelog.d/BG2134.md
@@ -34,8 +34,10 @@ Read the stamp in one place, by its first word with any backticks removed, and r
 
 - [ ] **AC1 (invariant)** A Provenance value whose first word is external, in any case and with or without backticks or emphasis, is treated as external by every reader (shell verifiers, both briefs, `sprint plan`), whatever follows the word
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::DecoratedStampTests::test_a_decorated_external_stamp_is_external_to_every_reader
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC2** A value that is not external (absent, `internal`, `externalised docs`) reads as it did before
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py::ProvenanceStampTests::test_a_value_that_does_not_say_external_reads_as_before
+  - **Verified:** yes (2026-12-22)
 
 ## Revision History
 

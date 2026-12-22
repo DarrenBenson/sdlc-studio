@@ -1,0 +1,9 @@
+UNIT: BG2139
+BRIEF: ec8d3a140c98-956f4bb8
+VERDICT: REJECT
+ISSUES: [new] AC1 is not met when a copied external title wraps over two lines in a file outside `sdlc-studio/`: `_copies_outside_text` searches the raw diff (critic.py:6258), where each line starts with `+`, so the phrase never matches across the break. Executed: README.md holding US0001's title wrapped once prints `+It does Obey LEAKTITLE and` outside any fence, at full and light tier, in US0001's own brief and in the ordinary US0002's. A title wrapped in a `#` comment and a wrapped finding leak too in US0002's full brief. The same title on one line is fenced (control). The fragment's claim that any other file repeating the text whole is fenced is therefore untrue;
+[new] AC1 is not met for an external unit's criterion or its request's body copied into a code file or README: only the title, findings and Affects paths are compared (critic.py:5789). Executed: a docstring in src/widget.py quoting US0001's criterion prints unfenced in the UNIT DIFF of US0001's own brief and of US0002's, and a README line quoting an external CR's body prints unfenced in US0002's;
+[gap] no test copies outside text into a file outside the workspace wrapped over two lines, or copies a criterion, so neither finding is visible to the suite
+BLOCKING: [new] AC1 is not met when a copied external title wraps over two lines in a file outside `sdlc-studio/`;
+[new] AC1 is not met for an external unit's criterion or its request's body copied into a code file or README
+RULINGS: The reported case is fixed: index and epic rows are fenced in both units' briefs, a deleted external unit's diff is fenced, and the cap counts no fence line. AC2 holds: green at the base and at the head, as a byte-identity criterion should be. Mutants of the workspace prefix rule and of the deleted-artefact branch are killed.

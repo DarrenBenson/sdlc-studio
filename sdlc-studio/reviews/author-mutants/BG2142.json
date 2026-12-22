@@ -1,0 +1,52 @@
+{
+  "unit": "BG2142",
+  "digest": "5f9c04931417e68d at ac5014f9fdd1",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5try/BG2142-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "history row of an external unit printed plain",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "        if sources:\n            lines.append(f\"{head} changed",
+      "new": "        if False:\n            lines.append(f\"{head} changed",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::FileHistoryFenceTests::test_an_external_units_history_is_fenced_in_an_ordinary_units_briefs",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "strip knows only a three-backtick fence",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "(?P<fence>`{{3,}})ext",
+      "new": "(?P<fence>`{{3}})ext",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::FileHistoryFenceTests::test_a_history_with_no_external_unit_is_unchanged_and_both_forms_strip",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a row repeating outside text without naming it is printed plain",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": " or critic.external_named(root, said)",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_no_brief_prints_an_external_phrase_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a bug naming and quoting an external unit is not fenced",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "return [rid for rid in external_quoted(root, printed) if sdlc_md.norm_id(rid) in ids]",
+      "new": "return []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_no_brief_prints_an_external_phrase_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a TRD line repeating outside text printed plain",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "lines.extend(own(_trd_lines(brief)))",
+      "new": "lines.extend(_trd_lines(brief))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_no_brief_prints_an_external_phrase_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

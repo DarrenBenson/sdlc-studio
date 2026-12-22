@@ -1,0 +1,7 @@
+UNIT: BG2145
+BRIEF: 57da756d62ab-ebf60968
+VERDICT: APPROVE
+ISSUES: [gap] a `Refs:` trailer folded onto a second line that names this unit (`Refs: BG0002,` then an indented `BG0001`) is read as naming only BG0002, so `check` and the transition pass the undeclared file (small_change.py:158, through the one-line `engagement_floor._REFS_LINE_RE`). It is the project's existing one-line trailer grammar, and no test pins the folded form;
+[gap] a commit whose subject names another unit and whose body or `Mentions:` line names this one is left out, as the docstring and changelog say (subject or `Refs:` only), but no test pins that case
+BLOCKING: none
+RULINGS: AC1 to AC3 are met, and revert-check shows AC1 and AC2 red without the change. Four mutants were each applied once and killed (merge rule, newest commit only, no unit named, staged leg). Run through `small_change.py check` and `transition.py set`: another unit's edit, rename, delete, a name with a newline and `color.ui=always` leave the fix qualified, and a commit naming no unit disqualifies it. Another unit's commit to this unit's declared file keeps `check` green but the close is refused by BG2143's comparison.

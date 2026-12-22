@@ -1,6 +1,6 @@
 # BG2141: A request named only in a parenthesised Delivers note is admitted in silence when no file carries it
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-22
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -31,8 +31,10 @@ Ignore an unresolved id in a note only when the field also names a request outsi
 
 - [ ] **AC1 (invariant)** A unit whose only named request cannot be read is never admitted without saying so: `Delivers: the login change (CR0099)` with no CR0099 on disk is named by `sprint plan`
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_a_request_named_only_in_a_note_and_missing_is_named
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC2** An unresolved id in a note beside a request named outside one is still no missing request
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_an_id_in_a_note_is_no_missing_request_but_an_external_one_still_counts
+  - **Verified:** yes (2026-12-22)
 
 ## Revision History
 

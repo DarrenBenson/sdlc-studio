@@ -1,0 +1,6 @@
+UNIT: BG2132
+BRIEF: bda6d1ae6a83-a8499a10
+VERDICT: APPROVE
+ISSUES: [gap] AC1's guard finds loaders only by the literal assignment `sys.modules['critic'] = ...` (test_carried_reviewer_id.py:228-231). A second function in test_sprint.py that writes the entry through a variable, `name = "critic"` then `sys.modules[name] = object()`, was added as a mutant and the file stayed green. No such loader exists today; [gap] the call-time import in `test_the_default_is_the_reviewer_of_the_latest_unanswered_reject` (test_carried_reviewer_id.py:170) is not pinned alone: patching the collected `critic` again survives, because the repaired loader masks it. With both halves reverted AC2 goes red, so the pair is covered
+BLOCKING: none
+RULINGS: Both criteria pass under verify_ac --dry-run. revert-check has no production file to revert, so the base was tried by hand: with both base test files, PreflightCoverageCountsTests followed by test_carried_reviewer_id.py gives 2 failures, and the head passes the same order, also behind test_critic.py and test_conformance.py, which register their own critic. Loader mutants killed: the entry left when one was held, the entry left when none was, and a second literal loader. The whole of test_sprint.py passes (948), so no test there relied on the leaked copy. The docstring and changelog claims are TRUE.

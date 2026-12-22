@@ -65,3 +65,8 @@
 {"id": "EP0341", "type": "epic", "project": "sdlc-studio"}
 {"id": "CR0680", "type": "cr", "project": "sdlc-studio"}
 {"id": "CR0698", "type": "cr", "project": "sdlc-studio"}
+{"id": "BG2134", "type": "bug", "project": "sdlc-studio"}
+{"id": "BG2141", "type": "bug", "project": "sdlc-studio"}
+{"id": "BG2144", "type": "bug", "project": "sdlc-studio"}
+{"id": "BG2132", "type": "bug", "project": "sdlc-studio"}
+{"id": "BG2145", "type": "bug", "project": "sdlc-studio"}

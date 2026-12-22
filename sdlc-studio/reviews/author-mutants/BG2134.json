@@ -1,0 +1,34 @@
+{
+  "unit": "BG2134",
+  "digest": "b905855ace32ec94 at ac5014f9fdd1",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5try/BG2134-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "marks before the word not skipped",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "r\"[\\W_]*external(",
+      "new": "r\"external(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::DecoratedStampTests::test_a_decorated_external_stamp_is_external_to_every_reader",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the word may run on",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "external(?![^\\W_])",
+      "new": "external",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py::ProvenanceStampTests::test_a_value_that_does_not_say_external_reads_as_before",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the case must match",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "external(?![^\\W_])\", re.IGNORECASE)",
+      "new": "external(?![^\\W_])\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::DecoratedStampTests::test_a_decorated_external_stamp_is_external_to_every_reader",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

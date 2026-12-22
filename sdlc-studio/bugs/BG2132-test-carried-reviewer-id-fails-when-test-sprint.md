@@ -1,6 +1,6 @@
 # BG2132: `test_carried_reviewer_id` fails when `test_sprint` runs before it in the same worker
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_carried_reviewer_id.py, changelog.d/BG2132.md
@@ -34,8 +34,10 @@ Restore `sys.modules` after each `_load_critic`, as the class-level loader in `t
 
 - [ ] **AC1 (invariant)** No loader in `test_sprint.py` leaves a second `critic` module behind in `sys.modules`
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_carried_reviewer_id.py::ModuleIdentityTests::test_the_sprint_tests_critic_loader_leaves_sys_modules_as_it_found_it
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC2** The carried-reviewer test passes after `test_sprint` has run in the same worker
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_carried_reviewer_id.py::ModuleIdentityTests::test_the_default_holds_after_the_sprint_tests_loader_ran
+  - **Verified:** yes (2026-12-22)
 
 ## Revision History
 

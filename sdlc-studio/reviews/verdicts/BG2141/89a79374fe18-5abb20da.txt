@@ -1,0 +1,6 @@
+UNIT: BG2141
+BRIEF: 89a79374fe18-5abb20da
+VERDICT: APPROVE
+ISSUES: [gap] a field whose ids are all in one note, one readable and one not, such as `Delivers: the change (CR0002, absorbing CR0050)` with CR0002 on disk, is now refused for CR0050 (critic.py:5656-5661), where the base admitted it. That follows the rule stated in reference-story.md, but no test pins it: `test_a_request_named_only_in_a_note_and_missing_is_named` covers one id per note. Shown by calling `critic.external_provenance` on that field, which returns CR0050 as unresolved
+BLOCKING: none
+RULINGS: Both criteria pass under verify_ac --dry-run, and revert-check has AC1 red without the change (AC2 stays green, as a control should). Four mutants applied and killed: notes always passed over, notes never passed over, any id counting as the request beside the note, and the reference sentence reworded. Seventeen Delivers shapes were probed (nested, unclosed and linked notes, v3 ids, lower case, an epic, bug, issue or story outside the note), and none with an unreadable sole request came back empty. No unit in this repository's stories or bugs is newly named. The changelog, reference and sprint.py docstring claims are TRUE.

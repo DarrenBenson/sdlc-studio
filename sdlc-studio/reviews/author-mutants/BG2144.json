@@ -1,0 +1,34 @@
+{
+  "unit": "BG2144",
+  "digest": "adc8bcf3e22a0e9c at ac5014f9fdd1",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5try/BG2144-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "no warning is printed",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "print(f\"WARNING: {warning}\", file=sys.stderr)",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_every_recording_route_warns_when_the_model_is_unknown",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a known model warns too",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/verdict_provenance.py",
+      "old": "if models(source)[\"reviewer_model\"] != UNKNOWN:",
+      "new": "if not source:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_the_warning_names_the_flag_and_a_known_model_is_silent",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the unfilled placeholder is refused",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "args.reviewer_model = None  # the",
+      "new": "pass  # the",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_the_briefs_record_command_carries_the_flag",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

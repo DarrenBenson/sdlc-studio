@@ -1,0 +1,7 @@
+UNIT: BG2134
+BRIEF: ea05e3dc23d4-aa8fd884
+VERDICT: APPROVE
+ISSUES: [gap] a hyphenated value such as `external-facing docs` now reads as external (verify_ac.py:3300) where it did not at the base. It errs on the safe side and its first word can fairly be read as external, but no test or sentence of the fragment states it;
+[pre-existing] a stamp whose field name is spelt `**provenance:**` or `**Provenance**:` is still read as no stamp, because `extract_field` matches the name exactly (lib/sdlc_md.py:1279). The unit's criteria cover the value, not the name
+BLOCKING: none
+RULINGS: Both criteria pass and are red at the base. Dropping the case flag or requiring the value to end at the word is killed by the DecoratedStampTests. Executed on 19 stamps: backticks, emphasis, a link, a colon, a trailing note and an inline field run all read as external, and `externalised docs`, `external2` and a stamp hidden behind an HTML comment do not. Every reader found (shell gate, both briefs, `sprint plan`, `refine._is_external`) goes through `verify_ac.is_external`.

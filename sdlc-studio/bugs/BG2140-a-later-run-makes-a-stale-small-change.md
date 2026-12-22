@@ -4,7 +4,7 @@
 > **Created:** 2026-12-22
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py, changelog.d/BG2140.md
 > **Origin:** pre-existing (2026-12-22, US1049)
 > **Severity:** Low
 > **Points:** 2
@@ -30,12 +30,12 @@ Clear or replace the `Small-change` field when a run delivers the unit, so the b
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** A unit's base is the one its latest delivery started from, whatever run is open now
-
-No acceptance criterion could be derived from this finding's evidence: `summary`, `steps`, `fix` carries fewer than 5 words of substance, so nothing here states what fixed would look like. Whoever picks this up agrees the contract with the author before starting - this is a stated gap, not a criterion to tick.
+- [ ] **AC1 (invariant)** A unit's base is the one its latest delivery started from, whatever run is open now: after a small change, a redelivery in a run and a later run about other work, `revert-check` measures from the redelivering run's base
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::LatestDeliveryBaseTests::test_a_later_run_does_not_bring_back_a_stale_base
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-22 | Claude (v6.8 run 5) | Groomed for run 5: each criterion names its test |

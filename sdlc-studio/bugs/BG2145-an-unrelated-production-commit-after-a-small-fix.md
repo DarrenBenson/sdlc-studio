@@ -1,6 +1,6 @@
 # BG2145: An unrelated production commit after a small fix starts pushes the fix off the short path
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-22
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -31,10 +31,13 @@ Leave out a commit whose subject names only other units, and keep counting a com
 
 - [ ] **AC1 (invariant)** A commit that names no unit still counts against the small fix, as do uncommitted and untracked files
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::OtherUnitsCommitTests::test_unattributed_and_uncommitted_changes_still_count
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC2** A production commit naming only another unit leaves the small fix qualified
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::OtherUnitsCommitTests::test_another_units_commit_leaves_the_fix_qualified
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC3** A production commit naming no unit, or this unit, still disqualifies it when it leaves the declared files, and so does a file both this unit and another touched
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::OtherUnitsCommitTests::test_a_commit_naming_this_unit_or_none_disqualifies
+  - **Verified:** yes (2026-12-22)
 
 ## Revision History
 

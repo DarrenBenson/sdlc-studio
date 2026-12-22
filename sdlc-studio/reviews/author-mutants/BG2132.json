@@ -1,0 +1,25 @@
+{
+  "unit": "BG2132",
+  "digest": "b427f130c22ace0b at ac5014f9fdd1",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5try/BG2132-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the loader leaves its copy registered",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py",
+      "old": "        if held is None:\n            del sys.modules[\"critic\"]\n        else:\n            sys.modules[\"critic\"] = held\n",
+      "new": "        del held\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_carried_reviewer_id.py::ModuleIdentityTests::test_the_sprint_tests_critic_loader_leaves_sys_modules_as_it_found_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a second loader registers a critic and leaves it",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py",
+      "old": "def _frozen_batch_review(",
+      "new": "def _critic_mod():\n    sys.modules[\"critic\"] = _load_critic()\n    return sys.modules[\"critic\"]\n\n\ndef _frozen_batch_review(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_carried_reviewer_id.py::ModuleIdentityTests::test_the_sprint_tests_critic_loader_leaves_sys_modules_as_it_found_it",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
