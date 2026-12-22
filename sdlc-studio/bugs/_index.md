@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 10 |
+| Open | 11 |
 | In Progress | 0 |
-| Fixed | 1683 |
+| Fixed | 1684 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2174** |
+| **Total** | **2176** |
 
 ## All Bugs
 
@@ -406,7 +406,7 @@
 | [BG2151](BG2151-five-shipped-pages-say-gate-py-release-runs.md) | Five shipped pages say gate.py --release runs every story, but it is changed-only by default | Fixed | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2152](BG2152-the-changed-only-release-verify-leaves-out-stories.md) | The changed-only release verify leaves out stories that a change does reach | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2153](BG2153-an-upgrade-leaves-a-project-s-agent-cards.md) | An upgrade leaves a project's agent cards at their old text and says nothing | Open | Low | 2026-12-22 | 2026-12-22 |
-| [BG2154](BG2154-three-refusals-on-an-unreadable-record-have-no.md) | Three refusals on an unreadable record have no test that fails without them | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2154](BG2154-three-refusals-on-an-unreadable-record-have-no.md) | Three refusals on an unreadable record have no test that fails without them | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2155](BG2155-no-persona-or-seat-card-has-a-recorded.md) | No persona or seat card has a recorded review, and nothing records that they were deferred | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2156](BG2156-the-prd-trd-tsd-and-help-pages-do.md) | The PRD, TRD, TSD and help pages do not describe what 6.8 ships | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2157](BG2157-the-unknown-reviewer-model-warning-names-a-remedy.md) | The unknown reviewer model warning names a remedy that cannot correct the row | Open | Low | 2026-12-22 | 2026-12-22 |
@@ -428,6 +428,8 @@
 | [BG2173](BG2173-bg2169-did-not-converge-in-review-round-2.md) | BG2169 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2174](BG2174-bg2170-did-not-converge-in-review-round-2.md) | BG2170 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2175](BG2175-an-edit-committed-on-the-small-change-path.md) | An edit committed on the small-change path before a run takes the unit is not in that run's review brief | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2176](BG2176-a-copy-of-outside-text-with-invisible-characters.md) | A copy of outside text with invisible characters inside its words prints outside the fence | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2177](BG2177-the-small-change-page-says-any-undeclared-file.md) | The small-change page says any undeclared file rules a change out, and the check counts production files only | Open | Low | 2026-12-22 | 2026-12-22 |
 
 ## Archived Releases
 

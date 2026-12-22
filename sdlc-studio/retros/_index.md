@@ -196,3 +196,4 @@ lessons are promoted to the skill tier via `lessons add --global`. Template:
 | [RETRO-0184](RETRO0184-v6-8-run-2-cr0793-lean-tests-cr0638.md) | v6.8 run 2: CR0793 lean tests, CR0638 and CR0769 stories, bug lane | 2026-12-21 | -- | -- |
 | [RETRO-0185](RETRO0185-users-install-sdlc-studio-as-a-plugin-on.md) | Users install SDLC Studio as a plugin on each harness, with native agents from one source and dated evidence | 2026-12-22 | -- | -- |
 | [RETRO-0186](RETRO0186-small-fixes-take-a-short-path-outside-text.md) | Small fixes take a short path, outside text reaches agents as data, reviews state their model | 2026-12-22 | -- | -- |
+| [RETRO-0187](RETRO0187-no-outside-text-or-unread-code-slips-past.md) | No outside text or unread code slips past a review, and the held approvals are complete | 2026-12-22 | -- | -- |

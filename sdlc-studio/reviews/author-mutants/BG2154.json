@@ -1,0 +1,70 @@
+{
+  "unit": "BG2154",
+  "digest": "969b0cd3bbcaf877 at e19d8938560c",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5pins/BG2154-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "git unable to say is read as no",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "            \"-z\", \"--format=\", f\"{base}..HEAD\", \"--\", rel)\n    except ValueError:\n        return True",
+      "new": "            \"-z\", \"--format=\", f\"{base}..HEAD\", \"--\", rel)\n    except ValueError:\n        return False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::UnitDiffWorkspaceTests::test_a_path_git_cannot_answer_for_is_read_as_outside_text",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unreadable run record holds the unit",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "        state = run_state.read(root) or {}\n    except run_state.RunStateError:\n        return False\n    return state.get(\"outcome\") == run_state.RUNNING and",
+      "new": "        state = run_state.read(root) or {}\n    except run_state.RunStateError:\n        return True\n    return state.get(\"outcome\") == run_state.RUNNING and",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_an_unreadable_run_record_holds_no_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unreadable review counts as given",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "        return [f\"{shown}'s review could not be read ({exc})\"]",
+      "new": "        return []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_review_that_cannot_be_read_is_a_refusal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unreadable second seat counts as given",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "            return [f\"whether {shown} still owes a second seat could not be read ({exc})\"]",
+      "new": "            return []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_review_that_cannot_be_read_is_a_refusal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a reopen takes out the last named run",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "runs = [r for r in runs if r != run_state.open_run_id(root)]",
+      "new": "runs = runs[:-1] if run_state.open_run_id(root) else runs",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_second_run_undoes_only_its_own_delivery",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the base is the first named run's",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "_base_of_run(repo_root, runs[-1])",
+      "new": "_base_of_run(repo_root, runs[0])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_second_run_undoes_only_its_own_delivery",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a lost run record leaves no base",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "(_base_of_run(repo_root, runs[-1]) or base)",
+      "new": "_base_of_run(repo_root, runs[-1])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_second_run_undoes_only_its_own_delivery",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # BG2154: Three refusals on an unreadable record have no test that fails without them
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py, changelog.d/BG2154.md
@@ -33,10 +33,13 @@ One test for each branch, with a positive control.
 
 - [ ] **AC1 (invariant)** Each branch that refuses on an unreadable record is held by a test
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_an_unreadable_run_record_holds_no_unit
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC2** The behaviour described is corrected: `critic._holds_outside_text` when git cannot answer, `transition._open_run_holds` when the run record is unreadable, and `transition.small_change_standing`...
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::UnitDiffWorkspaceTests::test_a_path_git_cannot_answer_for_is_read_as_outside_text
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC3** The proposed fix lands, pinned by a test: One test for each branch, with a positive control.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_review_that_cannot_be_read_is_a_refusal
+  - **Verified:** yes (2026-12-22)
 
 ## Revision History
 

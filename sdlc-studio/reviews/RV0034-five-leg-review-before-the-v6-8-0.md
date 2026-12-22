@@ -67,9 +67,12 @@ The delta since the v6.7.0 tag is v6.7.0..59174b9b0: runs 1 to 4 of v6.8 and the
 
 **Five Mediums, each to be fixed in this run, before the tag.** Four are places where two changes meet: the evidence pack and the small-change path (BG2147), CI reuse and the release verify (BG2148), the second review seat and the small-change path (BG2149), and a run taking over a unit already on that path (BG2150). The fifth is five pages still naming the old meaning of `gate.py --release` (BG2151). BG2156 brings the specifications and help pages up to the release in the cut. Four Low bugs stay open and disclosed: BG2152, BG2153, BG2154 and BG2155.
 
+**After the fixes (2026-12-22):** the five Mediums are fixed, and so are the two Mediums the re-reviews added, BG2158 and BG2159. Each was approved by the reviewer who had rejected it, and BG2148 by two seats. BG2154 was fixed too, to hold the release bar. BG2152, BG2153 and BG2155 stay open and disclosed. Four Lows filed since stay open too: BG2157, BG2166, BG2167 and BG2175. BG2148 AC3 is closed on wording Darren has not yet ruled on.
+
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-12-22 | Claude (orchestrator) | Five legs recorded; findings filed as BG2147 to BG2156 |
+| 2026-12-22 | Claude (orchestrator) | Verdict updated after the fixes: no Medium open |
