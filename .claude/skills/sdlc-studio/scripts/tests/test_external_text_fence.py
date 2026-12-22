@@ -991,6 +991,18 @@ class UnitDiffWorkspaceTests(unittest.TestCase):
             self.assertIn("-> **Provenance:** external", out)
             assert_only_fenced(self, out[out.index("--- UNIT DIFF"):], "LEAKTITLE", "unknown")
 
+    def test_a_path_git_cannot_answer_for_is_read_as_outside_text(self) -> None:
+        """BG2154. MUTANT: a git that cannot say is read as no, so the diff is printed unfenced.
+        Control: with git answering, a code file holds none and the external unit's file does."""
+        critic = loader.load_script("critic")
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "repo"
+            base = self._copied(root, STAMP)
+            for rel, holds in (("src/widget.py", False), ("sdlc-studio/stories/US0001-x.md", True)):
+                self.assertIs(holds, critic._holds_outside_text(root, rel, base, {"US0001"}), rel)
+            self.assertIs(True, critic._holds_outside_text(root, "src/widget.py", "no-such-commit",
+                                                           {"US0001"}))
+
     def test_a_workspace_with_no_external_unit_has_the_same_diff(self) -> None:
         critic = loader.load_script("critic")
         with tempfile.TemporaryDirectory() as d:

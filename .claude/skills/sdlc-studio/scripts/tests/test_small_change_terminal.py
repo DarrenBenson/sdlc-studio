@@ -302,6 +302,38 @@ class SmallChangeTerminalTests(_Fixture):
         self.assertEqual(0, proc.returncode, self._out(proc))
         self.assertEqual("Fixed", self._status())
 
+    def test_an_unreadable_run_record_holds_no_unit(self) -> None:
+        """BG2154. MUTANT: a run record that cannot be read answers yes, so a unit that outgrew the
+        path closes as ordinary work. Control: the same record, readable, does let it close."""
+        transition = loader.load_script("transition")
+        self._outgrow()
+        self._open_run(["BG0001"])
+        self.assertIs(True, transition._open_run_holds(self.root, "BG0001"))
+        record = self.root / "sdlc-studio" / ".local" / "run-state.json"
+        kept = record.read_text(encoding="utf-8")
+        record.write_text("{not json", encoding="utf-8")
+        self.assertIs(False, transition._open_run_holds(self.root, "BG0001"))
+        proc = self._set()
+        self.assertNotEqual(0, proc.returncode, self._out(proc))
+        self.assertNotEqual("Fixed", self._status())
+        record.write_text(kept, encoding="utf-8")
+        self.assertEqual(0, self._set().returncode)
+
+    def test_a_review_that_cannot_be_read_is_a_refusal(self) -> None:
+        """BG2154. MUTANTS: a review, or a second seat's, that cannot be read counts as given.
+        Control: the same unit, read, has nothing against it."""
+        transition = loader.load_script("transition")
+        import conformance
+        self._verdict("APPROVE", "qa", "dev", "light")
+        text = self.bug.read_text(encoding="utf-8")
+        self.assertEqual([], transition.small_change_standing(self.root, "BG0001", text))
+        for owner, name, said in ((conformance, "critiqued_unmet", "review could not be read (torn)"),
+                                  (transition, "_small_change_seat_owed", "could not be read (torn)")):
+            with self.subTest(name), unittest.mock.patch.object(owner, name, side_effect=OSError("torn")):
+                reasons = transition.small_change_standing(self.root, "BG0001", text)
+                self.assertEqual(1, len(reasons), reasons)
+                self.assertIn(said, reasons[0])
+
     def test_a_story_is_held_to_the_gate_too(self) -> None:
         """MUTANT: the gate narrowed to bugs. A story at the path is refused Done unreviewed."""
         stories = self.root / "sdlc-studio" / "stories"
@@ -1224,8 +1256,29 @@ class RunTakesTheUnitTests(_Fixture):
         held()
         self._sprint("batch", "add", "BG0001", "--reason", "r")
         self.assertEqual(0, self._set("In Progress").returncode)
+        self.assertIn(f"({first['run_id']})", self._field("Small-change-delivered"))
         self._sprint("stop", "--reason", "out of time", "--force")
         held()
+        # Delivered by the second run too, and again once that run is resumed: each run is named
+        # once, the last one's base answers, and the recorded base does when its record is lost.
+        self.assertEqual(0, self._set("In Progress").returncode)
+        self._sprint("reopen", "--reason", "r")
+        for status in ("Fixed", "In Progress", "Fixed"):
+            self.assertEqual(0, self._run("transition.py", "set", "BG0001", status, "--force").returncode)
+        self.assertIn(f"({first['run_id']}, {second['run_id']})", self._field("Small-change-delivered"))
+        self._sprint("stop", "--reason", "out of time", "--force")
+        rs = self.sprint.run_state
+        self.assertEqual(second["base_ref"], rs.unit_base_ref(self.root, "BG0001"))
+        with unittest.mock.patch.object(rs, "read", lambda _r: {}), \
+                unittest.mock.patch.object(rs, "archived", lambda _r: []):
+            self.assertEqual(self._field("Small-change-delivered").split(" ")[0],
+                             rs.unit_base_ref(self.root, "BG0001"))
+        # Still Fixed when a third run takes it and reopens it: neither earlier delivery is undone.
+        self._plan("BG0002")
+        self._sprint("batch", "add", "BG0001", "--reason", "r")
+        self.assertEqual("", self._field("Small-change"))
+        self.assertEqual(0, self._set("In Progress").returncode)
+        self.assertIn(f"({first['run_id']}, {second['run_id']})", self._field("Small-change-delivered"))
 
     def test_a_delivery_undone_inside_the_run_owes_the_run_nothing(self) -> None:
         """BG2171. MUTANT: every reopen keeps the mark, so a unit the run then drops, reviewed and
