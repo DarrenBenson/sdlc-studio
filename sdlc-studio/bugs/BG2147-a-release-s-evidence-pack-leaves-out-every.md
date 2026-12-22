@@ -36,6 +36,10 @@ List the units carrying `Small-change` that reached a delivered terminal since t
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SmallChangeSectionTests::test_a_small_change_since_the_last_release_is_listed
 - [ ] **AC2** A pack with none says so, one closed before the previous release is not listed, and a pack written under an earlier annex version still passes its check
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SmallChangeSectionTests::test_none_an_older_one_and_an_older_pack
+- [ ] **AC3** A small change made to a unit a named report also delivered is listed, and the entry says that the report's signature does not cover it
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SmallChangeSectionTests::test_a_small_change_after_a_signed_run_is_listed_as_unsigned
+- [ ] **AC4** A small change that closed since the previous release stays listed when its unit is later reopened or taken by a run
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SmallChangeSectionTests::test_a_small_change_later_reopened_or_taken_by_a_run_is_still_listed
 
 ## Revision History
 
@@ -43,3 +47,4 @@ List the units carrying `Small-change` that reached a delivered terminal since t
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
 | 2026-12-22 | Claude (v6.8 run 5) | Groomed for run 5: each criterion names its test |
+| 2026-12-22 | Claude (v6.8 run 5) | AC3 and AC4 added for the round 1 REJECT |

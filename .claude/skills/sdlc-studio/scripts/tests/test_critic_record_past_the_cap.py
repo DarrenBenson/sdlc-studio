@@ -201,9 +201,9 @@ class RecordPastTheCapTests(unittest.TestCase):
 
     def test_the_ruling_stays_with_its_row_and_names_the_delivery_round(self) -> None:
         mod = _critic()
-        root = self._root(rows=(("REJECT", "first seat"), ("REJECT", "qa seat")))
+        root = self._root(rows=(("REJECT", "first seat"), *(("REJECT", "qa seat"),) * 2))
         self.assertEqual(0, self._record(root, "D0001").returncode)
-        # superseding an earlier row AFTER the ruling moves the ruled row from round 3 to 2
+        # superseding an earlier row AFTER the ruling moves the ruled row from round 4 to 3
         mod.record_supersession(root, "BG0001", mod.sdlc_md.now_date(), "the pass never ran",
                                 "operator", "test boundary", reviewer="first seat")
         ruled = [r for r in self._rows(root) if r.get("ruling")]

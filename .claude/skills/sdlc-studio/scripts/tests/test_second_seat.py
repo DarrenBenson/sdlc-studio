@@ -340,6 +340,7 @@ class SecondSeatLedgerLimitTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = _capped_root(d)
             unit = _story(root, 1, "high")
+            run_state.open_run(root, batch=[unit, "US0002"], goal="g")
             _verdict(root, unit, "qa", "REJECT", "[new] the charge is taken twice")
             self.assertEqual(_verdict(root, unit, "qa", "APPROVE")[0], 0)
             rc, _out, err = _verdict(root, unit, "engineering", "APPROVE")

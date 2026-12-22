@@ -689,7 +689,7 @@ class SecondSeatTests(_Fixture):
     def test_both_seats_must_judge_the_same_code_after_the_last_reject(self) -> None:
         """MUTANTS: a seat's APPROVE of older code counts; an APPROVE given before the REJECT
         counts. Control: the stale seat approves again and the unit closes."""
-        self._config("review:\n  max_rounds: 9\n")
+        self._config()
         self._record("sam (qa)")
         (self.root / "src" / "app.py").write_text("fixed again\n", encoding="utf-8")
         self._commit("fix(BG0001): again")
@@ -736,11 +736,155 @@ class SecondSeatTests(_Fixture):
         self.assertEqual(0, proc.returncode, self._out(proc))
 
 
+class SecondSeatRoundTests(_Fixture):
+    """Outside a run each seat is held to `review.max_rounds` on its own rounds."""
+
+    _config, _refused = SecondSeatTests._config, SecondSeatTests._refused
+
+    def _record(self, reviewer: str, verdict: str = "APPROVE") -> subprocess.CompletedProcess:
+        self._cut_brief(reviewer)
+        issues = ("--issues", "[new] it is wrong") if verdict == "REJECT" else ()
+        return self._run("critic.py", "record", "--unit", "BG0001", "--verdict", verdict,
+                         "--reviewer", reviewer, "--author", "builder (engineering)",
+                         "--tier", "full", *issues)
+
+    def _recorded(self, *verdicts: tuple[str, str]) -> None:
+        for reviewer, verdict in verdicts:
+            proc = self._record(reviewer, verdict)
+            self.assertEqual(0, proc.returncode, self._out(proc))
+
+    def test_a_second_seat_records_after_the_first_used_both_rounds(self) -> None:
+        """AC1, by the bug's own steps at the default cap. MUTANT: the cap counts the unit's
+        rounds, so the product seat's first review is refused."""
+        self._config()
+        self._recorded(("sam (qa)", "REJECT"))
+        (self.root / "src" / "app.py").write_text("fixed again\n", encoding="utf-8")
+        self._commit("fix(BG0001): again")
+        self._verify()
+        self._recorded(("sam (qa)", "APPROVE"))
+        self._refused("only the qa seat has approved", "the product seat is owed")
+        self._recorded(("lee (product)", "APPROVE"))
+        proc = self._set()
+        self.assertEqual(0, proc.returncode, self._out(proc))
+
+    def test_each_seat_keeps_its_own_cap_and_a_run_counts_as_before(self) -> None:
+        """AC2. MUTANTS: outside a run nothing is refused; the other seat's verdict hands the
+        first fresh rounds; a unit a run holds, or one carried at the cap, is counted per seat."""
+        self._config()
+        self._recorded(("sam (qa)", "REJECT"), ("sam (qa)", "APPROVE"))
+        proc = self._record("kim (qa)")
+        self.assertEqual(2, proc.returncode, self._out(proc))
+        self.assertIn("2 review round(s) recorded by the qa seat, at the cap of 2",
+                      self._out(proc))
+        self.assertIn("--ruling", self._out(proc))
+        self._recorded(("lee (product)", "REJECT"), ("lee (product)", "APPROVE"))
+        for reviewer, seat in (("sam (qa)", "qa"), ("lee (product)", "product")):
+            proc = self._record(reviewer)
+            self.assertEqual(2, proc.returncode, self._out(proc))
+            self.assertIn(f"recorded by the {seat} seat", self._out(proc))
+
+    def test_a_run_and_a_carried_unit_count_both_seats_together(self) -> None:
+        """AC2. The same verdicts in a run refuse the second seat; so do they for a unit once
+        carried at the cap, outside a run. MUTANTS: either is counted per seat."""
+        self._config()
+        state = self.root / "sdlc-studio" / ".local" / "run-state.json"
+        state.parent.mkdir(parents=True, exist_ok=True)
+        run = {"schema": 1, "run_id": "RUN-A", "started_at": "2026-10-01T08:00:00Z",
+               "outcome": "running", "batch": ["BG0001"]}
+        state.write_text(json.dumps(run), encoding="utf-8")
+        self._recorded(("sam (qa)", "REJECT"), ("sam (qa)", "APPROVE"))
+        proc = self._record("lee (product)")
+        self.assertEqual(2, proc.returncode, self._out(proc))
+        self.assertIn("numbers every seat's verdicts on a unit as one sequence", self._out(proc))
+        (self.bug.parent / "BG0009-carry.md").write_text(_BUG.replace("BG0001", "BG0009"),
+                                                         encoding="utf-8")
+        run.update(outcome="stopped", batch=[], batch_changes=[
+            {"action": "drop", "id": "BG0001", "at": "2026-10-01T09:00:00Z",
+             "reason": "carried at the review cap: BG0009"}])
+        state.write_text(json.dumps(run), encoding="utf-8")
+        proc = self._record("lee (product)")
+        self.assertEqual(2, proc.returncode, self._out(proc))
+        run["batch_changes"][0]["reason"] = "not now"
+        state.write_text(json.dumps(run), encoding="utf-8")
+        self._recorded(("lee (product)", "APPROVE"))
+
+    def _strip_code(self, *reviewers: str) -> None:
+        """Take the `code:` tokens out of these reviewers' ledger rows."""
+        ledger = self.root / "sdlc-studio" / "reviews" / "critic-verdicts.md"
+        lines = [re.sub(r" ?code:\S+", "", ln) if any(f"| {r} |" in ln for r in reviewers)
+                 else ln for ln in ledger.read_text(encoding="utf-8").splitlines()]
+        ledger.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    def test_two_seats_with_no_recorded_code_are_named_for_that(self) -> None:
+        """AC3. MUTANT: the reader that ends a delivery at the last APPROVE answers, so two
+        approvals read as the product seat's alone. One bare approval is named too, and one bare
+        seat on its own is still one seat. Control: both approve again and the unit closes."""
+        self._config()
+        self._recorded(("sam (qa)", "APPROVE"))
+        self._strip_code("sam (qa)")
+        self._refused("only the qa seat has approved, and that approval holds no record")
+        self._recorded(("lee (product)", "APPROVE"))
+        said = self._refused("the qa seat's approval holds no record of the code it judged",
+                             "the qa seat is owed")
+        self.assertNotIn("only the", said)
+        self._strip_code("lee (product)")
+        said = self._refused("the product and qa seats' approvals hold no record of the code")
+        self.assertNotIn("only the", said)
+        self._recorded(("lee (product)", "APPROVE"), ("sam (qa)", "APPROVE"))
+        proc = self._set()
+        self.assertEqual(0, proc.returncode, self._out(proc))
+
+    def test_a_closed_unit_with_no_recorded_code_is_named_for_that(self) -> None:
+        """AC3, after the close: the move to Verified gives the true reason. Control: with the
+        records in place the same move goes through."""
+        self._config()
+        self._recorded(("sam (qa)", "APPROVE"), ("lee (product)", "APPROVE"))
+        self.assertEqual(0, self._set().returncode)
+        ledger = self.root / "sdlc-studio" / "reviews" / "critic-verdicts.md"
+        kept = ledger.read_text(encoding="utf-8")
+        self._strip_code("sam (qa)", "lee (product)")
+        proc = self._set("Verified")
+        self.assertEqual(1, proc.returncode, self._out(proc))
+        self.assertIn("seats' approvals hold no record of the code", self._out(proc))
+        self.assertNotIn("only the", self._out(proc))
+        ledger.write_text(kept, encoding="utf-8")
+        proc = self._set("Verified")
+        self.assertEqual(0, proc.returncode, self._out(proc))
+
+    def test_two_seats_close_a_unit_that_has_no_code_to_record(self) -> None:
+        """A unit whose declared files all lie under `sdlc-studio/` records no code, so two seats
+        close it. MUTANT: every missing record is refused."""
+        self._config("routing:\n  thresholds:\n    tiny: 0\n    small: 0\n    medium: 100\n")
+        (self.root / "sdlc-studio" / "src.md").write_text("fixed\n", encoding="utf-8")
+        cfg = self.root / "sdlc-studio" / ".config.yaml"
+        cfg.write_text(cfg.read_text(encoding="utf-8").replace("src: high",
+                                                               "sdlc-studio/src.md: high"),
+                       encoding="utf-8")
+        self.bug.write_text(self.bug.read_text(encoding="utf-8").replace(
+            "src/app.py", "sdlc-studio/src.md"), encoding="utf-8")
+        self._restart_at_head()
+        self._verify()
+        self._recorded(("sam (qa)", "APPROVE"))
+        self._refused("only the qa seat has approved")
+        self._recorded(("lee (product)", "APPROVE"))
+        proc = self._set()
+        self.assertEqual(0, proc.returncode, self._out(proc))
+
+    def _restart_at_head(self) -> None:
+        """Start the unit again at HEAD, so `src/app.py` is no part of its change."""
+        self.bug.write_text(re.sub(r"> \*\*Small-change:\*\* .*\n", "",
+                                   self.bug.read_text(encoding="utf-8")), encoding="utf-8")
+        self._commit("a page")
+        proc = self._run("small_change.py", "start", "--unit", "BG0001", "--base", "HEAD")
+        self.assertEqual(0, proc.returncode, self._out(proc))
+
+
 class RunTakesTheUnitTests(_Fixture):
     """A run that takes a unit into its batch takes it off the small-change path: the unit owes
     that run's close and its base is the run's."""
 
     CLEARED = "was on the small-change path"
+    BACK = "is back on the small-change path"
 
     def setUp(self) -> None:
         super().setUp()
@@ -834,11 +978,11 @@ class RunTakesTheUnitTests(_Fixture):
         it off the path. MUTANT: the rejoin adds the unit without clearing."""
         self._unit("BG0002", field="")
         self._unit("BG0009", field="")
+        base = self._field("Small-change")
         self._plan("BG0001", "BG0002")
+        self.assertEqual("", self._field("Small-change"))
         self._sprint("batch", "drop", "BG0001", "--reason", "carried at the review cap: BG0009")
-        self.bug.write_text(self.bug.read_text(encoding="utf-8").replace(
-            "> **Severity:** Low", f"> **Small-change:** {self.head}\n> **Severity:** Low"),
-            encoding="utf-8")
+        self.assertEqual(base, self._field("Small-change"))
         proc = self._run("critic.py", "record", "--unit", "BG0001", "--verdict", "APPROVE",
                          "--reviewer", "sam (qa)", "--author", "dev", "--tier", "full")
         self.assertIn("rejoins", self._out(proc))
@@ -864,6 +1008,103 @@ class RunTakesTheUnitTests(_Fixture):
             self._plan("BG0003")
         self.assertIn("the sprint plan could not be written", str(failed.exception))
         self.assertIn(f"> **Small-change:** {self.head}", unit.read_text(encoding="utf-8"))
+
+    def _back(self, path: Path, said: str, uid: str, base: str) -> None:
+        """`path`'s unit holds its field again, once, and one line says so with the base."""
+        self.assertEqual(1, path.read_text(encoding="utf-8").count(f"**Small-change:** {base}"))
+        lines = [ln for ln in said.splitlines() if ln.startswith(f"{uid} {self.BACK}")]
+        self.assertEqual([f"{uid} {self.BACK} (base {base})"], lines, said)
+
+    def test_a_unit_dropped_undelivered_goes_back_on_the_path(self) -> None:
+        """AC3, by the REJECT's own steps. MUTANTS: the drop leaves the field off, so an
+        unreviewed Fixed goes through; the base is not kept on the run. The brief's diff is
+        asserted, then a review closes the unit: the control."""
+        base = self._field("Small-change")
+        self._unit("BG0002", field="")
+        self._plan("BG0001", "BG0002")
+        self.assertEqual("", self._field("Small-change"))
+        said = self._sprint("batch", "drop", "BG0001", "--reason", "not now")
+        self._back(self.bug, said, "BG0001", base)
+        self._commit("chore(BG0002): its own file")
+        proc = self._set()
+        self.assertEqual(1, proc.returncode, self._out(proc))
+        self.assertIn("still owes", self._out(proc))
+        brief = self._out(self._cut_brief("qa"))
+        self.assertIn(f"git diff {base} -- src/app.py", brief)
+        self.assertIn("+fixed", brief)
+        self._verdict("APPROVE", "qa", "dev", "full")
+        proc = self._set()
+        self.assertEqual(0, proc.returncode, self._out(proc))
+
+    def test_every_route_out_of_a_batch_puts_the_field_back(self) -> None:
+        """AC3. A swap, a carry at the review cap and a called sprint each drop the unit; a unit
+        re-added is taken again and put back again; one that never took the path is not spoken
+        of. The dropped unit is refused Fixed and its brief diffs from the base. MUTANTS: only
+        the `batch drop` verb puts the field back; no route does."""
+        self._unit("BG0002", field="")
+        self._unit("BG0003", field="")
+        one, two = self._unit("BG0004"), self._unit("BG0005")
+        base = self._field("Small-change")
+        self._plan("BG0001", "BG0002", "BG0004", "BG0005")
+        self._back(one, self._sprint("batch", "swap", "--out", "BG0004", "--in", "BG0003",
+                                     "--reason", "r"), "BG0004", self.head)
+        self._taken(one, self._sprint("batch", "add", "BG0004", "--reason", "r"), "BG0004")
+        self._back(one, self._sprint("batch", "drop", "BG0004", "--reason", "r"), "BG0004",
+                   self.head)
+        proc = self._run("transition.py", "set", "BG0004", "Fixed")
+        self.assertEqual(1, proc.returncode, self._out(proc))
+        self.assertIn("small-change path", self._out(proc))
+        brief = self._out(self._run("critic.py", "brief", "--unit", "BG0004", "--seat", "qa"))
+        self.assertIn(f"git diff {self.head} -- src/BG0004.py", brief)
+        for _ in range(2):
+            proc = self._run("critic.py", "record", "--unit", "BG0001", "--verdict", "REJECT",
+                             "--reviewer", "sam (qa)", "--author", "dev", "--tier", "full",
+                             "--issues", "[new] it is wrong")
+            self.assertEqual(0, proc.returncode, self._out(proc))
+        self.assertIn("carried at the review cap", self._out(proc))
+        self._back(self.bug, self._out(proc), "BG0001", base)
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.sprint.call_it_here(self.root, "enough")
+        self._back(two, err.getvalue(), "BG0005", self.head)
+        self.assertNotIn("BG0002", err.getvalue())
+
+    def test_a_delivered_unit_is_not_put_back(self) -> None:
+        """AC3. MUTANT: every dropped unit is put back, so a unit the run delivered is excused
+        its close. Control: Won't Fix delivers nothing, so that unit does go back."""
+        done, wont = self._unit("BG0003"), self._unit("BG0004")
+        self._plan("BG0001", "BG0003", "BG0004")
+        for uid, status in (("BG0003", "Fixed"), ("BG0004", "Won't Fix")):
+            proc = self._run("transition.py", "set", uid, status, "--force")
+            self.assertEqual(0, proc.returncode, self._out(proc))
+        said = self._sprint("batch", "drop", "BG0003", "--reason", "r")
+        self.assertNotIn("**Small-change:**", done.read_text(encoding="utf-8"))
+        self.assertNotIn(self.BACK, said)
+        self._back(wont, self._sprint("batch", "drop", "BG0004", "--reason", "r"), "BG0004",
+                   self.head)
+
+    def test_a_field_that_cannot_be_put_back_is_said_and_the_drop_stands(self) -> None:
+        """AC3. MUTANTS: the failed write stops the drop, or is not said; a damaged record of the
+        bases does. An empty base goes back empty, which the gate refuses."""
+        self._unit("BG0003")
+        empty = self._unit("BG0004", field="\n> **Small-change:** ")
+        self._plan("BG0001", "BG0003", "BG0004")
+        transition, run_state = loader.load_script("transition"), self.sprint.run_state
+        for failure in (OSError("read-only"), RuntimeError("unforeseen")):
+            with self.subTest(failure=failure), \
+                    unittest.mock.patch.object(transition, "annotate", side_effect=failure):
+                said = self._sprint("batch", "drop", "BG0003", "--reason", "r")
+                self.assertRegex(said, rf"WARNING BG0003.*{self.head} could not be put back "
+                                       rf"\({failure}\)")
+                self.assertNotIn("BG0003", run_state.read(self.root)["batch"])
+            self._sprint("batch", "add", "BG0003", "--reason", "r")
+        said = self._sprint("batch", "drop", "BG0004", "--reason", "r")
+        self.assertIn(f"BG0004 {self.BACK} (base not recorded)", said)
+        self.assertIn("**Small-change:**", empty.read_text(encoding="utf-8"))
+        run_state.update(self.root, small_change_bases=["damaged"])
+        said = self._sprint("batch", "drop", "BG0003", "--reason", "r")
+        self.assertIn("WARNING whether BG0003 goes back", said)
+        self.assertNotIn("BG0003", run_state.read(self.root)["batch"])
 
     def test_a_stopped_run_leaves_the_unit_owed(self) -> None:
         """AC2, by the bug's own steps. MUTANT: the field outlives the plan, so the stopped run's

@@ -7,6 +7,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -224,18 +225,63 @@ class LatestDeliveryBaseTests(_BaseFixture):
                 proc = self._revert("--base", self.base)
                 self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
                 lib(close)
+                # `started_at` is to the second and orders the archive: the next pass's run must
+                # not tie with this one's, or its random id decides which is newer.
+                time.sleep(1.1)
 
     def test_the_newest_archived_run_that_held_the_unit_answers(self) -> None:
         """MUTANTS: the oldest archived run answers; a run about other work does; an archived
         base beats a small change recorded after it."""
         self._write_bug(None)
         self._archive("RUN-B", 1, ["BG0001"], self.first)
-        self._archive("RUN-A", 2, ["BG0001"], self.base)
+        self._archive("RUN-0", 2, ["BG0001"], self.base)
         self._archive("RUN-C", 3, ["BG0002"], self.head)
         self._open_run(["BG0002"])
         self.assertIn(f"git diff {self.base} -- src/app.py", self._brief().stdout)
         self._write_bug(self.head)
         self.assertIn(f"git diff {self.head} -- src/app.py", self._brief().stdout)
+
+    #: One call into the shipped library: `<function> <root> <arguments>`.
+    LIB = ("import sys; sys.path.insert(0, sys.argv[1]); from lib import run_state as r; "
+           "out = getattr(r, sys.argv[2])(*sys.argv[3:]); "
+           "print(out if isinstance(out, str) else '')")
+
+    def _lib(self, function: str, *args: str) -> str:
+        proc = subprocess.run([sys.executable, "-B", "-c", self.LIB, str(SCRIPTS), function,
+                               str(self.root), *args], capture_output=True, text=True,
+                              check=False, timeout=120)
+        self.assertEqual(0, proc.returncode, proc.stderr)
+        return proc.stdout.strip()
+
+    def test_a_unit_taken_and_dropped_is_measured_from_the_base_it_had(self) -> None:
+        """BG2150 AC3. The run that took the unit and dropped it answers for it no longer,
+        whether or not work on it landed meanwhile; the field it gets back does, and covers that
+        work. Reopening the run after a close leaves its archived copy naming the unit, which
+        answers nothing either. MUTANTS: a run that dropped the unit still answers; the archived
+        copy of the live run does. Control: while the run holds the unit its base answers."""
+        for landed, reopened in ((False, False), (True, False), (True, True)):
+            with self.subTest(landed=landed, reopened=reopened):
+                self._write_bug(self.base)
+                opened = self._head()
+                self._lib("open_run")
+                self._lib("add_to_batch", "BG0001")
+                self.assertEqual(opened, self._lib("unit_run_base_ref", "BG0001"))
+                self.assertEqual(opened, self._lib("unit_base_ref", "BG0001"))
+                if landed:
+                    (self.root / "src" / "app.py").write_text(
+                        f"fixed\nlanded {reopened}\n", encoding="utf-8")
+                    gitutil.git(["add", "src"], self.root)
+                    gitutil.git(["commit", "-q", "-m", "fix(BG0001): landed"], self.root)
+                if reopened:
+                    self._lib("close_run", "stopped")
+                    self._lib("reopen_run", "evidence owed")
+                self._lib("drop_from_batch", "BG0001", "not now")
+                self.assertEqual("", self._lib("unit_run_base_ref", "BG0001"))
+                self.assertEqual(self.base, self._lib("unit_base_ref", "BG0001"))
+                brief = self._brief().stdout
+                self.assertIn(f"git diff {self.base} -- src/app.py", brief)
+                self.assertEqual(landed, "+landed" in brief)
+                self._lib("close_run", "stopped")
 
 
 if __name__ == "__main__":

@@ -640,8 +640,15 @@ def _release_commit(root: Path, sha: str, name: str) -> str:
     return added[0]
 
 
-def _holding(root: Path, sha: str) -> list[str]:
-    """The story and bug files committed at `sha` that name the `Small-change` field."""
+def _holding(root: Path, sha: str, since: str | None) -> set[str]:
+    """The story and bug files that name the `Small-change` field at `sha`, or gained or lost it
+    in a commit after `since`: a unit reopened, or taken by a run, no longer names it at `sha`."""
+    span = f"{since}..{sha}" if since else sha
+    moved = _git(root, "log", "--format=", "--name-only", "-z", "--no-renames", "-m",
+                 f"-G\\*\\*{run_state.SMALL_CHANGE_FIELD}:\\*\\*", span, "--",
+                 ":(glob)sdlc-studio/**/US*.md", ":(glob)sdlc-studio/**/BG*.md")
+    if moved is None:
+        raise PackError(f"the history of the small changes cannot be read over {span}")
     try:
         done = subprocess.run(
             ["git", "grep", "-l", "-z", "-F", f"**{run_state.SMALL_CHANGE_FIELD}:**", sha, "--",
@@ -651,7 +658,8 @@ def _holding(root: Path, sha: str) -> list[str]:
         raise PackError(f"the committed units could not be searched ({exc!r})") from exc
     if done.returncode not in (0, 1):
         raise PackError(f"the committed units could not be searched: {done.stderr.strip()}")
-    return [name.partition(":")[2] for name in done.stdout.split("\0") if name]
+    return ({name.partition(":")[2] for name in done.stdout.split("\0") if name}
+            | {name.strip() for name in moved.split("\0") if name.strip()})
 
 
 def _small_state(text: str | None, type_: str, config_root: Path) -> tuple[bool, str | None]:
@@ -667,10 +675,12 @@ def _small_state(text: str | None, type_: str, config_root: Path) -> tuple[bool,
 
 
 def _closed_since(root: Path, sha: str, since: str | None, unit: str, type_: str,
-                  config_root: Path) -> str | None:
-    """The commit after `since` (from the start of history when None) at which `unit`, carrying
-    the field, last reached a delivered terminal, or None when it was there already. A move from
-    one delivered terminal to another (Fixed to Verified) is not a second delivery."""
+                  config_root: Path) -> tuple[str, str, str] | None:
+    """The last delivery of `unit` on the path after `since` (from the start of history when
+    None), as `(commit, base, the unit's text there)`: the commit at which, carrying the field, it
+    reached a delivered terminal. None when there is none. What happened to the unit afterwards
+    does not undo it, and a move from one delivered terminal to another (Fixed to Verified) is not
+    a second one."""
     span = f"{since}..{sha}" if since else sha
     listed = _git(root, "log", "--format=%H", "--reverse", "--topo-order", span, "--",
                   f":(glob)sdlc-studio/**/{unit}-*.md")
@@ -679,49 +689,58 @@ def _closed_since(root: Path, sha: str, since: str | None, unit: str, type_: str
     was = _small_state(_unit_text(root, since, unit, {}) if since else None, type_, config_root)
     closed = None
     for commit in listed.split():
-        now = _small_state(_unit_text(root, commit, unit, {}), type_, config_root)
-        if not now[0]:
-            closed = None
-        elif now[1] is not None and now != was:
-            closed = commit
+        text = _unit_text(root, commit, unit, {})
+        now = _small_state(text, type_, config_root)
+        if now[0] and now[1] is not None and now != was:
+            closed = (commit, now[1], text or "")
         was = now
     return closed
 
 
 def _small_changes(root: Path, sha: str, version: str, scratch: Path,
                    reported: set[str]) -> list[str]:
-    """The section naming every unit that took the small-change path and reached a delivered
-    terminal since the previous release, less the `reported` ones a named report delivered."""
+    """The section naming every unit that reached a delivered terminal on the small-change path
+    since the previous release, whatever became of it after. A unit in `reported`, which a named
+    report delivered, is listed too: that report's signature covers the run's delivery alone."""
     since = _previous_release(root, sha, version)
     since_sha: str | None = None
-    entries: list[str] = []
-    for rel in sorted(_holding(root, sha), key=lambda p: Path(p).name):
-        unit = sdlc_md.extract_record_id(Path(rel).stem) or ""
-        type_ = {"US": "story", "BG": "bug"}.get(unit[:2].upper())
-        if not type_ or sdlc_md.norm_id(unit) in reported:
-            continue
-        text = _show(root, sha, rel)
-        delivered, base = _small_state(text, type_, scratch)
-        if not delivered or base is None:
-            continue
-        if since and since_sha is None:
+    if since:
+        try:
             since_sha = _release_commit(root, sha, since)
-        closed = _closed_since(root, sha, since_sha, unit, type_, scratch)
-        if not closed:
+        except PackError:
+            if _holding(root, sha, None):   # with no small change ever, nothing hangs on it
+                raise
+    units = {sdlc_md.extract_record_id(Path(rel).stem) or "" for rel in
+             (_holding(root, sha, since_sha) if since_sha or not since else ())}
+    entries: list[str] = []
+    for unit in sorted(units):
+        type_ = {"US": "story", "BG": "bug"}.get(unit[:2].upper())
+        found = type_ and _closed_since(root, sha, since_sha, unit, type_, scratch)
+        if not found:
             continue
+        closed, base, then = found
         reviews = _independent_reviews(scratch, sdlc_md.norm_id(unit))
-        entries += [f"### {unit}: {_title(unit, text)}", "",
+        text = _unit_text(root, sha, unit, {})
+        entries += [f"### {unit}: {_title(unit, text or then)}", "",
                     f"- Commit: closed at `{closed[:12]}`, its change measured from "
                     + (f"`{base[:12]}`." if base else "no recorded base."),
-                    f"- Independent review: {_seen(reviews) or 'none recorded'}.", ""]
+                    f"- Independent review: {_seen(reviews) or 'none recorded'}."]
+        if sdlc_md.norm_id(unit) in reported:
+            entries.append("- A run named above also delivered this unit: its signature covers "
+                           "that delivery, not this change.")
+        if text is None or not _small_state(text, type_, scratch)[0]:
+            now = sdlc_md.extract_field(text, "Status") if text else None
+            entries.append(f"- Since that close the unit was reopened: it is {now or 'gone'} in "
+                           f"this release.")
+        entries.append("")
     span = f"since release {since}" if since else "in the project's history"
     if not entries:
         return ["## Small changes, outside a run", "",
                 f"None: no change took the small-change path to a delivered status {span}.", ""]
     return ["## Small changes, outside a run", "",
             f"Each change below took the small-change path and reached a delivered status {span}. "
-            "No run report names it and no signature covers it: its independent review is the "
-            "record behind it.", "", *entries]
+            "No run report records that change and no signature covers it: its independent review "
+            "is the record behind it.", "", *entries]
 
 
 def build_pack(root: Path | str, version: str, reports: list[str], rev: str = "HEAD",

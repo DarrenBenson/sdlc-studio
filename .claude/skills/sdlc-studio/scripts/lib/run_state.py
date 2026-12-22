@@ -2750,7 +2750,11 @@ def unit_run_base_ref(repo_root: Path | str, unit: str) -> str:
     reader that took only an open run's ref would refuse every story at its own close. The
     current record answers first; once a later run has replaced it, the newest archived run
     naming the unit does (`archived`). A run whose batch does not name the unit is never read -
-    its ref is about other work.
+    its ref is about other work. A run that took the unit and dropped it names it no longer, so
+    its ref is not the unit's, whether or not work on the unit landed meanwhile: a small change
+    is measured from the `Small-change` base the drop puts back, which is the earlier of the two
+    and so covers that work. The current run's own archived copy, kept from a close it was
+    reopened after, is not read either: the live record has replaced it.
     """
     want = sdlc_md.norm_id(unit)
 
@@ -2762,12 +2766,17 @@ def unit_run_base_ref(repo_root: Path | str, unit: str) -> str:
     except RunStateError:
         return ""     # unreadable is reported by the run's own readers; here it is "no run names it"
     if not names(state):
-        state = next((rec for rec in reversed(archived(repo_root)) if names(rec)), {})
+        current = state.get("run_id")
+        state = next((rec for rec in reversed(archived(repo_root))
+                      if names(rec) and rec.get("run_id") != current), {})
     return str(state.get(BASE_REF) or "")
 
 
 #: The unit field `small_change.py start` writes: the commit a small change is measured against.
 SMALL_CHANGE_FIELD = "Small-change"
+#: On the run record: `{unit: base}`, the `Small-change` value of each unit the run took off the
+#: small-change path, so a unit that leaves the batch undelivered gets it back.
+SMALL_CHANGE_BASES = "small_change_bases"
 
 
 def unit_base_ref(repo_root: Path | str, unit: str) -> str:
@@ -2816,8 +2825,9 @@ def _take_from_small_change(repo_root: Path | str, state: dict) -> None:
     """Take the `Small-change` field off every unit the open run `state` holds, each named on
     stderr in one line with the base it held: the run delivers the unit now, so its base is the
     run's and its close is the run's to owe (`close_owed`). Every route into a batch ends here
-    (`open_run`, `add_to_batch`, `reopen_run`). It never refuses the run: a field that could not
-    be taken off is said, with the unit."""
+    (`open_run`, `add_to_batch`, `reopen_run`). The base is kept on the run record first
+    (`SMALL_CHANGE_BASES`), for the drop that puts it back. It never refuses the run: a base that
+    could not be kept, or a field that could not be taken off, is said, with the unit."""
     try:
         import transition  # noqa: PLC0415 - call time: it imports this module
         held = small_change_bases(repo_root, state.get("batch"))
@@ -2826,6 +2836,19 @@ def _take_from_small_change(repo_root: Path | str, state: dict) -> None:
               f"could not be read ({exc}): {', '.join(map(str, state.get('batch') or []))}",
               file=sys.stderr)
         return
+    if held:
+        kept = {sdlc_md.norm_id(unit): base for unit, base in held.items()}
+
+        def keep(current: dict) -> dict:
+            current[SMALL_CHANGE_BASES] = {**(current.get(SMALL_CHANGE_BASES) or {}), **kept}
+            return current
+
+        try:
+            state[SMALL_CHANGE_BASES] = _mutate(repo_root, keep)[SMALL_CHANGE_BASES]
+        except Exception as exc:  # noqa: BLE001 - as above
+            print(f"WARNING run {state.get('run_id')} could not keep the `{SMALL_CHANGE_FIELD}` "
+                  f"base of {', '.join(kept)} ({exc}): a drop from its batch will not put the "
+                  f"field back", file=sys.stderr)
     for unit, base in held.items():
         shown = sdlc_md.display_id(repo_root, unit)
         was = f"{shown} was on the small-change path (base {base or 'not recorded'})"
@@ -2842,6 +2865,48 @@ def _take_from_small_change(repo_root: Path | str, state: dict) -> None:
         else:
             print(f"{was}: run {state.get('run_id')} takes it, so its `{SMALL_CHANGE_FIELD}` "
                   f"field is cleared and its base is the run's", file=sys.stderr)
+
+
+def back_on_small_change(repo_root: Path | str, bases: dict[str, str]) -> None:
+    """Write the `Small-change` base each unit in `bases` held before a run took it, and say so in
+    one line each. The one writer that puts the field back, for a unit dropped undelivered
+    (`drop_from_batch`) and for a plan torn down (`sprint plan`). Said, not raised, when a file
+    cannot be written: neither the drop nor the failure being reported may be lost to it."""
+    for unit, base in bases.items():
+        named = base or "not recorded"
+        try:
+            import transition  # noqa: PLC0415 - call time: it writes the field, and imports this
+            shown = sdlc_md.display_id(repo_root, unit)
+            transition.annotate(repo_root, unit, SMALL_CHANGE_FIELD, base)
+            print(f"{shown} is back on the small-change path (base {named})", file=sys.stderr)
+        except Exception as exc:  # noqa: BLE001 - said, with the unit
+            print(f"WARNING {unit}'s `{SMALL_CHANGE_FIELD}` base {named} could not be put back "
+                  f"({exc}): add `> **{SMALL_CHANGE_FIELD}:** {base}` to its file by hand, or it "
+                  f"can close with no review", file=sys.stderr)
+
+
+def _give_back_to_small_change(repo_root: Path | str, state: dict, unit: str) -> None:
+    """Put `unit`, just dropped from the run `state`, back on the small-change path when that run
+    took it off (`SMALL_CHANGE_BASES`) and it is at no delivered terminal status: its review gate
+    and its base were the run's to hold, and the run holds it no longer. A unit the run delivered
+    keeps the run's account. A field the file carries by now is a later start's, and stands."""
+    try:
+        base = (state.get(SMALL_CHANGE_BASES) or {}).get(unit)
+        if base is None:
+            return
+        found = sdlc_md.find_by_id(Path(repo_root), unit)
+        if found:
+            text, type_ = sdlc_md.read_text_safe(found[0]), found[1]
+            status = sdlc_md.canonical_status(sdlc_md.extract_field(text, "Status"),
+                                              sdlc_md.status_vocab(type_, repo_root))
+            if sdlc_md.is_delivered_terminal(type_, status or ""):
+                return
+            base = small_change_bases(repo_root, [unit]).get(unit) or base
+    except Exception as exc:  # noqa: BLE001 - said, never a reason to refuse the drop
+        print(f"WARNING whether {unit} goes back on the small-change path could not be read "
+              f"({exc}): check its `{SMALL_CHANGE_FIELD}` field by hand", file=sys.stderr)
+        return
+    back_on_small_change(repo_root, {unit: base})
 
 
 def _strictly_precedes(root: Path, older: str, newer: str) -> bool:
@@ -3051,7 +3116,11 @@ def drop_from_batch(repo_root: Path | str, unit_id: str, reason: str,
     reason, timestamp) so the batch a sprint DELIVERED can always be reconstructed against the
     batch it was PLANNED with. A drop needs a reason - it is recorded, not silent - and an open
     run to drop from; it never fabricates one. A `review_base` is kept on the change too: the
-    commit a carry at the review cap judged, which the redelivery's brief diffs from."""
+    commit a carry at the review cap judged, which the redelivery's brief diffs from.
+
+    Every route out of a batch ends here (`batch drop`, `batch swap --out`, a carry, a called
+    sprint), so here a unit the run took off the small-change path and did not deliver goes back
+    on it (`_give_back_to_small_change`)."""
     if not (reason or "").strip():
         raise RunStateError("a batch drop needs a reason - it is recorded, not silent")
     norm = sdlc_md.norm_id(unit_id)
@@ -3072,7 +3141,9 @@ def drop_from_batch(repo_root: Path | str, unit_id: str, reason: str,
         state["batch_changes"] = list(state.get("batch_changes") or []) + [entry]
         return state
 
-    return _mutate(repo_root, apply)
+    state = _mutate(repo_root, apply)
+    _give_back_to_small_change(repo_root, state, norm)
+    return state
 
 
 def add_to_batch(repo_root: Path | str, unit_id: str, reason: str = "") -> dict:

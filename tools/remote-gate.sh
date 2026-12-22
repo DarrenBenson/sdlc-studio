@@ -15,7 +15,7 @@
 #       gate (US1078): what tools/run-suite.sh sends when this clone names a host. 0 green, 1 red.
 #
 #   remote-gate.sh push --commit <sha> --release
-#       The same, but the host runs the commit's own `gate.py --release`, the pre-tag gate with its
+#       The same, but the host runs the commit's own `gate.py --release --full`, the pre-tag gate with its
 #       verify lane (US1114), so the release gate stops occupying this machine. 0 passed, 1 refused,
 #       3 and 4 as above. Only on 0 is <sha>, in full, recorded green here through
 #       `release_cut.py record-green`, which `tag-check` reads; a refusal or a failed connection
@@ -140,7 +140,7 @@ parse() {
   case "$suite" in ""|scripts|tools|all) ;; *) die "--suite must be scripts, tools or all, not '$suite'" ;; esac
   [[ $commit =~ ^[0-9a-f]{7,64}$ ]] || die "--commit needs a commit id, not '$commit'"
   if [ -n "$release" ] && [ -n "$suite$named" ]; then
-    die "--release runs gate.py --release, so it takes no --suite or --boundary"
+    die "--release runs gate.py --release --full, so it takes no --suite or --boundary"
   fi
   [ -z "$release" ] && [ "${#carry[@]}" -gt 0 ] && die "--carry goes only with --release"
   local setting
@@ -163,7 +163,7 @@ transport_failed() {
   if [ -n "$suite" ]; then
     echo "  or run the suite on this machine: SDLC_GATE_LOCAL=1 tools/run-suite.sh $suite" >&2
   elif [ -n "$release" ]; then
-    echo "  or run the release gate on this machine: python3 .claude/skills/sdlc-studio/scripts/gate.py --release" >&2
+    echo "  or run the release gate on this machine: python3 .claude/skills/sdlc-studio/scripts/gate.py --release --full" >&2
   else
     echo "  or run the gate on this machine for one push: SDLC_GATE_LOCAL=1 git push" >&2
   fi
@@ -481,8 +481,10 @@ os.kill(int(sys.argv[1]), signal.SIGTERM)' "$$" <&0 >/dev/null 2>&1 &
     job=(bash tools/run-suite.sh "$suite")
     export SDLC_GATE_LOCAL=1          # the suite runs HERE: never sent on to a host of its own
   elif [ -n "$release" ]; then
-    what="the release gate" job_log="" keep_log="" doing="judging $commit with gate.py --release"
-    job=(python3 .claude/skills/sdlc-studio/scripts/gate.py --release)
+    what="the release gate" job_log="" keep_log="" doing="judging $commit with gate.py --release --full"
+    # --full always: the host keeps its .local between runs, so without it a later gate would run
+    # only the criteria the changed files reach, and the green recorded for the tag would not say so.
+    job=(python3 .claude/skills/sdlc-studio/scripts/gate.py --release --full)
   # With --test, a commit's selection: the named modules alone, as the commit hook runs them.
   elif [ "${#tests[@]}" -gt 0 ]; then
     what="the selected test modules" job_log="" keep_log=""

@@ -183,8 +183,9 @@ pre-commit run reported as advisory is judged here - and adds a blocking `verify
 - **It can take a green CI run's word, when told to.** With `gate.ci_reuse` on (off by default) a
   story is verified by reference, not executed, when a CI job green on exactly this tree ran its
   test files. `--full` does not turn that off. A story with a criterion that has no `Verify:`
-  line, or that names a test its file no longer defines, is executed. The verdict counts the
-  references apart, and the green stamp carries their count and CI run, which `tag-check` prints.
+  line, or that names a test that is gone or that CI may have skipped or not collected, is
+  executed. A test that asserts less in CI cannot be seen. The verdict counts the references
+  apart, and the green stamp carries their count and CI run, which `tag-check` prints.
 - **It batches vitest.** In a vitest project the file-scoped criteria, written
   `vitest <file> -t "<name>"`, are resolved from one batched vitest run (JSON reporter) over the
   named files, beside the jest and pytest batches. A criterion the batch cannot answer (no test

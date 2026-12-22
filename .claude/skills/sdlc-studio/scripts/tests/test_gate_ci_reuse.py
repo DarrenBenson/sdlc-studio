@@ -210,6 +210,69 @@ class ReuseNeverHidesARedTests(unittest.TestCase):
             self.assertIn(sid, without["detail"], "each bad story is red with reuse off")
             self.assertIn(sid, with_reuse["detail"], "and still red with it on")
 
+    #: Modules whose test CI could pass over, by story: the text of tools/tests/test_<id>.py.
+    PASSED_OVER = {
+        "US0030": "import os, pytest\n\n\n@pytest.mark.skipif(os.getenv('CI') == 'true', reason='x')\n"
+                  "def test_in():\n    assert False\n",
+        "US0031": "import pytest\n\n\n@pytest.mark.skip\ndef test_in():\n    assert False\n",
+        "US0032": "import unittest\n\n\n@unittest.skip('x')\nclass TestIn(unittest.TestCase):\n"
+                  "    def test_in(self):\n        self.fail()\n",
+        "US0033": "import unittest\n\n\nclass TestIn(unittest.TestCase):\n    def test_in(self):\n"
+                  "        self.fail()\n\n    @unittest.skip('x')\n    def test_b(self):\n        pass\n",
+        "US0034": "class Shape:\n    def test_in(self):\n        assert False\n",
+        "US0035": "class TestIn:\n    def __init__(self):\n        pass\n\n    def test_in(self):\n"
+                  "        assert False\n",
+        "US0036": "from needs import live\n\n\n@live\ndef test_in():\n    assert False\n",
+        "US0037": "from pkg.deep import live\n\n\n@live\ndef test_in():\n    assert False\n",
+    }
+    NODE = {"US0032": "::TestIn", "US0033": "::TestIn", "US0034": "::Shape::test_in",
+            "US0035": "::TestIn::test_in"}
+
+    def test_a_test_ci_could_have_skipped_or_not_collected_is_run(self) -> None:
+        stories = {sid: [f"- **Verify:** pytest tools/tests/test_{sid.lower()}.py"
+                         f"{self.NODE.get(sid, '::test_in')}\n"] for sid in self.PASSED_OVER}
+        stories["US0040"] = ["- **Verify:** pytest tools/tests/test_plain.py::TestPlain::test_in\n"]
+        root, _runs = self._root(stories)
+        tests = root / "tools" / "tests"
+        for sid, text in self.PASSED_OVER.items():
+            (tests / f"test_{sid.lower()}.py").write_text(text, encoding="utf-8")
+        (tests / "needs.py").write_text("import pytest\n\nlive = pytest.mark.skipif(True, reason='x')\n",
+                                        encoding="utf-8")
+        (tests / "pkg").mkdir()
+        (tests / "pkg" / "__init__.py").write_text("", encoding="utf-8")
+        (tests / "pkg" / "deep.py").write_text("from .inner import live\n", encoding="utf-8")
+        (tests / "pkg" / "inner.py").write_text("import unittest\n\n\ndef live(f):\n"
+                                                "    raise unittest.SkipTest('x')\n", encoding="utf-8")
+        (tests / "lists.py").write_text("def skip_blank(rows):\n    return [r for r in rows if r]\n",
+                                        encoding="utf-8")
+        (tests / "test_plain.py").write_text(
+            "import lists  # noqa\n\n\nclass TestPlain:\n    def test_in(self):\n        pass\n", encoding="utf-8")
+
+        def split() -> tuple[list[str], list[str]]:
+            _git(root, "add", "-A")
+            _git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty",
+                 "-m", "tests")
+            runs = [_run(_git(root, "rev-parse", "HEAD"), _git(root, "rev-parse", "HEAD^{tree}"))]
+            with mock.patch.object(gate, "_ci_runs", lambda _root: runs), \
+                    mock.patch.dict(sys.modules, {"verify_ac": verify_ac}):
+                run, refs = gate.ci_reuse_split(
+                    str(root), sorted((root / "sdlc-studio" / "stories").glob("US*.md")))
+            return [p.name[:6] for p in run], [r["story"] for r in refs]
+        run, referred = split()
+        self.assertEqual(run, sorted(self.PASSED_OVER))
+        self.assertEqual(referred, ["US0001", "US0002", "US0040"], "the positive controls are "
+                         "referred, one importing a helper that only names the word skip")
+        for name, text in (("tools/tests/conftest.py", "def pytest_collection_modifyitems(items):\n    pass\n"),
+                           ("conftest.py", "collect_ignore = ['tools']\n"),
+                           ("pytest.ini", "[pytest]\naddopts = -q -k ok\n"),
+                           ("pytest.ini", "[pytest]\npython_classes = Check*\n")):
+            with self.subTest(settings=text):
+                (root / name).write_text(text, encoding="utf-8")
+                self.assertEqual(split()[1], [], f"{name} can keep a test from running")
+                (root / name).unlink()
+        (root / "pytest.ini").write_text("[pytest]\naddopts = -q\n", encoding="utf-8")
+        self.assertEqual(split()[1], ["US0001", "US0002", "US0040"], "a harmless setting")
+
     def test_a_file_that_cannot_be_read_as_python_is_run(self) -> None:
         root, runs = self._root({})
         path = root / "tools" / "tests" / "test_beta.py"

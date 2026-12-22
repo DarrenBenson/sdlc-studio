@@ -1102,7 +1102,7 @@ class SmallChangeSectionTests(unittest.TestCase):
     section of its own."""
 
     HEADING = "## Small changes, outside a run"
-    UNCOVERED = "No run report names it and no signature covers it"
+    UNCOVERED = "No run report records that change and no signature covers it"
     RELEASES = "sdlc-studio/reports/releases.jsonl"
 
     def setUp(self) -> None:
@@ -1248,11 +1248,39 @@ class SmallChangeSectionTests(unittest.TestCase):
         pack = self._pack()
         self.assertIn(f"- Commit: closed at `{closed[:12]}`, its change measured from "
                       f"`{base[:12]}`.", section(pack, "BG0010"))
-        # a unit a named report delivered is a signed change, so it is not listed here as well
+        self.assertNotIn("reopened", section(pack, "BG0010"))
+
+    def test_a_small_change_after_a_signed_run_is_listed_as_unsigned(self) -> None:
+        """MUTANT: a unit in a named report is left out, so the change made after its signature
+        reads as covered by it. A story, so MUTANT: only bugs are listed."""
+        self._release("6.3.0", None, "v6.3.0")
+        base = head(self.root)
         write(self.root, S2, US0002.replace("> **Points:** 2",
                                             f"> **Points:** 2\n> **Small-change:** {base}"))
-        self._commit("a delivered unit carrying the field")
-        self.assertNotIn("US0002", self._section(self._pack()))
+        closed = self._commit("reopened, changed and closed on the path in one commit")
+        pack = self._pack()
+        self.assertGreater(pack.count("### US0002"), 1, "the run's delivery and the small change")
+        said = self._section(pack)
+        self.assertIn(f"closed at `{closed[:12]}`", said)
+        self.assertIn("its signature covers that delivery, not this change", said)
+
+    def test_a_small_change_later_reopened_or_taken_by_a_run_is_still_listed(self) -> None:
+        """MUTANTS: units are chosen by their status, or their field, at the release commit."""
+        self._release("6.3.0", None, "v6.3.0")
+        base, closed = self._small("BG0010")
+        self._bug("BG0010", "Open", base)
+        self._commit("reopen BG0010")
+        _base, taken = self._small("BG0011")
+        self._bug("BG0011", "In Progress", None)
+        self._commit("a run takes BG0011 and clears the field")
+        said = self._section(self._pack())
+        self.assertIn(f"closed at `{closed[:12]}`, its change measured from `{base[:12]}`", said)
+        self.assertIn("reopened: it is Open in this release", said)
+        self.assertIn(f"closed at `{taken[:12]}`", said)
+        self.assertIn("reopened: it is In Progress in this release", said)
+        self._bug("BG0011", "Fixed", None)
+        self._commit("an unreported run delivers BG0011")
+        self.assertIn(f"closed at `{taken[:12]}`", self._section(self._pack()))
 
 
 if __name__ == "__main__":

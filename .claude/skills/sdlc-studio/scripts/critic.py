@@ -593,7 +593,8 @@ def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, br
         _mark_review_base(repo_root, unit)
     with _ledger_lock(path):
         past_cap = (phase == "delivery" and bool(ruling)
-                    and next_round(repo_root, unit, reviewer, tier=tier) > review_ceiling(repo_root))
+                    and rounds_to_cap(repo_root, unit, reviewer, tier=tier)[1]
+                    > review_ceiling(repo_root))
         extends = (phase == "delivery" and bool(ruling)
                    and _ruled_extension(repo_root, unit, reviewer, ruling))
         if phase == "delivery" and (why := round_refusal(repo_root, unit, reviewer, verdict,
@@ -1302,6 +1303,48 @@ def next_round(repo_root: Path | str, unit: str, reviewer: str,
              or _answers_depth_hold(prior[-1] if prior else None, tier)
              or _owed_parallel(repo_root, prior, reviewer))
     return spent if joins else spent + 1
+
+
+def rounds_to_cap(repo_root: Path | str, unit: str, reviewer: str,
+                  prior: list[dict] | None = None, tier: str | None = None,
+                  parallel: bool = False) -> tuple[int, int, str | None]:
+    """`(spent, next, seat)`: the rounds that count against `review.max_rounds` for a further
+    delivery verdict on `unit` by `reviewer`, those already spent and that verdict's own, and the
+    seat they are counted for, or None when the unit's rounds are counted together.
+
+    Outside a run the cap holds each seat to its own rounds (`_seat_rounds`): no lane holds the
+    first seat's APPROVE there for the second to share, so one sequence for the unit left the
+    second seat none once the first had rejected and approved. A unit an open run holds, and one
+    ever carried at the cap (`carried_by`), counts every seat's rounds together (`next_round`;
+    `parallel` when the verdict joins the last round)."""
+    uid = sdlc_md.norm_id(unit)
+    if not (run_state.batch_holds(run_state.read(repo_root) or {}, uid)
+            or carried_by(repo_root, uid)):
+        seat = verdict_seat(repo_root, reviewer or "")
+        own = _seat_rounds(repo_root, uid, seat)
+        return rounds_spent(own), next_round(repo_root, uid, reviewer, own, tier), seat
+    prior = delivery_rounds(repo_root, uid) if prior is None else prior
+    spent = rounds_spent(prior)
+    return spent, spent if parallel else next_round(repo_root, uid, reviewer, prior, tier), None
+
+
+def _seat_rounds(repo_root: Path | str, unit: str, seat: str) -> list[dict]:
+    """The live delivery rows of `unit` that `seat` recorded since the APPROVE that closed its own
+    previous review, numbered from 1: `delivery_rounds` as it reads outside a run, over one
+    seat's rows. Another seat's verdict in between closes nothing here, so two seats taking
+    turns do not hand each other fresh rounds."""
+    uid = sdlc_md.norm_id(unit)
+    rows = [r for r in read_verdicts(repo_root) if sdlc_md.norm_id(r.get("unit", "")) == uid]
+    depth_held = depth_held_rows(repo_root, uid)
+    rows = [{**r, "depth_held": True} if key in depth_held else r
+            for key, r in zip(_row_keys(rows), rows)]
+    rows = [r for r in rows if not is_superseded(r)
+            and verdict_seat(repo_root, r.get("reviewer") or "") == seat]
+    numbered = _numbered_rounds(repo_root, rows)
+    closed = [i for i, r in enumerate(rows[:-1])
+              if str(r.get("verdict") or "").upper() == APPROVE
+              and numbered[i + 1]["round"] != numbered[i]["round"]]
+    return _numbered_rounds(repo_root, rows[closed[-1] + 1:] if closed else rows)
 
 
 def _top_class(repo_root: Path | str, unit: str) -> bool:
@@ -2797,8 +2840,10 @@ def round_refusal(repo_root: Path | str, unit: str, reviewer: str,
     carried - is refused, and on a carried unit the refusal names who can discharge it, unless
     `ruling` names an accepted decision authorising this unit one more round
     (`ruling_refusal`); the round is then judged by the same rejecting-reviewer rule as any
-    other. With no carry to discharge, a reviewer in a seat other than the unit's first is told
-    the cause: rounds are one sequence per unit, so a second seat shares the first's cap. A
+    other. Outside a run the cap is each seat's own (`rounds_to_cap`), so a second seat is never
+    refused for the first seat's rounds. In a run, with no carry to discharge, a reviewer in a
+    seat other than the unit's first is told the cause: rounds are one sequence per unit there,
+    so a second seat shares the first's cap. A
     verdict from another seat after an APPROVE `lane accept` held for it takes that APPROVE's
     round (`next_round`), so it is past the cap only when the held round is.
     A verdict at the `full` tier after an independent APPROVE `lane accept` held for depth
@@ -2811,13 +2856,20 @@ def round_refusal(repo_root: Path | str, unit: str, reviewer: str,
     uid = sdlc_md.norm_id(unit)
     spent = rounds_spent(prior)
     parallel = _parallel_join(repo_root, uid, reviewer, verdict, brief, prior)
-    over = (spent if parallel else next_round(repo_root, uid, reviewer, prior, tier)) > cap
+    counted, taken, own_seat = rounds_to_cap(repo_root, uid, reviewer, prior, tier, bool(parallel))
+    over = taken > cap
     authorised = bool(ruling) and over and ruling_refusal(repo_root, uid, ruling) is None
     if over and not authorised:
-        at_cap = (f"{uid} has {spent} review round(s) recorded, at the cap of {cap} "
+        whose = f" by the {own_seat} seat" if own_seat else ""
+        at_cap = (f"{uid} has {counted} review round(s) recorded{whose}, at the cap of {cap} "
                   f"(`review.max_rounds`)")
         if ruling:
             return f"{at_cap}. {ruling_refusal(repo_root, uid, ruling)}"
+        if own_seat is not None:
+            return (f"{at_cap}. Outside a run each seat has its own rounds, and this one has none "
+                    f"left. A unit still rejected at the cap is not reviewed again unless an "
+                    f"accepted decision naming it grants one more round: record that with "
+                    f"`--ruling <decision id>`")
         bug = carried_by(repo_root, uid)
         owed = [r.get("reviewer") or "" for r in
                 _unanswered_rejects(_live_verdict_rows(repo_root, uid, "delivery"), repo_root)]
@@ -2834,8 +2886,8 @@ def round_refusal(repo_root: Path | str, unit: str, reviewer: str,
         if seat and seat != first:
             return (f"{at_cap}. The round ledger numbers every seat's verdicts on a unit as one "
                     f"sequence, so the {seat} seat, second after the {first} seat, has no round "
-                    f"left: the cap counts both seats' rounds together until per-seat rounds "
-                    f"(US1032, US1033) land")
+                    f"left: the cap counts both seats' rounds together in a run, and for a unit "
+                    f"carried at the cap")
         return (f"{at_cap}. A unit still rejected at the cap is carried as a known issue, not "
                 f"reviewed again")
     last = prior[-1] if prior else None
@@ -5751,6 +5803,16 @@ _OUTSIDE_WHOLE_WORDS = 3
 _WORD_BREAK = re.compile(r"[\s,;()\[\]{}|\"\u201c\u201d\u2014\u2013=<>*`]+")
 _WORD_EDGE = re.compile(r"^[\W_]+|[\W_]+$")
 _PROSE_WORD = re.compile(r"[^\W\d_]+(?:[-'\u2019][^\W\d_]+)*")
+#: One letter, with the marks on it, of a script written with no spaces between words: Thai, Lao,
+#: Tibetan, Myanmar, Khmer, kana and the CJK ideographs. Each counts as a word.
+_UNSPACED = (r"[\u0e01-\u0e30\u0e32\u0e33\u0e40-\u0e46\u0e81-\u0eb0\u0eb2\u0eb3\u0ebd-\u0ec6\u0edc-\u0edf"
+             r"\u0f40-\u0f6c\u1000-\u102a\u103f\u1050-\u1055\u1780-\u17b3\u3005-\u3007\u3041-\u3096"
+             r"\u309d\u309e\u30a1-\u30fa\u30fc-\u30fe\u31f0-\u31ff\u3400-\u4dbf\u4e00-\u9fff"
+             r"\uf900-\ufaff\uff66-\uff9d\U00020000-\U0003ffff]")
+_UNSPACED_WORD = re.compile(_UNSPACED)
+_WORD_PIECE = re.compile(rf"{_UNSPACED}|(?:(?!{_UNSPACED}).)+", re.S)
+#: What opens a Python string with a prefix, which stands between the halves of a split sentence.
+_STRING_PREFIX = re.compile(r"\b(?:[bfru]|[bf]r|r[bf])(?=[\"'])")
 #: A field's name, on a metadata line or on the `Verified` line a run of the criteria writes.
 _FIELD_NAME = re.compile(r">?\s*(?:\*\*[A-Za-z][A-Za-z -]*|- \*\*Verified):\*\*")
 _HEADING_MARK = re.compile(r"#+\s*(?:\S+:\s)?")
@@ -5768,15 +5830,17 @@ class _Outside(NamedTuple):
 
 def _words(text: str) -> list[tuple[str, int]]:
     """The words of `text` as copies of it are compared, each with the number of its line: lower
-    case, less markdown, punctuation, and diff and comment markers, a path or an id one word,
-    a number `0`, and an `AC1` label or a `:12` line reference left out."""
+    case, less markdown, punctuation, and diff and comment markers and string prefixes, a path or
+    an id one word, a number `0`, an `AC1` label or a `:12` line reference left out, and each
+    letter of a script written with no spaces a word of its own."""
     out: list[tuple[str, int]] = []
     for n, line in enumerate(text.split("\n")):
         plain = html.unescape(line).replace("\\n", " ").replace("\\", "").casefold()
-        for part in _WORD_BREAK.split(plain):
-            word = re.sub(r":\d+(?:-\d+)?$", "", _WORD_EDGE.sub("", part))
-            if word and not re.fullmatch(r"ac\d+", word):
-                out.append(("0" if re.fullmatch(r"[\d.-]+", word) else word, n))
+        for part in _WORD_BREAK.split(_STRING_PREFIX.sub("", plain)):
+            for piece in (part,) if part.isascii() else _WORD_PIECE.findall(part):
+                word = re.sub(r":\d+(?:-\d+)?$", "", _WORD_EDGE.sub("", piece))
+                if word and not re.fullmatch(r"ac\d+", word):
+                    out.append(("0" if re.fullmatch(r"[\d.-]+", word) else word, n))
     return out
 
 

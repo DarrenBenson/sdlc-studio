@@ -402,6 +402,7 @@ class PerDeliveryRoundTests(_NoTranscripts):
         # positive control: with no hold the second seat is past the cap and refused
         with tempfile.TemporaryDirectory() as d:
             root = self._high_risk(d)
+            run_state.open_run(root, batch=[UNIT, "US0002"], goal="g")
             _record(root, "REJECT", self.QA, "[new] a")
             _record(root, "APPROVE", self.QA)
             rc, _out, err = _record(root, "APPROVE", self.ENG)
@@ -437,21 +438,23 @@ class PerDeliveryRoundTests(_NoTranscripts):
             self.assertEqual([], critic.read_round_rulings(root))
 
     def test_a_ruled_round_after_a_shared_round_records_its_own_round(self) -> None:
-        """A ruled verdict past the cap that follows a shared round records the round it was,
-        three, not the rows the unit holds, four. MUTANT: write the ruling's round as the
-        count of rows."""
+        """A ruled verdict past the seat's own cap, on a unit with a shared round, records the
+        round it was, four, not the rows the unit holds, five. MUTANT: write the ruling's round
+        as the count of rows."""
         with tempfile.TemporaryDirectory() as d:
             root = self._ruled(d)
             _record(root, "REJECT", self.QA, "[new] a")
             self.assertEqual(_record(root, "APPROVE", self.QA)[0], 0)
             critic.hold_for_second_seat(root, UNIT)
             self.assertEqual(_record(root, "REJECT", self.ENG, "[new] b")[0], 0)
+            self.assertEqual(_record(root, "REJECT", self.ENG, "[new] b still")[0], 0)
+            self.assertEqual(_record(root, "APPROVE", self.ENG)[0], 2, "premise: past its cap")
             rc, out, err = _record(root, "APPROVE", self.ENG, ruling="D0001")
             self.assertEqual(rc, 0, err)
-            self.assertIn("round 3", out)
-            self.assertEqual(4, len(_rows(root)), "premise: four rows over three rounds")
+            self.assertIn("round 4", out)
+            self.assertEqual(5, len(_rows(root)), "premise: five rows over four rounds")
             [ruled] = critic.read_round_rulings(root)
-            self.assertEqual((UNIT, "3", "D0001"),
+            self.assertEqual((UNIT, "4", "D0001"),
                              (sdlc_md.norm_id(ruled["unit"]), str(ruled["round"]),
                               ruled["ruling"]))
 

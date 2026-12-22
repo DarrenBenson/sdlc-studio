@@ -38,6 +38,8 @@ One refresh of the three specifications and the help pages against the fragments
   - **Verify:** pytest tools/tests/test_lean_docs_v68.py::SpecsNameTheReleaseTests::test_each_spec_names_what_it_owns
 - [ ] **AC2** The small-change runbook carries the triage row, the help pages name their new flags, and no page calls the Gemini CLI or Agent Plugins route tested or supported
   - **Verify:** pytest tools/tests/test_lean_docs_v68.py::SpecsNameTheReleaseTests::test_the_runbook_help_and_install_pages
+- [ ] **AC3** The threat row for outside text and the PRD's release-gate rows state the limits the code has
+  - **Verify:** pytest tools/tests/test_lean_docs_v68.py::SpecsNameTheReleaseTests::test_the_specs_state_the_limits_as_they_are
 
 ## Revision History
 
@@ -45,3 +47,4 @@ One refresh of the three specifications and the help pages against the fragments
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
 | 2026-12-22 | Claude (v6.8 run 5) | Groomed for run 5: each criterion names its test |
+| 2026-12-22 | Claude (v6.8 run 5) | AC3 added for the round 1 REJECT |

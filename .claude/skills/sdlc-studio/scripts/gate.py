@@ -2463,9 +2463,10 @@ def ci_reuse_split(root: str, stories: list) -> tuple[list, list[dict]]:
     maps (`gate.ci_reuse.jobs`: job name to the test files or folders it runs) to every test
     file the story's criteria name. A story with any criterion that is not one bare pytest
     node, or any file no green job covers, executes in full. So does one with a criterion that
-    has no verifier or names a test its file no longer defines (`verify_ac.story_tests_defined`):
-    the job shows that the files ran, not that each criterion has a test in them. Each reference names the run id,
-    its commit, the job and the tree, and lists the criteria it stands for.
+    has no verifier, or names a test that is gone or that the job may have skipped or not
+    collected (`verify_ac.story_tests_defined`): the job shows that the files ran, not that each
+    criterion's test did. Each reference names the run id, its commit, the job and the tree, and
+    lists the criteria it stands for.
     """
     import config  # noqa: PLC0415 - local: only the release lane reads the reuse settings
     import verify_ac  # noqa: PLC0415

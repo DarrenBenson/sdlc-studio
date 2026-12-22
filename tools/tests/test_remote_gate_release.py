@@ -147,6 +147,24 @@ class RemoteReleaseGateTests(unittest.TestCase):
         self.fx = _ReleaseClone()
         self.addCleanup(self.fx.cleanup)
 
+    def test_every_release_gate_on_the_host_is_a_full_verify(self) -> None:
+        """BG2159 AC1. The host keeps its `.local` between runs, so the second gate finds the first
+        one's base there and must still verify every criterion. Mutant: `--full` dropped from the
+        host's command."""
+        fx = self.fx
+        first = fx.commit("the first candidate")
+        self.assertEqual(fx.release(first).returncode, 0)
+        states = [p for p in (fx.host_home / "sdlc-gate").rglob("*") if p.is_dir()
+                  and p.parent.name == "local"]
+        self.assertEqual(len(states), 1, "the host kept no single state folder for this clone")
+        (states[0] / "last-green-verify.json").write_text(f'{{"commit": "{first}"}}\n',
+                                                          encoding="utf-8")
+        second = fx.commit("the second candidate")
+        self.assertEqual(fx.release(second).returncode, 0)
+        self.assertEqual([run["argv"] for run in fx.gate_runs()], [["--release", "--full"]] * 2)
+        self.assertTrue((states[0] / "last-green-verify.json").is_file(),
+                        "the host dropped its base, so this fixture proves nothing")
+
     def test_the_host_runs_the_commits_own_release_gate(self) -> None:
         """AC1. Mutants: the host runs `gate.py --boundary release`, which binds no verify lane;
         HEAD is judged in place of <sha>; a refusal exits 0; the gate's own exit 2, 4 or 255
@@ -160,7 +178,8 @@ class RemoteReleaseGateTests(unittest.TestCase):
         runs = fx.gate_runs()
         self.assertEqual(len(runs), 1, runs)
         self.assertTrue(fx.on_host(runs[0]), f"the release gate ran outside the host: {runs[0]}")
-        self.assertEqual(runs[0]["argv"], ["--release"], "the host did not run gate.py --release")
+        self.assertEqual(runs[0]["argv"], ["--release", "--full"],
+                         "the host did not run gate.py --release --full")
         self.assertEqual(runs[0]["head"], green, "the host did not judge exactly <sha>")
         self.assertIn("stub-release STUBBED", r.stderr, "the host's output is not on this side")
         for code in ("1", "2", "4", "255"):

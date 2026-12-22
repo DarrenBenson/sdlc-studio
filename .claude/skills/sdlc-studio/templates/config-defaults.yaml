@@ -70,8 +70,9 @@ review:
   # `review.max_rounds` is the review-round cap. Its only reader is critic.py
   # (`critic.review_ceiling`), which falls back to `critic.DEFAULT_REVIEW_CEILING`; the value
   # here is declared so `config.py show` reports the cap in force, and a test holds the two
-  # equal. `critic.py record` refuses a delivery round past the cap, and a REJECT at the cap
-  # carries the unit. A project sets it in its own .config.yaml.
+  # equal. `critic.py record` refuses a delivery round past the cap: the unit's rounds in a
+  # run, each seat's own outside one. In a run a REJECT at the cap carries the unit. A project
+  # sets it in its own .config.yaml.
   max_rounds: 2
   # `review.reviewer_family` (`any` or `different`) and `review.cross_family` (`off`, `warn` or
   # `block`) are read by critic.py (`critic.family_refusal`) through the one family table in

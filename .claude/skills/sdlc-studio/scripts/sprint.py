@@ -14401,20 +14401,6 @@ def _abandon_open_run(root, state) -> None:
         sdlc_md.debug("sprint._abandon_open_run", exc)
 
 
-def _back_on_small_change(root, bases: dict[str, str]) -> None:
-    """Record the `Small-change` base each unit in `bases` held before a run that was then torn
-    down took it, and say so. Said, not raised, when a file cannot be written: the caller is
-    already reporting the failure that tore the run down."""
-    import transition  # noqa: PLC0415 - deferred sibling; it writes the field
-    for unit, base in bases.items():
-        try:
-            transition.annotate(root, unit, run_state.SMALL_CHANGE_FIELD, base)
-            print(f"{unit} is back on the small-change path (base {base})", file=sys.stderr)
-        except (OSError, ValueError) as exc:
-            print(f"WARNING {unit}'s `{run_state.SMALL_CHANGE_FIELD}` base {base} could not be "
-                  f"put back ({exc})", file=sys.stderr)
-
-
 #: A Sprint Goal is one sentence somebody can say back. Inclusive: 20 words plans, 21 is refused.
 GOAL_WORD_LIMIT = 20
 
@@ -15107,7 +15093,7 @@ def cmd_plan(args: argparse.Namespace) -> int:
             out.write_text(json.dumps(data, indent=2), encoding="utf-8")
         except OSError as exc:
             _abandon_open_run(args.root, state)
-            _back_on_small_change(args.root, on_path)
+            run_state.back_on_small_change(args.root, on_path)
             print(f"plan refused: the sprint plan could not be written ({exc}). The run that "
                   f"had just been opened was removed, so nothing is left half-opened and the "
                   f"next plan is not refused against it.", file=sys.stderr)

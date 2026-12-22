@@ -231,6 +231,21 @@ class SpecsNameTheReleaseTests(unittest.TestCase):
             with self.subTest(history=spec):
                 self.assertIn("BG2156", section(specs[spec], history))
 
+    def test_the_specs_state_the_limits_as_they_are(self) -> None:
+        """AC3. Mutants: the threat row calls the fenced sections unfenced, or leaves out that
+        reworded text is not detected; the PRD says `tag-check` accepts a changed-only green, or
+        that `--release` always runs every criterion."""
+        trd = (REPO / "sdlc-studio" / "trd.md").read_text(encoding="utf-8")
+        row = next(ln for ln in trd.splitlines() if ln.startswith("| Instructions carried in outside"))
+        for phrase in ("the file history, the blast radius and approach notes and the unit diff "
+                       "included, is fenced", "a run of six consecutive words",
+                       "text put in other words is not detected"):
+            self.assertIn(phrase, row)
+        self.assertNotIn("not fenced", row)
+        prd = (REPO / "sdlc-studio" / "prd.md").read_text(encoding="utf-8")
+        self.assertRegex(prd, r"tag-check` refuses a changed-only green")
+        self.assertNotIn("EXECUTES every story's", prd)
+
     def test_the_runbook_help_and_install_pages(self) -> None:
         """AC2. Mutants: the triage row dropped, or put after `start`; a help page's new flag
         dropped; the sprint help naming a command that does not take `--confirm-external`; the
@@ -239,6 +254,7 @@ class SpecsNameTheReleaseTests(unittest.TestCase):
         commands = runbook_commands()
         triage = [c for c in commands if "--triaged-by" in c]
         self.assertEqual(1, len(triage), commands)
+        self.assertIn("--triage-severity <", triage[0])
         start = next(c for c in commands if c.startswith("small_change.py start"))
         filed = next(c for c in commands if c.startswith("file_finding.py file"))
         self.assertLess(commands.index(filed), commands.index(triage[0]))

@@ -764,7 +764,7 @@ The release evidence pack, `sdlc-studio/reports/evidence-pack-<version>.md`, is 
 | `Known issues` | The known issues that name the unit. | The reports' known issues | always |
 | `Accountable` | The principal who signed the report, the date and the fingerprint. | The run record's signature | always |
 | `Report` | The signed report that delivered the unit. | The named report | always |
-| `## Small changes, outside a run` | The changes that took the small-change path since the previous release, each a `### <unit>: <title>` entry with its own two labels, under a sentence saying no run report or signature covers them; or that there was none. | Each unit's committed `Small-change` field and history, `releases.jsonl` | from version 1.15 |
+| `## Small changes, outside a run` | The changes that took the small-change path since the previous release, each a `### <unit>: <title>` entry with its own two labels, a line when a named report also delivered the unit or it was reopened since, under a sentence saying no run report or signature covers them; or that there was none. | Each unit's committed `Small-change` field and history, `releases.jsonl` | from version 1.15 |
 | `Commit` | The commit that closed a small change, and the base it is measured from. | The unit's committed history | per small change |
 | `## Known issues not tied to one change` | Known issues that name no listed unit, one known-issue entry each (not a label). | The reports' known issues | always |
 | `## Accountability` | How the signature is verified. | The run record | always |

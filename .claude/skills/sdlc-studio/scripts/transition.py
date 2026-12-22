@@ -1268,7 +1268,8 @@ def _small_change_seat_owed(root, uid: str) -> tuple[str, str] | None:
     last REJECT, when that passed over the same code as the unit's latest verdict (the `code:`
     tokens of the ledger row). `critic.second_seat_owed` is not the reader here: outside a run
     it ends a delivery at an APPROVE unless `lane accept` held it, and no lane runs on this
-    path. It still answers for a row that recorded no code."""
+    path. An approval whose row holds no such record cannot be matched to another seat's, so it
+    is refused for that, naming the seat, unless the unit declares no file that has one."""
     import critic  # noqa: PLC0415 - call time: it imports this module
     import small_change  # noqa: PLC0415
     if not critic._top_class(root, uid):
@@ -1283,25 +1284,36 @@ def _small_change_seat_owed(root, uid: str) -> tuple[str, str] | None:
         code = small_change.recorded_code(str(row.get("source") or ""))
         return {name: blobs[0] for name, blobs in code.items()}
 
-    code = judged(rows[-1]) if rows else {}
-    if not code:
-        why = critic.second_seat_owed(root, uid)
-        if not why:
-            return None
-    seats, notes = [], ""
+    code = next((held for r in reversed(rows[repaired + 1:]) if (held := judged(r))), {})
+    found = sdlc_md.find_by_id(Path(root), uid)
+    recorded = bool(code) or bool(
+        found and small_change.code_state(root, sdlc_md.read_text_safe(found[0])))
+    seats, bare, notes = [], [], ""
     for seat, row in sorted(latest.items()):
         counts, because = critic.independence(row.get("reviewer", ""), row.get("author", ""),
                                               row.get("source", ""))
         if not counts:
             notes += f"; the {seat} seat's APPROVE does not count: {because}"
+        elif recorded and not judged(row):
+            bare.append(seat)
         elif judged(row) != code:
             notes += f"; the {seat} seat's APPROVE was of other code"
         else:
             seats.append(seat)
-    if code:
-        if len(seats) >= 2:
-            return None
-        why = f"only the {' and '.join(seats) or 'no'} seat has approved{notes}"
+    if len(seats) >= 2:
+        return None
+    approved = sorted(seats + bare)
+    if len(approved) < 2:
+        why = f"only the {' and '.join(approved) or 'no'} seat has approved"
+        if bare:
+            why += ", and that approval holds no record of the code it judged"
+    elif len(bare) > 1:
+        why = (f"the {' and '.join(bare)} seats' approvals hold no record of the code they "
+               f"judged, which must be the same")
+    else:
+        why = (f"the {bare[0]} seat's approval holds no record of the code it judged, which "
+               f"must be what the {seats[0]} seat read")
+    why += notes
     import sprint  # noqa: PLC0415 - deferred: only a refusal names the seat a lane would brief
     author = critic.verdict_seat(root, rows[-1].get("author") or "") if rows else None
     second = sprint.second_review_seat(root, author)

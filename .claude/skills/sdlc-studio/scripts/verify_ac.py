@@ -42,6 +42,7 @@ import doctest
 import glob
 import tempfile
 import hashlib
+import itertools
 import json
 import os
 import re
@@ -2814,16 +2815,109 @@ def story_pytest_files(path: Path) -> list[str] | None:
     return list(dict.fromkeys(files)) or None
 
 
+#: What can make pytest skip, deselect or never collect a test, wherever the code sits.
+_MAY_NOT_RUN = re.compile(r"SkipTest|skipTest|importorskip|\bskip(?:if|If|Unless)?\s*\(|\.skip\b"
+                          r"|import[^\n]*\bskip\b|\b__test__\b|\bcollect_ignore|\bpytest_(?:collect"
+                          r"|ignore|runtest|pycollect|deselected|configure|generate)|\bpytest_plugins\b")
+#: Pytest settings that narrow what a run of a whole folder collects or selects.
+_NARROWED = re.compile(r"python_(?:files|classes|functions)|--ignore|--deselect|norecursedirs"
+                       r"|collect_ignore|[\s\"'](?:-k|-m)[\s\"'=]")
+_PYTEST_SETTINGS = ("pytest.ini", ".pytest.ini", "pyproject.toml", "tox.ini", "setup.cfg")
+
+
+def _local_imports(text: str, at: Path, root: Path) -> list[Path]:
+    """The project files a Python file's import statements name, looked for beside it and from
+    the root; [] for what is not found there, such as the standard library."""
+    out = []
+    for node in ast.walk(ast.parse(text)):
+        if isinstance(node, ast.Import):
+            names, bases = [a.name for a in node.names], (at.parent, root)
+        elif isinstance(node, ast.ImportFrom):
+            module = node.module or ""
+            names = [module] * bool(module) + [f"{module}.{a.name}".lstrip(".") for a in node.names]
+            bases = (at.parent, *at.parents)[node.level:][:1] if node.level else (at.parent, root)
+        else:
+            continue
+        for name, base in itertools.product(names, bases):
+            stem = base.joinpath(*name.split("."))
+            out += [f for f in (stem.with_name(stem.name + ".py"), stem / "__init__.py")
+                    if f.is_file()]
+    return out
+
+
+def _always_runs(test_file: str, root: Path) -> bool:
+    """Whether a pytest run over `test_file`'s folder is certain to run each test it defines.
+
+    False when the name is not one pytest collects, when a pytest setting narrows the collection,
+    or when the file, a `conftest.py` above it, or any project file one of them imports holds a
+    way to skip, deselect or not collect a test (`_MAY_NOT_RUN`). The test file itself is held to
+    the bare word `skip`. Unreadable or unparsable reads as False. It errs towards False: the
+    cost is a test run here that CI also ran."""
+    path = root / test_file
+    if not re.fullmatch(r"test_.*\.py|.*_test\.py", path.name):
+        return False
+    if any(_NARROWED.search(sdlc_md.read_text_safe(root / name, None) or "")
+           for name in _PYTEST_SETTINGS):
+        return False
+    if re.search("skip", sdlc_md.read_text_safe(path, None) or "skip", re.I):
+        return False
+    folders = [d for d in path.parents if d == root or root in d.parents]
+    todo, seen = [path, *(d / "conftest.py" for d in folders if (d / "conftest.py").is_file())], set()
+    while todo:
+        file = todo.pop()
+        if file in seen:
+            continue
+        seen.add(file)
+        text = sdlc_md.read_text_safe(file, None)
+        if text is None or _MAY_NOT_RUN.search(text):
+            return False
+        try:
+            todo += _local_imports(text, file, root)
+        except (SyntaxError, ValueError):
+            return False
+    return True
+
+
+def _collected_classes(text: str) -> set[str]:
+    """The top-level classes pytest collects by its defaults: named `Test...` with no constructor,
+    or with a base whose name ends in `TestCase`."""
+    out = set()
+    for node in ast.parse(text).body:
+        if not isinstance(node, ast.ClassDef):
+            continue
+        made = any(isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef))
+                   and sub.name in ("__init__", "__new__") for sub in node.body)
+        case = any(ast.unparse(base).endswith("TestCase") for base in node.bases)
+        if case or (node.name.startswith("Test") and not made and not node.bases):
+            out.add(node.name)
+    return out
+
+
+def _tests_ci_ran(test_file: str, root: Path) -> set[str]:
+    """The addresses of the tests a green run over `test_file` is certain to have run: `name` or
+    `Class::name`; empty when that cannot be known from the files (`_always_runs`)."""
+    text = sdlc_md.read_text_safe(root / test_file, None) or ""
+    try:
+        nodes = _ast_nodes(text) or {}
+        if not nodes or not _always_runs(test_file, root):
+            return set()
+        classes = _collected_classes(text)
+    except ValueError:   # a NUL byte, which some Python versions refuse this way
+        return set()
+    return {n for n in nodes if n.rsplit("::", 1)[-1].startswith("test")
+            and ("::" not in n or n.split("::", 1)[0] in classes)}
+
+
 def story_tests_defined(path: Path, root, nodes: dict | None = None) -> bool:
     """Whether a green run of the test files `path` names can stand for its criteria.
 
     True only when every criterion has a Verify line, every line is one bare `pytest <node>`,
-    each node is still defined in its file and holds a test, and no criterion records an author's
-    `Verified:` value that is not a positive one. The files are parsed and never collected
-    (`_ast_nodes`, the reader of the staged-stamp check), so anything only pytest could resolve
-    answers False: an inherited method, a parametrised id, a file that does not parse. What a
-    parse cannot see is not judged: a test that skips itself, or a class pytest would not
-    collect, still counts as defined. `nodes` keeps each parsed file across calls."""
+    each node holds a test a green run of its file is certain to have run (`_tests_ci_ran`), and
+    no criterion records an author's `Verified:` value that is not a positive one. The files are
+    parsed and never collected, so anything only pytest could resolve answers False: an inherited
+    method, a parametrised id, a file that does not parse, a test that might be skipped. What
+    cannot be seen is a test that asserts less when it finds itself in CI, and a job that runs
+    only part of the files the project maps to it. `nodes` keeps each file's tests across calls."""
     nodes = {} if nodes is None else nodes
     blocks = criteria_blocks(_read_body(path))
     for block in blocks:
@@ -2836,14 +2930,10 @@ def story_tests_defined(path: Path, root, nodes: dict | None = None) -> bool:
                 return False
             test_file, _, address = target.partition("::")
             if test_file not in nodes:
-                try:
-                    nodes[test_file] = _ast_nodes(
-                        sdlc_md.read_text_safe(Path(root) / test_file, None) or "") or {}
-                except ValueError:   # a NUL byte, which some Python versions refuse this way
-                    nodes[test_file] = {}
+                nodes[test_file] = _tests_ci_ran(test_file, Path(root).resolve())
             # A node selects itself and, for a class, its methods; a bare file selects them all.
-            if not any(name.rsplit("::", 1)[-1].startswith("test") for name in nodes[test_file]
-                       if not address or name == address or name.startswith(address + "::")):
+            if not any(not address or name == address or name.startswith(address + "::")
+                       for name in nodes[test_file]):
                 return False
     return bool(blocks)
 

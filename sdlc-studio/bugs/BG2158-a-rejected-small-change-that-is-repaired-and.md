@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Medium
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_second_seat.py, .claude/skills/sdlc-studio/scripts/tests/test_lean_review_cap.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_record_past_the_cap.py, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/reference-config.md, .claude/skills/sdlc-studio/reference-review.md, .claude/skills/sdlc-studio/templates/config-defaults.yaml, changelog.d/BG2158.md
 > **Origin:** gap (BG2149)
 > **Evidence:** noted by the builder of BG2149 and BG2150; not yet reproduced by a reviewer
 > **Created:** 2026-12-22
@@ -18,6 +18,7 @@ Outside a run, a high-risk small change needs two seats to approve. A REJECT and
 ## Reach
 
 - .claude/skills/sdlc-studio/scripts/critic.py
+- .claude/skills/sdlc-studio/scripts/transition.py
 
 ## Steps to Reproduce
 
