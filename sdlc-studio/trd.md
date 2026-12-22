@@ -624,6 +624,7 @@ for any name.
 | Forecasts | `sdlc-studio/retros/evidence/forecasts-*.jsonl` | `telemetry.py` | What the planner predicted a unit would cost, recorded when it predicted it, so `retro accuracy` judges that number (§10). |
 | Audit cost | `sdlc-studio/retros/evidence/audit-cost-*.jsonl` | `audit_cost.py` | Each finished audit run's scope, estimate and measured actuals, appended by `audit_cost.py record`; `audit_cost.py run` seeds its estimate from them. |
 | Claim-drift study | `sdlc-studio/retros/evidence/claim-drift-*.json` | none: both last written by US0577 (c906e153) | The claim-drift lane's yield count and a premise replay over 40 commits, kept as that study's evidence. |
+| Release gate logs | `sdlc-studio/retros/evidence/release-gate-*.txt` | none: copied by hand from the release gate's own log | The verify lane's lines from a release's gate, kept as the evidence for the cost CR0793 states. |
 | Lessons class store | `sdlc-studio/lessons.jsonl` | `lessons.py` | One row per failure class, fed by the retro's classed Try items. |
 | Delivery verdicts | `sdlc-studio/reviews/critic-verdicts.md` | `critic.py record` | The verdict ledger: whether a unit was reviewed is read from it. |
 | Plan-review verdicts | `sdlc-studio/reviews/plan-review-verdicts.md` | none: plan review is retired | The historical plan ledger, kept readable. |
@@ -1888,6 +1889,7 @@ touches the component. The constraints below span components.
 | 2026-12-17 | 6.7.0 | US1465: the release cut. The Version field reads 6.7.0 and the Coverage line v6.7.0 as cut, plus the 6.8 work on `main`; 6.7.0's design change is ADR-015's dollar spend axis, recorded under BG2092 |
 | 2026-12-21 | 6.7.0 | US1468: the `.local/` state list names `last-green-verify.json`, the base the release verify lane scopes to. It also names `last-release-verify.json`, the run record the green stamp copies its verify mode from. |
 | 2026-12-21 | 6.7.0 | US1470: the `.local/` state list names `verify-flakes.json`, the count of consecutive releases each criterion flaked in the parallel verify pass, from which the release lane lists a bug candidate. |
+| 2026-12-22 | 6.8.0 | BG2122: the committed evidence table lists the release gate logs (`release-gate-*.txt`). |
 
 ---
 
