@@ -1,6 +1,6 @@
 # BG2120: The Claude Code plugin installs with no skill from a checkout that does not keep symlinks
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 2
 > **Affects:** .claude-plugin/marketplace.json, .claude-plugin/plugin.json, plugin/skills/sdlc-studio, skills/sdlc-studio, docs/INSTALL.md, docs/harnesses.md, tools/plugin_manifest_check.py, tools/tests/test_plugin_manifest_check.py, changelog.d/BG2120.md
@@ -35,10 +35,13 @@ Drop the symlink from the install path (for example a git-subdir source pointing
 
 - [ ] **AC1 (invariant)** The Claude Code plugin installs the skill from a checkout that keeps no symlinks: in a copy of the tree where every symlink is a text file holding its target, the marketplace entry's plugin root and declared skills path resolve to a real directory holding `SKILL.md`, and nothing of the repository outside the skill folder lies under that root. Fails on: a plugin root reached through a symlink, or one that ships `sdlc-studio/` project records
   - **Verify:** pytest tools/tests/test_plugin_manifest_check.py::SymlinkFreeInstallTests::test_the_claude_plugin_root_holds_the_skill_without_symlinks
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC2** `tools/plugin_manifest_check.py` exits non-zero, naming the path, when a skill entry any manifest route reads is a plain file rather than a directory holding `SKILL.md`, and passes on this repository's tree. Fails on: the broken checkout reading as installable
   - **Verify:** pytest tools/tests/test_plugin_manifest_check.py::SymlinkFreeInstallTests::test_a_skill_entry_that_is_a_file_is_refused
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC3** docs/INSTALL.md says the Agent Plugins and Gemini routes need a checkout that keeps symlinks, naming `core.symlinks`, and that `install.sh` needs none. Fails on: the requirement unstated for a route that has it
   - **Verify:** pytest tools/tests/test_plugin_manifest_check.py::SymlinkFreeInstallTests::test_install_page_names_the_symlink_requirement
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC4** A real install through the Claude Code CLI, in a throwaway configuration directory, from a `git -c core.symlinks=false clone`, loads the sdlc-studio skill
   - **Verify:** manual - run the recorded steps with CLAUDE_CONFIG_DIR set to a throwaway directory and read the installed plugin's skills
 

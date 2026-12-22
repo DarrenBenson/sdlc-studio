@@ -1,0 +1,34 @@
+{
+  "unit": "BG2118",
+  "digest": "436517f0ead7ac0b at f6f9aae9bbdb",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2118/BG2118-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "hook skips the PRD row call",
+      "file": ".githooks/commit-msg",
+      "old": "if [ -f \"$prd_row\" ] &&",
+      "new": "if false && [ -f \"$prd_row\" ] &&",
+      "test": "tools/tests/test_prd_changelog_row.py::PrdChangelogRowHookTests::test_the_refusal_holds_when_a_gate_host_is_configured",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "comment lines kept",
+      "file": "tools/prd_changelog_row.py",
+      "old": "_git(root, \"stripspace\", \"--strip-comments\", stdin=message)",
+      "new": "_git(root, \"stripspace\", stdin=message)",
+      "test": "tools/tests/test_prd_changelog_row.py::PrdChangelogRowTests::test_comment_lines_name_no_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "old hash demand for a unitless message",
+      "file": "tools/prd_changelog_row.py",
+      "old": "name the unit in the \"\n                f\"subject",
+      "new": "give the commit hash in the \"\n                f\"hash",
+      "test": "tools/tests/test_prd_changelog_row.py::PrdChangelogRowTests::test_a_message_naming_no_unit_says_what_to_add",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

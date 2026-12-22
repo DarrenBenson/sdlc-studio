@@ -1,6 +1,6 @@
 # CR-0772: docs/harnesses.md states why the skill source lives under .claude/skills/ and how every other harness installs it
 
-> **Status:** In Progress
+> **Status:** Complete
 > **Decomposed-into:** EP0402
 > **Parent:** RFC0068
 > **Priority:** Low

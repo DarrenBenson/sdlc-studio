@@ -1,6 +1,6 @@
 # EP0402: The harness page says why the skill source lives where it does
 
-> **Status:** Draft
+> **Status:** Done
 > **Derived Point Total:** 1
 > **Parent:** CR0772
 > **Created:** 2026-12-06
@@ -14,7 +14,7 @@ Decomposed from CR0772. Delivers the work CR0772 requested.
 
 ## Story Breakdown
 
-- [ ] [US1421: docs/harnesses.md says why the source lives under .claude/skills/, how each harness installs it, and that nothing requires Claude Code or a Claude model](../stories/US1421-docs-harnesses-md-says-why-the-source-lives.md)
+- [x] [US1421: docs/harnesses.md says why the source lives under .claude/skills/, how each harness installs it, and that nothing requires Claude Code or a Claude model](../stories/US1421-docs-harnesses-md-says-why-the-source-lives.md)
 
 ## Revision History
 

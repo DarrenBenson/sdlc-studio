@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 145 |
-| Ready | 15 |
+| Ready | 14 |
 | Planned | 0 |
-| In Progress | 3 |
+| In Progress | 1 |
 | Review | 0 |
-| Done | 1106 |
+| Done | 1109 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 100 |
@@ -208,7 +208,7 @@
 | [US1418](US1418-a-criterion-that-runs-the-release-bar-inside.md) | A criterion that runs the release bar inside a unit the bar counts is refused, naming the self-reference | Draft | EP0401 | 2026-12-06 | 2026-12-06 |
 | [US1419](US1419-a-unit-that-corrects-a-release-notes-claim.md) | A unit that corrects a release-notes claim is briefed with every shipped page that states the same claim | Draft | EP0401 | 2026-12-06 | 2026-12-06 |
 | [US1420](US1420-abena-s-and-maya-s-end-goals-each.md) | Abena's and Maya's End goals each carry an executable Verify line the close can run, and validate personas checks it resolves | Draft | EP0287 | 2026-12-06 | 2026-12-06 |
-| [US1421](US1421-docs-harnesses-md-says-why-the-source-lives.md) | docs/harnesses.md says why the source lives under .claude/skills/, how each harness installs it, and that nothing requires Claude Code or a Claude model | Ready | EP0402 | 2026-12-06 | 2026-12-06 |
+| [US1421](US1421-docs-harnesses-md-says-why-the-source-lives.md) | docs/harnesses.md says why the source lives under .claude/skills/, how each harness installs it, and that nothing requires Claude Code or a Claude model | Done | EP0402 | 2026-12-06 | 2026-12-06 |
 | [US1422](US1422-the-ci-coverage-run-uses-coverage-s-sysmon.md) | The CI coverage run uses coverage's sysmon core on Python 3.12 and later, and the 3.10 floor job prints no coverage warning | Done | EP0403 | 2026-12-06 | 2026-12-06 |
 | [US1423](US1423-the-ci-job-splits-into-parallel-jobs-for.md) | The ci job splits into parallel jobs for the skill suite with coverage and bandit, tools/tests, and lint with the portable gate and the 3.10 floor, each failing on its own status | Done | EP0403 | 2026-12-06 | 2026-12-06 |
 | [US1424](US1424-the-skill-suite-runs-as-a-sharded-matrix.md) | The skill suite runs as a sharded matrix in CI, and one combine job judges the noise gate and the coverage floor over every shard | Done | EP0403 | 2026-12-06 | 2026-12-06 |
@@ -261,8 +261,8 @@
 | [US1471](US1471-with-ci-reuse-configured-a-criterion-covered-by.md) | With CI reuse configured, a criterion covered by a green CI run on the same tree is recorded as verified by reference to that run, never as executed | Done | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1472](US1472-the-testing-reference-and-the-builder-and-reviewer.md) | The testing reference and the builder and reviewer checklists state load tolerance and no live identifiers, and an armed lint refuses a test naming a forbidden identifier | Done | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1473](US1473-the-release-verify-lane-is-measured-before-and.md) | The release verify lane is measured before and after CR0793 and the figures are recorded beside the CR's evidence | Ready | EP0417 | 2026-12-20 | 2026-12-20 |
-| [US1474](US1474-a-claude-code-plugin-manifest-and-marketplace-entry.md) | A Claude Code plugin manifest and marketplace entry install the skill | In Progress | EP0418 | 2026-12-21 | 2026-12-21 |
-| [US1475](US1475-an-agent-plugins-1-0-plugin-json-and.md) | An Agent Plugins 1.0 plugin.json and a Gemini CLI extension manifest install the skill | In Progress | EP0418 | 2026-12-21 | 2026-12-21 |
+| [US1474](US1474-a-claude-code-plugin-manifest-and-marketplace-entry.md) | A Claude Code plugin manifest and marketplace entry install the skill | Done | EP0418 | 2026-12-21 | 2026-12-21 |
+| [US1475](US1475-an-agent-plugins-1-0-plugin-json-and.md) | An Agent Plugins 1.0 plugin.json and a Gemini CLI extension manifest install the skill | Done | EP0418 | 2026-12-21 | 2026-12-21 |
 | [US1476](US1476-one-check-refuses-a-manifest-that-disagrees-with.md) | One check refuses a manifest that disagrees with the skill's version, name or install.sh | Done | EP0418 | 2026-12-21 | 2026-12-21 |
 | [US1477](US1477-one-renderer-turns-each-markdown-agent-source-into.md) | One renderer turns each markdown agent source into the Codex, Gemini, Copilot and opencode formats | Done | EP0419 | 2026-12-21 | 2026-12-21 |
 | [US1478](US1478-init-writes-the-rendered-agents-for-the-harnesses.md) | init writes the rendered agents for the harnesses a project selects and leaves a user-edited file alone | Done | EP0419 | 2026-12-21 | 2026-12-21 |

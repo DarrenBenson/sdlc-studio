@@ -1,32 +1,23 @@
 {
   "unit": "BG2108",
-  "digest": "e6467308e73c7605 at d1bf2427dcda",
-  "report": "sdlc-studio/.local/lane/landed/agent-aff5da282731064e1/BG2108-mutation-edits.json",
+  "digest": "cbf6b6f7ad499377 at f6f9aae9bbdb",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2118/BG2108-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "staged PRD read from HEAD instead of the index",
-      "file": "tools/tests/test_lean_prd_refresh.py",
-      "old": "prd = git(\"show\", \":sdlc-studio/prd.md\")",
-      "new": "prd = git(\"show\", \"HEAD:sdlc-studio/prd.md\")",
-      "test": "tools/tests/test_lean_prd_refresh.py::PrdCommitSelectionTests::test_a_staged_prd_change_with_no_row_for_its_unit_is_refused",
+      "mutant": "hook skips the PRD row call (no host)",
+      "file": ".githooks/commit-msg",
+      "old": "if [ -f \"$prd_row\" ] &&",
+      "new": "if false && [ -f \"$prd_row\" ] &&",
+      "test": "tools/tests/test_prd_changelog_row.py::PrdChangelogRowHookTests::test_the_hook_refuses_a_prd_change_with_no_row_and_takes_one_with_it",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "staged check skipped",
-      "file": "tools/tests/test_lean_prd_refresh.py",
-      "old": "    if staged.returncode != 1:\n        return []",
-      "new": "    if True:\n        return []",
-      "test": "tools/tests/test_lean_prd_refresh.py::PrdCommitSelectionTests::test_a_staged_prd_change_with_no_row_for_its_unit_is_refused",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "unstaged PRD judged too",
-      "file": "tools/tests/test_lean_prd_refresh.py",
-      "old": "    if staged.returncode != 1:\n        return []",
-      "new": "    if staged.returncode not in (0, 1):\n        return []",
-      "test": "tools/tests/test_lean_prd_refresh.py::PrdCommitSelectionTests::test_a_staged_prd_change_with_no_row_for_its_unit_is_refused",
+      "mutant": "refusal does not name the unit",
+      "file": "tools/prd_changelog_row.py",
+      "old": "add a \"\n            f\"row naming {units[0]}, the",
+      "new": "add a \"\n            f\"row naming its unit, the",
+      "test": "tools/tests/test_prd_changelog_row.py::PrdChangelogRowTests::test_the_refusal_names_the_committing_unit",
       "result": "killed",
       "answer": ""
     }

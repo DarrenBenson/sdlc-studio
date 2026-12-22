@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 6 |
+| Open | 2 |
 | In Progress | 0 |
-| Fixed | 1636 |
+| Fixed | 1640 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -370,13 +370,13 @@
 | [BG2115](BG2115-the-commit-hooks-test-selection-missed-the-modules.md) | The commit hooks' test selection missed the modules three regressions broke | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2116](BG2116-two-passing-tests-print-a-diagnostic-line-putting.md) | Two passing tests print a diagnostic line, putting the push gate's green-run noise one over its total | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2117](BG2117-us1444-ac2-s-verify-line-names-a-boundary.md) | US1444 AC2's Verify line names a boundary-only test, so the weekly corpus-verify reads it red | Fixed | Low | 2026-12-21 | 2026-12-21 |
-| [BG2118](BG2118-bg2108-did-not-converge-in-review-round-2.md) | BG2108 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-21 | 2026-12-21 |
+| [BG2118](BG2118-bg2108-did-not-converge-in-review-round-2.md) | BG2108 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2119](BG2119-us1480-and-us1481-stamp-a-test-their-class.md) | US1480 and US1481 stamp a test their class inherits, so the retired-surface check reads it as deleted | Fixed | Low | 2026-12-22 | 2026-12-22 |
-| [BG2120](BG2120-the-claude-code-plugin-installs-with-no-skill.md) | The Claude Code plugin installs with no skill from a checkout that does not keep symlinks | Open | Medium | 2026-12-22 | 2026-12-22 |
+| [BG2120](BG2120-the-claude-code-plugin-installs-with-no-skill.md) | The Claude Code plugin installs with no skill from a checkout that does not keep symlinks | Fixed | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2121](BG2121-a-repair-round-briefed-at-the-light-tier.md) | A repair round briefed at the light tier moves a unit Done that conformance then refuses for want of a full-tier review | Open | Low | 2026-12-22 | 2026-12-22 |
-| [BG2122](BG2122-us1473-reached-the-review-cap-on-a-cr0793.md) | US1473 reached the review cap on a CR0793 criteria count its source did not reproduce | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2122](BG2122-us1473-reached-the-review-cap-on-a-cr0793.md) | US1473 reached the review cap on a CR0793 criteria count its source did not reproduce | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2123](BG2123-us1482-renamed-cursor-to-grok-build-in-readme.md) | US1482 renamed Cursor to Grok Build in README's 6.3 cost paragraph, which names the meters the report reads | Fixed | Low | 2026-12-22 | 2026-12-22 |
-| [BG2124](BG2124-the-whole-suite-lint-advice-names-npx-verify.md) | The whole-suite lint advice names npx Verify forms the verifier refuses | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2124](BG2124-the-whole-suite-lint-advice-names-npx-verify.md) | The whole-suite lint advice names npx Verify forms the verifier refuses | Fixed | Low | 2026-12-22 | 2026-12-22 |
 
 ## Archived Releases
 

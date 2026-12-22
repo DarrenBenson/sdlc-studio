@@ -1,0 +1,43 @@
+{
+  "unit": "US1241",
+  "digest": "3a63db5a923d063a at 3396ccbbc177",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1240/US1241-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "brief names the builder's own family",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "fam not in (mine, model_family.UNKNOWN)",
+      "new": "fam not in (model_family.UNKNOWN,)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_the_brief_names_a_harness_and_model_of_another_family",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "dispatch line under any",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if _family_settings(root)[0] != model_family.REFUSE:\n        return \"\"",
+      "new": "if False:\n        return \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_no_dispatch_line_when_the_setting_is_any",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "single-model harness falls through to the unknown-family message",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if not models:\n        where",
+      "new": "    if False:\n        where",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_a_single_model_harness_names_no_dispatch_and_falls_back_to_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unknown builder model guessed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "if not named or named == model_family.UNKNOWN:",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_an_unknown_builder_family_names_no_dispatch",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

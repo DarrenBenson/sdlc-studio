@@ -1,6 +1,6 @@
 # RFC-0068: Should the canonical skill source move out of .claude/skills/ to a harness-neutral path
 
-> **Status:** Accepted
+> **Status:** Delivered
 > **Decomposed-into:** CR0772
 > **Affects:** install.sh, install.ps1, tools/forward-port.sh
 > **Date:** 2026-11-18

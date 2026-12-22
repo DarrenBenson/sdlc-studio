@@ -1,6 +1,6 @@
 # US1421: docs/harnesses.md says why the source lives under .claude/skills/, how each harness installs it, and that nothing requires Claude Code or a Claude model
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** standard
 > **Delivers:** CR0772
 > **Created:** 2026-12-06
@@ -25,6 +25,7 @@
 - **When** read for the section
 - **Then** it says the source sits there because this repository dogfoods it in Claude Code, that it is only this repository's own copy, and that the installers copy it to each harness's own folder. Fails on: a section that reads the path as a dependency
 - **Verify:** grep "dogfoods it in Claude Code" docs/harnesses.md
+- **Verified:** yes (2026-12-22)
 
 ### AC2: The page says nothing in the skill requires Claude Code or a Claude model
 
@@ -32,6 +33,7 @@
 - **When** read for the claim
 - **Then** it states it in one sentence, and the page test still passes. Fails on: a claim the matrix contradicts
 - **Verify:** pytest tools/tests/test_harness_matrix_doc.py tools/tests/test_harness_neutral_docs.py
+- **Verified:** yes (2026-12-22)
 
 ## Revision History
 

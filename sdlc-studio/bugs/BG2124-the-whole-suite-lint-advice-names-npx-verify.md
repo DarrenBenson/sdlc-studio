@@ -1,6 +1,6 @@
 # BG2124: The whole-suite lint advice names npx Verify forms the verifier refuses
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_story_template_selector_steer.py, changelog.d/BG2124.md, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_whole_suite_lint.py
@@ -31,6 +31,7 @@ Name the accepted forms in `_WHOLE_SUITE_NARROWER`, and pin each advised form by
 
 - [ ] **AC1 (invariant)** Every Verify form `verify_ac.py lint` advises for a whole-suite line, and every one the story template's Verify note teaches, is one the verifier's own parser accepts. Fails on: an advised `npx vitest` or `npx playwright` line, which the run refuses as an unrecognised verifier
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_story_template_selector_steer.py::AdvisedFormsTests::test_every_advised_form_is_accepted_by_the_verifier
+  - **Verified:** yes (2026-12-22)
 
 ## Revision History
 

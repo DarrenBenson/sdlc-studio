@@ -1,0 +1,43 @@
+{
+  "unit": "BG2120",
+  "digest": "c98ff152c6a54c8f at e5bcee6dd58a",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2120/BG2120-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "skill entry that is a file reads as a missing symlink only",
+      "file": "tools/plugin_manifest_check.py",
+      "old": "        if link.is_file():\n",
+      "new": "        if False:\n",
+      "test": "tools/tests/test_plugin_manifest_check.py::SymlinkFreeInstallTests::test_a_skill_entry_that_is_a_file_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "marketplace source points at the repository root",
+      "file": ".claude-plugin/marketplace.json",
+      "old": "\"source\": \"./.claude/skills/sdlc-studio\"",
+      "new": "\"source\": \"./\"",
+      "test": "tools/tests/test_plugin_manifest_check.py::SymlinkFreeInstallTests::test_the_claude_plugin_root_holds_the_skill_without_symlinks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a symlink on the plugin root path goes unnoticed",
+      "file": "tools/plugin_manifest_check.py",
+      "old": "if step.is_symlink() or not step.is_dir():",
+      "new": "if not step.is_dir():",
+      "test": "tools/tests/test_plugin_manifest_check.py::DriftTests::test_a_plugin_root_reached_through_a_symlink_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "install page drops the install.sh sentence",
+      "file": "docs/INSTALL.md",
+      "old": "`install.sh` needs none.",
+      "new": "`install.sh` works.",
+      "test": "tools/tests/test_plugin_manifest_check.py::SymlinkFreeInstallTests::test_install_page_names_the_symlink_requirement",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

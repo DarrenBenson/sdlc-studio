@@ -1,0 +1,70 @@
+{
+  "unit": "US1048",
+  "digest": "a153973b7bac938a at 8e050614c590",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1047/US1048-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "a not-yet-created file is not counted as production",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "production = targets[\"production\"] + targets[\"unresolvable\"]",
+      "new": "production = targets[\"production\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_more_production_files_than_the_limit_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the spec_paths reading is dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "glob = _glob_hits(path, spec_globs)",
+      "new": "glob = None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_each_protected_surface_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the runtime field is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "    if runtime and runtime",
+      "new": "    if False and runtime and runtime",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_each_protected_surface_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the awaiting-signature check is dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "    for rec in waiting:",
+      "new": "    for rec in []:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_each_collision_with_a_run_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the shared-file check is dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "            if shared:",
+      "new": "            if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_each_collision_with_a_run_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "start runs a predicate without the protected arm",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "    reasons = disqualifiers(root, uid, text)\n    if reasons:\n        raise",
+      "new": "    reasons = [r for r in disqualifiers(root, uid, text) if r[0] != 'protected-path']\n    if reasons:\n        raise",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_every_reason_is_named_in_one_pass_by_both_verbs",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "untracked and uncommitted files are not read",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "    changed = _git(root, \"diff\", \"--name-only\", base).stdout.split()",
+      "new": "    changed = _git(root, \"diff\", \"--name-only\", base, \"HEAD\").stdout.split()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_a_change_that_outgrew_its_declaration_no_longer_qualifies",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

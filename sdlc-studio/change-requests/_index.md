@@ -8,8 +8,8 @@
 | --- | --- |
 | Proposed | 9 |
 | Approved | 0 |
-| In Progress | 60 |
-| Complete | 598 |
+| In Progress | 59 |
+| Complete | 599 |
 | Rejected | 37 |
 | Deferred | 16 |
 | Superseded | 76 |
@@ -107,7 +107,7 @@
 | [CR-0769](CR0769-drive-checks-the-machine-s-load-and-other.md) | Drive checks the machine's load and other projects' test runs before it starts a builder or reviewer, and a verifier timeout under load says so | In Progress | Medium | Improvement | 2026-12-04 | EP0396 |
 | [CR-0770](CR0770-the-v6-6-0-tag-run-s-tooling.md) | The v6.6.0 tag run's tooling frictions: the review cap's carry path, the accept timeout, lane worktrees and self-referential criteria | In Progress | Low | Improvement | 2026-12-05 | EP0401 |
 | [CR-0771](CR0771-backlog-triage-s-duplicate-lens-honours-a-distinct.md) | `backlog_triage`'s duplicate lens honours a Distinct-from line and a dated audit ruling, so a pair judged distinct stops reporting | In Progress | Medium | Improvement | 2026-12-06 | EP0393 |
-| [CR-0772](CR0772-docs-harnesses-md-states-why-the-skill-source.md) | docs/harnesses.md states why the skill source lives under .claude/skills/ and how every other harness installs it | In Progress | Low | Improvement | 2026-12-06 | EP0402 |
+| [CR-0772](CR0772-docs-harnesses-md-states-why-the-skill-source.md) | docs/harnesses.md states why the skill source lives under .claude/skills/ and how every other harness installs it | Complete | Low | Improvement | 2026-12-06 | EP0402 |
 | [CR-0773](CR0773-ci-runs-within-d0252-s-target-the-skill.md) | CI runs within D0252's target: the skill suite in parallel under one coverage run, sharded, and the setup-heavy tests cut, with every check kept | In Progress | High | Improvement | 2026-12-06 | EP0403 |
 | [CR-0774](CR0774-a-run-is-not-ready-to-sign-while.md) | A run is not ready to sign while compulsory checklist items are outstanding or expired: the verdict comes first, the page reads DRAFT, and sprint sign refuses without a waiver | Complete | P1 | Improvement | 2026-12-07 | EP0404 |
 | [CR-0775](CR0775-sprint-plan-refuses-a-repository-with-no-commit.md) | sprint plan refuses a repository with no commit, whose empty base ref makes tick verification unanswerable, and an unreviewed Sprint Goal unless told to skip | Proposed | P2 | Improvement | 2026-12-07 | -- |

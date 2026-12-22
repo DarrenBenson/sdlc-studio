@@ -1,9 +1,9 @@
 # BG2122: US1473 reached the review cap on a CR0793 criteria count its source did not reproduce
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** sdlc-studio/change-requests/CR0793-write-tests-that-are-cheap-to-run-at.md, changelog.d/BG2122.md
+> **Affects:** sdlc-studio/change-requests/CR0793-write-tests-that-are-cheap-to-run-at.md, sdlc-studio/retros/evidence/release-gate-v6.7.0-verify-lane.txt
 > **Origin:** regression (US1473 (2b5773bd8))
 > **Evidence:** critic-verdicts.md: US1473 REJECT round 2, brief fc446aa4cd04.
 > **Created:** 2026-12-22
@@ -14,6 +14,8 @@
 ## Summary
 
 US1473's round-two qa REJECT (fc446aa4cd04-618f15f8) found CR0793's release-lane Before row claimed 6381 executable criteria over 2770 Done stories and Fixed bugs, a count its unnamed script could not reproduce: it included Closed bugs and a loose regex. The count is corrected to 6273 executable (1063 manual) over 2682 units, by 5b5e27ce0's own `verify_ac.parse_story`, and the method is named in the CR, but the correction has had no independent review because US1473 is at the review cap.
+
+The independent review found that corrected row wrong too: 2561 s came from the tag push's boundary gate, which runs no verify lane, and 6273 counted bug criteria the lane never walks. The row now holds the v6.7.0 release gate's own printed figures (1930 s, 3756 executable and 479 manual criteria over 1465 stories).
 
 ## Reach
 
@@ -30,8 +32,8 @@ An independent reviewer re-counts the Before row by the named method and checks 
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every figure in CR0793's release-lane Before row reproduces from the source and method the CR names
-  - **Verify:** manual - an independent reviewer re-counts the row with `verify_ac.parse_story` over the Done stories and Fixed bugs of 5b5e27ce0 and checks the seconds, date and host against their source
-- [ ] **AC2** The CR names the method precisely enough to repeat: the commit, the parser, and which statuses are counted
+  - **Verify:** manual - an independent reviewer checks each figure against the release gate's own log lines the CR names, and re-counts the corpus with 5b5e27ce0's own verify_ac
+- [ ] **AC2** The CR names its source precisely enough to repeat: the command, the commit, the kept log and what the lane walks
   - **Verify:** manual - the same reviewer repeats the count from the CR's text alone
 
 ## Revision History

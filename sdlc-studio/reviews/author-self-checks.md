@@ -1573,3 +1573,13 @@
 | US1483 | Claude (orchestrator) | 2026-12-22 | TRUE 2, FALSE 0, UNVERIFIABLE 0 | killed 2, survived 0 | 84db1dc36f091aa9 at 82ce24539dd5 |
 | US1473 | Claude (orchestrator) | 2026-12-22 | TRUE 2, FALSE 0, UNVERIFIABLE 0 | none - no test declared | 5674ecbeaacd9e83 at 833e81f6a583 |
 | BG2123 | Claude (orchestrator) | 2026-12-22 | TRUE 2, FALSE 0, UNVERIFIABLE 0 | none - no test declared | 0445483080883da6 at 4a227e009cee |
+| BG2120 | Dani Okafor (engineering) | 2026-12-22 | TRUE 9, FALSE 0, UNVERIFIABLE 0 | killed 4, survived 0 | c98ff152c6a54c8f at e5bcee6dd58a |
+| BG2108 | Dani Okafor (engineering) | 2026-12-22 | TRUE 4, FALSE 0, UNVERIFIABLE 0 | killed 2, survived 0 | cbf6b6f7ad499377 at f6f9aae9bbdb |
+| BG2118 | Dani Okafor (engineering) | 2026-12-22 | TRUE 4, FALSE 0, UNVERIFIABLE 0 | killed 3, survived 0 | 436517f0ead7ac0b at f6f9aae9bbdb |
+| US1467 | Dani Okafor (engineering) | 2026-12-22 | TRUE 7, FALSE 0, UNVERIFIABLE 0 | killed 7, survived 0 | 86812101e5a74069 at 2e07a87ec5e5 |
+| BG2124 | Dani Okafor (engineering) | 2026-12-22 | TRUE 4, FALSE 0, UNVERIFIABLE 0 | killed 2, survived 0 | 446f9ccec0b86399 at 2e07a87ec5e5 |
+| US1421 | Dani Okafor (engineering) | 2026-12-22 | TRUE 4, FALSE 0, UNVERIFIABLE 0 | killed 1, survived 1 | cfbae9248c73c96c at 2e07a87ec5e5 |
+| US1047 | Dani Okafor (engineering) | 2026-12-22 | TRUE 10, FALSE 0, UNVERIFIABLE 0 | killed 5, survived 0 | 4be72c5e7bef42de at 8e050614c590 |
+| US1048 | Dani Okafor (engineering) | 2026-12-22 | TRUE 9, FALSE 0, UNVERIFIABLE 0 | killed 7, survived 0 | a153973b7bac938a at 8e050614c590 |
+| US1240 | Dani Okafor (engineering) | 2026-12-22 | TRUE 9, FALSE 0, UNVERIFIABLE 0 | killed 6, survived 0 | 52c964758628cfc0 at 3396ccbbc177 |
+| US1241 | Dani Okafor (engineering) | 2026-12-22 | TRUE 6, FALSE 0, UNVERIFIABLE 0 | killed 4, survived 0 | 3a63db5a923d063a at 3396ccbbc177 |

@@ -1,0 +1,25 @@
+{
+  "unit": "BG2124",
+  "digest": "446f9ccec0b86399 at 2e07a87ec5e5",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1467/BG2124-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "vitest advice back to npx",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "the test (`vitest <file> -t \\\"name\\\"`)\",",
+      "new": "the test (`npx vitest run <file> -t \\\"name\\\"`)\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_template_selector_steer.py::AdvisedFormsTests::test_every_advised_form_is_accepted_by_the_verifier",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "playwright advice back to npx",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "(`shell npx playwright test --grep @tag`)\",",
+      "new": "(`npx playwright test --grep @tag`)\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_template_selector_steer.py::AdvisedFormsTests::test_every_advised_form_is_accepted_by_the_verifier",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
