@@ -115,13 +115,13 @@ def agent_pointer_problems(text: str, root: Path = REPO) -> list[str]:
 
 
 #: CR0742's six harnesses, as the first screen must name them.
-HARNESSES = ("Claude Code", "Codex", "Cursor", "Gemini CLI", "GitHub Copilot", "opencode")
+HARNESSES = ("Claude Code", "Codex", "Gemini CLI", "GitHub Copilot", "Grok Build", "opencode")
 #: The two pages the first screen must link, relative to the repository root.
 FIRST_SCREEN_PAGES = ("docs/harnesses.md", "docs/enterprise.md")
 #: The README's count by `wc -w` at 59b649d4, before CR0742 (US1318 AC4).
 CR0742_WORDS = 1500
 #: The install table's rows, in alphabetical order, each labelled as docs/harnesses.md names it.
-TABLE_ROWS = ("Claude Code", "Codex", "Cursor", "Gemini CLI", "GitHub Copilot", "opencode")
+TABLE_ROWS = ("Claude Code", "Codex", "Gemini CLI", "GitHub Copilot", "Grok Build", "opencode")
 #: The install table's header cells this page reads, by role.
 COLUMNS = {"harness": "Harness", "target": "`--target`", "global": "Global",
            "local": "Project-local", "invoke": "Invoke as", "verify": "Verify with"}
@@ -443,10 +443,10 @@ class ReadmeFrontDoorTests(unittest.TestCase):
             "`~/.gemini/skills`", "`~/.gemini/skill`", 1), 1)
         self.assertEqual(harness_table_problems(moved),
                          ["the Gemini CLI row's Global cell is not the harness page's"])
-        elsewhere = text.replace(row["Cursor"], row["Cursor"].replace(
+        elsewhere = text.replace(row["Grok Build"], row["Grok Build"].replace(
             "`ls ~/.agents/skills/", "`ls ~/.cursor/skills/", 1), 1)
         self.assertEqual(harness_table_problems(elsewhere),
-                         ["the Cursor row's verification `ls ~/.cursor/skills/sdlc-studio/SKILL.md`"
+                         ["the Grok Build row's verification `ls ~/.cursor/skills/sdlc-studio/SKILL.md`"
                           " is backed by neither docs/INSTALL.md nor docs/harnesses.md"])
         cells = row["Codex"].split("|")
         cells[-3] = " "

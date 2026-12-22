@@ -94,10 +94,12 @@ shows it and the cell names that record; with a `not run` record every cell stay
 Three plugin manifests sit at the repository root: `.claude-plugin/plugin.json` with
 `.claude-plugin/marketplace.json` for Claude Code, `plugin.json` for Agent Plugins 1.0, and
 `gemini-extension.json` for the Gemini CLI. `install.sh` still works for every harness
-([INSTALL.md](INSTALL.md#plugin-manifests)). No manifest names a model, a tier or an effort
-setting, so a harness on a single model with no tier map installs and loads the skill with no
-refusal and no fallback to another vendor's model. `tools/plugin_manifest_check.py` holds each
-manifest to the skill's name and version and to the folder `install.sh` copies.
+([INSTALL.md](INSTALL.md#plugin-manifests)). Only the Claude Code route was installed: its
+marketplace entry is sourced from `plugin/`, which holds only the skill. The Agent Plugins and
+Gemini CLI routes are untested, and the Gemini CLI documents no subfolder install. No manifest
+names a model, a tier or an effort setting. `tools/plugin_manifest_check.py` holds each
+manifest to the skill's name and version and the `skills/` links to the folder `install.sh`
+copies.
 
 ## How each cell was verified
 

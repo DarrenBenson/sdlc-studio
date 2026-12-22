@@ -20,6 +20,7 @@ Usage:
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 import subprocess
 import sys
@@ -105,7 +106,10 @@ def check(root: Path | str, blocked: set[str] | None = None,
     unreadable: list[str] = []
     for f in targets:
         try:
-            raw = Path(f).read_bytes()
+            path = Path(f)
+            # A tracked symlink is scanned as its link text and never followed: the target
+            # may be a directory, whose own files are tracked and scanned in their place.
+            raw = os.readlink(path).encode("utf-8", "replace") if path.is_symlink() else path.read_bytes()
         except OSError as exc:
             # LL0008 again, and the same refusal `_tracked_text_files` already makes above: a
             # file the guard could not open is NOT a file it scanned clean. `read_bytes` is the

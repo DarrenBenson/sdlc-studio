@@ -155,21 +155,37 @@ in-session `$skill-installer`.
 
 ## Plugin manifests
 
-The repository carries three plugin manifests beside the installer. Each names the skill
-folder `.claude/skills/sdlc-studio` and carries the skill's version:
+The repository carries three plugin manifests beside the installer. Each carries the skill's
+name and version. A skill is found only in a `skills/` folder at the plugin root, so the
+repository root and `plugin/` each hold `skills/sdlc-studio`, a symlink to the skill folder
+`.claude/skills/sdlc-studio`, and the manifests declare no skills path:
 
-| Route | Manifest |
-| --- | --- |
-| Claude Code plugin | `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` |
-| Agent Plugins 1.0 | `plugin.json` at the repository root |
-| Gemini CLI extension | `gemini-extension.json` at the repository root |
+| Route | Manifest | Plugin root | Status |
+| --- | --- | --- | --- |
+| Claude Code plugin | `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` | `plugin/`, holding only `skills/` | Installed with the Claude Code CLI from a local marketplace |
+| Agent Plugins 1.0 | `plugin.json` at the repository root | The repository root | Untested: no Agent Plugins host was available |
+| Gemini CLI extension | `gemini-extension.json` at the repository root | The repository root | Untested: no `gemini` binary was available |
+
+Claude Code, verified: `claude plugin marketplace add <this repository>` then
+`claude plugin install sdlc-studio@sdlc-studio` into a throwaway configuration copied only the
+skill, about 26 MB in 1,075 files with `SKILL.md` at `skills/sdlc-studio/`. The cache held no
+symlink and none of `sdlc-studio/`, `docs/`, `tools/` or `CLAUDE.md`. Installing from GitHub
+rather than a local path, and a checkout that does not keep symlinks (Windows without
+`core.symlinks`), were not tried.
+
+Agent Plugins and the Gemini CLI follow their published layout (a `skills/` folder at the root)
+but nothing was installed with either. The Gemini CLI documents installing an extension from a
+repository or a local path and requires `gemini-extension.json` in the extension root; it
+documents no subfolder install and no symlink handling, so an install from this repository
+copies the whole repository, not only the skill. Use `gemini skills install` or `install.sh`
+for the supported path.
 
 `install.sh` still works for every harness and stays the supported path. No marketplace
 listing exists yet: submitting to one waits for Darren Benson's go-ahead, and nothing in this
 repository submits. `python3 tools/plugin_manifest_check.py` refuses a manifest whose name or
-version differs from the skill's, or whose folder differs from the one `install.sh` copies.
-The manifests read no model, tier or effort, so a harness on one model installs the skill
-unchanged.
+version differs from the skill's, a marketplace source other than `plugin/`, a `plugin/` that
+holds more than `skills/`, and a `skills/sdlc-studio` that is not a symlink to the folder
+`install.sh` copies. The manifests read no model, tier or effort.
 
 ## Manual install
 

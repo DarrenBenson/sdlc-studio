@@ -39,14 +39,18 @@ class ClaudeManifestTests(unittest.TestCase):
         entry = market["plugins"][0]
         self.assertEqual(entry["name"], pkg["name"])
         self.assertEqual(entry["version"], pkg["version"])
-        self.assertEqual(entry["source"], "./")
+        self.assertEqual(entry["source"], "./plugin")
 
     def test_the_declared_skills_path_holds_skill_md(self):
-        plugin = _load(".claude-plugin/plugin.json")
-        self.assertEqual(plugin["skills"], ["./" + SKILL])
-        self.assertTrue((ROOT / SKILL / "SKILL.md").is_file())
         entry = _load(".claude-plugin/marketplace.json")["plugins"][0]
-        self.assertEqual(entry["skills"], ["./" + SKILL])
+        root = ROOT / entry["source"]
+        self.assertEqual(sorted(p.name for p in root.iterdir()), ["skills"])
+        link = root / "skills" / "sdlc-studio"
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(link.resolve(), (ROOT / SKILL).resolve())
+        self.assertTrue((link / "SKILL.md").is_file())
+        for manifest in (_load(".claude-plugin/plugin.json"), entry):
+            self.assertNotIn("skills", manifest)
 
 
 class AgentPluginsTests(unittest.TestCase):
@@ -56,8 +60,11 @@ class AgentPluginsTests(unittest.TestCase):
         self.assertEqual(agent["name"], pkg["name"])
         self.assertEqual(agent["version"], pkg["version"])
         self.assertEqual(agent["version"], _load(".claude-plugin/plugin.json")["version"])
-        self.assertEqual(agent["extensions"][pmc.AGENT_NAMESPACE]["skills"], SKILL)
-        self.assertTrue((ROOT / SKILL / "SKILL.md").is_file())
+        self.assertNotIn("extensions", agent)
+        link = ROOT / "skills" / "sdlc-studio"
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(link.resolve(), (ROOT / SKILL).resolve())
+        self.assertTrue((link / "SKILL.md").is_file())
 
     def test_no_manifest_names_a_model(self):
         for rel in pmc.MANIFESTS:
@@ -75,7 +82,8 @@ class GeminiExtensionTests(unittest.TestCase):
         gem = _load("gemini-extension.json")
         self.assertEqual(gem["name"], pkg["name"])
         self.assertEqual(gem["version"], pkg["version"])
-        self.assertEqual(gem["skills"], SKILL)
+        self.assertNotIn("skills", gem)
+        self.assertTrue((ROOT / "skills" / "sdlc-studio" / "SKILL.md").is_file())
         self.assertEqual(pmc.model_mentions(gem), [])
 
 
@@ -92,6 +100,10 @@ class DriftTests(unittest.TestCase):
         skill = self.copy / SKILL
         skill.mkdir(parents=True)
         (skill / "SKILL.md").write_text("---\nname: sdlc-studio\n---\n", encoding="utf-8")
+        for where, target in (("skills", "../.claude/skills/sdlc-studio"),
+                              ("plugin/skills", "../../.claude/skills/sdlc-studio")):
+            (self.copy / where).mkdir(parents=True)
+            (self.copy / where / "sdlc-studio").symlink_to(target)
 
     def _run(self):
         return subprocess.run(
@@ -120,14 +132,56 @@ class DriftTests(unittest.TestCase):
         self.assertIn("plugin.json", renamed.stderr)
         sh.write_text(sh.read_text().replace('SKILL_NAME="renamed"', 'SKILL_NAME="sdlc-studio"'))
         self.assertEqual(self._run().returncode, 0)
-        path = self.copy / "plugin.json"
-        data = json.loads(path.read_text())
-        data["extensions"][pmc.AGENT_NAMESPACE]["skills"] = "skills/other"
+
+    def _refused(self, rel: str, edit, *needles: str):
+        path = self.copy / rel
+        original = path.read_text()
+        data = json.loads(original)
+        edit(data)
         path.write_text(json.dumps(data))
-        folder = self._run()
-        self.assertEqual(folder.returncode, 1)
-        self.assertIn("skills/other", folder.stderr)
-        self.assertIn(SKILL, folder.stderr)
+        result = self._run()
+        path.write_text(original)
+        self.assertEqual(result.returncode, 1, rel)
+        for needle in (rel, *needles):
+            self.assertIn(needle, result.stderr)
+        self.assertEqual(self._run().returncode, 0)
+
+    def test_each_claude_branch_refuses_its_own_drift(self):
+        self._refused(".claude-plugin/plugin.json", lambda d: d.update(name="other"), "name 'other'")
+        self._refused(".claude-plugin/plugin.json", lambda d: d.update(version="0.0.1"), "version '0.0.1'")
+        market = ".claude-plugin/marketplace.json"
+        self._refused(market, lambda d: d["plugins"][0].update(name="other"), "name 'other'")
+        self._refused(market, lambda d: d["plugins"][0].update(version="0.0.1"), "version '0.0.1'")
+        self._refused(market, lambda d: d["plugins"].append(dict(d["plugins"][0])), "exactly one plugin")
+        self._refused(market, lambda d: d["plugins"][0].update(source="./"), "source './'", "'./plugin'")
+
+    def test_each_other_manifest_refuses_its_own_name_and_version(self):
+        for rel in ("plugin.json", "gemini-extension.json"):
+            self._refused(rel, lambda d: d.update(name="other"), "name 'other'")
+            self._refused(rel, lambda d: d.update(version="0.0.1"), "version '0.0.1'")
+
+    def test_a_plugin_root_that_ships_more_than_the_skill_is_refused(self):
+        (self.copy / "plugin" / "docs").mkdir()
+        extra = self._run()
+        self.assertEqual(extra.returncode, 1)
+        self.assertIn("plugin/: holds ['docs', 'skills']", extra.stderr)
+
+    def test_a_skills_entry_that_is_not_the_skill_symlink_is_refused(self):
+        for where in ("skills", "plugin/skills"):
+            link = self.copy / where / "sdlc-studio"
+            link.unlink()
+            link.mkdir()
+            copied = self._run()
+            self.assertEqual(copied.returncode, 1, where)
+            self.assertIn(f"{where}/sdlc-studio: not a symlink", copied.stderr)
+            link.rmdir()
+            link.symlink_to("../.claude/skills" if where == "skills" else "../../.claude/skills")
+            elsewhere = self._run()
+            self.assertEqual(elsewhere.returncode, 1, where)
+            self.assertIn(f"{where}/sdlc-studio: resolves to", elsewhere.stderr)
+            link.unlink()
+            link.symlink_to(("../" if where == "skills" else "../../") + ".claude/skills/sdlc-studio")
+        self.assertEqual(self._run().returncode, 0)
 
 
 if __name__ == "__main__":

@@ -4,8 +4,12 @@
 Four manifests install the skill as a plugin: `.claude-plugin/plugin.json`,
 `.claude-plugin/marketplace.json`, the Agent Plugins `plugin.json` and the Gemini CLI
 `gemini-extension.json`. Each must carry the skill's name and version (`package.json` is the
-version home) and name the skill folder `install.sh` copies, `.claude/skills/<SKILL_NAME>`,
-which must hold a `SKILL.md`. No manifest may name a model, a tier or an effort setting.
+version home). Agent Plugins and the Gemini CLI find a skill only at `skills/<name>/SKILL.md`
+under the plugin root, so the repository root holds `skills/<name>`, and the Claude Code
+marketplace entry is sourced from `plugin/`, a root holding only `skills/<name>`, so a consumer
+is not given the whole repository. Both are symlinks to `.claude/skills/<SKILL_NAME>`, the
+folder `install.sh` copies, which must hold a `SKILL.md`. No manifest may name a model, a tier
+or an effort setting.
 
 Usage:
     python3 tools/plugin_manifest_check.py [--root DIR]
@@ -24,7 +28,8 @@ CLAUDE_PLUGIN = ".claude-plugin/plugin.json"
 CLAUDE_MARKETPLACE = ".claude-plugin/marketplace.json"
 AGENT_PLUGIN = "plugin.json"
 GEMINI_EXTENSION = "gemini-extension.json"
-AGENT_NAMESPACE = "io.github.darrenbenson.sdlc-studio"
+PLUGIN_ROOT = "plugin"
+CLAUDE_SOURCE = "./plugin"
 MANIFESTS = (CLAUDE_PLUGIN, CLAUDE_MARKETPLACE, AGENT_PLUGIN, GEMINI_EXTENSION)
 
 _MODEL_KEYS = {"model", "models", "tier", "tiers", "effort", "reasoning", "reasoningeffort"}
@@ -56,13 +61,6 @@ def install_skill_name(root: Path) -> str | None:
 def skill_folder(name: str) -> str:
     """The repository folder install.sh installs from for a skill name."""
     return f".claude/skills/{name}"
-
-
-def _norm(path: str) -> str:
-    path = path.replace("\\", "/")
-    while path.startswith("./"):
-        path = path[2:]
-    return path.rstrip("/")
 
 
 def model_mentions(node, where: str = "") -> list[str]:
@@ -102,15 +100,20 @@ def check(root: Path) -> list[str]:
         if found != expected:
             problems.append(f"{rel}: {field} {found!r}, expected {expected!r}")
 
-    def compare_path(rel: str, found) -> None:
-        if not isinstance(found, str) or _norm(found) != folder:
-            problems.append(f"{rel}: skills folder {found!r}, install.sh copies {folder!r}")
+    def link_target(rel: str) -> None:
+        """`rel/<name>` must be a symlink that resolves to the skill folder install.sh copies."""
+        link = root / rel / name
+        if not link.is_symlink():
+            problems.append(f"{rel}/{name}: not a symlink to {folder!r}")
+        elif link.resolve() != (root / folder).resolve():
+            problems.append(f"{rel}/{name}: resolves to {link.resolve()}, install.sh copies {folder!r}")
 
-    def list_path(rel: str, found) -> None:
-        if isinstance(found, list) and len(found) == 1:
-            compare_path(rel, found[0])
-        else:
-            problems.append(f"{rel}: skills {found!r}, expected the one folder {folder!r}")
+    link_target("skills")
+    link_target(f"{PLUGIN_ROOT}/skills")
+    plugin_dir = root / PLUGIN_ROOT
+    held = sorted(p.name for p in plugin_dir.iterdir()) if plugin_dir.is_dir() else []
+    if held != ["skills"]:
+        problems.append(f"{PLUGIN_ROOT}/: holds {held!r}, expected only 'skills'")
 
     docs = {rel: _read_json(root, rel, problems) for rel in MANIFESTS}
 
@@ -118,7 +121,6 @@ def check(root: Path) -> list[str]:
     if isinstance(manifest, dict):
         compare(CLAUDE_PLUGIN, "name", manifest.get("name"), name)
         compare(CLAUDE_PLUGIN, "version", manifest.get("version"), version)
-        list_path(CLAUDE_PLUGIN, manifest.get("skills"))
 
     market = docs[CLAUDE_MARKETPLACE]
     if isinstance(market, dict):
@@ -130,23 +132,19 @@ def check(root: Path) -> list[str]:
             compare(CLAUDE_MARKETPLACE, "name", entry.get("name"), name)
             compare(CLAUDE_MARKETPLACE, "version", entry.get("version"), version)
             source = entry.get("source")
-            if not isinstance(source, str) or _norm(source) not in ("", "."):
-                problems.append(f"{CLAUDE_MARKETPLACE}: source {source!r}, expected this repository './'")
-            list_path(CLAUDE_MARKETPLACE, entry.get("skills"))
+            if source != CLAUDE_SOURCE:
+                problems.append(f"{CLAUDE_MARKETPLACE}: source {source!r}, expected {CLAUDE_SOURCE!r}, "
+                                "a root holding only the skill")
 
     agent = docs[AGENT_PLUGIN]
     if isinstance(agent, dict):
         compare(AGENT_PLUGIN, "name", agent.get("name"), name)
         compare(AGENT_PLUGIN, "version", agent.get("version"), version)
-        ext = agent.get("extensions")
-        ours = ext.get(AGENT_NAMESPACE) if isinstance(ext, dict) else None
-        compare_path(AGENT_PLUGIN, ours.get("skills") if isinstance(ours, dict) else None)
 
     gem = docs[GEMINI_EXTENSION]
     if isinstance(gem, dict):
         compare(GEMINI_EXTENSION, "name", gem.get("name"), name)
         compare(GEMINI_EXTENSION, "version", gem.get("version"), version)
-        compare_path(GEMINI_EXTENSION, gem.get("skills"))
 
     for rel in MANIFESTS:
         if docs[rel] is not None:

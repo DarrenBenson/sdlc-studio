@@ -2,10 +2,16 @@
   "name": "sdlc-studio",
   "version": "6.7.0",
   "description": "Harness-agnostic Agent Skill for governed software delivery, human in the lead.",
-  "author": { "name": "Darren Benson" },
+  "author": {
+    "name": "Darren Benson"
+  },
   "homepage": "https://github.com/DarrenBenson/sdlc-studio",
   "repository": "https://github.com/DarrenBenson/sdlc-studio",
   "license": "MIT",
-  "keywords": ["agent-skills", "sdlc", "software-delivery", "ai-governance"],
-  "skills": ["./.claude/skills/sdlc-studio"]
+  "keywords": [
+    "agent-skills",
+    "sdlc",
+    "software-delivery",
+    "ai-governance"
+  ]
 }

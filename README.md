@@ -20,7 +20,7 @@ people own the intent and the sign-off, and the agent does the work in between. 
 reviewed independently of its author, often by another agent, and a person you name signs each
 run once, over the report it ends with. Every requirement, review and sign-off is a plain file
 committed beside the code, so the record the work leaves is the evidence. It runs in **Claude
-Code, Codex, Cursor, Gemini CLI, GitHub Copilot and opencode**, on the models your harness
+Code, Codex, Gemini CLI, GitHub Copilot, Grok Build and opencode**, on the models your harness
 provides under your own contract, and is tied to none of them
 ([harness compatibility](docs/harnesses.md), [adopting it in an enterprise](docs/enterprise.md)).
 
@@ -71,7 +71,7 @@ the author, and drops the ceremony around each unit that caught nothing.
   wall-clock forecasts beside the actuals.
 - **New in 6.3: a cost you can read.** The signed report states estimated US dollars per point,
   priced per model from the running harness's store: Claude Code, Codex CLI, Copilot CLI,
-  OpenCode or Cursor. `sprint lane run --harness <h>` runs one unit headless in any of them.
+  OpenCode or Grok Build. `sprint lane run --harness <h>` runs one unit headless in any of them.
 
 People and agents work side by side: a new project mints ids that never clash, so several people
 and agents on different machines can file work at once, and `persona generate --team` grows the
@@ -93,9 +93,9 @@ On Windows, use [install.ps1](docs/INSTALL.md#windows).
 | --- | --- | --- | --- | --- | --- |
 | Claude Code | `claude` | `~/.claude/skills` | `.claude/skills` | `/sdlc-studio`, or model-invoked | `/sdlc-studio status` |
 | Codex | `codex` | `~/.agents/skills` | `.agents/skills` | `$sdlc-studio` | `/skills` |
-| Cursor | `agents` | `~/.agents/skills` | `.agents/skills` | untested | `ls ~/.agents/skills/sdlc-studio/SKILL.md` |
 | Gemini CLI | `gemini` | `~/.gemini/skills` | `.gemini/skills` | automatic, from its description | `/skills` |
 | GitHub Copilot | `copilot` | `~/.agents/skills` | `.github/skills` | ask in chat | `copilot skill list` |
+| Grok Build | `agents` | `~/.agents/skills` | `.agents/skills` | untested | `ls ~/.agents/skills/sdlc-studio/SKILL.md` |
 | opencode | `opencode` | `~/.config/opencode/skills` | `.opencode/skills` | found by its skill tool | `ls ~/.config/opencode/skills/sdlc-studio/SKILL.md` |
 
 Copilot here is GitHub Copilot CLI; Copilot in an editor is untested. What each harness gives,

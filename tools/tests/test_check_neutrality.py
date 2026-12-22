@@ -140,6 +140,29 @@ class UnreadableFileTests(unittest.TestCase):
             cn._tracked_text_files = original
         self.assertIn("gone.md", str(ctx.exception))
 
+class SymlinkTests(unittest.TestCase):
+    """A tracked symlink to a directory is scanned as its link text, never followed."""
+
+    def test_a_symlink_to_a_directory_is_scanned_by_its_link_text_not_refused(self):
+        d = Path(tempfile.mkdtemp())
+        (d / "real").mkdir()
+        (d / "link").symlink_to("real")
+        self.assertEqual(cn.check(d, blocked=BLOCK, files=[d / "link"]), [])
+
+    def test_a_blocklisted_name_in_the_link_text_is_still_found(self):
+        d = Path(tempfile.mkdtemp())
+        (d / SENTINEL).mkdir()
+        (d / "link").symlink_to(SENTINEL)
+        found = cn.check(d, blocked=BLOCK, files=[d / "link"])
+        self.assertEqual([f["file"] for f in found], [str(d / "link")])
+
+    def test_a_dangling_symlink_is_scanned_and_a_missing_file_still_refuses(self):
+        d = Path(tempfile.mkdtemp())
+        (d / "dangling").symlink_to("nowhere")
+        self.assertEqual(cn.check(d, blocked=BLOCK, files=[d / "dangling"]), [])
+        with self.assertRaises(SystemExit):
+            cn.check(d, blocked=BLOCK, files=[d / "gone.md"])
+
 
 if __name__ == "__main__":
     unittest.main()
