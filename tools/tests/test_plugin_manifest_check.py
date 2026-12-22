@@ -163,6 +163,40 @@ class DriftTests(unittest.TestCase):
             self._refused(rel, lambda d: d.update(name="other"), "name 'other'")
             self._refused(rel, lambda d: d.update(version="0.0.1"), "version '0.0.1'")
 
+    def test_a_skill_folder_without_skill_md_is_refused(self):
+        (self.copy / SKILL / "SKILL.md").unlink()
+        result = self._run()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(f"{SKILL}/SKILL.md: missing, install.sh copies {SKILL}", result.stderr)
+
+    def test_a_symlink_or_a_missing_folder_on_the_plugin_root_path_is_refused(self):
+        claude = self.copy / ".claude"
+        moved = self.copy / "elsewhere"
+        claude.rename(moved)
+        claude.symlink_to("elsewhere")
+        first = self._run()
+        self.assertEqual(first.returncode, 1)
+        self.assertIn("plugin root ./.claude/skills/sdlc-studio reaches .claude, which is not a real "
+                      "directory", first.stderr)
+        claude.unlink()
+        gone = self._run()
+        self.assertIn("reaches .claude, which is not a real directory", gone.stderr)
+        moved.rename(claude)
+        self.assertEqual(self._run().returncode, 0)
+
+    def test_the_scan_loop_reports_each_model_in_each_manifest(self):
+        for rel in pmc.MANIFESTS:
+            for key in ("model", "defaultModel", "modelId", "reasoning_effort"):
+                self._refused(rel, lambda d, key=key: d.update({key: "x"}),
+                              f"{rel}: names a model, tier or effort at /{key}")
+            self._refused(rel, lambda d: d.update(description="runs on o3"), "names a model, tier or effort at")
+
+    def test_the_scan_sees_more_key_and_value_shapes(self):
+        for node in ({"defaultModel": "x"}, {"a": {"modelId": "x"}}, {"reasoning_effort": "x"},
+                     {"a": "kimi-k2"}, {"a": "o3"}, {"a": "deepseek-v3"}, {"a": ["kimi"]}):
+            self.assertTrue(pmc.model_mentions(node), node)
+        self.assertEqual(pmc.model_mentions({"name": "sdlc-studio", "keywords": ["tools", "go"]}), [])
+
     def test_a_leftover_plugin_folder_is_refused(self):
         (self.copy / "plugin" / "docs").mkdir(parents=True)
         extra = self._run()
@@ -244,11 +278,13 @@ class SymlinkFreeInstallTests(unittest.TestCase):
             self.assertTrue(step.is_dir(), step)
         for declared in entry["skills"]:
             self.assertTrue((root / declared / "SKILL.md").is_file(), declared)
-        # the skill folder is the whole root: no project records or repository files beside SKILL.md
+        # the real skill folder, which is the whole root, holds no project records or repository files
         self.assertEqual(root.relative_to(self.copy).as_posix(), SKILL)
-        self.assertFalse((root / "sdlc-studio").exists())
-        self.assertFalse((root / "package.json").exists())
-        self.assertFalse((self.copy / "plugin").exists())
+        shipped = {p.name for p in (ROOT / SKILL).iterdir()}
+        self.assertIn("SKILL.md", shipped)
+        self.assertEqual(shipped & {"sdlc-studio", "docs", "tools", "plugin", "package.json", "CLAUDE.md",
+                                    "install.sh", ".git"}, set())
+        self.assertFalse((ROOT / "plugin").exists())
         # the real tree has no symlink under the skill folder to turn into a file
         self.assertEqual(_symlinks_in(SKILL), {})
         # and the Claude route does not read the text-file symlink the other routes keep
@@ -262,6 +298,18 @@ class SymlinkFreeInstallTests(unittest.TestCase):
         self.assertIn("core.symlinks", refused.stderr)
         # the Claude route alone is installable from that checkout
         self.assertNotIn(".claude-plugin/marketplace.json", refused.stderr)
+
+    def test_install_page_keeps_install_sh_the_supported_path(self):
+        text = " ".join((ROOT / "docs" / "INSTALL.md").read_text(encoding="utf-8").split())
+        self.assertIn("`install.sh` still works for every harness and stays the supported path.", text)
+
+    def test_harnesses_page_describes_the_routes_as_the_tree_holds_them(self):
+        text = " ".join((ROOT / "docs" / "harnesses.md").read_text(encoding="utf-8").split())
+        self.assertIn("marketplace entry is sourced from the skill folder itself, so it needs no symlink.", text)
+        self.assertIn("need a checkout that keeps symlinks", text)
+        self.assertIn("holds each manifest to the skill's name and version and the `skills/sdlc-studio` "
+                      "link to the folder `install.sh` copies.", text)
+        self.assertNotIn("`skills/` links", text)
 
     def test_install_page_names_the_symlink_requirement(self):
         text = " ".join((ROOT / "docs" / "INSTALL.md").read_text(encoding="utf-8").split())

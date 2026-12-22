@@ -269,5 +269,20 @@ class HarnessNeutralDocsTests(unittest.TestCase):
                          ["docs/why-sdlc-studio.md has no agentic-execution line"])
 
 
+    def test_the_source_location_section_says_it_is_not_a_dependency(self) -> None:
+        text = flatten((REPO / "docs" / "harnesses.md").read_text(encoding="utf-8"))
+        start = text.index("## Where the source lives")
+        section = text[start:text.index("## Agents in each harness", start)]
+        for sentence in (
+                "The path is only this repository's own copy, not a dependency: the installers copy "
+                "the skill to each harness's own folder, the ones the matrix above lists.",
+                "The skill does not require Claude Code or a Claude model."):
+            self.assertIn(sentence, section)
+        # a reversed or deleted sentence is caught
+        self.assertNotIn("The skill does not require Claude Code or a Claude model.",
+                         section.replace("does not require", "requires"))
+        self.assertNotIn("not a dependency", section.replace("not a dependency", "a dependency"))
+
+
 if __name__ == "__main__":
     unittest.main()

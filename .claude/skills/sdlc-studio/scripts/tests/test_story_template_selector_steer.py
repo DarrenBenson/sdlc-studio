@@ -108,6 +108,28 @@ class AdvisedFormsTests(unittest.TestCase):
         heads = {f.split()[0] for forms in sources.values() for f in forms}
         self.assertTrue({"pytest", "vitest", "shell"} <= heads, heads)
 
+    def _unknown_runner_spans(self, text: str) -> list[str]:
+        """Backticked spans that name a test runner after some other first word, which `_forms` skips."""
+        words_of_runners = {"pytest", "vitest", "playwright", "jest", "mocha", "npx", "npm", "yarn",
+                            "pnpm", "bun", "bunx", "uvx", "tox", "nox"}
+        out = []
+        for span in _SPAN.findall(text):
+            words = span.split()
+            if len(words) > 1 and words[0] not in _RUNNER_HEADS and words_of_runners & set(words):
+                out.append(span)
+        return out
+
+    def test_an_advised_form_under_an_unknown_runner_word_fails(self) -> None:
+        for bad in ("python -m pytest tests/test_x.py", 'bunx vitest run a.test.ts -t "n"'):
+            self.assertEqual(self._unknown_runner_spans(f"use `{bad}` here"), [bad])
+            self.assertEqual(_forms(f"use `{bad}` here"), [], "positive control: _forms skips it")
+        texts = [_section(TEMPLATE, "**Verify** names"), _section(BEST, "### Select a named test"),
+                 _section(E2E, "## One Spec Per User Flow"),
+                 " ".join(verify_ac._WHOLE_SUITE_NARROWER.values())]
+        texts += [verify_ac.lint_whole_suite(line) for line in _WHOLE_SUITE_LINES]
+        for text in texts:
+            self.assertEqual(self._unknown_runner_spans(text), [], text[:80])
+
     def test_a_bare_npx_form_fails_the_parser(self) -> None:
         for bare in ('npx vitest run path/to/file.test.ts -t "name"',
                      "npx playwright test --grep @tag"):

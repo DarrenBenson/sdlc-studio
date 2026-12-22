@@ -71,6 +71,16 @@ class WholeSuiteLintTests(unittest.TestCase):
         self.assertIn("`shell npx playwright test --grep @tag`", out)
         self.assertNotIn("REFUSED", out)
 
+    def test_the_npm_advice_reads_exactly(self) -> None:
+        npm = ("run one file and one test directly (`vitest <file> -t \"name\"`, "
+               "or a pytest node id)")
+        self.assertEqual(verify_ac._WHOLE_SUITE_NARROWER["npm"], npm)
+        self.assertEqual(
+            verify_ac.lint_whole_suite("shell npm test"),
+            "this line runs a whole suite, so any failure anywhere fails the criterion and a run "
+            f"costs the whole suite: {npm}. If the whole suite really is the subject, add "
+            "`- **Whole-suite:** <why>` under the Verify line")
+
     def test_narrowed_lines_are_not_flagged(self) -> None:
         for armed in (False, True):
             code, out, err = _lint(_story(NARROW), armed=armed)

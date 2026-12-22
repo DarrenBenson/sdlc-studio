@@ -105,9 +105,9 @@ Three plugin manifests sit at the repository root: `.claude-plugin/plugin.json` 
 ([INSTALL.md](INSTALL.md#plugin-manifests)). Only the Claude Code route was installed: its
 marketplace entry is sourced from the skill folder itself, so it needs no symlink. The Agent
 Plugins and Gemini CLI routes are untested, need a checkout that keeps symlinks, and the Gemini
-CLI documents no subfolder install. No manifest
-names a model, a tier or an effort setting. `tools/plugin_manifest_check.py` holds each
-manifest to the skill's name and version and the `skills/` links to the folder `install.sh`
+CLI documents no subfolder install. No manifest names a model, a tier or an effort setting.
+`tools/plugin_manifest_check.py` holds each manifest to the skill's name and version and the
+`skills/sdlc-studio` link to the folder `install.sh`
 copies.
 
 ## How each cell was verified

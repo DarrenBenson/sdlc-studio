@@ -32,9 +32,11 @@ GEMINI_EXTENSION = "gemini-extension.json"
 OLD_PLUGIN_ROOT = "plugin"
 MANIFESTS = (CLAUDE_PLUGIN, CLAUDE_MARKETPLACE, AGENT_PLUGIN, GEMINI_EXTENSION)
 
-_MODEL_KEYS = {"model", "models", "tier", "tiers", "effort", "reasoning", "reasoningeffort"}
+_MODEL_KEYS = {"model", "models", "tier", "tiers", "effort", "reasoning", "reasoningeffort",
+               "defaultmodel", "modelid", "reasoning_effort", "default_model", "model_id"}
 _MODEL_VALUE = re.compile(
-    r"\b(claude|gpt|gemini|grok|llama|mistral|o[134])-[\w.-]*\d|\b(opus|sonnet|haiku)\b", re.I)
+    r"\b(claude|gpt|gemini|grok|llama|mistral|o[134])-[\w.-]*\d|\b(opus|sonnet|haiku|kimi|deepseek)\b"
+    r"|\bo[134]\b", re.I)
 
 
 def _read_json(root: Path, rel: str, problems: list[str]):
