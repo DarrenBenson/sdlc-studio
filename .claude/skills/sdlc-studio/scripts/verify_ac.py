@@ -2831,9 +2831,9 @@ def _skip_in_sight(test_file: str, root: Path) -> bool:
     text = sdlc_md.read_text_safe(path, None)
     if text is None or re.search("skip", text, re.I) or _MAY_NOT_RUN.search(text):
         return True
-    return any(_MAY_NOT_RUN.search(sdlc_md.read_text_safe(d / "conftest.py", None) or "skip(")
-               for d in path.parents if (d == root or root in d.parents)
-               and (d / "conftest.py").is_file())
+    above = [sdlc_md.read_text_safe(d / "conftest.py", None) for d in path.parents
+             if (d == root or root in d.parents) and (d / "conftest.py").is_file()]
+    return any(text is None or _MAY_NOT_RUN.search(text) for text in above)
 
 
 def _collected_classes(text: str) -> set[str]:

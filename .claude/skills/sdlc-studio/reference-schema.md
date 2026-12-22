@@ -113,8 +113,8 @@ types and is always present. The remaining vocabulary is per type; the fields a 
 | Type | Header fields (beyond `Status`) |
 | --- | --- |
 | epic | `Owner`, `Reviewer`, `Created`, `Target Release`, `GitHub Issue` |
-| story | `Epic`, `Persona`, `Serves`, `Owner`, `Reviewer`, `Estimated-by`, `Delivered-by`, `Created`, `GitHub Issue`, `Affects`, `Points`, `Depends on`, `Revert-check-exempt`, `Small-change` |
-| bug | `Severity`, `Priority`, `Points`, `Estimated-by`, `Delivered-by`, `Reporter`, `Assignee`, `Created`, `Revert-check-exempt`, `Small-change`, `Affects` |
+| story | `Epic`, `Persona`, `Serves`, `Owner`, `Reviewer`, `Estimated-by`, `Delivered-by`, `Created`, `GitHub Issue`, `Affects`, `Points`, `Depends on`, `Revert-check-exempt`, `Small-change`, `Small-change-delivered` |
+| bug | `Severity`, `Priority`, `Points`, `Estimated-by`, `Delivered-by`, `Reporter`, `Assignee`, `Created`, `Revert-check-exempt`, `Small-change`, `Small-change-delivered`, `Affects` |
 | change request | `Priority`, `Type`, `Size`, `Requester`, `Estimated-by`, `Delivered-by`, `Date`, `Affects`, `Depends on`, `GitHub Issue` |
 | RFC | `Priority`, `Size`, `Author`, `Date`, `Spans`, `Related`, `Supersedes / Superseded by`, `Cross-repo note` |
 
@@ -128,8 +128,8 @@ may contain is part of the contract:
 - **`Small-change`** is `> **Small-change:** <sha>`: the marker that the unit took the
   small-change path and the commit its change is measured against. `small_change.py start`
   writes it once and a re-run keeps it; name it as `--base` to `verify_ac.py revert-check`.
-  A run that delivers the unit clears it: the unit's base is then the run's. A unit a run held
-  and did not deliver keeps it.
+  A run that delivers the unit renames it `Small-change-delivered`: the unit's base is then the
+  run's. A move out of a delivered status names it back, and a unit a run did not deliver keeps it.
 
 Fields are additive: a consumer must tolerate an unknown field rather than reject the
 artefact, because a new optional field is a minor-version change (see Compatibility Policy).

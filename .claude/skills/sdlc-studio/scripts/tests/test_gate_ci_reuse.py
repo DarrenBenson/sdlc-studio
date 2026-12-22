@@ -262,6 +262,10 @@ class ReuseNeverHidesARedTests(unittest.TestCase):
                 (root / name).write_text(text, encoding="utf-8")
                 self.assertEqual(split()[1], [], f"{name} can keep a test from running")
                 (root / name).unlink()
+        with self.subTest(settings="unreadable"):
+            (root / "conftest.py").write_bytes(b"\xff\xfe\x00")
+            self.assertEqual(split()[1], [], "a conftest nobody can read may skip anything")
+        (root / "conftest.py").write_text("", encoding="utf-8")  # empty, so it shows no skip
         # Settings that a filter could read as narrowing, and that narrow nothing.
         (root / "pytest.ini").write_text("[pytest]\npython_files = test_*.py\n", encoding="utf-8")
         (root / "tox.ini").write_text("[testenv]\ncommands = python -m pytest\n", encoding="utf-8")
@@ -276,6 +280,9 @@ class ReuseNeverHidesARedTests(unittest.TestCase):
                 root / "sdlc-studio" / "stories" / "US0002-beta.md", root), repr(text))
         self.assertTrue(verify_ac.story_tests_defined(
             root / "sdlc-studio" / "stories" / "US0001-alpha.md", root), "positive control")
+        bare = root / "sdlc-studio" / "stories" / "US0001-alpha.md"
+        bare.write_text("# US0001: alpha\n\n> **Status:** Done\n", encoding="utf-8")
+        self.assertFalse(verify_ac.story_tests_defined(bare, root), "no criterion, nothing to refer")
 
     #: Skips no reading of the test file finds, by story: (file under the root, its text).
     HIDDEN = {
@@ -321,6 +328,14 @@ class ReuseNeverHidesARedTests(unittest.TestCase):
         self.assertFalse(allowed, "CI may have skipped a test it took by reference")
         self.assertIn("4 AC(s) verified by reference to CI run 9001, not executed", reason)
         self.assertIn("gate.py --release --full", reason)
+        # A red run is no green to record, and the stamp that stood is left as it was.
+        record = root / release_cut.VERIFY_RUN_REL
+        kept = record.read_text(encoding="utf-8")
+        record.write_text(gate.json.dumps({**gate.json.loads(kept), "count": 2}), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "was red .2 finding"):
+            release_cut.record_green(root, "HEAD")
+        self.assertEqual(release_cut.green_stamp(root), stamp)
+        record.write_text(kept, encoding="utf-8")
         # An older stamp holds no count: the verdict is the one it always gave.
         for key in ("by_reference_acs", "by_reference_runs"):
             del stamp[key]

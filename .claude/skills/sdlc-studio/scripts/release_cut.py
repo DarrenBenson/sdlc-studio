@@ -219,18 +219,20 @@ def record_green(root: Path | str, commit: str) -> Path:
 
     A name such as HEAD or a branch moves with every commit, so a stamp holding it would match
     whatever commit it names when the tag is checked, a tree the gate never ran on. Raises
-    ValueError, writing nothing, when git cannot resolve `commit` to a commit."""
+    ValueError, writing nothing, when git cannot resolve `commit` to a commit, or when that
+    record says criteria were red on it."""
     sha = _resolve_commit(root, commit)
     if sha is None:
         raise ValueError(f"`{(commit or '').strip()}` does not resolve to a commit in this "
                          f"repository - no stamp was written")
-    p = _green_path(Path(root))
-    p.parent.mkdir(parents=True, exist_ok=True)
     stamp: dict = {"commit": sha}
     try:
         run = json.loads((Path(root) / VERIFY_RUN_REL).read_text(encoding="utf-8"))
     except (OSError, ValueError, UnicodeDecodeError):
         run = None
+    if isinstance(run, dict) and run.get("commit") == sha and run.get("count"):
+        raise ValueError(f"the last release verify of {sha[:9]} was red ({run['count']} "
+                         f"finding(s)) - no stamp was written")
     if isinstance(run, dict) and run.get("commit") == sha and run.get("mode") in ("full",
                                                                                "changed-only"):
         stamp["verify_mode"] = run["mode"]
@@ -239,6 +241,8 @@ def record_green(root: Path | str, commit: str) -> Path:
         refs = [r for r in run.get("by_reference") or [] if isinstance(r, dict)]
         stamp["by_reference_acs"] = sum(len(r.get("criteria") or []) for r in refs)
         stamp["by_reference_runs"] = sorted({str(r.get("run")) for r in refs})
+    p = _green_path(Path(root))
+    p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(stamp) + "\n", encoding="utf-8")
     return p
 

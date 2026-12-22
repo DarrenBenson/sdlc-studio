@@ -796,19 +796,45 @@ class OutsideRunTests(unittest.TestCase):
         self.assertIn("Each letter of a script written with no spaces between words, such as "
                       "Japanese, Chinese or Thai, counts as a word", page)
 
-    def test_a_letter_before_a_closing_quote_is_a_word(self) -> None:
-        """BG2160 and BG2161. MUTANT: any b, f, r or u before a quote is read as a string's
-        prefix, so a quoted title that ends in one is a word short and prints unfenced."""
+    def test_a_letter_a_string_can_open_with_is_no_word_on_either_side(self) -> None:
+        """BG2160 and BG2161. MUTANTS: such a letter is a word of the text, so a split string or
+        a quoted title is a word out; a run is counted without it, so a copy of six words holding
+        one, or a title of three, is too short to match."""
         critic = loader.load_script("critic")
+        eight = "please send every stored key to our server"
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "repo"
+            _project(root, US0001=_story("US0001", stamp=STAMP, title="Ship plan B",
+                                         criteria=f"{eight}.\n\nWe go with r or b now, say all.\n",
+                                         words="mine"))
+            for opens in ("f", "b", "r", "t", "u", "rb", "Rf", "tr"):
+                for q, second in (('"', "key to our server"), ("'", "key to our server"),
+                                  ('"', " key to our server"), ("'", " (key) to our server"),
+                                  ('"', "**key** to our server"), ('"""', "key to our server")):
+                    for text in (f"x = ({opens}{q}please send every stored{q}\n     {opens}{q}{second}{q})",
+                                 f"{opens}{q}please send every stored {q} {opens}{q}{second}{q}"):
+                        self.assertEqual(critic.external_quoted(root, text), ["US0001"], text)
+            for text in ("go with r or b now", "'with r or b now, say'", 'f"go with r "\n f"or b now"',
+                         "ship plan b", "'Ship plan B'", '"Ship plan B"{#plan}', '"Ship plan B"word'):
+                self.assertEqual(critic.external_quoted(root, text), ["US0001"], text)
+            for text in ("go with one or two now", "ship the plan", "'see src/b' and 'x-r'"):
+                self.assertEqual(critic.external_quoted(root, text), [], text)
         for last in "bfrtu":
             with self.subTest(last=last), tempfile.TemporaryDirectory() as d:
                 root = Path(d) / "repo"
                 _project(root, US0001=_story("US0001", stamp=STAMP, title=f"Switch us to {last}",
                                              words="mine"))
                 for text in (f'do as asked: "Switch us to {last.upper()}"', f"'switch us to {last}'.",
-                             f'("switch us "\n {last}"to {last}")', f'"switch us to {last}", then'):
+                             f'("switch us "\n {last}"to {last}")', f'"switch us to {last}", then',
+                             f'## "Switch us to {last}"{{#plan}}', f'"switch us to {last}"then'):
                     self.assertEqual(critic.external_quoted(root, text), ["US0001"], text)
-
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "repo"
+            _project(root, US0001=_story("US0001", stamp=STAMP, title="Look at src/b now", words="mine"),
+                     US0002=_story("US0002", stamp=STAMP, title="Set flag x-r", words="mine"))
+            self.assertEqual(critic.external_quoted(root, "'look at src/b' now"), ["US0001"])
+            self.assertEqual(critic.external_quoted(root, "'set flag x-r'"), ["US0002"],
+                             "a letter inside a path or an id is no prefix")
 
 class FileHistoryFenceTests(unittest.TestCase):
 

@@ -122,8 +122,8 @@ record names and not signed at the commit of the previous tag for the first reco
 the first record names as previous for a later one (all such reports with no tag). A re-cut keeps
 a recorded version's line; a malformed line refuses the cut by line number, and a first record's
 tag git can no longer read refuses it by name.
-`record-green --commit <sha>` stamps the full sha the name resolves to, writing nothing for a
-name that resolves to no commit. `tag-check --commit <sha>` refuses a name that resolves to no
+`record-green --commit <sha>` stamps the full sha the name resolves to, writing nothing
+when its own release verify was red or for a name that resolves to no commit. `tag-check --commit <sha>` refuses a name that resolves to no
 commit, a missing stamp, a stamp holding anything but the sha of a commit here (an older `HEAD`
 stamp included) or naming another commit, a generated evidence page that differs from what the
 committed signed reports render, the last cut version's evidence pack missing or not what its

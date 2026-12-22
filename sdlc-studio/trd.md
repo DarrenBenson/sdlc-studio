@@ -695,7 +695,7 @@ and `transition.py` is its gate: it refuses the delivered status when the change
 path, when no independent verdict judged the declared files as they stand (the `code:` tokens on its
 row), or when an executable criterion has no recorded green run over them. The field stays while a
 run holds the unit and is cleared when a run delivers it, so a unit a run drops or stops with is
-still held here.
+still held here. The base is kept under `Small-change-delivered`, and a reopen gives the field back.
 
 #### JSON state files (under `.local/`)
 

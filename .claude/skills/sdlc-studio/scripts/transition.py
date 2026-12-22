@@ -791,6 +791,15 @@ def annotate(repo_root: Path | str, artifact_id: str, field: str, value: str) ->
             "changed": new_text != text, "path": str(path)}
 
 
+def _renamed_field(text: str, name: str, new: str) -> str:
+    """`text` with the label of the metadata field `name` in its head made `new`, its value and
+    place kept, and any field `new` already there taken out."""
+    text = _without_field(text, new)
+    cut = re.search(r"^## ", text, re.M)
+    at = cut.start() if cut else len(text)
+    return text[:at].replace(f"**{name}:**", f"**{new}:**") + text[at:]
+
+
 def _without_field(text: str, name: str) -> str:
     """`text` with the metadata field `name` taken out of its head (everything above the first
     `## ` heading), in each shape `sdlc_md.extract_field` reads: a line of its own goes with its
@@ -1199,6 +1208,8 @@ def _unanswered_delivery_reject(root, uid: str) -> str | None:
     return f"{sdlc_md.display_id(root, uid)} carries an {UNANSWERED_REJECT} ({who}): {detail}"
 
 
+#: Where the base of a small change goes when a run delivers its unit, kept for a reopen.
+SMALL_CHANGE_DELIVERED = "Small-change-delivered"
 #: The `Small-change` field line a unit that took the small-change path carries. Its mere presence
 #: binds the gate below, so an empty or unreadable value is refused, never read as "not on the path".
 _SMALL_CHANGE_LINE = re.compile(r"(?:^|\u00b7)[ \t]*>?[ \t]*\*\*Small-change:\*\*", re.M)
@@ -1927,14 +1938,24 @@ def transition(repo_root: Path | str, artifact_id: str, new_status: str,
                 new_text, bypassed, result["id"], new_status)
     # A run delivers this unit, so the run accounts for it: its close is owed (`close_owed`) and
     # its base is the run's (`run_state.unit_base_ref`). Until that moment the field stays, so a
-    # unit a run drops, or stops with undelivered, is still held to the path's own review.
+    # unit a run drops, or stops with undelivered, is still held to the path's own review. The
+    # base stays under `SMALL_CHANGE_DELIVERED`, and a move out of a delivered status, whatever
+    # run is open, puts the field back: the unit is undelivered again.
     if (type_ in ("story", "bug") and carries_small_change(new_text)
             and sdlc_md.is_delivered_terminal(type_, target_canon or "")
             and _open_run_holds(root, sdlc_md.norm_id(artifact_id))):
         base = (sdlc_md.extract_field(new_text, "Small-change") or "").strip()
-        new_text = _without_field(new_text, "Small-change")
+        new_text = _renamed_field(new_text, "Small-change", SMALL_CHANGE_DELIVERED)
         said = (f"the open run delivers {result['id']}, so its `Small-change` field (base "
                 f"{base or 'not recorded'}) is cleared and the run's close accounts for it")
+        gate_warn = result["warning"] = f"{gate_warn}; {said}" if gate_warn else said
+    elif (sdlc_md.extract_field(new_text, SMALL_CHANGE_DELIVERED) is not None
+            and not sdlc_md.is_delivered_terminal(type_, target_canon or "")):
+        new_text = (_without_field(new_text, SMALL_CHANGE_DELIVERED)
+                    if carries_small_change(new_text)
+                    else _renamed_field(new_text, SMALL_CHANGE_DELIVERED, "Small-change"))
+        said = (f"{result['id']} is no longer delivered, so it is back on the small-change path "
+                f"from the base it held")
         gate_warn = result["warning"] = f"{gate_warn}; {said}" if gate_warn else said
     out = _post_write_sync_and_record(root, type_, path, new_text, result, current,
                                       new_status, vocab, gate_warn, metrics)

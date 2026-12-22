@@ -774,14 +774,14 @@ class SecondSeatRoundTests(_Fixture):
         self._recorded(("sam (qa)", "REJECT"), ("sam (qa)", "APPROVE"))
         proc = self._record("kim (qa)")
         self.assertEqual(2, proc.returncode, self._out(proc))
-        self.assertIn("2 review round(s) recorded by the qa seat, at the cap of 2",
+        self.assertIn("2 review round(s) counted for the qa seat, at the cap of 2",
                       self._out(proc))
         self.assertIn("--ruling", self._out(proc))
         self._recorded(("lee (product)", "REJECT"), ("lee (product)", "APPROVE"))
         for reviewer, seat in (("sam (qa)", "qa"), ("lee (product)", "product")):
             proc = self._record(reviewer)
             self.assertEqual(2, proc.returncode, self._out(proc))
-            self.assertIn(f"recorded by the {seat} seat", self._out(proc))
+            self.assertIn(f"counted for the {seat} seat", self._out(proc))
 
     def test_a_reviewer_who_names_no_seat_is_no_fresh_start(self) -> None:
         """AC2. MUTANTS: an id that names no seat is a seat of its own, so each new name brings
@@ -800,7 +800,37 @@ class SecondSeatRoundTests(_Fixture):
         self._recorded(("alex", "REJECT"), ("alex", "APPROVE"))
         proc = self._record("sam (qa)")
         self.assertEqual(2, proc.returncode, self._out(proc))
-        self.assertIn("recorded by the qa seat", self._out(proc))
+        self.assertIn("counted for the qa seat", self._out(proc))
+
+    def test_a_verdict_with_no_seat_hands_no_seat_fresh_rounds(self) -> None:
+        """AC2. A seatless APPROVE between two rounds of one seat ends no count, whichever order
+        the names come in. MUTANTS: any next row closes a review; a seatless one closes a seat's;
+        any one closes it for a reviewer who names no seat."""
+        for names in (("lee (product)", "alex"), ("alex",), ("lee (product)",)):
+            with self.subTest(between=names):
+                self.tearDown()
+                self.setUp()
+                self._config()
+                self._recorded(("sam (qa)", "REJECT"), ("sam (qa)", "APPROVE"))
+                for name in names:
+                    proc = self._record(name)
+                    self.assertEqual(2 if name == "alex" else 0, proc.returncode, self._out(proc))
+                for verdict in ("REJECT", "APPROVE"):
+                    proc = self._record("sam (qa)", verdict)
+                    self.assertEqual(2, proc.returncode, self._out(proc))
+        self.tearDown()
+        self.setUp()
+        self._config()
+        self._recorded(("alex", "APPROVE"), ("sam (qa)", "REJECT"), ("sam (qa)", "APPROVE"))
+        for name in ("alex", "sam (qa)"):
+            proc = self._record(name, "REJECT")
+            self.assertEqual(2, proc.returncode, "a closed review gives one more, no more")
+        self.tearDown()
+        self.setUp()
+        self._config()
+        self._recorded(("sam (qa)", "APPROVE"), ("alex", "APPROVE"))
+        proc = self._record("sam (qa)", "REJECT")
+        self.assertEqual(2, proc.returncode, "alex's review closed none of the qa seat's")
 
     def test_a_run_and_a_carried_unit_count_both_seats_together(self) -> None:
         """AC2. The same verdicts in a run refuse the second seat; so do they for a unit once
@@ -945,12 +975,14 @@ class RunTakesTheUnitTests(_Fixture):
 
     def _delivered(self, uid: str, path: Path, status: str) -> None:
         """The open run delivers `uid`: its field goes, once, and the move says so with the base."""
-        self.assertIn(self.head, path.read_text(encoding="utf-8"), "the run left the field alone")
+        self.assertIn(f"**Small-change:** {self.head}", path.read_text(encoding="utf-8"),
+                      "the run left the field alone")
         proc = self._run("transition.py", "set", uid, status, "--force")
         said = self._out(proc)
         self.assertEqual(0, proc.returncode, said)
         text = path.read_text(encoding="utf-8")
         self.assertNotIn("**Small-change:**", text)
+        self.assertIn(f"**Small-change-delivered:** {self.head}", text, "kept for a reopen")
         self.assertIn("**Severity:** Low", text)
         self.assertIn("The `Small-change` field.", text)
         self.assertEqual(1, said.count(f"the open run delivers {uid}, so {self.CLEARED} {self.head})"),
@@ -979,7 +1011,7 @@ class RunTakesTheUnitTests(_Fixture):
         for uid in ("BG0002", "BG0099"):
             proc = self._run("transition.py", "set", uid, "Fixed", "--force")
             self.assertNotIn(self.CLEARED, self._out(proc))
-        self.assertIn(self.head, kept.read_text(encoding="utf-8"))
+        self.assertIn(f"**Small-change:** {self.head}", kept.read_text(encoding="utf-8"))
         self.assertIn("**Status:** Fixed", plain.read_text(encoding="utf-8"))
 
     def test_a_dry_run_and_an_abandonment_leave_the_field(self) -> None:
@@ -988,7 +1020,7 @@ class RunTakesTheUnitTests(_Fixture):
         self._plan("BG0001", "BG0003")
         for args in (("Fixed", "--force", "--dry-run"), ("Won't Fix", "--force")):
             self.assertEqual(0, self._run("transition.py", "set", "BG0003", *args).returncode)
-            self.assertIn(self.head, unit.read_text(encoding="utf-8"))
+            self.assertIn(f"**Small-change:** {self.head}", unit.read_text(encoding="utf-8"))
 
     def _still_on_the_path(self, uid: str, base: str, file: str) -> None:
         """`uid` holds its field, its brief diffs from it, and Fixed is refused for its review."""
@@ -1030,6 +1062,37 @@ class RunTakesTheUnitTests(_Fixture):
         with contextlib.redirect_stderr(io.StringIO()):
             self.sprint.call_it_here(self.root, "enough")
         self._still_on_the_path("BG0007", self.head, "src/BG0007.py")
+
+    def test_a_unit_delivered_and_then_reopened_is_back_on_the_path(self) -> None:
+        """BG2164. Reopened inside the run and then dropped, stopped with, or reopened once the run
+        has stopped. MUTANTS: the base is not kept; a reopen leaves it where it was. Control: a
+        move between two delivered statuses gives nothing back, and a second delivery clears it."""
+        for uid in ("BG0002", "BG0003", "BG0004", "BG0005"):
+            self._unit(uid)
+        path = self._unit("BG0006", field=" \u00b7 **Small-change:** {base} \u00b7 **Priority:** P2")
+        self._commit("chore(BG0002): the run opens at a later commit than the field's")
+        self._plan("BG0002", "BG0003", "BG0004", "BG0005", "BG0006")
+
+        def move(uid: str, status: str) -> str:
+            proc = self._run("transition.py", "set", uid, status, "--force")
+            self.assertEqual(0, proc.returncode, self._out(proc))
+            return self._out(proc)
+        for uid in ("BG0002", "BG0003", "BG0004", "BG0005", "BG0006"):
+            self.assertIn(self.CLEARED, move(uid, "Fixed"))
+        self.assertNotIn("back on the small-change path", move("BG0005", "Verified"))
+        before = path.read_text(encoding="utf-8")
+        for uid in ("BG0002", "BG0003", "BG0006"):
+            self.assertIn("back on the small-change path", move(uid, "In Progress"))
+        self.assertIn(f" \u00b7 **Small-change:** {self.head} \u00b7 **Priority:** P2",
+                      path.read_text(encoding="utf-8"))
+        self.assertIn(self.CLEARED, move("BG0006", "Fixed"))
+        self.assertEqual(before, path.read_text(encoding="utf-8"))
+        self._sprint("batch", "drop", "BG0002", "--reason", "r")
+        self._still_on_the_path("BG0002", self.head, "src/BG0002.py")
+        self._sprint("stop", "--reason", "out of time", "--force")
+        self._still_on_the_path("BG0003", self.head, "src/BG0003.py")
+        move("BG0004", "Open")
+        self._still_on_the_path("BG0004", self.head, "src/BG0004.py")
 
     def test_a_plan_torn_down_leaves_the_field(self) -> None:
         unit = self._unit("BG0003")

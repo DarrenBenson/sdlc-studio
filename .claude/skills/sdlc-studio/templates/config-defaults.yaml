@@ -526,7 +526,7 @@ gate:
   budget_seconds: 45       # the gate cost report's budget for the standard lanes
   full_verify_every: weekly  # weekly | N (every Nth release) | never: when `--release` verifies every criterion
   ci_reuse:                # off by default; see reference-config.md
-    enabled: false         # true records a criterion a green same-tree CI job covers as verified by reference
+    enabled: false         # true records a criterion a green same-tree CI job covers as verified by reference, except under --full
     jobs: {}               # CI job name -> test files or folders it runs, e.g. unit: [tests/unit]
   solo_retry_timeout_factor: 3  # a criterion red in the parallel verify pass runs again alone on its timeout times this; green alone it is reported as flaky under load, not red
   flake_bug_after: 3  # a criterion flaky on this many consecutive releases is listed as a bug candidate

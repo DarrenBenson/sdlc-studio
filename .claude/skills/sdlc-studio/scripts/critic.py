@@ -1341,10 +1341,10 @@ def _is_seat(repo_root: Path | str, name: str) -> bool:
 
 def _seat_rounds(repo_root: Path | str, unit: str, seat: str | None) -> list[dict]:
     """The live delivery rows of `unit` that `seat`, or a reviewer who names no seat, recorded
-    (every row for a `seat` of None) since the APPROVE that closed its own previous review,
-    numbered from 1: `delivery_rounds` as it reads outside a run, over one seat's rows. Another
-    seat's verdict in between closes nothing here, so two seats taking turns do not hand each
-    other fresh rounds."""
+    (every row for a `seat` of None) since the APPROVE that closed the previous review,
+    numbered from 1: `delivery_rounds` as it reads outside a run, over one seat's rows. An
+    APPROVE closes a review here only when the next row is this seat's own (for a `seat` of None,
+    a reviewer's who names none), so nobody else's verdict hands a seat fresh rounds."""
     uid = sdlc_md.norm_id(unit)
     rows = [r for r in read_verdicts(repo_root) if sdlc_md.norm_id(r.get("unit", "")) == uid]
     depth_held = depth_held_rows(repo_root, uid)
@@ -1353,9 +1353,12 @@ def _seat_rounds(repo_root: Path | str, unit: str, seat: str | None) -> list[dic
     rows = [r for r in rows if not is_superseded(r) and (
         seat is None or (at := verdict_seat(repo_root, r.get("reviewer") or "")) == seat
         or not _is_seat(repo_root, at))]
+    who = [at if _is_seat(repo_root, at) else None
+           for at in (verdict_seat(repo_root, r.get("reviewer") or "") for r in rows)]
     numbered = _numbered_rounds(repo_root, rows)
     closed = [i for i, r in enumerate(rows[:-1])
               if str(r.get("verdict") or "").upper() == APPROVE
+              and who[i + 1] == seat
               and numbered[i + 1]["round"] != numbered[i]["round"]]
     return _numbered_rounds(repo_root, rows[closed[-1] + 1:] if closed else rows)
 
@@ -2873,8 +2876,8 @@ def round_refusal(repo_root: Path | str, unit: str, reviewer: str,
     over = taken > cap
     authorised = bool(ruling) and over and ruling_refusal(repo_root, uid, ruling) is None
     if over and not authorised:
-        whose = f" by the {own_seat} seat" if own_seat else ""
-        at_cap = (f"{uid} has {counted} review round(s) recorded{whose}, at the cap of {cap} "
+        whose = f"counted for the {own_seat} seat" if own_seat else "recorded"
+        at_cap = (f"{uid} has {counted} review round(s) {whose}, at the cap of {cap} "
                   f"(`review.max_rounds`)")
         if ruling:
             return f"{at_cap}. {ruling_refusal(repo_root, uid, ruling)}"
@@ -5836,9 +5839,11 @@ _UNSPACED = (r"[\u0e01-\u0e30\u0e32\u0e33\u0e40-\u0e46\u0e81-\u0eb0\u0eb2\u0eb3\
              r"\uf900-\ufaff\uff66-\uff9d\U00020000-\U0003ffff]")
 _UNSPACED_WORD = re.compile(_UNSPACED)
 _WORD_PIECE = re.compile(rf"{_UNSPACED}|(?:(?!{_UNSPACED}).)+", re.S)
-#: What opens a Python string with a prefix, which stands between the halves of a split sentence.
-#: Only before the opening quote: in `plan B"` the letter is a word of the copy.
-_STRING_PREFIX = re.compile(r"\b(?:[bfrtu]|[bft]r|r[bft])(?=[\"']+[\w{])")
+#: What can open a Python string, and so stand between the halves of a split sentence. No quote
+#: beside it says whether it opens a string or ends one, as in `plan B"`, so it is never a word.
+_PREFIX = r"(?:[bfrtu]|[bft]r|r[bft])"
+_PREFIX_WORD = re.compile(_PREFIX)
+_PREFIX_QUOTE = re.compile(rf"(?:^[^\w']*|(?<='))\b{_PREFIX}(?=')")
 #: A field's name, on a metadata line or on the `Verified` line a run of the criteria writes.
 _FIELD_NAME = re.compile(r">?\s*(?:\*\*[A-Za-z][A-Za-z -]*|- \*\*Verified):\*\*")
 _HEADING_MARK = re.compile(r"#+\s*(?:\S+:\s)?")
@@ -5854,31 +5859,36 @@ class _Outside(NamedTuple):
     runs: dict[tuple[str, ...], set[str]]
 
 
-def _words(text: str) -> list[tuple[str, int]]:
+def _words(text: str, prefixes: bool = False) -> list[tuple[str, int]]:
     """The words of `text` as copies of it are compared, each with the number of its line: lower
-    case, less markdown, punctuation, and diff and comment markers and string prefixes, a path or
-    an id one word, a number `0`, an `AC1` label or a `:12` line reference left out, and each
-    letter of a script written with no spaces a word of its own."""
+    case, less markdown, punctuation, and diff and comment markers, a path or an id one word, a
+    number `0`, an `AC1` label or a `:12` line reference left out, and each letter of a script
+    written with no spaces a word of its own. A word a Python string can open with (`_PREFIX`) is
+    left out too, unless `prefixes`."""
     out: list[tuple[str, int]] = []
     for n, line in enumerate(text.split("\n")):
         plain = html.unescape(line).replace("\\n", " ").replace("\\", "").casefold()
-        for part in _WORD_BREAK.split(_STRING_PREFIX.sub("", plain)):
+        for part in _WORD_BREAK.split(plain):
             for piece in (part,) if part.isascii() else _WORD_PIECE.findall(part):
-                word = re.sub(r":\d+(?:-\d+)?$", "", _WORD_EDGE.sub("", piece))
-                if word and not re.fullmatch(r"ac\d+", word):
+                word = re.sub(r":\d+(?:-\d+)?$", "", _WORD_EDGE.sub("", _PREFIX_QUOTE.sub("", piece)))
+                if (word and not re.fullmatch(r"ac\d+", word)
+                        and (prefixes or not _PREFIX_WORD.fullmatch(word))):
                     out.append(("0" if re.fullmatch(r"[\d.-]+", word) else word, n))
     return out
 
 
 def _runs(text: str, whole: bool = False) -> set[tuple[str, ...]]:
     """Each run of `OUTSIDE_RUN_WORDS` words of `text`, less one that is half or more paths, ids
-    and numbers, which carries no sentence. `whole` adds a shorter text of three words or more."""
-    words = [w for w, _n in _words(text)]
+    and numbers, which carries no sentence. `whole` adds a shorter text of three words or more.
+    A run is counted in all its words and held without those `_words` leaves out of a text, so a
+    copy of that many words matches however many of them a string could open with."""
+    words = [w for w, _n in _words(text, prefixes=True)]
     size = OUTSIDE_RUN_WORDS
     if whole and _OUTSIDE_WHOLE_WORDS <= len(words) < size:
         size = len(words)
-    runs = {tuple(words[i:i + size]) for i in range(len(words) - size + 1)}
-    return {run for run in runs if sum(bool(_PROSE_WORD.fullmatch(w)) for w in run) * 2 > size}
+    runs = {tuple(w for w in words[i:i + size] if not _PREFIX_WORD.fullmatch(w))
+            for i in range(len(words) - size + 1)}
+    return {r for r in runs if sum(bool(_PROSE_WORD.fullmatch(w)) for w in r) * 2 > len(r)}
 
 
 def _passages(text: str) -> list[str]:
