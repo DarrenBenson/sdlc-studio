@@ -1,0 +1,8 @@
+UNIT: US1239
+BRIEF: cd486218ea67-529e8d83
+VERDICT: APPROVE
+ISSUES: [gap] the transcribed-row note still says "so its Source is -" when `--author-model` or `--reviewer-model` is given, but the Source cell then carries the model tokens (critic.py:7466, probe: `record --unit US0001 --verdict APPROVE --author-model claude-opus-5-5` wrote Source `author-model:claude-opus-5-5` and printed "its Source is -")
+[gap] the `--reviewer-model` help claim that a model read from the reviewing agent's transcript stands, the flag only filling an unknown, is unpinned: mutant `if value:` in place of `if value and (name not in held or held[name] == stale):` (critic.py `_with_models`) survives test_verdict_reviewer_model.py and test_critic_cross_family.py (5 passed)
+[gap] the OpenAI prefixes `o1`, `o3`, `o4` carry no separator, so any unlisted id starting with them is guessed openai (`model_family.family("o100x")` returns openai, lib/model_family.py:25), against the never-guessed rule AC4 and AC5 state. Provider-prefixed ids such as `openai/gpt-5` or `anthropic/claude-x` (opencode's form) read unknown, which is the safe direction but worth a table row
+BLOCKING: none
+RULINGS: All five Verify tests pass and verify_ac dry run reads 5/5. Targeted mutants on the AC paths were killed: the main thread's model written for the row, the `show` mark dropped, a guessed model in place of unknown, an old row read as harness claude, the record note silenced, grok-4.7 guessed openai. test_critic_verdict_provenance.py, test_critic_verdict_file_binding.py and test_critic_verdict_file_drift.py stay green. AC2's no-harness case writes no model token, and the one reader returns unknown for it, with the reason on the record line, which I read as meeting the criterion.

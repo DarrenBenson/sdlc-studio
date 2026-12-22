@@ -1,6 +1,6 @@
 # BG2119: US1480 and US1481 stamp a test their class inherits, so the retired-surface check reads it as deleted
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** tools/tests/test_harness_evidence_runs.py,changelog.d/BG2119.md
@@ -31,8 +31,10 @@ Define the test on each named class (a thin method calling the shared helper), s
 
 - [ ] **AC1 (invariant)** Every Verify line names a test method its named class defines.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lean_retired_surface.py::RetiredSurfaceTests::test_no_stamp_names_a_deleted_test
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC2** US1480 AC2 and US1481 AC2 still run and pass.
   - **Verify:** pytest tools/tests/test_harness_evidence_runs.py
+  - **Verified:** yes (2026-12-22)
 
 ## Revision History
 

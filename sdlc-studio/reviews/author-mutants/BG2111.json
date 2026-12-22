@@ -1,0 +1,25 @@
+{
+  "unit": "BG2111",
+  "digest": "2f997bdb0c99b48d at 0502b023f90b",
+  "report": "sdlc-studio/.local/lane/landed/agent-aeded3327a0460323/BG2111-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the second-line test expects the flaky list to carry the retried line",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py",
+      "old": "        self.assertEqual(len(timeouts), 2)\n        self.assertEqual(report.failed, 1)\n        self.assertEqual(report.flaky, [])",
+      "new": "        self.assertEqual(len(timeouts), 2)\n        self.assertEqual(report.failed, 1)\n        self.assertEqual(len(report.flaky), 0)\n        self.assertEqual(len(timeouts), 3)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py::SoloRetryTests::test_a_criterion_red_alone_on_a_second_line_is_not_flaky",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "second line made green alone, so the criterion passes and flakes",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py",
+      "old": "expr.endswith(\"test_ok\"), 0 if expr.endswith(\"test_ok\")",
+      "new": "True, 0 if True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py::SoloRetryTests::test_a_criterion_red_alone_on_a_second_line_is_not_flaky",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

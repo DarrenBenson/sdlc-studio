@@ -1,0 +1,6 @@
+UNIT: BG2109
+BRIEF: 7a6eb9e4b860-2bad0baf
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Test-only change confined to its Reach (test_lean_release_verify_ceiling.py) plus the changelog.d/BG2109.md fragment. `_ceilings` now pins `sys.modules["verify_ac"]` to the module it patches for the call and restores only that entry in a `finally` (pop when it was absent), so `gate._verify_acs`'s per-call `import verify_ac` (gate.py:2581) and the recorder name one module; the new `assertTrue(seen, ...)` turns a silent empty record into a plain failure. AC1: the file passes alone (1 passed), verify_ac.py run --id BG2109 --dry-run reports AC1 pass when the venv's pytest is on PATH (without it AC1 reads exit 127, an environment matter, not the unit). Inside a selection: run three times in-process after test_corpus_verify_red_detail.py (a sibling that swaps sys.modules["verify_ac"]) and twice at -n 2, the ceiling test passed every time. AC2 is manual: the ten-run US1466 land selection was not re-run on this host (memory limits); the reviewer's smaller interleaved runs agree with it. The one red in those runs was test_corpus_verify_red_detail.py::test_a_red_the_batch_answered_is_run_alone_for_its_output, which fails because a bare `pytest` is not on PATH in this shell, outside this unit's diff.

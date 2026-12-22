@@ -8,8 +8,8 @@
 | --- | --- |
 | Proposed | 9 |
 | Approved | 0 |
-| In Progress | 63 |
-| Complete | 595 |
+| In Progress | 60 |
+| Complete | 598 |
 | Rejected | 37 |
 | Deferred | 16 |
 | Superseded | 76 |
@@ -129,9 +129,9 @@
 | [CR-0791](CR0791-prevent-or-retire-lesson-lc-033-a-bug.md) | Prevent or retire lesson LC-033 (a bug groomed for a lane names its fragment) | Proposed | Medium | Improvement | 2026-12-16 | -- |
 | [CR-0792](CR0792-extend-cr0787-s-filing-rules-to-story-reviews.md) | Extend CR0787's filing rules to story reviews so a non-blocking gap is not filed as a bug | Complete | Medium | Improvement | 2026-12-17 | EP0415 |
 | [CR-0793](CR0793-write-tests-that-are-cheap-to-run-at.md) | Write tests that are cheap to run at release: narrow Verify selectors at authoring, a test budget at refine, a changed-only release verify with a periodic full run, solo retry of reds, CI reuse, and load-tolerant tests | In Progress | High | Improvement | -- | EP0417 |
-| [CR-0794](CR0794-package-the-skill-for-each-harness-s-own.md) | Package the skill for each harness's own plugin system: a Claude Code plugin marketplace entry, an Agent Plugins 1.0 plugin.json and a Gemini CLI extension | In Progress | Medium | Feature | 2026-12-18 | EP0418 |
-| [CR-0795](CR0795-init-writes-the-sdlc-builder-and-sdlc-reviewer.md) | init writes the sdlc-builder and sdlc-reviewer agents in each harness's native format from one source | In Progress | Medium | Feature | 2026-12-18 | EP0419 |
-| [CR-0796](CR0796-dated-evidence-runs-in-other-harnesses-one-fixture.md) | Dated evidence runs in other harnesses: one fixture sprint end to end in Copilot CLI on Grok 4.7 and one in Codex on a GPT model, recorded on docs/harnesses.md | In Progress | Medium | Improvement | 2026-12-18 | EP0420 |
+| [CR-0794](CR0794-package-the-skill-for-each-harness-s-own.md) | Package the skill for each harness's own plugin system: a Claude Code plugin marketplace entry, an Agent Plugins 1.0 plugin.json and a Gemini CLI extension | Complete | Medium | Feature | 2026-12-18 | EP0418 |
+| [CR-0795](CR0795-init-writes-the-sdlc-builder-and-sdlc-reviewer.md) | init writes the sdlc-builder and sdlc-reviewer agents in each harness's native format from one source | Complete | Medium | Feature | 2026-12-18 | EP0419 |
+| [CR-0796](CR0796-dated-evidence-runs-in-other-harnesses-one-fixture.md) | Dated evidence runs in other harnesses: one fixture sprint end to end in Copilot CLI on Grok 4.7 and one in Codex on a GPT model, recorded on docs/harnesses.md | Complete | Medium | Improvement | 2026-12-18 | EP0420 |
 
 ## Archived Releases
 

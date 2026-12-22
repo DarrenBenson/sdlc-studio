@@ -6,11 +6,11 @@
 
 | Status | Count |
 | --- | --- |
-| Draft | 58 |
+| Draft | 57 |
 | Ready | 0 |
 | Approved | 0 |
-| In Progress | 9 |
-| Done | 313 |
+| In Progress | 7 |
+| Done | 316 |
 | Superseded | 40 |
 | **Total** | **420** |
 
@@ -55,7 +55,7 @@
 | [EP0336](EP0336-the-gate-host-doctor-reports-the-release-gate.md) | The gate host doctor reports the release gate's prerequisites before the release cut | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0337](EP0337-a-project-that-lost-its-lessons-log-rebuilds.md) | A project that lost its lessons log rebuilds it from the committed digest with one command | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0338](EP0338-an-engineering-review-checks-a-change-s-failure.md) | An engineering review checks a change's failure behaviour and signals against what the TRD declares | Draft | 3 | -- | 2026-11-17 | 2026-11-17 |
-| [EP0341](EP0341-a-project-can-require-a-reviewer-from-a.md) | A project can require a reviewer from a different model family, and reads what that buys | Draft | 5 | -- | 2026-11-17 | 2026-11-17 |
+| [EP0341](EP0341-a-project-can-require-a-reviewer-from-a.md) | A project can require a reviewer from a different model family, and reads what that buys | In Progress | 5 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0342](EP0342-the-instruction-text-every-agent-loads-is-cut.md) | The instruction text every agent loads is cut to what current models need, every gated rule kept | Draft | 4 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0343](EP0343-a-consolidation-unit-can-opt-in-to-an.md) | A consolidation unit can opt in to an ownership line, kept only if a measured trial earns it | Draft | 3 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0344](EP0344-the-plan-s-dollar-forecast-matches-what-the.md) | The plan's dollar forecast matches what the report measures | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
@@ -114,9 +114,9 @@
 | [EP0415](EP0415-a-story-review-routes-its-non-blocking-gaps.md) | A story review routes its non-blocking gaps instead of filing them as bugs | Done | 2 | -- | 2026-12-17 | 2026-12-17 |
 | [EP0416](EP0416-v6-7-0-ship-the-v6-7-bug.md) | v6.7.0: ship the v6.7 bug sweep, the session-start digest and the dollar spend axis to every project | Done | 1 | -- | 2026-12-17 | 2026-12-17 |
 | [EP0417](EP0417-cheap-to-run-release-tests-narrow-selectors-changed.md) | Cheap-to-run release tests: narrow selectors, changed-only verify, solo retry, CI reuse, load-tolerant tests | In Progress | 8 | -- | 2026-12-20 | 2026-12-20 |
-| [EP0418](EP0418-the-skill-installs-from-each-harness-s-own.md) | The skill installs from each harness's own plugin system, with one source and a drift check | In Progress | 3 | -- | 2026-12-21 | 2026-12-21 |
-| [EP0419](EP0419-init-writes-the-sdlc-builder-and-sdlc-reviewer.md) | init writes the sdlc-builder and sdlc-reviewer agents in each harness's native format from one source | In Progress | 2 | -- | 2026-12-21 | 2026-12-21 |
-| [EP0420](EP0420-dated-evidence-runs-in-copilot-cli-and-codex.md) | Dated evidence runs in Copilot CLI and Codex replace Untested cells on docs/harnesses.md | In Progress | 4 | -- | 2026-12-21 | 2026-12-21 |
+| [EP0418](EP0418-the-skill-installs-from-each-harness-s-own.md) | The skill installs from each harness's own plugin system, with one source and a drift check | Done | 3 | -- | 2026-12-21 | 2026-12-21 |
+| [EP0419](EP0419-init-writes-the-sdlc-builder-and-sdlc-reviewer.md) | init writes the sdlc-builder and sdlc-reviewer agents in each harness's native format from one source | Done | 2 | -- | 2026-12-21 | 2026-12-21 |
+| [EP0420](EP0420-dated-evidence-runs-in-copilot-cli-and-codex.md) | Dated evidence runs in Copilot CLI and Codex replace Untested cells on docs/harnesses.md | Done | 4 | -- | 2026-12-21 | 2026-12-21 |
 
 ## Archived Releases
 

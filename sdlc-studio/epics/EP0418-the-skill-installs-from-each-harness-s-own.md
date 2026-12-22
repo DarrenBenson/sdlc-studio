@@ -1,6 +1,6 @@
 # EP0418: The skill installs from each harness's own plugin system, with one source and a drift check
 
-> **Status:** In Progress
+> **Status:** Done
 > **Derived Point Total:** 8
 > **Parent:** CR0794
 > **Created:** 2026-12-21

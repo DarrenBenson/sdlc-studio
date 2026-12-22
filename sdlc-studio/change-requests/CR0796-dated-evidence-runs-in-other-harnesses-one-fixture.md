@@ -1,6 +1,6 @@
 # CR-0796: Dated evidence runs in other harnesses: one fixture sprint end to end in Copilot CLI on Grok 4.7 and one in Codex on a GPT model, recorded on docs/harnesses.md
 
-> **Status:** In Progress
+> **Status:** Complete
 > **Decomposed-into:** EP0420
 > **Created:** 2026-12-18
 > **Created-by:** sdlc-studio new

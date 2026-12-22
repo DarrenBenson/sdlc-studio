@@ -1,6 +1,6 @@
 # US1474: A Claude Code plugin manifest and marketplace entry install the skill
 
-> **Status:** Ready
+> **Status:** In Progress
 > **Risk-class:** standard
 > **Delivers:** CR0794
 > **Created:** 2026-12-21

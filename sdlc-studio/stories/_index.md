@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 154 |
-| Ready | 11 |
+| Ready | 6 |
 | Planned | 0 |
-| In Progress | 0 |
+| In Progress | 2 |
 | Review | 0 |
-| Done | 1103 |
+| Done | 1106 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 100 |
@@ -99,7 +99,7 @@
 | [US1230](US1230-the-trd-template-gains-a-reliability-and-observability.md) | The TRD template gains a Reliability and Observability section for dependency failure and required signals | Draft | EP0338 | 2026-11-17 | 2026-11-17 |
 | [US1231](US1231-the-engineering-brief-carries-the-trd-s-failure.md) | The engineering brief carries the TRD's failure and observability checks for touched components, under a cap | Draft | EP0338 | 2026-11-17 | 2026-11-17 |
 | [US1232](US1232-the-engineering-seat-charter-asks-for-a-finding.md) | The engineering seat charter asks for a finding on an undeclared failure path and a note on a missing section | Draft | EP0338 | 2026-11-17 | 2026-11-17 |
-| [US1239](US1239-each-recorded-verdict-states-the-reviewer-s-model.md) | Each recorded verdict states the reviewer's model and harness, or unknown where the store gives neither | Ready | EP0341 | 2026-11-17 | 2026-11-17 |
+| [US1239](US1239-each-recorded-verdict-states-the-reviewer-s-model.md) | Each recorded verdict states the reviewer's model and harness, or unknown where the store gives neither | Done | EP0341 | 2026-11-17 | 2026-11-17 |
 | [US1240](US1240-with-review-reviewer-family-set-to-different-a.md) | With review.reviewer_family set to different, a same-family verdict is refused and an unknown needs a waiver | Ready | EP0341 | 2026-11-17 | 2026-11-17 |
 | [US1241](US1241-the-review-brief-names-the-harness-and-model.md) | The review brief names the harness and model to dispatch the reviewer to when the family setting is on | Ready | EP0341 | 2026-11-17 | 2026-11-17 |
 | [US1242](US1242-the-sprint-report-states-reviews-upheld-rejections-and.md) | The sprint report states reviews, upheld rejections and traced escapes for each reviewer model family | Ready | EP0341 | 2026-11-17 | 2026-11-17 |
@@ -261,15 +261,15 @@
 | [US1471](US1471-with-ci-reuse-configured-a-criterion-covered-by.md) | With CI reuse configured, a criterion covered by a green CI run on the same tree is recorded as verified by reference to that run, never as executed | Done | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1472](US1472-the-testing-reference-and-the-builder-and-reviewer.md) | The testing reference and the builder and reviewer checklists state load tolerance and no live identifiers, and an armed lint refuses a test naming a forbidden identifier | Done | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1473](US1473-the-release-verify-lane-is-measured-before-and.md) | The release verify lane is measured before and after CR0793 and the figures are recorded beside the CR's evidence | Ready | EP0417 | 2026-12-20 | 2026-12-20 |
-| [US1474](US1474-a-claude-code-plugin-manifest-and-marketplace-entry.md) | A Claude Code plugin manifest and marketplace entry install the skill | Ready | EP0418 | 2026-12-21 | 2026-12-21 |
-| [US1475](US1475-an-agent-plugins-1-0-plugin-json-and.md) | An Agent Plugins 1.0 plugin.json and a Gemini CLI extension manifest install the skill | Ready | EP0418 | 2026-12-21 | 2026-12-21 |
+| [US1474](US1474-a-claude-code-plugin-manifest-and-marketplace-entry.md) | A Claude Code plugin manifest and marketplace entry install the skill | In Progress | EP0418 | 2026-12-21 | 2026-12-21 |
+| [US1475](US1475-an-agent-plugins-1-0-plugin-json-and.md) | An Agent Plugins 1.0 plugin.json and a Gemini CLI extension manifest install the skill | In Progress | EP0418 | 2026-12-21 | 2026-12-21 |
 | [US1476](US1476-one-check-refuses-a-manifest-that-disagrees-with.md) | One check refuses a manifest that disagrees with the skill's version, name or install.sh | Done | EP0418 | 2026-12-21 | 2026-12-21 |
 | [US1477](US1477-one-renderer-turns-each-markdown-agent-source-into.md) | One renderer turns each markdown agent source into the Codex, Gemini, Copilot and opencode formats | Done | EP0419 | 2026-12-21 | 2026-12-21 |
-| [US1478](US1478-init-writes-the-rendered-agents-for-the-harnesses.md) | init writes the rendered agents for the harnesses a project selects and leaves a user-edited file alone | Ready | EP0419 | 2026-12-21 | 2026-12-21 |
+| [US1478](US1478-init-writes-the-rendered-agents-for-the-harnesses.md) | init writes the rendered agents for the harnesses a project selects and leaves a user-edited file alone | Done | EP0419 | 2026-12-21 | 2026-12-21 |
 | [US1479](US1479-a-fixture-sprint-project-and-a-run-record.md) | A fixture sprint project and a run-record check that refuses an undated or faked evidence run | Done | EP0420 | 2026-12-21 | 2026-12-21 |
 | [US1480](US1480-a-dated-fixture-sprint-in-copilot-cli-on.md) | A dated fixture sprint in Copilot CLI on Grok 4.7 is recorded on docs/harnesses.md | Done | EP0420 | 2026-12-21 | 2026-12-21 |
 | [US1481](US1481-a-dated-fixture-sprint-in-codex-on-a.md) | A dated fixture sprint in Codex on a GPT model is recorded on docs/harnesses.md | Done | EP0420 | 2026-12-21 | 2026-12-21 |
-| [US1482](US1482-the-cursor-row-of-docs-harnesses-md-becomes.md) | The Cursor row of docs/harnesses.md becomes Grok Build | Ready | EP0420 | 2026-12-21 | 2026-12-21 |
+| [US1482](US1482-the-cursor-row-of-docs-harnesses-md-becomes.md) | The Cursor row of docs/harnesses.md becomes Grok Build | Done | EP0420 | 2026-12-21 | 2026-12-21 |
 | [US1483](US1483-review-reviewer-family-and-review-cross-family-share.md) | `review.reviewer_family` and `review.cross_family` share one family table and the stricter setting holds when both are set | Ready | EP0341 | 2026-12-21 | 2026-12-21 |
 
 ## Archived Releases

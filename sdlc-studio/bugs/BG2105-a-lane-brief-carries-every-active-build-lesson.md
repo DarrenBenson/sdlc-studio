@@ -1,6 +1,6 @@
 # BG2105: A lane brief carries every active build lesson for every unit, so two thirds of a 28k-character brief is lessons and a three-unit lane repeats them three times
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/scripts/lessons.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_brief_lessons.py, tools/test-noise-baseline.json, changelog.d/BG2105.md
@@ -34,8 +34,10 @@ Rank build lessons by relevance to the unit (Affects paths, tags, hits) and cap 
 
 - [ ] **AC1 (invariant)** A lane brief carries each lesson at most once and only the lessons relevant to its units, with the rest named by a pointer.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_brief_lessons.py
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC2** AC2: A one-point unit's lane brief is at least a third shorter than at 427f18980, and a three-unit lane prints the lesson block once.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_brief_lessons.py
+  - **Verified:** yes (2026-12-22)
 
 ## Revision History
 

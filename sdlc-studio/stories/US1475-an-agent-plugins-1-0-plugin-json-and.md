@@ -1,6 +1,6 @@
 # US1475: An Agent Plugins 1.0 plugin.json and a Gemini CLI extension manifest install the skill
 
-> **Status:** Ready
+> **Status:** In Progress
 > **Risk-class:** standard
 > **Delivers:** CR0794
 > **Created:** 2026-12-21

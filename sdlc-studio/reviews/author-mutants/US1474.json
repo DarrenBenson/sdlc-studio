@@ -1,32 +1,122 @@
 {
   "unit": "US1474",
-  "digest": "0f61ca4a9f7bd3b0 at cd3a82827e8e",
-  "report": "sdlc-studio/.local/lane/landed/agent-a45d73f8d1d01b68f/US1474-mutation-edits.json",
+  "digest": "8302dc17650f2e46 at 3400202b5033",
+  "report": "sdlc-studio/.local/lane/landed/agent-ad16a2bc80dbea57e/US1474-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "claude plugin version drifts",
-      "file": ".claude-plugin/plugin.json",
-      "old": "\"version\": \"6.7.0\"",
-      "new": "\"version\": \"6.7.1\"",
-      "test": "tools/tests/test_plugin_manifest_check.py::ClaudeManifestTests::test_manifests_match_the_skill_version_and_name",
+      "mutant": "claude plugin name compare dropped",
+      "file": "tools/plugin_manifest_check.py",
+      "old": "compare(CLAUDE_PLUGIN, \"name\", manifest.get(\"name\"), name)",
+      "new": "pass",
+      "test": "tools/tests/test_plugin_manifest_check.py::DriftTests::test_each_claude_branch_refuses_its_own_drift",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "marketplace source not this repository",
-      "file": ".claude-plugin/marketplace.json",
-      "old": "\"source\": \"./\"",
-      "new": "\"source\": \"./other\"",
-      "test": "tools/tests/test_plugin_manifest_check.py::ClaudeManifestTests::test_manifests_match_the_skill_version_and_name",
+      "mutant": "claude plugin version compare dropped",
+      "file": "tools/plugin_manifest_check.py",
+      "old": "compare(CLAUDE_PLUGIN, \"version\", manifest.get(\"version\"), version)",
+      "new": "pass",
+      "test": "tools/tests/test_plugin_manifest_check.py::DriftTests::test_each_claude_branch_refuses_its_own_drift",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "skills path names another folder",
-      "file": ".claude-plugin/plugin.json",
-      "old": "./.claude/skills/sdlc-studio",
-      "new": "./sdlc-studio",
-      "test": "tools/tests/test_plugin_manifest_check.py::ClaudeManifestTests::test_the_declared_skills_path_holds_skill_md",
+      "mutant": "marketplace version compare dropped",
+      "file": "tools/plugin_manifest_check.py",
+      "old": "compare(CLAUDE_MARKETPLACE, \"version\", entry.get(\"version\"), version)",
+      "new": "pass",
+      "test": "tools/tests/test_plugin_manifest_check.py::DriftTests::test_each_claude_branch_refuses_its_own_drift",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "marketplace source check dropped",
+      "file": "tools/plugin_manifest_check.py",
+      "old": "if source != CLAUDE_SOURCE:",
+      "new": "if False:",
+      "test": "tools/tests/test_plugin_manifest_check.py::DriftTests::test_each_claude_branch_refuses_its_own_drift",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "exactly-one-plugin check dropped",
+      "file": "tools/plugin_manifest_check.py",
+      "old": "or len(plugins) != 1 or",
+      "new": "or",
+      "test": "tools/tests/test_plugin_manifest_check.py::DriftTests::test_each_claude_branch_refuses_its_own_drift",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "agent plugin name compare dropped",
+      "file": "tools/plugin_manifest_check.py",
+      "old": "compare(AGENT_PLUGIN, \"name\", agent.get(\"name\"), name)",
+      "new": "pass",
+      "test": "tools/tests/test_plugin_manifest_check.py::DriftTests::test_each_other_manifest_refuses_its_own_name_and_version",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gemini name compare dropped",
+      "file": "tools/plugin_manifest_check.py",
+      "old": "compare(GEMINI_EXTENSION, \"name\", gem.get(\"name\"), name)",
+      "new": "pass",
+      "test": "tools/tests/test_plugin_manifest_check.py::DriftTests::test_each_other_manifest_refuses_its_own_name_and_version",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "plugin root extra content allowed",
+      "file": "tools/plugin_manifest_check.py",
+      "old": "if held != [\"skills\"]:",
+      "new": "if False:",
+      "test": "tools/tests/test_plugin_manifest_check.py::DriftTests::test_a_plugin_root_that_ships_more_than_the_skill_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "symlink check dropped",
+      "file": "tools/plugin_manifest_check.py",
+      "old": "if not link.is_symlink():",
+      "new": "if False:",
+      "test": "tools/tests/test_plugin_manifest_check.py::DriftTests::test_a_skills_entry_that_is_not_the_skill_symlink_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "symlink target check dropped",
+      "file": "tools/plugin_manifest_check.py",
+      "old": "elif link.resolve() != (root / folder).resolve():",
+      "new": "elif False:",
+      "test": "tools/tests/test_plugin_manifest_check.py::DriftTests::test_a_skills_entry_that_is_not_the_skill_symlink_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "plugin-root link not checked",
+      "file": "tools/plugin_manifest_check.py",
+      "old": "link_target(f\"{PLUGIN_ROOT}/skills\")",
+      "new": "pass",
+      "test": "tools/tests/test_plugin_manifest_check.py::DriftTests::test_a_skills_entry_that_is_not_the_skill_symlink_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "neutrality guard follows a symlink",
+      "file": "tools/check_neutrality.py",
+      "old": "if path.is_symlink() else path.read_bytes()",
+      "new": "if False else path.read_bytes()",
+      "test": "tools/tests/test_check_neutrality.py::SymlinkTests::test_a_symlink_to_a_directory_is_scanned_by_its_link_text_not_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "neutrality guard ignores the link text",
+      "file": "tools/check_neutrality.py",
+      "old": "os.readlink(path).encode(\"utf-8\", \"replace\")",
+      "new": "b\"\"",
+      "test": "tools/tests/test_check_neutrality.py::SymlinkTests::test_a_blocklisted_name_in_the_link_text_is_still_found",
       "result": "killed",
       "answer": ""
     }

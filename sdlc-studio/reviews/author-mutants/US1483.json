@@ -1,0 +1,43 @@
+{
+  "unit": "US1483",
+  "digest": "35fe27a1cda81a60 at 48a3b833ae2c",
+  "report": "sdlc-studio/.local/lane/landed/agent-abc6c861def3cf758/US1483-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "looser setting wins",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/model_family.py",
+      "old": "top = max((reviewer_family, cross_family),",
+      "new": "top = min((reviewer_family, cross_family),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_merge.py::MergeTests::test_the_stricter_setting_holds_and_names_both",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unknown family not refused",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/model_family.py",
+      "old": "    if UNKNOWN in fams:\n        if waiver:",
+      "new": "    if False:\n        if waiver:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_merge.py::MergeTests::test_an_unlisted_single_model_id_reads_unknown_and_takes_a_waiver",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "waiver ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/model_family.py",
+      "old": "        if waiver:\n            return None",
+      "new": "        if False:\n            return None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_merge.py::MergeTests::test_an_unlisted_single_model_id_reads_unknown_and_takes_a_waiver",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "second table in critic.py",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        got[\"author_model\"], got[\"reviewer_model\"], got[\"waiver\"])",
+      "new": "        got[\"author_model\"], got[\"reviewer_model\"], got[\"waiver\"]) if \"claude-\" not in source else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_merge.py::MergeTests::test_both_settings_use_the_one_family_table",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

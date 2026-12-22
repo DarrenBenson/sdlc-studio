@@ -1,6 +1,6 @@
 # BG2109: `test_lean_release_verify_ceiling` fails intermittently inside the commit hook's parallel selection and passes alone
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_lean_release_verify_ceiling.py, changelog.d/BG2109.md
@@ -31,6 +31,7 @@ Find the sibling that replaces `verify_ac` in sys.modules (pytest -p xdist order
 
 - [ ] **AC1 (invariant)** The verify ceiling test gives the same verdict alone and inside any selection.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lean_release_verify_ceiling.py
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC2** AC2: The ceiling test passes in ten consecutive runs of the selection that failed it, and its patch target is the module object gate.py imports.
   - **Verify:** manual run the US1466 land selection at -n 2 ten times and read the ceiling test's result
 

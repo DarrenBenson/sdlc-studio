@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 7 |
+| Open | 4 |
 | In Progress | 0 |
-| Fixed | 1630 |
+| Fixed | 1635 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2118** |
+| **Total** | **2120** |
 
 ## All Bugs
 
@@ -357,21 +357,23 @@
 | [BG2102](BG2102-the-drive-s-round-2-handover-briefs-a.md) | The drive's round-2 handover briefs a full-band unit at the light tier, so sprint sign later refuses its APPROVE | Fixed | Low | 2026-12-20 | 2026-12-20 |
 | [BG2103](BG2103-the-evidence-annex-does-not-list-the-dollar.md) | The evidence annex does not list the `dollar_basis` envelope mark BG2094 added, so the push gate is red | Fixed | Low | 2026-12-20 | 2026-12-20 |
 | [BG2104](BG2104-test-gate-prereqs-s-path-copy-helper-crashes.md) | `test_gate_prereqs`'s PATH-copy helper crashes on a PATH entry it cannot stat, so the push gate is red on a host with one | Fixed | Low | 2026-12-20 | 2026-12-20 |
-| [BG2105](BG2105-a-lane-brief-carries-every-active-build-lesson.md) | A lane brief carries every active build lesson for every unit, so two thirds of a 28k-character brief is lessons and a three-unit lane repeats them three times | Open | Low | 2026-12-20 | 2026-12-20 |
+| [BG2105](BG2105-a-lane-brief-carries-every-active-build-lesson.md) | A lane brief carries every active build lesson for every unit, so two thirds of a 28k-character brief is lessons and a three-unit lane repeats them three times | Fixed | Low | 2026-12-20 | 2026-12-20 |
 | [BG2106](BG2106-the-evidence-annex-stays-at-1-11-although.md) | The evidence annex stays at 1.11 although BG2094 added the `dollar_basis` envelope mark, which the Versioning rule says raises the minor version | Fixed | Low | 2026-12-20 | 2026-12-20 |
 | [BG2107](BG2107-bg2106-changed-the-prd-s-evidence-annex-version.md) | BG2106 changed the PRD's evidence annex version with no PRD Changelog row, so `test_lean_prd_refresh` is red on main | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2108](BG2108-a-commit-that-changes-sdlc-studio-prd-md.md) | A commit that changes sdlc-studio/prd.md does not select `test_lean_prd_refresh`, so a PRD edit with no Changelog row passes the commit hook and reddens main | Open | Low | 2026-12-21 | 2026-12-21 |
-| [BG2109](BG2109-test-lean-release-verify-ceiling-fails-intermittently-inside.md) | `test_lean_release_verify_ceiling` fails intermittently inside the commit hook's parallel selection and passes alone | Open | Low | 2026-12-21 | 2026-12-21 |
+| [BG2109](BG2109-test-lean-release-verify-ceiling-fails-intermittently-inside.md) | `test_lean_release_verify_ceiling` fails intermittently inside the commit hook's parallel selection and passes alone | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2110](BG2110-an-unrecognised-gate-full-verify-every-value-silently.md) | An unrecognised `gate.full_verify_every` value silently disables the scheduled full release verify | Fixed | Low | 2026-12-21 | 2026-12-21 |
-| [BG2111](BG2111-a-criterion-whose-second-verify-line-is-red.md) | A criterion whose second Verify line is red alone is still listed as flaky and counted in the flake history | Open | Low | 2026-12-21 | 2026-12-21 |
+| [BG2111](BG2111-a-criterion-whose-second-verify-line-is-red.md) | A criterion whose second Verify line is red alone is still listed as flaky and counted in the flake history | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2112](BG2112-the-builder-and-reviewer-agent-cards-drifted-from.md) | The builder and reviewer agent cards drifted from their shipped templates | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2113](BG2113-test-sprint-py-has-a-main-guard-above.md) | `test_sprint.py` has a `__main__` guard above a test class | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2114](BG2114-two-gate-config-keys-us1470-reads-are-missing.md) | Two gate config keys US1470 reads are missing from reference-config.md | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2115](BG2115-the-commit-hooks-test-selection-missed-the-modules.md) | The commit hooks' test selection missed the modules three regressions broke | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2116](BG2116-two-passing-tests-print-a-diagnostic-line-putting.md) | Two passing tests print a diagnostic line, putting the push gate's green-run noise one over its total | Fixed | Low | 2026-12-21 | 2026-12-21 |
-| [BG2117](BG2117-us1444-ac2-s-verify-line-names-a-boundary.md) | US1444 AC2's Verify line names a boundary-only test, so the weekly corpus-verify reads it red | Open | Low | 2026-12-21 | 2026-12-21 |
+| [BG2117](BG2117-us1444-ac2-s-verify-line-names-a-boundary.md) | US1444 AC2's Verify line names a boundary-only test, so the weekly corpus-verify reads it red | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2118](BG2118-bg2108-did-not-converge-in-review-round-2.md) | BG2108 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-21 | 2026-12-21 |
-| [BG2119](BG2119-us1480-and-us1481-stamp-a-test-their-class.md) | US1480 and US1481 stamp a test their class inherits, so the retired-surface check reads it as deleted | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2119](BG2119-us1480-and-us1481-stamp-a-test-their-class.md) | US1480 and US1481 stamp a test their class inherits, so the retired-surface check reads it as deleted | Fixed | Low | 2026-12-22 | 2026-12-22 |
+| [BG2120](BG2120-the-claude-code-plugin-installs-with-no-skill.md) | The Claude Code plugin installs with no skill from a checkout that does not keep symlinks | Open | Medium | 2026-12-22 | 2026-12-22 |
+| [BG2121](BG2121-a-repair-round-briefed-at-the-light-tier.md) | A repair round briefed at the light tier moves a unit Done that conformance then refuses for want of a full-tier review | Open | Low | 2026-12-22 | 2026-12-22 |
 
 ## Archived Releases
 

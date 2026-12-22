@@ -1559,3 +1559,14 @@
 | US1414 | Dani Okafor (engineering) | 2026-12-21 | TRUE 4, FALSE 0, UNVERIFIABLE 0 | killed 3, survived 0 | 2bdcee3518817584 at 4923f071ee61 |
 | US1415 | Dani Okafor (engineering) | 2026-12-21 | TRUE 2, FALSE 0, UNVERIFIABLE 0 | killed 3, survived 0 | 5a937f81f50f811a at 4923f071ee61 |
 | US1478 | Dani Okafor (engineering) | 2026-12-21 | TRUE 3, FALSE 0, UNVERIFIABLE 0 | killed 9, survived 0 | aa4c642b7aec1ba4 at fd6307756e69 |
+| BG2109 | Dani Okafor (engineering) | 2026-12-22 | TRUE 3, FALSE 0, UNVERIFIABLE 0 | killed 3, survived 0 | a2e35e25ae1e7248 at 0502b023f90b |
+| BG2111 | Dani Okafor (engineering) | 2026-12-22 | TRUE 2, FALSE 0, UNVERIFIABLE 0 | killed 2, survived 0 | 2f997bdb0c99b48d at 0502b023f90b |
+| BG2119 | agent-aeded3327a0460323 | 2026-12-22 | TRUE 3, FALSE 0, UNVERIFIABLE 0 | killed 1, survived 1 | 6aa09662dcf314cd at 0502b023f90b |
+| BG2117 | Claude (engineering) | 2026-12-22 | TRUE 3, FALSE 0, UNVERIFIABLE 0 | none - no test declared | 9b61646c5c23da47 at 0502b023f90b |
+| BG2105 | Dani Okafor (engineering) | 2026-12-22 | TRUE 6, FALSE 0, UNVERIFIABLE 0 | killed 6, survived 0 | 4fc49c148c1027b5 at 9a3835e336bc |
+| US1474 | Dani Okafor (engineering) | 2026-12-22 | TRUE 7, FALSE 0, UNVERIFIABLE 0 | killed 15, survived 0 | 8302dc17650f2e46 at 3400202b5033 |
+| US1475 | Dani Okafor (engineering) | 2026-12-22 | TRUE 5, FALSE 0, UNVERIFIABLE 1 | killed 11, survived 0 | e4a4fbcc70f5d736 at 3400202b5033 |
+| US1482 | Dani Okafor (engineering) | 2026-12-22 | TRUE 2, FALSE 0, UNVERIFIABLE 0 | killed 1, survived 0 | 9537890076c63443 at 3400202b5033 |
+| US1239 | Dani Okafor (engineering) | 2026-12-22 | TRUE 7, FALSE 0, UNVERIFIABLE 0 | killed 5, survived 0 | bdc9d0a43e443c0e at 48a3b833ae2c |
+| US1483 | Dani Okafor (engineering) | 2026-12-22 | TRUE 5, FALSE 0, UNVERIFIABLE 1 | killed 4, survived 0 | 35fe27a1cda81a60 at 48a3b833ae2c |
+| US1473 | Dani Okafor (engineering) | 2026-12-22 | TRUE 3, FALSE 0, UNVERIFIABLE 0 | none - no test declared | b7a7e3a0f9464b35 at 9092c936c518 |

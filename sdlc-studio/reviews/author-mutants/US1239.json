@@ -1,0 +1,52 @@
+{
+  "unit": "US1239",
+  "digest": "bdc9d0a43e443c0e at 48a3b833ae2c",
+  "report": "sdlc-studio/.local/lane/landed/agent-abc6c861def3cf758/US1239-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "claude- prefix dropped from the table",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/model_family.py",
+      "old": "ANTHROPIC: (\"claude-\",),",
+      "new": "ANTHROPIC: (\"claud-\",),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_cross_family.py::FamilyTableTests::test_ids_are_recorded_and_the_one_table_resolves_families_with_unknown_for_an_unlisted_id",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reviewing model read from the main thread",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/verdict_provenance.py",
+      "old": "model = _model_of(dict(contexts)[briefed])",
+      "new": "model = _model_of(contexts[0][1])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::ReviewerModelTests::test_a_bound_row_names_the_reviewing_agents_model_and_harness",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unknown model guessed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/verdict_provenance.py",
+      "old": "f\"{REVIEWER_MODEL}:{model or UNKNOWN}\"]",
+      "new": "f\"{REVIEWER_MODEL}:{model or 'claude-opus-5-5'}\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::ReviewerModelTests::test_a_store_giving_no_model_records_unknown",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reviewer-model flag never fills an unknown",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "or held[name] == stale):",
+      "new": "):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_cross_family.py::FamilyTableTests::test_an_unlisted_single_model_id_records_unknown_without_refusal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "Source added to the row identity",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "_DELIVERY_COLS = (\"unit\", \"verdict\", \"reviewer\", \"author\", \"date\", \"brief\", \"tier\", \"issues\")",
+      "new": "_DELIVERY_COLS = (\"unit\", \"verdict\", \"reviewer\", \"author\", \"date\", \"brief\", \"tier\", \"source\", \"issues\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::ReviewerModelTests::test_an_older_row_reads_unknown_and_its_identity_holds",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

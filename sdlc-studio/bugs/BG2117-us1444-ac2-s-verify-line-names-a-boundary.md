@@ -1,6 +1,6 @@
 # BG2117: US1444 AC2's Verify line names a boundary-only test, so the weekly corpus-verify reads it red
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** sdlc-studio/stories/US1444-command-audit-runs-every-shipped-command-example-in.md,changelog.d/BG2117.md
@@ -34,6 +34,7 @@ Re-point US1444 AC2 at a test that runs outside the boundary suite (ExampleParse
   - **Verify:** manual the next scheduled Lint run's corpus-verify job reports no red criterion for US1444
 - [ ] **AC2** US1444 AC2's Verify line names a test that runs outside the boundary suite.
   - **Verify:** grep -q "ExampleParseCheckTests" sdlc-studio/stories/US1444-command-audit-runs-every-shipped-command-example-in.md
+  - **Verified:** yes (2026-12-22)
 
 ## Revision History
 

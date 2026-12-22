@@ -1,0 +1,61 @@
+{
+  "unit": "BG2105",
+  "digest": "4fc49c148c1027b5 at 9a3835e336bc",
+  "report": "sdlc-studio/.local/lane/landed/agent-a2a584dc379c2ad96/BG2105-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop Affects from the unit text",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "text = \"\\n\".join([*b[\"affects\"], *(c[\"title\"]",
+      "new": "text = \"\\n\".join([*(c[\"title\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_lessons.py::LaneBriefLessonsTests::test_a_lesson_naming_only_an_affects_file_is_carried_for_that_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop reach from the unit text",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "*(b.get(\"reach\") or [])])\n        b[\"lessons\"]",
+      "new": "])\n        b[\"lessons\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_lessons.py::LaneBriefLessonsTests::test_a_bugs_reach_counts_toward_its_lessons",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no lower-casing of lesson names",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "return {t.strip(\".,;:()\").lower() for t",
+      "new": "return {t.strip(\".,;:()\") for t",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_lessons.py::LaneBriefLessonsTests::test_a_lesson_naming_only_an_affects_file_is_carried_for_that_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "block on every unit in the combined text",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "shown = (share_lessons_with(brief, dispatch[\"briefs\"][0][\"id\"]) if i\n                         else brief)",
+      "new": "shown = brief",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_lessons.py::LaneBriefLessonsTests::test_a_lane_prints_the_block_once_and_each_brief_alone_carries_its_own",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no basename match",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "token in blob or (len(base) >= 4 and \".\" in base and base in blob)",
+      "new": "token in blob",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_lessons.py::LaneBriefLessonsTests::test_a_basename_and_a_placeholder_name_match_a_real_path",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "placeholder matched literally",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "    if \"<\" in token:",
+      "new": "    if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_lessons.py::LaneBriefLessonsTests::test_a_basename_and_a_placeholder_name_match_a_real_path",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

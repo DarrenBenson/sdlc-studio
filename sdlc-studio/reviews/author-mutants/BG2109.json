@@ -1,0 +1,34 @@
+{
+  "unit": "BG2109",
+  "digest": "a2e35e25ae1e7248 at 0502b023f90b",
+  "report": "sdlc-studio/.local/lane/landed/agent-aeded3327a0460323/BG2109-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "recorder reads the wrong keyword so no ceiling is captured",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_release_verify_ceiling.py",
+      "old": "seen.append(kwargs.get(\"timeout\"))",
+      "new": "seen.append(kwargs.get(\"timeoutx\"))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_release_verify_ceiling.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the override case expects the default",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_release_verify_ceiling.py",
+      "old": "self.assertEqual([45], self._ceilings",
+      "new": "self.assertEqual([900], self._ceilings",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_release_verify_ceiling.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "recorder never calls through, so the lane records nothing real",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_release_verify_ceiling.py",
+      "old": "mock.patch.object(current, \"verify_story\", recording)",
+      "new": "mock.patch.object(current, \"verify_storyx\", recording, create=True)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_release_verify_ceiling.py",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

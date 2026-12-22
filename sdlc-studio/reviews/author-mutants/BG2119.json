@@ -1,0 +1,25 @@
+{
+  "unit": "BG2119",
+  "digest": "6aa09662dcf314cd at 0502b023f90b",
+  "report": "sdlc-studio/.local/lane/landed/agent-aeded3327a0460323/BG2119-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the shared helper stops asserting a documentation-only move is refused",
+      "file": "tools/tests/test_harness_evidence_runs.py",
+      "old": "        self.assertNotEqual(moved_problems(moved, self.harness, self.title), [],\n                            \"a cell moved on documentation alone\")",
+      "new": "        self.assertEqual(1, 1)",
+      "test": "tools/tests/test_harness_evidence_runs.py::CodexRunTests::test_a_cell_moves_only_on_a_dated_run",
+      "result": "survived",
+      "answer": "Equivalent: the assertion is pre-existing and moved verbatim; the later dated-run checks refuse the same documentation-only move, so dropping it changes no verdict. This unit only relocates the test method."
+    },
+    {
+      "mutant": "the thin Codex method stops calling the helper",
+      "file": "tools/tests/test_harness_evidence_runs.py",
+      "old": "    harness, title = \"Codex\", CODEX\n\n    def test_a_cell_moves_only_on_a_dated_run(self):\n        self.check_a_cell_moves_only_on_a_dated_run()",
+      "new": "    harness, title = \"Codex\", CODEX\n\n    def test_a_cell_moves_only_on_a_dated_run(self):\n        self.assertEqual(self.title, \"nope\")",
+      "test": "tools/tests/test_harness_evidence_runs.py::CodexRunTests::test_a_cell_moves_only_on_a_dated_run",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
