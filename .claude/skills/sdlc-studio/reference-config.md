@@ -18,32 +18,32 @@
 | TDD Trigger | 177-188 |
 | E2E Limits | 189-200 |
 | Epic Perspectives | 201-216 |
-| Review Configuration | 217-232 |
-| &nbsp;&nbsp;Review gate cutoffs {#review-cutoffs} | 233-238 |
-| Persona Staleness {#personas-staleness-days} | 239-251 |
-| Lessons Validity {#lessons-validity} | 252-270 |
-| Sprint Breakdown Gate {#breakdown} | 271-283 |
-| Two-Backlog Enforcement {#two-backlog} | 284-293 |
-| Sprint Capacity {#capacity} | 294-317 |
-| Run Appetite {#appetite} | 318-332 |
-| Cost Baseline {#cost-baseline} | 333-342 |
-| Sprint Report {#report} | 343-350 |
-| Model Prices {#pricing} | 351-380 |
-| Skill Source Repo {#skill-source-repo} | 381-399 |
-| Contract Tables {#contract-tables} | 400-415 |
-| Release Strategy {#release-strategy} | 416-439 |
-| Deploy Contract {#deploy} | 440-463 |
-| Model-Tier Routing {#routing} | 464-501 |
-| Spec-Edit Guard {#spec-guard} | 502-514 |
-| Using Config in Templates | 515-527 |
-| Example Project Config | 528-562 |
-| Conventions (tolerant convention layer) | 563-596 |
-| Version File | 597-617 |
-| &nbsp;&nbsp;Schema version stamp {#schema-version} | 618-638 |
-| &nbsp;&nbsp;Schema v3 triage lane {#triage-vocab} | 639-676 |
-| Pipeline Profile {#profile} | 677-699 |
-| Other Settings {#other-settings} | 700-719 |
-| Project Implementation | 720-728 |
+| Review Configuration | 217-233 |
+| &nbsp;&nbsp;Review gate cutoffs {#review-cutoffs} | 234-239 |
+| Persona Staleness {#personas-staleness-days} | 240-252 |
+| Lessons Validity {#lessons-validity} | 253-271 |
+| Sprint Breakdown Gate {#breakdown} | 272-284 |
+| Two-Backlog Enforcement {#two-backlog} | 285-294 |
+| Sprint Capacity {#capacity} | 295-318 |
+| Run Appetite {#appetite} | 319-333 |
+| Cost Baseline {#cost-baseline} | 334-343 |
+| Sprint Report {#report} | 344-351 |
+| Model Prices {#pricing} | 352-381 |
+| Skill Source Repo {#skill-source-repo} | 382-400 |
+| Contract Tables {#contract-tables} | 401-416 |
+| Release Strategy {#release-strategy} | 417-440 |
+| Deploy Contract {#deploy} | 441-464 |
+| Model-Tier Routing {#routing} | 465-502 |
+| Spec-Edit Guard {#spec-guard} | 503-515 |
+| Using Config in Templates | 516-528 |
+| Example Project Config | 529-563 |
+| Conventions (tolerant convention layer) | 564-597 |
+| Version File | 598-618 |
+| &nbsp;&nbsp;Schema version stamp {#schema-version} | 619-639 |
+| &nbsp;&nbsp;Schema v3 triage lane {#triage-vocab} | 640-677 |
+| Pipeline Profile {#profile} | 678-700 |
+| Other Settings {#other-settings} | 701-720 |
+| Project Implementation | 721-728 |
 | See Also | 729-731 |
 <!-- END GENERATED reading-guide -->
 
@@ -219,6 +219,7 @@ Used by `/sdlc-studio epic --perspective {name}`.
 | Setting | Default | Notes |
 | --- | --- | --- |
 | `review.max_rounds` | `2` | The review-round cap: `critic.py record` refuses a delivery round past it, and a REJECT at the cap carries the unit (its findings filed as a bug, the unit dropped from the run's batch). Its only reader is `critic.py`; a value that is not a positive whole number falls back to `2`. See `reference-review.md` |
+| `review.reviewer_family`, `review.cross_family` | `any`, `off` | `reviewer_family` is `any` or `different`; `cross_family` is `off`, `warn` or `block`; both read one family table, `lib/model_family.py`, where an id it does not list reads `unknown` and is never guessed. `different` makes `critic.py record` refuse a verdict whose reviewer and author models (`--reviewer-model`, `--author-model`, or the reviewing agent's transcript) share a family, naming both models and both settings when both are set, the stricter holding; a side reading `unknown` is admitted only by `--family-waiver <decision id>`, recorded on the row. A value outside a setting's vocabulary is refused |
 | `review.author_self_check` | `report` | What `critic.py brief` does when the unit has no current author self-check (`critic.py self-check record`), first round or `--rejoinder`, at either tier: `block` refuses it (exit 2, no brief on stdout, no fingerprint noted, the author self-check section still printed), `report` prints the brief and names the missing or stale record on stderr, `off` says nothing of it. Any other value refuses the brief, naming it. `report` is the default so a project upgrading is not refused on its first review. A row is current when its digest matches the unit's Affects content now or that content with the commits another unit made since the row's commit set aside, file by file or hunk by hunk, walked from the commit HEAD shares with the row's so a cherry-pick keeps its record; an edit made in a merge can be missed. See `reference-review.md#author-self-check` |
 | `review.gap_hold` | `off` | What `sprint.py lane accept` does with an APPROVE whose findings include a `[gap]`: `off` moves the unit on its passing criteria and lists each gap as owed, with no field written; `on` holds it, writing `Gap hold: open since <sha>` on the unit, until a commit naming it and changing a declared file lands, and `lane accept --unit <id>` with no `--verdict` then moves it with no review round. A value it does not recognise reads as `on`, so a typo keeps the hold. A hold already written is closed the same way whatever the setting. See `help/sprint.md` |
 | `review.mutant_replay` | `off` | Whether `critic.py brief` replays the author's recorded mutants, the list `critic.py self-check record --mutants-from` keeps: `on` replays each through the mutation runner, bounded at 600s, over the tree as it stands, and adds the section of each mutant's recorded and replayed verdicts, a disagreement marked, to a first review and to the plain re-review after a repair; `off` replays nothing and starts no runner, as at v6.4. Any other value refuses the brief, naming it. The self-check keeps its list either way, so a project can turn the replay on later without recording it again. See `reference-review.md#author-self-check` |
@@ -723,8 +724,7 @@ Each key below is read from the project's own `.config.yaml` alone; `config-defa
 | --- | --- | --- | --- |
 | `commit_strategy` | enum | `per-epic` | When `/sdlc-studio project implement` auto-commits: after each wave, each epic, or at project end |
 | `review_interval` | int | `3` | Run `review --quick` after this many epics |
-| `auto_reconcile` | bool | `true` | Automatically reconcile after each epic completes |
-| `auto_commit` | bool | `true` | Automatically commit at strategy boundaries |
+| `auto_reconcile`, `auto_commit` | bool | `true` | Automatically reconcile after each epic completes; automatically commit at strategy boundaries |
 
 ## See Also
 

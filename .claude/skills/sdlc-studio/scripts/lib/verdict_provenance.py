@@ -41,6 +41,11 @@ write.
 - nothing when no harness can be chosen, or Claude Code is chosen only as the default with no
   store present, so the row reads as one whose writer was never read.
 
+After those, a bound row carries `harness:<name>` and `reviewer-model:<id>`: the id the briefed
+agent's own transcript names on its last assistant record, or `unknown` (with the reason in the
+note) when the store is not read or the transcript names none. The main thread's model and
+configuration are never read for it. `models` reads the tokens back.
+
 `self_review` asks a second question of the same transcripts: did the context that wrote the
 verdict edit the unit's files before it was briefed? The judged context is the issued file's
 writer (the context whose write carried the bytes on disk), or, for a verdict given on the
@@ -60,7 +65,7 @@ import shlex
 from collections.abc import Mapping
 from pathlib import Path
 
-from lib import run_state, sdlc_md
+from lib import model_family, run_state, sdlc_md
 
 #: The variable Claude Code sets in its shells, a subagent's included, to the session's id.
 SESSION_ENV = "CLAUDE_CODE_SESSION_ID"
@@ -68,6 +73,10 @@ SESSION_ENV = "CLAUDE_CODE_SESSION_ID"
 MAIN = "main"
 UNKNOWN = "unknown"
 SESSION, AGENT, LAST_WRITER, PROVENANCE = "session", "agent", "last-writer", "provenance"
+#: The `Source` tokens naming the harness, each side's model id, and the waiver admitting an
+#: unknown family; a cell carrying none reads every model as `unknown`.
+HARNESS, REVIEWER_MODEL, AUTHOR_MODEL = "harness", "reviewer-model", "author-model"
+FAMILY_WAIVER = "family-waiver"
 #: The `Source` token naming the Affects file the verdict's own context edited before its brief.
 SELF_REVIEW = "self-review"
 #: The key of a subagent's `.meta.json` naming the worktree it ran in.
@@ -80,6 +89,24 @@ _AGENT_PREFIX = "agent-"
 
 def read(repo_root: Path | str, path: Path | str, data: bytes,
          env: Mapping | None = None) -> dict:
+    """`_read`'s answer with the harness and the reviewing agent's model on the end: a row's
+    tokens gain `harness:<name>` and `reviewer-model:<id or unknown>` (nothing when no harness
+    was chosen), and its note says which, with the reason for an `unknown` model."""
+    got = _read(repo_root, path, data, env)
+    harness = got.pop("harness", None)
+    model, why = got.pop("model", None), got.pop("model_why", None)
+    if harness is None:
+        return got
+    got["tokens"] = [*got["tokens"], f"{HARNESS}:{harness}",
+                     f"{REVIEWER_MODEL}:{model or UNKNOWN}"]
+    got["note"] += (f"; its model is {model} on {harness}" if model else
+                    f"; its model is unknown on {harness}: "
+                    f"{why or 'no model was read from the harness store'}")
+    return got
+
+
+def _read(repo_root: Path | str, path: Path | str, data: bytes,
+          env: Mapping | None = None) -> dict:
     """Who wrote the verdict file at `path`, whose bytes are `data`: {"tokens", "note",
     "warning"}. `tokens` go on the row after the hash; `note` ends the sentence `record` prints
     after "<unit>'s verdict file", naming the writer or saying why none is named; `warning` is
@@ -96,10 +123,11 @@ def read(repo_root: Path | str, path: Path | str, data: bytes,
         return {"tokens": [], "warning": None,
                 "note": f"writer was not read: {chosen.get('reason') or 'no harness chosen'}"}
     if harness != token_meters.CLAUDE:
-        return _unknown([], f"{harness} is the harness ({chosen.get('selected_by')}), and its "
-                            f"session store is not read for verdict provenance; only Claude "
-                            f"Code's transcripts are")
-    return _claude(Path(repo_root), Path(path), data, env)
+        return {**_unknown([], f"{harness} is the harness ({chosen.get('selected_by')}), and "
+                             f"its session store is not read for verdict provenance; only "
+                             f"Claude Code's transcripts are"),
+                "harness": harness, "model_why": f"{harness}'s store is not read"}
+    return {**_claude(Path(repo_root), Path(path), data, env), "harness": harness}
 
 
 def _by_default(repo_root, env: Mapping, claude) -> bool:
@@ -162,8 +190,11 @@ def _judged(path: Path, data: bytes, session: str, folder: Path, contexts: list)
         return _unknown(tokens, why, f"{path} carries no write by an agent briefed with it: {why}")
     agent = briefed[len(_AGENT_PREFIX):]
     tokens.append(f"{AGENT}:{agent}")
+    model = _model_of(dict(contexts)[briefed])
+    seen = {"model": model, "model_why": None if model else
+            f"agent {agent}'s transcript names no model"}
     if last[1] == briefed and _carried(last, data):
-        return {"tokens": tokens, "warning": None,
+        return {"tokens": tokens, "warning": None, **seen,
                 "note": f"was written by agent {agent} (session {session})"}
     lw = _last_writer(last, data)
     tokens.append(f"{LAST_WRITER}:{lw}")
@@ -174,9 +205,35 @@ def _judged(path: Path, data: bytes, session: str, folder: Path, contexts: list)
     else:
         warning = (f"{path} was briefed to agent {agent}, which wrote it, but {_words(lw)} "
                    f"last wrote it; the row names both")
-    return {"tokens": tokens, "warning": warning,
+    return {"tokens": tokens, "warning": warning, **seen,
             "note": f"was briefed to agent {agent} (session {session}) and last written by "
                     f"{_words(lw)}"}
+
+
+def _model_of(f: Path) -> str | None:
+    """The model id the last assistant record of transcript `f` names (a `<synthetic>` or
+    non-plain one is no model), or None when the transcript names none."""
+    found = None
+    for _n, _raw, rec in _records(f, lambda raw: b'"model"' in raw):
+        model = (rec.get("message") or {}).get("model") if rec.get("type") == "assistant" else None
+        if isinstance(model, str) and model_family.ID_RE.fullmatch(model):
+            found = model
+    return found
+
+
+def models(source: str) -> dict:
+    """The harness and models a row's `Source` cell records, each `unknown` when it carries no
+    token for it (a row recorded before the tokens existed): {"harness", "reviewer_model",
+    "author_model", "waiver"}; the waiver is None when absent."""
+    fields = {}
+    for token in str(source or "").split():
+        name, _, value = token.partition(":")
+        if name in (HARNESS, REVIEWER_MODEL, AUTHOR_MODEL, FAMILY_WAIVER) and value:
+            fields.setdefault(name, value)
+    return {"harness": fields.get(HARNESS, UNKNOWN),
+            "reviewer_model": fields.get(REVIEWER_MODEL, UNKNOWN),
+            "author_model": fields.get(AUTHOR_MODEL, UNKNOWN),
+            "waiver": fields.get(FAMILY_WAIVER)}
 
 
 def _contexts(repo_root: Path, session: str, env: Mapping) -> tuple[Path, list]:

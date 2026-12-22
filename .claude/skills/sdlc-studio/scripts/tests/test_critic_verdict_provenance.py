@@ -217,7 +217,8 @@ class VerdictProvenanceTests(unittest.TestCase):
             folder = _session(base / "transcripts", root, path, written).flush()
             rec = self._record(cwd, root, argv, _env(folder, home))
             self.assertNotIn("WARNING", rec.stderr)
-            want = _cell(written.encode(), path, f"session:{SESSION}", "agent:r1")
+            want = _cell(written.encode(), path, f"session:{SESSION}", "agent:r1",
+                         "harness:claude", "reviewer-model:claude-opus-5-5")
             self.assertEqual(want, critic.read_verdicts(root)[-1]["source"])
             self.assertIn("written by agent r1", rec.stdout)
             # the folder named by SDLC_STUDIO_TRANSCRIPTS is no other project's (BG1513)
@@ -250,7 +251,7 @@ class VerdictProvenanceTests(unittest.TestCase):
             rec = self._record(cwd, root, argv, _env(folder, home))
             self.assertRegex(rec.stderr, r"WARNING: .*agent r1.*the main thread")
             want = _cell(rewritten.encode(), path, f"session:{SESSION}", "agent:r1",
-                         "last-writer:main")
+                         "last-writer:main", "harness:claude", "reviewer-model:claude-opus-5-5")
             self.assertEqual(want, critic.read_verdicts(root)[-1]["source"])
             line = _show_line(cwd, root, "US0001")
             self.assertIn("last written by the main thread", line)
@@ -266,7 +267,7 @@ class VerdictProvenanceTests(unittest.TestCase):
             self.assertRegex(rec2.stderr, r"WARNING: .*bytes differ.*agent r1")
             self.assertIn("no transcript of session", rec2.stderr)
             want2 = _cell(on_disk.encode(), path2, f"session:{SESSION}", "agent:r1",
-                          "last-writer:unknown")
+                          "last-writer:unknown", "harness:claude", "reviewer-model:claude-opus-5-5")
             self.assertEqual(want2, critic.read_verdicts(root)[-1]["source"])
             self.assertNotIn("(written by agent r1)", _show_line(cwd, root, "US0002"))
 
@@ -288,7 +289,8 @@ class VerdictProvenanceTests(unittest.TestCase):
             folder = _session(base / "t1", root, path, written).flush()
             rec = self._record(cwd, root, argv, _env(folder, home, harness="cursor"))
             cell = critic.read_verdicts(root)[-1]["source"]
-            self.assertEqual(_cell(written.encode(), path, "provenance:unknown"), cell)
+            self.assertEqual(_cell(written.encode(), path, "provenance:unknown", "harness:cursor",
+                                   "reviewer-model:unknown"), cell)
             self.assertRegex(rec.stdout, r"provenance is unknown: .*cursor")
             self.assertIn("(provenance unknown)", _show_line(cwd, root, "US0001"))
 
@@ -300,7 +302,7 @@ class VerdictProvenanceTests(unittest.TestCase):
             rec2 = self._record(cwd, root, argv2, _env(folder2, home))
             cell2 = critic.read_verdicts(root)[-1]["source"]
             self.assertEqual(_cell(written2.encode(), path2, f"session:{SESSION}",
-                                   "provenance:unknown"), cell2)
+                                   "provenance:unknown", "harness:claude", "reviewer-model:unknown"), cell2)
             self.assertNotIn("agent:", cell2)
             self.assertRegex(rec2.stdout, r"provenance is unknown: .*no write of")
             line2 = _show_line(cwd, root, "US0002")
@@ -313,7 +315,7 @@ class VerdictProvenanceTests(unittest.TestCase):
             path3.write_text(written3, encoding="utf-8")
             folder3 = _session(base / "t3", root, path3, written3).flush()
             rec3 = self._record(cwd, root, argv3, _env(folder3, home, session=None))
-            self.assertEqual(_cell(written3.encode(), path3, "provenance:unknown"),
+            self.assertEqual(_cell(written3.encode(), path3, "provenance:unknown", "harness:claude", "reviewer-model:unknown"),
                              critic.read_verdicts(root)[-1]["source"])
             self.assertRegex(rec3.stdout, r"provenance is unknown: .*CLAUDE_CODE_SESSION_ID")
 
@@ -340,7 +342,8 @@ class VerdictProvenanceTests(unittest.TestCase):
                    "CLAUDE_CODE_SESSION_ID": SESSION, **home}
             with mock.patch.dict(os.environ, home):
                 got = provenance.read(root, path, text.encode(), env)
-            self.assertEqual([f"session:{SESSION}", "agent:r1"], got["tokens"])
+            self.assertEqual([f"session:{SESSION}", "agent:r1", "harness:claude",
+                              "reviewer-model:claude-opus-5-5"], got["tokens"])
             self.assertIsNone(got["warning"])
             # nothing named or signalled, and the session's home holds no harness store
             with mock.patch.dict(os.environ, home):
@@ -381,7 +384,8 @@ class VerdictProvenanceTests(unittest.TestCase):
             folder_a = store / run_state.harness_project_slug(base / "proj-a")
             _session(folder_a, base / "proj-a", path, written).flush()
             out = self._recorded(cwd, root, argv, _store_env(home))
-            self.assertEqual(_cell(written.encode(), path, f"session:{SESSION}", "agent:r1"),
+            self.assertEqual(_cell(written.encode(), path, f"session:{SESSION}", "agent:r1",
+                         "harness:claude", "reviewer-model:claude-opus-5-5"),
                              critic.read_verdicts(root)[-1]["source"])
             self.assertIn("written by agent r1", out)
             self.assertIn(f"read from another project's folder, {folder_a}", out)
@@ -407,7 +411,8 @@ class VerdictProvenanceTests(unittest.TestCase):
             decoy.flush()
             _session(store / run_state.harness_project_slug(root), root, path, written).flush()
             out = self._recorded(cwd, root, argv, _store_env(home))
-            self.assertEqual(_cell(written.encode(), path, f"session:{SESSION}", "agent:r1"),
+            self.assertEqual(_cell(written.encode(), path, f"session:{SESSION}", "agent:r1",
+                         "harness:claude", "reviewer-model:claude-opus-5-5"),
                              critic.read_verdicts(root)[-1]["source"])
             self.assertNotIn("another project", out)
             # the printed path holds the decoy's id, so a bare-id check here would always fail
@@ -422,7 +427,8 @@ class VerdictProvenanceTests(unittest.TestCase):
             env = _store_env(home)
             with mock.patch.dict(os.environ, {"HOME": env["HOME"]}):
                 got = provenance.read(root, path, written.encode(), env)
-            self.assertEqual([f"session:{SESSION}", "agent:r1"], got["tokens"])
+            self.assertEqual([f"session:{SESSION}", "agent:r1", "harness:claude",
+                              "reviewer-model:claude-opus-5-5"], got["tokens"])
 
 
 def _store_env(home: Path) -> dict:

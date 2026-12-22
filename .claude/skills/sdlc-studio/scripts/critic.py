@@ -27,7 +27,7 @@ import tempfile
 from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import run_state, sdlc_md, verdict_provenance  # noqa: E402
+from lib import model_family, run_state, sdlc_md, verdict_provenance  # noqa: E402
 
 APPROVE, REJECT = "APPROVE", "REJECT"
 #: The only words a verdict row may carry. Every writer checks this one tuple.
@@ -525,6 +525,8 @@ def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, br
     if why := git_user_author_refusal(repo_root, author):
         raise ValueError(why)
     path = verdicts_path(repo_root, phase)
+    if phase == "delivery" and (why := family_refusal(repo_root, source)):
+        raise ValueError(why)
     # BOTH ids floored to `-`, not just the author. The reviewer had no floor, which is what let
     # an empty value reach the ledger; `is_independent` then read `"" != "alice"` as True and the
     # row passed as independently reviewed. Flooring here means the empty case is visible in the
@@ -604,6 +606,54 @@ def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, br
                 lanes.record_admitted(repo_root, unit, prior)
         lanes.record_agent(repo_root, unit, "reviewer", "finish")
     return path, row
+
+
+def row_models(row: dict) -> dict:
+    """The one reader of a delivery row's models: {"harness", "reviewer_model", "author_model",
+    "reviewer_family", "author_family", "waiver"}, each model `unknown` and each family
+    `unknown` for a row whose `Source` carries no token (one recorded before the tokens
+    existed). Families come from `lib/model_family.py` alone."""
+    got = verdict_provenance.models(str(row.get("source") or ""))
+    return {**got, "reviewer_family": model_family.family(got["reviewer_model"]),
+            "author_family": model_family.family(got["author_model"])}
+
+
+def _family_setting(value, key: str, default: str, allowed: tuple) -> str:
+    # YAML reads an unquoted `off` as False: the default, not an unknown word
+    value = default if value is False else str(value).strip().lower()
+    if value not in allowed:
+        raise ValueError(f"{key} is {value!r}, not one of {', '.join(allowed)}: refused rather "
+                         f"than read as {default}, which would turn the check off unseen")
+    return value
+
+
+def family_refusal(repo_root: Path | str, source: str) -> str | None:
+    """Why a delivery verdict whose `Source` cell is `source` must not be written under
+    `review.reviewer_family` and `review.cross_family`, or None. Both settings resolve families
+    through `lib/model_family.py`, and the stricter holds, so one verdict is refused once,
+    naming both. With neither set (the defaults, `any` and `off`) nothing is read or refused."""
+    got = verdict_provenance.models(source)
+    return model_family.refusal(
+        _family_setting(sdlc_md.project_override(repo_root, "review.reviewer_family", "any"),
+                        model_family.REVIEWER_FAMILY, "any", model_family.REVIEWER_VALUES),
+        _family_setting(sdlc_md.project_override(repo_root, "review.cross_family", "off"),
+                        model_family.CROSS_FAMILY, "off", model_family.CROSS_VALUES),
+        got["author_model"], got["reviewer_model"], got["waiver"])
+
+
+def _with_models(source: str, author_model: str | None, reviewer_model: str | None,
+                 waiver: str | None) -> str:
+    """`source` with the model tokens the flags give. The reviewer model a transcript read
+    stands; the flag fills one that read `unknown`. A cell with nothing to add stays as it was."""
+    tokens = [t for t in source.split() if t != "-"]
+    held = {t.partition(":")[0]: t for t in tokens}
+    stale = f"{verdict_provenance.REVIEWER_MODEL}:{verdict_provenance.UNKNOWN}"
+    for name, value in ((verdict_provenance.REVIEWER_MODEL, reviewer_model),
+                        (verdict_provenance.AUTHOR_MODEL, author_model),
+                        (verdict_provenance.FAMILY_WAIVER, waiver)):
+        if value and (name not in held or held[name] == stale):
+            tokens = [t for t in tokens if t.partition(":")[0] != name] + [f"{name}:{value}"]
+    return " ".join(tokens) or "-"
 
 
 def _self_review(repo_root, unit, source, read_from) -> dict | None:
@@ -5583,6 +5633,9 @@ def verdict_source(root: Path | str, row: dict) -> tuple[str, str | None]:
     ends with `SELF_REVIEWED` when the cell carries a self-review token."""
     edited = verdict_provenance.self_reviewed(str(row.get("source") or ""))
     mark = f" [{SELF_REVIEWED.format(edited)}]" if edited else ""
+    got = row_models(row)
+    if "unknown" != got["harness"] or "unknown" != got["reviewer_model"]:
+        mark += f" [reviewer {got['reviewer_model']} on {got['harness']}]"
     if tokens := _source_tokens(row):
         unit = sdlc_md.display_id(root, str(row.get("unit") or ""))
         words = verdict_provenance.label(str(row.get("source") or "").split()[2:])
@@ -7302,6 +7355,12 @@ def cmd_record(args: argparse.Namespace) -> int:
         print("record refused: give --verdict, or --from-verdict FILE|- with the "
               "reviewer's returned block", file=sys.stderr)
         return 2
+    for flag in ("author_model", "reviewer_model", "family_waiver"):
+        value = getattr(args, flag, None)
+        if value and not model_family.ID_RE.fullmatch(value):
+            print(f"record refused: --{flag.replace('_', '-')} {value!r} is not a plain id "
+                  f"(letters, digits and . _ : / @ + -). Nothing was written", file=sys.stderr)
+            return 2
 
     brief = (getattr(args, "brief", "") or "").strip()
     if not brief and getattr(args, "brief_file", None):
@@ -7375,6 +7434,10 @@ def cmd_record(args: argparse.Namespace) -> int:
         # Read before the write: a transcribed row names no file, so it changes no candidate.
         drift = (transcription_drift(args.root, unit, brief, args.verdict, args.issues)
                  if source == "-" and brief else None)
+        transcribed = source == "-"
+        source = _with_models(source, getattr(args, "author_model", None),
+                              getattr(args, "reviewer_model", None),
+                              getattr(args, "family_waiver", None))
         try:
             path, n, bug, rejoined = _record(
                 args.root, unit, args.verdict, args.reviewer, args.author, args.issues,
@@ -7394,7 +7457,11 @@ def cmd_record(args: argparse.Namespace) -> int:
             print(f"note: {sdlc_md.norm_id(unit)}'s verdict file {provenance['note']}")
             if provenance.get("warning"):
                 print(f"WARNING: {provenance['warning']}", file=sys.stderr)
-        if source == "-":
+        if (said := verdict_provenance.models(source))["reviewer_model"] != "unknown" or bound:
+            print(f"note: {sdlc_md.norm_id(unit)}'s reviewer model is {said['reviewer_model']} "
+                  f"({model_family.family(said['reviewer_model'])}) on {said['harness']}"
+                  f"{'' if said['reviewer_model'] != 'unknown' else ', recorded as unknown'}")
+        if transcribed:
             # its own line: `sprint lane accept` parses the line above as it stands
             print(f"note: {sdlc_md.norm_id(unit)}'s verdict was {TRANSCRIBED_SOURCE}: it was not "
                   f"read from a verdict file a brief here issued for the unit, so its Source is -")
@@ -8674,6 +8741,14 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--from-verdict", dest="from_verdict", metavar="FILE|-",
                    help="parse VERDICT/ISSUES/BLOCKING from a file (or stdin with -), refusing a malformed block")
     r.add_argument("--reviewer", default="independent-critic")
+    r.add_argument("--author-model", dest="author_model", metavar="ID", default=None,
+                   help="the model id that wrote the diff, recorded on the row with its family")
+    r.add_argument("--reviewer-model", dest="reviewer_model", metavar="ID", default=None,
+                   help="the model id that reviewed it; a model read from the reviewing "
+                        "agent's transcript stands, and this fills one that read unknown")
+    r.add_argument("--family-waiver", dest="family_waiver", metavar="DECISION", default=None,
+                   help="the decision id admitting a verdict whose family reads unknown under "
+                        "review.reviewer_family: different; recorded on the row")
     r.add_argument("--author",
                    help="the authoring seat or delegation id that produced the diff; a "
                         "self-review (the same id as --reviewer) is recorded with a warning "

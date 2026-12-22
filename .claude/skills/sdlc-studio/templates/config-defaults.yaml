@@ -73,6 +73,12 @@ review:
   # equal. `critic.py record` refuses a delivery round past the cap, and a REJECT at the cap
   # carries the unit. A project sets it in its own .config.yaml.
   max_rounds: 2
+  # `review.reviewer_family` (`any` or `different`) and `review.cross_family` (`off`, `warn` or
+  # `block`) are read by critic.py (`critic.family_refusal`) through the one family table in
+  # `lib/model_family.py`; `different` refuses a same-family verdict and wins over any
+  # `cross_family` value. Both are off by default.
+  reviewer_family: any
+  cross_family: "off"
   # What `critic.py brief` does when the unit has no current author self-check (`critic.py
   # self-check record`), first round or `--rejoinder`, at either tier. A row is current when
   # its digest matches the content of its Affects as they stand or that content with the
