@@ -33,12 +33,12 @@
 - **Then** the after figures sit beside the before, with the mode (changed-only or full), the count not run and the count reused by reference, so the two are comparable. Fails on: an after figure without its mode
 - **Verify:** manual read the after figures in CR0793 and compare them with the before
 
-### AC3: A measurement that needs the gate host waits, and says so
+### AC3: A release-lane figure that needs a release gate waits for one, and says so
 
-- **Given** the release-lane before and after needs the gate host devserver1, which is unreachable at grooming time (2026-12-20)
-- **When** that host cannot be reached
-- **Then** the CR file records the release-lane figures as pending on devserver1 with the date tried, rather than substituting a laptop figure as if equal, and any figure taken elsewhere names its host. Fails on: a pending measurement presented as done
-- **Verify:** manual read CR0793 and confirm any release-lane figure names devserver1 or is marked pending
+- **Given** the release-lane after figures need a release gate on devserver1, and a release gate records a release green, so none is run for a measurement alone
+- **When** no release gate has run since US1466 to US1471 landed, or devserver1 cannot be reached
+- **Then** the CR file records those figures as pending, naming the release gate they will be taken from (the v6.8 cut), rather than substituting a laptop or push-gate figure as if equal, and any figure taken elsewhere names its host. Fails on: a pending measurement presented as done
+- **Verify:** manual read CR0793 and confirm any release-lane figure names devserver1 or is marked pending with the release gate it waits for
 
 ### AC4: The figures are recorded, not asserted
 
@@ -52,3 +52,4 @@
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-20 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-22 | Claude (orchestrator) | AC3 reworded after the round-one qa REJECT: a release-lane figure may stay pending until a release gate actually runs (the v6.8 cut), not only while devserver1 is unreachable. A provisional pick made for Darren Benson by the coordinator while he was away, not his ruling; he may change it before the cut. The after figures are owed to a run 5 item |

@@ -1,7 +1,7 @@
 # EP0417: Cheap-to-run release tests: narrow selectors, changed-only verify, solo retry, CI reuse, load-tolerant tests
 
 > **Status:** In Progress
-> **Derived Point Total:** 28
+> **Derived Point Total:** 29
 > **Parent:** CR0793
 > **Created:** 2026-12-20
 > **Created-by:** sdlc-studio new
@@ -22,6 +22,7 @@ Decomposed from CR0793. Delivers the work CR0793 requested.
 - [x] [US1471: With CI reuse configured, a criterion covered by a green CI run on the same tree is recorded as verified by reference to that run, never as executed](../stories/US1471-with-ci-reuse-configured-a-criterion-covered-by.md)
 - [x] [US1472: The testing reference and the builder and reviewer checklists state load tolerance and no live identifiers, and an armed lint refuses a test naming a forbidden identifier](../stories/US1472-the-testing-reference-and-the-builder-and-reviewer.md)
 - [ ] [US1473: The release verify lane is measured before and after CR0793 and the figures are recorded beside the CR's evidence](../stories/US1473-the-release-verify-lane-is-measured-before-and.md)
+- [ ] [US1484: The release verify lane's after figures are taken from the v6.8 cut's release gate](../stories/US1484-the-release-verify-lane-s-after-figures-are.md)
 
 ## Acceptance Criteria (Epic Level)
 

@@ -113,7 +113,7 @@
 | [EP0414](EP0414-leaner-orchestration-capped-hand-backs-a-blast-radius.md) | Leaner orchestration: capped hand-backs, a blast-radius note and goal in every brief, and a QUESTION outcome | Done | 6 | -- | 2026-12-16 | 2026-12-16 |
 | [EP0415](EP0415-a-story-review-routes-its-non-blocking-gaps.md) | A story review routes its non-blocking gaps instead of filing them as bugs | Done | 2 | -- | 2026-12-17 | 2026-12-17 |
 | [EP0416](EP0416-v6-7-0-ship-the-v6-7-bug.md) | v6.7.0: ship the v6.7 bug sweep, the session-start digest and the dollar spend axis to every project | Done | 1 | -- | 2026-12-17 | 2026-12-17 |
-| [EP0417](EP0417-cheap-to-run-release-tests-narrow-selectors-changed.md) | Cheap-to-run release tests: narrow selectors, changed-only verify, solo retry, CI reuse, load-tolerant tests | In Progress | 8 | -- | 2026-12-20 | 2026-12-20 |
+| [EP0417](EP0417-cheap-to-run-release-tests-narrow-selectors-changed.md) | Cheap-to-run release tests: narrow selectors, changed-only verify, solo retry, CI reuse, load-tolerant tests | In Progress | 9 | -- | 2026-12-20 | 2026-12-20 |
 | [EP0418](EP0418-the-skill-installs-from-each-harness-s-own.md) | The skill installs from each harness's own plugin system, with one source and a drift check | Done | 3 | -- | 2026-12-21 | 2026-12-21 |
 | [EP0419](EP0419-init-writes-the-sdlc-builder-and-sdlc-reviewer.md) | init writes the sdlc-builder and sdlc-reviewer agents in each harness's native format from one source | Done | 2 | -- | 2026-12-21 | 2026-12-21 |
 | [EP0420](EP0420-dated-evidence-runs-in-copilot-cli-and-codex.md) | Dated evidence runs in Copilot CLI and Codex replace Untested cells on docs/harnesses.md | Done | 4 | -- | 2026-12-21 | 2026-12-21 |

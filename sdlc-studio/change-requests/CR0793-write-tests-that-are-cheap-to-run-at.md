@@ -2,7 +2,7 @@
 
 > **Status:** In Progress
 > **Unrefined:** AC2
-> **Decomposed-into:** EP0417
+> **Decomposed-into:** EP0417, US1484
 > **Created:** 2026-12-17
 > **Created-by:** sdlc-studio new
 > **Raised-by:** claude; human; v1
@@ -41,7 +41,7 @@ Interacting requirements, each to be resolved in its story: CR0638/EP0319 (tagge
 
 ## Impact
 
-Every consuming project's release and this repository's own corpus from here on. For the evidence project, a typical release gate drops from hours to an estimated tens of minutes (changed-only plus CI reuse), a red that is only load costs one automatic retry rather than a manual rerun and a lost day, and new stories stop adding whole-suite criteria.
+Every consuming project's release and this repository's own corpus from here on. For the evidence project, a typical release gate drops from hours (about 1.7 hours on a 16-core workstation, from its release logs of 08/12 to 17/12/2026) to a figure not yet measured (changed-only plus CI reuse; see Release verify lane: before and after), a red that is only load costs one automatic retry rather than a manual rerun and a lost day, and new stories stop adding whole-suite criteria.
 
 ## Acceptance Criteria
 
@@ -68,14 +68,16 @@ Recorded by US1473 on 2026-12-22. Every figure names its source. A figure not me
 
 | Run | Mode | Wall-clock | Criteria run | Not run | Reused by reference | Host (cores) | Date | Commit |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Before | full | not measured | not measured | not measured | not measured | devserver1 (8) | not measured | not measured |
-| After, changed-only | changed-only | not measured | not measured | not measured | not measured | devserver1 (8) | not measured | not measured |
-| After, solo retry | n/a | not measured | not measured | n/a | n/a | devserver1 (8) | not measured | not measured |
-| After, CI reuse | n/a | not measured | not measured | n/a | not measured | devserver1 (8) | not measured | not measured |
+| Before | full | 2561 s | 6381 executable (1065 manual) over 2770 Done stories and Fixed bugs | 0 | 0 | devserver1 (8) | 2026-12-17 | 5b5e27ce0 |
+| After, changed-only | changed-only | pending (v6.8 cut release gate) | pending (v6.8 cut release gate) | pending (v6.8 cut release gate) | pending (v6.8 cut release gate) | devserver1 (8) | pending (v6.8 cut release gate) | pending (v6.8 cut release gate) |
+| After, solo retry | n/a | pending (v6.8 cut release gate) | pending (v6.8 cut release gate) | n/a | n/a | devserver1 (8) | pending (v6.8 cut release gate) | pending (v6.8 cut release gate) |
+| After, CI reuse | n/a | pending (v6.8 cut release gate) | pending (v6.8 cut release gate) | n/a | pending (v6.8 cut release gate) | devserver1 (8) | pending (v6.8 cut release gate) | pending (v6.8 cut release gate) |
 
-Why not measured, 2026-12-22: devserver1 answered over ssh but holds no record of a release-lane run. Its files under `~/sdlc-gate/local/` (`gate-cost.json`, `boundary-last.log`, `suite-verdict.json`, `suite-durations.json`) record push-boundary and `run-suite` runs only, so none can stand as a release-lane figure. No new release-lane run was started in this lane: it is a whole-corpus gate that records a release green, and the lane must not leave one behind. The release-lane before and after stay pending on devserver1 until the release gate is run there (before: a commit ahead of US1466 to US1471; after: a commit with them, changed-only and `--full`).
+Before row, 2026-12-22: this repository's own v6.7.0 release gate on devserver1, the last release gate before US1466 to US1471 landed (from 2026-12-21). Wall-clock is the last entry of the `boundary-release@devserver1` series in `sdlc-studio/.local/gate-timings.json` (the series is 1490, 1485, 2686, 2457, 2502, 3071, 2903, 2368, 2988 and 2561 s). The series records no commit or date; the commit and date are those of `sdlc-studio/.local/release-gate-green.json`, the last recorded release green (5b5e27ce0, written 2026-12-17 17:55 UTC), and no release gate has run since, so the last entry is read as that run. Criteria run is the count of non-manual Verify lines on Done stories and Fixed bugs at 5b5e27ce0 (`git archive 5b5e27ce0 sdlc-studio/stories sdlc-studio/bugs`, counted by script), the corpus that release gate's verify lane read; the gate itself logs no count.
 
-`~/sdlc-gate/run.holder` named run 2bd6a9126e63, commit 867f47711, since 2026-12-21T20:53:31Z. On 2026-12-22 no gate process ran and no process held `run.lock` (`pgrep`, `lsof`), so it reads as a stale holder; confirm the lock is free before a later measurement.
+After rows, pending: no release gate has run since US1466 to US1471 landed, and none is started for a measurement alone, because a release gate records a release green. Under US1473 AC3 as reworded on 2026-12-22, the after figures stay pending until the v6.8 cut's release gate runs, and are taken from that run.
+
+`~/sdlc-gate/run.holder` read stale on the morning of 2026-12-22; commit gates took `run.lock` normally later that day, so the lock is free for the cut's measurement.
 
 ### Figures that exist, and what they are
 
@@ -96,3 +98,4 @@ The consuming project's figures in Evidence (about 1.7 hours on a 16-core workst
 | 2026-12-17 | claude | Created via `new` (deterministic) |
 | 2026-12-17 | Claude (v6.7 release) | Renumbered from CR-0792 on merge: CR-0792 was already minted on agentbox01's unpushed main for the story-review gap route (EP0415) |
 | 2026-12-22 | claude (US1473) | Recorded the Measurement section: release-lane before and after not measured, pending on devserver1, with the figures that exist and their sources |
+| 2026-12-22 | Claude (orchestrator) | US1473 repair: Before row filled from this repository's v6.7.0 release gate on devserver1, with its sources; After rows pending under the reworded AC3; Impact's rounded estimate replaced by its source |

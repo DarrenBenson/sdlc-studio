@@ -1,13 +1,13 @@
 # Story Index
 
-**Last Updated:** 2026-12-21
+**Last Updated:** 2026-12-22
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
 | Proposed | 0 |
-| Draft | 154 |
+| Draft | 155 |
 | Ready | 5 |
 | Planned | 0 |
 | In Progress | 2 |
@@ -17,7 +17,7 @@
 | Deferred | 0 |
 | Superseded | 100 |
 | Blocked | 0 |
-| **Total** | **1483** |
+| **Total** | **1484** |
 
 ## All Stories
 
@@ -271,6 +271,7 @@
 | [US1481](US1481-a-dated-fixture-sprint-in-codex-on-a.md) | A dated fixture sprint in Codex on a GPT model is recorded on docs/harnesses.md | Done | EP0420 | 2026-12-21 | 2026-12-21 |
 | [US1482](US1482-the-cursor-row-of-docs-harnesses-md-becomes.md) | The Cursor row of docs/harnesses.md becomes Grok Build | Done | EP0420 | 2026-12-21 | 2026-12-21 |
 | [US1483](US1483-review-reviewer-family-and-review-cross-family-share.md) | `review.reviewer_family` and `review.cross_family` share one family table and the stricter setting holds when both are set | Done | EP0341 | 2026-12-21 | 2026-12-21 |
+| [US1484](US1484-the-release-verify-lane-s-after-figures-are.md) | The release verify lane's after figures are taken from the v6.8 cut's release gate | Draft | EP0417 | 2026-12-22 | 2026-12-22 |
 
 ## Archived Releases
 
