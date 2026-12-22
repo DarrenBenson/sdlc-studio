@@ -2677,6 +2677,65 @@ CLAUDE_LANE_TOOLS = ("Bash", "Read", "Edit", "Write", "Glob", "Grep")
 #: Each harness's binary.
 BINARIES = {"claude": "claude", "cursor": "cursor-agent", "codex": "codex",
             "copilot": "copilot", "opencode": "opencode"}
+#: The harness whose own models belong to each family: the one a reviewer of that family is
+#: dispatched to. A family with no harness here (google) is never named.
+FAMILY_HARNESS = {"anthropic": "claude", "openai": "codex"}
+_TIERS_LARGEST_FIRST = ("xlarge", "large", "medium", "small", "tiny")
+
+
+def builder_of(root: Path | str, unit: str) -> tuple[str | None, str | None]:
+    """`(harness, model)` of the latest lane run that built `unit`, from its run records
+    (the model the CLI reported, else the one `lane run --model` named), or `(None, None)`."""
+    best = None
+    for path in sorted((Path(root) / RUN_RECORDS / sdlc_md.norm_id(unit)).glob("*.json")):
+        try:
+            rec = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(rec, dict) and (best is None or str(rec.get("started_at") or "")
+                                      >= str(best.get("started_at") or "")):
+            best = rec
+    if not best:
+        return None, None
+    return best.get("harness") or None, best.get("usage_model") or best.get("model") or None
+
+
+def reviewer_dispatch(root: Path | str, harness: str | None,
+                      builder_model: str | None) -> tuple[str | None, str]:
+    """Where to dispatch a reviewer of a family other than the builder's: `(command, line)`.
+    `command` is the `sprint lane run --harness H --model M` form, naming a harness `BINARIES`
+    knows and a model from `routing.models` (largest tier first) of another known family; None
+    where none can be named, and `line` then says why. A model is never guessed or taken from
+    a vendor's list: only the project's own declared models are named."""
+    from lib import model_family  # noqa: PLC0415 - only a family-setting brief reads the table
+    models = sdlc_md.project_override(root, "routing.models", None)
+    models = models if isinstance(models, dict) else {}
+    named = str(builder_model or "").strip()
+    if not named or named == model_family.UNKNOWN:
+        return None, ("no reviewer of a different family can be named: the builder's model is "
+                      "not recorded, so its family reads unknown and is never guessed")
+    mine = model_family.family(named)
+    if not models:
+        where = f"{harness} offers" if harness else "this harness offers"
+        return None, (f"no reviewer of a different family can be named: {where} one model "
+                      f"({named}) and routing.models maps no tier to another, so none is named "
+                      f"and no vendor's model is used in its place")
+    if mine == model_family.UNKNOWN:
+        return None, (f"no reviewer of a different family can be named: the builder's model "
+                      f"{named} is not in the family table, so its family reads unknown")
+    ranked = sorted((kv for kv in models.items() if kv[0] in _TIERS_LARGEST_FIRST),
+                    key=lambda kv: _TIERS_LARGEST_FIRST.index(kv[0]))
+    for _tier, value in ranked:
+        other = str(value or "").strip()
+        fam = model_family.family(other)
+        if other and fam not in (mine, model_family.UNKNOWN) and fam in FAMILY_HARNESS:
+            return (f"sprint lane run --harness {FAMILY_HARNESS[fam]} --model {other}",
+                    f"dispatch the reviewer with `sprint lane run --harness {FAMILY_HARNESS[fam]} "
+                    f"--model {other}`: {fam} where the builder's {named} is {mine}")
+    return None, (f"no reviewer of a different family can be named: routing.models declares no "
+                  f"model of a family other than {mine} that a harness here runs")
+
+
 #: The longest brief passed as one argument: Linux refuses a single argument over 128 KiB.
 BRIEF_MAX_BYTES = 120_000
 #: The normalised counts a lane record holds, each None where the run reported none.

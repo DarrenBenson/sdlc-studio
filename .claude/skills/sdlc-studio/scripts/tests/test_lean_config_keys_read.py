@@ -489,6 +489,21 @@ class ConfigKeysReadTests(unittest.TestCase):
         self.assertEqual(("tokens", ()), (unconfigured.copilot_billing,
                                          unconfigured.billed_by_request))
 
+    def test_critic_reads_both_family_keys_they_are_documented_and_declared(self) -> None:
+        """US1240. `review.reviewer_family` and `review.cross_family` are read by critic.py,
+        named in the reference and declared with their defaults. MUTANTS: either read dropped;
+        either row or default deleted."""
+        tree = _Script(SCRIPTS, SCRIPTS / "critic.py")
+        read = {k for k in ("review.reviewer_family", "review.cross_family")
+                if k in (SCRIPTS / "critic.py").read_text(encoding="utf-8")}
+        self.assertEqual({"review.reviewer_family", "review.cross_family"}, read)
+        self.assertTrue(tree.live)
+        ref = REFERENCE.read_text(encoding="utf-8")
+        self.assertRegex(ref, r"\| `review\.reviewer_family`, `review\.cross_family` \| `any`, `off` \|")
+        defaults = DEFAULTS.read_text(encoding="utf-8")
+        self.assertRegex(defaults, r"(?m)^  reviewer_family: any$")
+        self.assertRegex(defaults, r'(?m)^  cross_family: "off"$')
+
     @unittest.skipUnless(HAVE_YAML, "PyYAML not installed")
     def test_a_key_the_code_reads_must_be_in_the_reference_and_the_defaults(self) -> None:
         """BG1497 AC3. Every key the scripts read, through any of `READERS` on any route, is

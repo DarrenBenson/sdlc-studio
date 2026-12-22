@@ -409,7 +409,7 @@ orientation; the dated `RV{NNNN}-unified-review-*.md` remains the record.
 The unified review above keeps the four specification layers honest. The **unit review** of the
 sprint loop ([step 3](reference-sprint.md#the-loop)) is a different pass: a fresh reviewer, who
 did not write the diff, tries to break it. That brief is assembled by `scripts/critic.py brief`
-so it never depends on whoever wrote it happening to remember what works. Two things it carries are standing instructions, because both were
+so it never depends on whoever wrote it happening to remember what works. With `review.reviewer_family: different` it adds a REVIEWER DISPATCH section naming the harness and model to run the reviewer on, as `sprint lane run --harness H --model M`, taken from `routing.models` and of a family other than the builder's; where none can be named (the builder's model is not recorded, or its harness offers one model) the section says why and names none, and with the key unset or `any` no section is added. Two things it carries are standing instructions, because both were
 improvised mid-sprint - in RUN-01KY3MFX and the reviews before it - rather than drawn from
 anything shipped. **A bug unit is judged against its Reach**, which its brief quotes verbatim: a listed path the fix or its tests leave uncovered is a finding on the unit, and an older defect on a path outside the Reach is filed as `[pre-existing]` with its origin and does not block the unit; a REJECT whose findings are all pre-existing covers the unit as an APPROVE does.
 

@@ -527,6 +527,13 @@ def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, br
     path = verdicts_path(repo_root, phase)
     if phase == "delivery" and (why := family_refusal(repo_root, source)):
         raise ValueError(why)
+    crossed = None
+    if phase == "delivery":
+        why, mark, crossed = cross_family_check(repo_root, unit, source)
+        if why:
+            raise ValueError(why)
+        if mark:
+            source = " ".join([t for t in str(source or "").split() if t != "-"] + [mark])
     # BOTH ids floored to `-`, not just the author. The reviewer had no floor, which is what let
     # an empty value reach the ledger; `is_independent` then read `"" != "alice"` as True and the
     # row passed as independently reviewed. Flooring here means the empty case is visible in the
@@ -584,6 +591,8 @@ def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, br
               f"({verdict_provenance.SELF_REVIEW}:{edited['path']}), so the close's review "
               f"coverage and the signature's review bar do not count it as independent",
               file=sys.stderr)
+    if crossed:
+        print(f"WARNING: {sdlc_md.norm_id(unit)}: {crossed}", file=sys.stderr)
     # Here, so every delivery writer warns alike (`record`, `transition set --verdict`,
     # `artifact.py close --verdict`); after the write, because an author naming no seat is
     # recorded as given and never refused.
@@ -627,18 +636,81 @@ def _family_setting(value, key: str, default: str, allowed: tuple) -> str:
     return value
 
 
+#: The `Source` tokens `review.cross_family` adds to a high-risk row, valued `same` or `unknown`:
+#: `block` withholds the unit's independent review (`independence`), `warn` only marks the row.
+FAMILY_BLOCK, FAMILY_WARN = "family-block", "family-warn"
+
+
+def _family_mark(source: str, name: str) -> str | None:
+    """The value of a `Source` cell's `family-block` or `family-warn` token, or None."""
+    for token in str(source or "").split():
+        key, _, value = token.partition(":")
+        if key == name and value:
+            return value
+    return None
+
+
+def _cross_check(cross_family: str, author_model: str | None, reviewer_model: str | None,
+                 waiver: str | None = None) -> tuple[str | None, str | None, str | None]:
+    """What `review.cross_family` does to a verdict on a high-risk unit, as `(refusal, mark,
+    warning)`; `off` does nothing. `block` writes the row marked `family-block:same|unknown`,
+    which `independence` reads as no independent review. `warn` writes and counts it, marked
+    `family-warn:...`, with the warning; a record naming neither model is refused, since there
+    is nothing to compare. A recorded waiver admits an unknown side, as under `different`."""
+    if cross_family not in ("warn", "block"):
+        return None, None, None
+    unknown, named = model_family.UNKNOWN, f"{model_family.CROSS_FAMILY}: {cross_family}"
+    fams = (model_family.family(author_model), model_family.family(reviewer_model))
+    if cross_family == "warn" and not any(m and m != unknown
+                                          for m in (author_model, reviewer_model)):
+        return (f"{named} on a high-risk unit needs the models the verdict compares, and none "
+                f"was recorded: give --author-model and --reviewer-model", None, None)
+    if unknown in fams:
+        if waiver:
+            return None, None, None
+        sides = " and ".join(f"the {who} model {model or unknown}" for who, model, fam in
+                             (("author's", author_model, fams[0]),
+                              ("reviewer's", reviewer_model, fams[1])) if fam == unknown)
+        what, kind = f"{sides} reads family unknown, which is never guessed", "unknown"
+    elif fams[0] == fams[1]:
+        what = (f"the reviewer's model {reviewer_model} and the author's model {author_model} "
+                f"are both {fams[0]}")
+        kind = "same"
+    else:
+        return None, None, None
+    if cross_family == "block":
+        return None, f"{FAMILY_BLOCK}:{kind}", None
+    return None, f"{FAMILY_WARN}:{kind}", f"{what}; {named} counts the review and warns"
+
+
+def _family_settings(repo_root: Path | str) -> tuple[str, str]:
+    """`(reviewer_family, cross_family)` in force; a value outside either vocabulary raises."""
+    return (_family_setting(sdlc_md.project_override(repo_root, "review.reviewer_family", "any"),
+                            model_family.REVIEWER_FAMILY, "any", model_family.REVIEWER_VALUES),
+            _family_setting(sdlc_md.project_override(repo_root, "review.cross_family", "off"),
+                            model_family.CROSS_FAMILY, "off", model_family.CROSS_VALUES))
+
+
+def cross_family_check(repo_root: Path | str, unit: str,
+                       source: str) -> tuple[str | None, str | None, str | None]:
+    """`(refusal, mark, warning)` for `review.cross_family` `warn` or `block` on a delivery
+    verdict whose `Source` cell is `source`, acting on a high-risk unit only; all None for any
+    other unit, for `off`, and where `review.reviewer_family: different` already decides."""
+    reviewer, cross = _family_settings(repo_root)
+    if cross == "off" or reviewer == model_family.REFUSE or not _top_class(repo_root, unit):
+        return None, None, None
+    got = verdict_provenance.models(source)
+    return _cross_check(cross, got["author_model"], got["reviewer_model"], got["waiver"])
+
+
 def family_refusal(repo_root: Path | str, source: str) -> str | None:
     """Why a delivery verdict whose `Source` cell is `source` must not be written under
     `review.reviewer_family` and `review.cross_family`, or None. Both settings resolve families
     through `lib/model_family.py`, and the stricter holds, so one verdict is refused once,
     naming both. With neither set (the defaults, `any` and `off`) nothing is read or refused."""
     got = verdict_provenance.models(source)
-    return model_family.refusal(
-        _family_setting(sdlc_md.project_override(repo_root, "review.reviewer_family", "any"),
-                        model_family.REVIEWER_FAMILY, "any", model_family.REVIEWER_VALUES),
-        _family_setting(sdlc_md.project_override(repo_root, "review.cross_family", "off"),
-                        model_family.CROSS_FAMILY, "off", model_family.CROSS_VALUES),
-        got["author_model"], got["reviewer_model"], got["waiver"])
+    return model_family.refusal(*_family_settings(repo_root), got["author_model"],
+                                got["reviewer_model"], got["waiver"])
 
 
 def _with_models(source: str, author_model: str | None, reviewer_model: str | None,
@@ -3572,6 +3644,12 @@ def independence(reviewer: str, author: str, source: str = "") -> tuple[bool, st
     if edited := verdict_provenance.self_reviewed(source):
         return False, (f"the context behind the verdict edited {edited} before it was briefed "
                        f"- a self-review, whatever reviewer the row names")
+    if kind := _family_mark(source, FAMILY_BLOCK):
+        said = verdict_provenance.models(source)
+        return False, (f"{model_family.CROSS_FAMILY}: block - the reviewer's model "
+                       f"{said['reviewer_model']} and the author's model {said['author_model']} "
+                       f"are {'of one family' if kind == 'same' else 'not both of a known family'}"
+                       f", so a high-risk unit's review is not independent")
     return True, ""
 
 
@@ -5395,6 +5473,22 @@ def _risk_class_block(root: Path, text: str, unit: str, seat: str) -> str:
             f"two independent review seats. {role}\n\n")
 
 
+def _dispatch_block(root: Path, unit: str) -> str:
+    """The brief's REVIEWER DISPATCH section, empty unless `review.reviewer_family: different`:
+    the harness and model to dispatch the reviewer to, or why none can be named. The builder's
+    harness and model come from its lane run record, else its last recorded `author-model`."""
+    from lib import lanes  # noqa: PLC0415 - only a family-setting brief reads the lane records
+    if _family_settings(root)[0] != model_family.REFUSE:
+        return ""
+    harness, model = lanes.builder_of(root, unit)
+    if not model:
+        rows = [r for r in read_verdicts(root) if sdlc_md.norm_id(r.get("unit", "")) ==
+                sdlc_md.norm_id(unit)]
+        model = row_models(rows[-1])["author_model"] if rows else None
+    return (f"--- REVIEWER DISPATCH ---\n{model_family.REVIEWER_FAMILY} is {model_family.REFUSE}: "
+            f"{lanes.reviewer_dispatch(root, harness, model)[1]}\n\n")
+
+
 def _brief_criteria(text: str) -> str:
     """The criteria a brief quotes, by the SAME heading rule as the runner's `criteria_blocks`:
     case-insensitive, more words allowed."""
@@ -5636,6 +5730,11 @@ def verdict_source(root: Path | str, row: dict) -> tuple[str, str | None]:
     got = row_models(row)
     if "unknown" != got["harness"] or "unknown" != got["reviewer_model"]:
         mark += f" [reviewer {got['reviewer_model']} on {got['harness']}]"
+    if got["waiver"]:
+        mark += f" [family waiver {got['waiver']}]"
+    for name in (FAMILY_BLOCK, FAMILY_WARN):
+        if kind := _family_mark(str(row.get("source") or ""), name):
+            mark += f" [{name} {kind}]"
     if tokens := _source_tokens(row):
         unit = sdlc_md.display_id(root, str(row.get("unit") or ""))
         words = verdict_provenance.label(str(row.get("source") or "").split()[2:])
@@ -6076,7 +6175,8 @@ def _brief(repo_root: Path | str, unit: str, seat: str, tier: str,
         history = (f"--- FILE HISTORY ---\n"
                    f"{reconcile.file_history_section(root, unit_id, affects)}\n")
     # A top-class unit takes two independent seats; the brief says which one this is.
-    risk = _risk_class_block(root, text, unit_id, seat) + _reach_block(_type, text) + gap_route_block(_type)
+    risk = (_risk_class_block(root, text, unit_id, seat) + _dispatch_block(root, unit_id)
+            + _reach_block(_type, text) + gap_route_block(_type))
     # Composed in two halves around the diff, so the checks read the brief without it.
     before = f"""{sprint_goal_line(root)}
 You are the {seat} review seat. Read and adopt the charter at
@@ -7549,6 +7649,8 @@ def _dry_run_verdict(args: argparse.Namespace, unit: str, brief: str,
                           getattr(args, "reviewer_model", None),
                           getattr(args, "family_waiver", None))
     if why := family_refusal(args.root, source):
+        raise ValueError(why)
+    if why := cross_family_check(args.root, unit, source)[0]:
         raise ValueError(why)
     print(f"dry run: {sdlc_md.norm_id(unit)} {verdict} would be recorded [delivery]; "
           f"nothing was written")

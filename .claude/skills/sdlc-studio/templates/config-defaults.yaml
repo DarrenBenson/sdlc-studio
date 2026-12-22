@@ -76,7 +76,8 @@ review:
   # `review.reviewer_family` (`any` or `different`) and `review.cross_family` (`off`, `warn` or
   # `block`) are read by critic.py (`critic.family_refusal`) through the one family table in
   # `lib/model_family.py`; `different` refuses a same-family verdict and wins over any
-  # `cross_family` value. Both are off by default.
+  # `cross_family` value; `block` and `warn` act on high-risk units only. Both are off by
+  # default, and a value outside either vocabulary is refused.
   reviewer_family: any
   cross_family: "off"
   # What `critic.py brief` does when the unit has no current author self-check (`critic.py
