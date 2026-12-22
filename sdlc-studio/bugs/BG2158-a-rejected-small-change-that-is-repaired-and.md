@@ -1,6 +1,6 @@
 # BG2158: A rejected small change that is repaired and approved has no review round left for a second seat
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_second_seat.py, .claude/skills/sdlc-studio/scripts/tests/test_lean_review_cap.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_record_past_the_cap.py, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/reference-config.md, .claude/skills/sdlc-studio/reference-review.md, .claude/skills/sdlc-studio/templates/config-defaults.yaml, changelog.d/BG2158.md
@@ -34,10 +34,13 @@ Count rounds for each seat outside a run, as the cap's purpose is to stop one ar
 
 - [ ] **AC1 (invariant)** Outside a run, a second seat's first review is never refused because of another seat's rounds: with the default `review.max_rounds`, a high-risk small fix rejected once, repaired and approved by that seat closes once the second seat approves
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_a_second_seat_records_after_the_first_used_both_rounds
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC2** Each seat is still held to the cap on its own rounds, and a unit in a run is counted as before
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_each_seat_keeps_its_own_cap_and_a_run_counts_as_before
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC3** A two-seat approval whose rows hold no record of the code is refused for that reason, never as one seat's approval
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_two_seats_with_no_recorded_code_are_named_for_that
+  - **Verified:** yes (2026-12-22)
 
 ## Revision History
 

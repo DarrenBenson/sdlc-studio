@@ -1,32 +1,23 @@
 {
   "unit": "BG2168",
-  "digest": "54692b2f0976b074 at eb4aa4fbd0c8",
-  "report": "sdlc-studio/.local/lane/landed/lane-r5cap/BG2168-mutation-edits.json",
+  "digest": "08f2eb12a412dc22 at 80ab2727acae",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5host/BG2168-mutation-edits.json",
   "mutants": [
     {
       "mutant": "any next row closes a review",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "              and who[i + 1] == seat\n",
+      "old": "              and (own is None or own[i + 1])\n",
       "new": "",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_a_verdict_with_no_seat_hands_no_seat_fresh_rounds",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a seatless next row closes a seat review",
+      "mutant": "a finished seatless review counts against every seat",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "and who[i + 1] == seat\n",
-      "new": "and who[i + 1] in (seat, None)\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_a_verdict_with_no_seat_hands_no_seat_fresh_rounds",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "any row closes a review for a reviewer who names no seat",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "and who[i + 1] == seat\n",
-      "new": "and seat in (who[i + 1], None)\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_a_verdict_with_no_seat_hands_no_seat_fresh_rounds",
+      "old": "if id(r) not in done]\n",
+      "new": "if True]\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_a_review_finished_with_no_seat_leaves_every_seat_its_first",
       "result": "killed",
       "answer": ""
     },

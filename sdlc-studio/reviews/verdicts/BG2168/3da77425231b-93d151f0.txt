@@ -1,0 +1,7 @@
+UNIT: BG2168
+BRIEF: 3da77425231b-93d151f0
+VERDICT: APPROVE
+ISSUES: [gap] no test holds that a seat's own finished reviews leave a reviewer who names no seat. With `for group in set(who)` narrowed to the seatless group alone (critic.py:1361) all of `SecondSeatRoundTests` stays green, yet `sam (qa)` APPROVE twice and then `alex` APPROVE is refused, where the code here records it
+[gap] no criterion names the test of this repair, `test_a_review_finished_with_no_seat_leaves_every_seat_its_first`. All six criteria stay green with critic.py reverted to eb4aa4fbd, so revert-check from that base cannot see the round 2 change. Four of the six go red from 43bde1091
+BLOCKING: none
+RULINGS: "a seat's first review is refused because a seatless reviewer approved twice" CLOSED: executed with `critic.py record` on a high-risk fix, no run open, `alex` APPROVE, an edit, `alex` APPROVE, `sam (qa)` APPROVE, `lee (product)` APPROVE are all recorded and the fix closes, and it still closes after four seatless approvals. Every order of two seats and two seatless names to five verdicts, 4392 decisions, let nobody past the cap and refused no first review without a seatless REJECT, where eb4aa4fbd refused 160. Three seats and one seatless name, at caps of 1, 2 and 3, gave the same. In this project's own ledger the units affected fall from 42 to 10, the number at 43bde1091. Of seven mutants of the repair six were killed, and the seventh is the first gap above. All six criteria are green and 67 tests pass in the round tests.

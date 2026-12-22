@@ -1,0 +1,61 @@
+{
+  "unit": "BG2172",
+  "digest": "dfe2425f7eb50d50 at 80ab2727acae",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5host/BG2172-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "this clone's record decides another machine's green",
+      "file": ".claude/skills/sdlc-studio/scripts/release_cut.py",
+      "old": "    if elsewhere:\n        run = None\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_the_stamp_carries_the_reference_count",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the remote gate reads this clone",
+      "file": "tools/remote-gate.sh",
+      "old": "record-green --elsewhere --commit \"$commit\"",
+      "new": "record-green --commit \"$commit\"",
+      "test": "tools/tests/test_remote_gate_release.py::RemoteReleaseGateTests::test_green_is_recorded_only_for_the_sha_the_host_passed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "another commit's red refuses this one",
+      "file": ".claude/skills/sdlc-studio/scripts/release_cut.py",
+      "old": "run.get(\"commit\") == sha and run.get(\"count\"):",
+      "new": "run.get(\"count\"):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_the_stamp_carries_the_reference_count",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a class with an unknown base is collected",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": " and not made and not node.bases)",
+      "new": " and not made)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_a_test_whose_file_shows_a_skip_is_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a __test__ in the file is not looked for",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": " or _MAY_NOT_RUN.search(text):\n        return True",
+      "new": ":\n        return True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_a_test_whose_file_shows_a_skip_is_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "references are not counted as not run",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "{not_in_scope_acs + ref_acs} AC(s) not run\"",
+      "new": "{not_in_scope_acs} AC(s) not run\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_the_stamp_carries_the_reference_count",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

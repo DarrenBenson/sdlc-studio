@@ -1,0 +1,6 @@
+UNIT: BG2158
+BRIEF: a6f4d9f1f177-fefeae76
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: "AC2 is not met: one APPROVE by a reviewer who names no seat hands a seat that used its cap two fresh rounds" CLOSED: executed with `critic.py record`, no run open, default cap, after `sam (qa)` REJECT and APPROVE and `lee (product)` APPROVE, the seatless `alex` is refused and so is qa's next REJECT or APPROVE, on a high-risk unit, and the same without the product step on one that is not. Every order of two seats and two seatless names to five verdicts let nobody past the cap. "a seat refused for a seatless reviewer's rounds is told something false" CLOSED: the refusal now says the rounds are "counted for" the seat. AC1 holds by the bug's own steps, qa REJECT, a repair, qa APPROVE, product APPROVE, and the fix closes. The defect the first repair brought, a first review refused after two seatless approvals, is gone as well. All three criteria are green, and AC2 goes red with the change reverted to 43bde1091.

@@ -1,0 +1,7 @@
+UNIT: BG2170
+BRIEF: 334ea35d7541-ce99b492
+VERDICT: REJECT
+ISSUES: [new] AC9 is still not met in the UNIT DIFF when the letter in a short title is itself in quotes: `_runs` leaves that letter out before the prose and shipped tests (critic.py:5912-5914, 5994). Executed: README.md gaining `## Upgrade "R" 4.2` or `## Move to "B"`, each the external title word for word, prints outside any fence in US0002's full brief. 43bde1091 and 2489cb68d fence both, eb4aa4fbd did not;
+[gap] no test copies a title whose own letter is quoted, and keeping such a letter in the run survives `OutsideRunTests`
+BLOCKING: [new] AC9 is still not met in the UNIT DIFF when the letter in a short title is itself in quotes
+RULINGS: Claude (qa). Prior finding "a short title that holds a dropped letter beside a number": MOVED, fenced unquoted, not quoted. Prior finding "a short title whose remaining words are common": MOVED, the same. Prior gap on short titles: CLOSED for unquoted letters. AC2, AC3 and AC4 hold: the split string with a leading space and the quoted title before a brace are fenced in the diff. The change that closes this is on BG2169's verdict.

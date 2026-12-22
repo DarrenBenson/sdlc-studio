@@ -8,12 +8,12 @@
 | --- | --- |
 | Open | 23 |
 | In Progress | 0 |
-| Fixed | 1667 |
+| Fixed | 1669 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2171** |
+| **Total** | **2173** |
 
 ## All Bugs
 
@@ -410,7 +410,7 @@
 | [BG2155](BG2155-no-persona-or-seat-card-has-a-recorded.md) | No persona or seat card has a recorded review, and nothing records that they were deferred | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2156](BG2156-the-prd-trd-tsd-and-help-pages-do.md) | The PRD, TRD, TSD and help pages do not describe what 6.8 ships | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2157](BG2157-the-unknown-reviewer-model-warning-names-a-remedy.md) | The unknown reviewer model warning names a remedy that cannot correct the row | Open | Low | 2026-12-22 | 2026-12-22 |
-| [BG2158](BG2158-a-rejected-small-change-that-is-repaired-and.md) | A rejected small change that is repaired and approved has no review round left for a second seat | Open | Medium | 2026-12-22 | 2026-12-22 |
+| [BG2158](BG2158-a-rejected-small-change-that-is-repaired-and.md) | A rejected small change that is repaired and approved has no review round left for a second seat | Fixed | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2159](BG2159-the-gate-host-s-release-gate-can-run.md) | The gate host's release gate can run changed-only, and its green is recorded with no mode | Fixed | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2160](BG2160-bg2142-did-not-converge-in-review-round-2.md) | BG2142 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2161](BG2161-bg2139-did-not-converge-in-review-round-2.md) | BG2139 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
@@ -420,11 +420,13 @@
 | [BG2165](BG2165-two-runs-opened-in-the-same-second-are.md) | Two runs opened in the same second are read back in a random order | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2166](BG2166-a-high-risk-small-fix-that-both-seats.md) | A high-risk small fix that both seats reject once cannot close without a ruling | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2167](BG2167-a-brief-fences-the-project-s-own-japanese.md) | A brief fences the project's own Japanese text when it shares one six-letter word with outside text | Open | Low | 2026-12-22 | 2026-12-22 |
-| [BG2168](BG2168-bg2158-did-not-converge-in-review-round-2.md) | BG2158 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2168](BG2168-bg2158-did-not-converge-in-review-round-2.md) | BG2158 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2169](BG2169-bg2160-did-not-converge-in-review-round-2.md) | BG2160 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2170](BG2170-bg2161-did-not-converge-in-review-round-2.md) | BG2161 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2171](BG2171-bg2164-did-not-converge-in-review-round-2.md) | BG2164 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2172](BG2172-bg2162-did-not-converge-in-review-round-2.md) | BG2162 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2173](BG2173-bg2169-did-not-converge-in-review-round-2.md) | BG2169 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2174](BG2174-bg2170-did-not-converge-in-review-round-2.md) | BG2170 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
 
 ## Archived Releases
 

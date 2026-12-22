@@ -1,32 +1,41 @@
 {
   "unit": "BG2169",
-  "digest": "d86cf15b112ca011 at eb4aa4fbd0c8",
-  "report": "sdlc-studio/.local/lane/landed/lane-r5cap/BG2169-mutation-edits.json",
+  "digest": "455c9ffc3d205f36 at 80ab2727acae",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5host/BG2169-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "a prefix letter is a word of the text",
+      "mutant": "a run is matched without its own letters",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "                        and (prefixes or not _PREFIX_WORD.fullmatch(word))):",
-      "new": "                        ):",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_letter_a_string_can_open_with_is_no_word_on_either_side",
+      "old": "                if at := _in_order(run, [",
+      "new": "                if at := _in_order(_bare(run) or run, [",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_short_title_is_matched_with_its_letters",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a run is counted without its prefix letters",
+      "mutant": "a run is tested for prose without its letters",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "_words(text, prefixes=True)]",
-      "new": "_words(text)]",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_letter_a_string_can_open_with_is_no_word_on_either_side",
+      "old": "sum(bool(_PROSE_WORD.fullmatch(w)) for w in run) * 2 > len(run)}",
+      "new": "sum(bool(_PROSE_WORD.fullmatch(w)) for w in _bare(run)) * 2 > len(_bare(run))}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_short_title_is_matched_with_its_letters",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a held run keeps its prefix letters",
+      "mutant": "shipped runs are dropped without their letters",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "tuple(w for w in words[i:i + size] if not _PREFIX_WORD.fullmatch(w))",
-      "new": "tuple(words[i:i + size])",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_letter_a_string_can_open_with_is_no_word_on_either_side",
+      "old": "            for run, ids in found.items():\n",
+      "new": "            for run, ids in ((r, i) for r, i in found.items() if _bare(r) != (\"move\", \"to\")):\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_short_title_is_matched_with_its_letters",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the t of don't is read as a prefix",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "(?!(?<=\\w['\\u2019])t[\\\"'])",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_short_title_is_matched_with_its_letters",
       "result": "killed",
       "answer": ""
     }
