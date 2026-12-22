@@ -1457,6 +1457,24 @@ class ShellExecutionPolicyTests(unittest.TestCase):
             self.assertEqual(rep.failures[0]["kind"], "blocked")
 
 
+class ProvenanceStampTests(unittest.TestCase):
+
+    def test_a_value_that_does_not_say_external_reads_as_before(self) -> None:
+        def body(stamp: str) -> str:
+            return f"# US0001: s\n\n> **Status:** Ready\n{stamp}\ntext external\n"
+        for value in ("internal", "externalised docs", "Externally filed", "dogfood",
+                      "not external", "RFC0032", "raised by an external user"):
+            text = body(f"> **Provenance:** {value}\n")
+            self.assertFalse(verify_ac.is_external(text), value)
+            self.assertTrue(verify_ac.shell_allowed_for(text), value)
+        for stamp in ("", "> **Provenance:**\n", "> **Provenance:** internal · **Epic:** external\n"):
+            self.assertTrue(verify_ac.shell_allowed_for(body(stamp)), stamp)
+        # positive control, and the override still admits it
+        text = body("> **Provenance:** external\n")
+        self.assertFalse(verify_ac.shell_allowed_for(text))
+        self.assertTrue(verify_ac.shell_allowed_for(text, allow_external=True))
+
+
 class EpicTestSpecTests(unittest.TestCase):
     """CR0096: an epic must have a test-spec whose AC Coverage Matrix passes ts-check."""
 

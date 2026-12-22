@@ -2494,9 +2494,19 @@ def file_history_section(repo_root: Path | str, unit_id: str, affects: list[str]
                          corpus: list[dict] | None = None) -> str:
     """The brief's history section: the prior units that changed the unit's files and the blocking
     findings their reviews recorded, or one `none recorded` line. With no verdict ledger there is
-    no review record to read, so it reads `none recorded` without walking the corpus."""
+    no review record to read, so it reads `none recorded` without walking the corpus.
+
+    A row whose title or findings come from outside the project, its unit external
+    (`critic.external_sources`) or its words naming one that is, keeps outside the fence only its
+    id, status, date and plain-token paths; its title and findings follow in a fence."""
+    with sdlc_md.corpus_cache():
+        return _file_history_section(Path(repo_root), unit_id, affects, corpus)
+
+
+def _file_history_section(root: Path, unit_id: str, affects: list[str],
+                          corpus: list[dict] | None) -> str:
+    """`file_history_section`'s body, run with the corpus cache open."""
     import critic  # noqa: PLC0415 - lazy: critic owns the verdict ledger's reader
-    root = Path(repo_root)
     none = f"{_HISTORY_NONE}\n"
     if not critic.verdicts_path(root).is_file():
         return none
@@ -2505,21 +2515,40 @@ def file_history_section(repo_root: Path | str, unit_id: str, affects: list[str]
         return none
     rows = critic.read_verdicts(root)
     lines = [_HISTORY_LEAD]
+    # a shared path is the briefed unit's own words too, so an external one prints plain tokens
+    plain_only = bool(critic.external_sources(root, unit_id))
     for u in units:
         title = re.sub(rf"^{re.escape(u['id'])}:\s*", "", u["title"])
-        lines.append(f"- {u['id']} ({u['status']}, {u['date'] or 'undated'}) {title}; "
-                     f"changed {', '.join(u['shared'])}")
-        lines += [f"  - {f}" for f in blocking_findings(rows, u["id"])
-                  or ["no review findings recorded"]]
+        found = [f"  - {f}" for f in blocking_findings(rows, u["id"])
+                 or ["no review findings recorded"]]
+        me = sdlc_md.norm_id(u["id"])
+        # judged on the whole ledger cells, since a finding is cut before it is printed
+        said = "\n".join([title, *(critic._unescape(str(r.get("issues") or "")) for r in rows
+                                   if sdlc_md.norm_id(str(r.get("unit") or "")) == me)])
+        sources = critic.external_sources(root, u["id"]) or critic.external_named(root, said)
+        shared, held = (sdlc_md.plain_tokens(u["shared"]) if sources or plain_only
+                        else (u["shared"], 0))
+        paths = ", ".join([*shared, *([f"{held} path(s) not printed here"] if held else [])])
+        head = f"- {u['id']} ({u['status']}, {u['date'] or 'undated'})"
+        if sources:
+            lines.append(f"{head} changed {paths}; its title and findings are in the fenced "
+                         f"block, {sdlc_md.EXTERNAL_FENCE_NOTE}:")
+            lines += sdlc_md.fence_external([title, *found], sources)
+            continue
+        lines.append(f"{head} {title}; changed {paths}")
+        lines += found
     return "\n".join(lines) + "\n"
 
 
 #: The section as rendered: one of its two exact heading lines, its entry lines, then a blank
 #: line or the end of the text. Anchored to all three, so a criterion line that merely starts
-#: with the heading text is never taken for the section.
+#: with the heading text is never taken for the section. An entry's fenced block, up to the line
+#: that is its own fence, belongs to the section.
 _HISTORY_SECTION_RE = re.compile(
     rf"(?m)^(?:{re.escape(_HISTORY_NONE)}|{re.escape(_HISTORY_LEAD)})\n"
-    rf"(?:(?:- |  - )[^\n]*\n)*(?=\n|\Z)")
+    rf"(?:(?:- |  - )[^\n]*\n"
+    rf"|(?P<fence>`{{3,}})external-text source: [^\n]*\n(?:(?!(?P=fence)\n)[^\n]*\n)*"
+    rf"(?P=fence)\n)*(?=\n|\Z)")
 
 
 def strip_file_history(text: str) -> str:

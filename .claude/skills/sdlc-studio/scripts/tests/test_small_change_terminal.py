@@ -4,6 +4,8 @@ real git fixture, with a positive control beside each refusal."""
 from __future__ import annotations
 
 import json
+import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -21,7 +23,9 @@ _BUG = ("# BG0001: a small fix\n\n> **Status:** Open\n> **Severity:** Low\n"
         "- **AC1:** the app says fixed\n  - **Verify:** grep -q fixed src/app.py\n")
 
 
-class SmallChangeTerminalTests(unittest.TestCase):
+class _Fixture(unittest.TestCase):
+    """BG0001 taken down the path, its fix committed and its criterion run green."""
+
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -35,6 +39,11 @@ class SmallChangeTerminalTests(unittest.TestCase):
         self._run("small_change.py", "start", "--unit", "BG0001")
         (self.root / "src" / "app.py").write_text("fixed\n", encoding="utf-8")
         self._commit("fix it")
+        self._verify()
+
+    def _verify(self, uid: str = "BG0001") -> None:
+        proc = self._run("verify_ac.py", "run", "--id", uid)
+        self.assertEqual(0, proc.returncode, self._out(proc))
 
     def _commit(self, message: str) -> None:
         gitutil.git(["add", "-A"], self.root)
@@ -56,11 +65,14 @@ class SmallChangeTerminalTests(unittest.TestCase):
     def _set(self, status: str = "Fixed") -> subprocess.CompletedProcess:
         return self._run("transition.py", "set", "BG0001", status)
 
-    def _status(self) -> str:
+    def _field(self, name: str) -> str:
         for line in self.bug.read_text(encoding="utf-8").splitlines():
-            if line.startswith("> **Status:**"):
+            if line.startswith(f"> **{name}:**"):
                 return line.split(":**")[1].strip()
         return ""
+
+    def _status(self) -> str:
+        return self._field("Status")
 
     def _full_band(self) -> None:
         """Every unit's risk band tiers `full`: the thresholds put even a small fix in `medium`."""
@@ -70,6 +82,12 @@ class SmallChangeTerminalTests(unittest.TestCase):
 
     def _out(self, proc: subprocess.CompletedProcess) -> str:
         return proc.stdout + proc.stderr
+
+
+class SmallChangeTerminalTests(_Fixture):
+
+    def _base(self) -> str:
+        return self._field("Small-change")
 
     def test_an_unreviewed_small_change_is_refused_its_terminal_status(self) -> None:
         """AC1. MUTANT: the transition keeps today's rule, refusing only an unanswered REJECT, so
@@ -197,12 +215,6 @@ class SmallChangeTerminalTests(unittest.TestCase):
         self.assertNotEqual(0, proc.returncode, self._out(proc))
         self.assertIn("BG0002", self._out(proc))
 
-    def _base(self) -> str:
-        for line in self.bug.read_text(encoding="utf-8").splitlines():
-            if line.startswith("> **Small-change:**"):
-                return line.split(":**")[1].strip()
-        return ""
-
     def _open_run(self, batch: list[str]) -> None:
         state = self.root / "sdlc-studio" / ".local" / "run-state.json"
         state.parent.mkdir(parents=True, exist_ok=True)
@@ -323,3 +335,184 @@ class SmallChangeTerminalTests(unittest.TestCase):
         self.assertIn("not an ancestor", self._out(proc))
         self.bug.write_text(original, encoding="utf-8")
         self.assertEqual(0, self._set().returncode)
+
+
+class ApprovedCodeTests(_Fixture):
+    """The move to a delivered terminal stands on the code the approving reviewer read and on a
+    recorded green run over it."""
+
+    APP, SPARE, TEST = "src/app.py", "tests/test_app.py", "tests/new dir/test_\u00e9_[x].py"
+
+    def setUp(self) -> None:
+        super().setUp()
+        for rel in (self.SPARE, self.TEST):
+            (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / rel).write_text("a test\n", encoding="utf-8")
+        self.bug.write_text(self.bug.read_text(encoding="utf-8").replace(
+            "> **Affects:** src/app.py", "> **Affects:** src/app.py, tests/"), encoding="utf-8")
+        self._commit("test: the app")
+        self._verify()
+
+    def _approve(self) -> None:
+        self._verdict("APPROVE", "qa", "dev", "light")
+
+    def _write(self, rel: str, text: str) -> None:
+        (self.root / rel).write_text(text, encoding="utf-8")
+
+    def _git(self, *args: str) -> None:
+        gitutil.git(list(args), self.root)
+
+    def _refused(self, *needles: str) -> str:
+        proc = self._run("transition.py", "set", "BG0001", "Fixed")
+        said = self._out(proc)
+        self.assertEqual(1, proc.returncode, said)
+        self.assertEqual("In Progress", self._status())
+        for needle in needles:
+            self.assertIn(needle, said)
+        return said
+
+    def _closes(self) -> None:
+        proc = self._run("transition.py", "set", "BG0001", "Fixed", "--dry-run")
+        self.assertEqual(0, proc.returncode, self._out(proc))
+
+    def test_every_way_a_declared_file_moves_after_approval_is_refused(self) -> None:
+        """AC1. Each way leaves the criterion green, so only the approval stands in the way.
+        MUTANTS: the working tree alone compared (a staged or a committed change restored on
+        disk passes); HEAD alone compared; the recorded files alone compared, so a new file in a
+        declared directory passes. Control after each: the approved content back closes."""
+        self._approve()
+        self._commit("the review is recorded")
+        self._closes()
+        after = gitutil.git(["rev-parse", "HEAD"], self.root).stdout.decode().strip()
+        app, moved = self.root / self.APP, "fixed, then moved\n"
+
+        def restored_on_disk() -> None:
+            self._write(self.APP, "fixed\n")
+
+        def committed() -> None:
+            self._write(self.APP, moved)
+            self._commit("fix(BG0001): again")
+
+        def staged() -> None:
+            self._write(self.APP, moved)
+            self._git("add", self.APP)
+
+        ways = {
+            "committed": (committed, self.APP),
+            "committed, the old content on disk": (
+                lambda: (committed(), restored_on_disk()), self.APP),
+            "edited": (lambda: self._write(self.APP, moved), self.APP),
+            "staged": (staged, self.APP),
+            "staged, the old content on disk": (
+                lambda: (staged(), restored_on_disk()), self.APP),
+            "deleted": ((self.root / self.SPARE).unlink, self.SPARE),
+            "deleted and committed": (
+                lambda: ((self.root / self.SPARE).unlink(), self._commit("chore: drop")),
+                self.SPARE),
+            "an odd name edited": (lambda: self._write(self.TEST, "other\n"), self.TEST),
+            "untracked in a declared directory": (
+                lambda: self._write("tests/test_more.py", "more\n"), "tests/test_more.py"),
+        }
+        for way, (move, named) in ways.items():
+            with self.subTest(way=way):
+                move()
+                self._refused("did not read the code", named)
+                self._git("reset", "-q", "--hard", after)
+                self._git("clean", "-fdq", "tests")
+                self.assertEqual("fixed\n", app.read_text(encoding="utf-8"))
+                self._closes()
+
+    def test_a_file_changed_after_approval_is_named(self) -> None:
+        """AC2, by the bug's own steps: approved, then broken again and committed. MUTANT: the
+        refusal names no file. Control: a second approval of the code as it stands closes it."""
+        self._approve()
+        self._write(self.APP, "fixed but not as approved\n")
+        self._commit("broken again")
+        said = self._refused("would close on: src/app.py changed since the approval",
+                             "critic.py brief")
+        self.assertNotIn(self.SPARE, said)
+        self._verify()
+        self._approve()
+        self.assertEqual(0, self._set().returncode)
+        self.assertEqual("Fixed", self._status())
+
+    def test_an_edit_between_the_brief_and_the_record_is_refused(self) -> None:
+        """The code judged is the code briefed. MUTANT: the row holds the files as they stand
+        when the verdict is recorded, so an edit made while the reviewer read passes."""
+        brief = self._brief()
+        self._write(self.APP, "fixed while the reviewer read\n")
+        self._verify()
+        self._record(brief)
+        self._refused("did not read the code", self.APP)
+        self._write(self.APP, "fixed\n")
+        self._verify()
+        self.assertEqual(0, self._set().returncode)
+
+    def _brief(self) -> list[str]:
+        proc = self._run("critic.py", "brief", "--unit", "BG0001", "--seat", "qa")
+        self.assertEqual(0, proc.returncode, self._out(proc))
+        line = next(ln for ln in proc.stderr.splitlines() if "record the verdict with:" in ln)
+        return shlex.split(line.split("critic.py", 1)[1])
+
+    def _record(self, argv: list[str]) -> None:
+        path = Path(argv[argv.index("--from-verdict") + 1])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("VERDICT: APPROVE\nISSUES: none\nBLOCKING: none\n", encoding="utf-8")
+        proc = self._run("critic.py", *argv)
+        self.assertEqual(0, proc.returncode, self._out(proc))
+
+    def test_an_approval_with_no_record_of_its_code_is_refused(self) -> None:
+        """A row written before the code was kept says how to clear it. MUTANT: a row with no
+        record passes."""
+        self._approve()
+        ledger = self.root / "sdlc-studio" / "reviews" / "critic-verdicts.md"
+        ledger.write_text(re.sub(r"code:\S+", "", ledger.read_text(encoding="utf-8")),
+                          encoding="utf-8")
+        self._refused("holds no record of the code it judged", "critic.py brief --unit BG0001")
+        self._approve()
+        self._closes()
+
+    def test_no_recorded_green_run_is_refused(self) -> None:
+        """AC3. Refused with no run, with a run over other code, and with a red one. MUTANTS:
+        only a recorded red refuses, as for an ordinary bug; the run's own code is not read."""
+        self._approve()
+        report = self.root / "sdlc-studio" / ".local" / "verify-report.json"
+        kept = report.read_text(encoding="utf-8")
+        self._closes()
+        report.unlink()
+        self._refused("no recorded green run", "verify_ac.py run --id BG0001")
+        report.write_text(kept.replace(self.bug.stem, "BG0009-another"), encoding="utf-8")
+        self._refused("no recorded green run", "not in the verify-report")
+        report.write_text(kept.replace('"passed": [\n        "AC1"\n      ]', '"passed": []'),
+                          encoding="utf-8")
+        self._refused("no recorded green run of AC1")
+        report.write_text(kept, encoding="utf-8")
+        self._write(self.APP, "fixed another way\n")
+        self._approve()
+        self._refused("green run was over other code", self.APP)
+        self._verify()
+        self._closes()
+        self._write(self.APP, "broken\n")
+        self._run("verify_ac.py", "run", "--id", "BG0001")
+        self._approve()
+        self._refused("AC verification is red")
+
+    def test_an_unchanged_approved_fix_closes_and_stays_accounted(self) -> None:
+        """AC4. Approved before its commit, then committed as it was read, it closes; later work
+        on the same file leaves it accounted, and free to move on. MUTANTS: commits compared
+        rather than content; the reader of closed units keeps the code reason."""
+        self.assertEqual(0, self._run("close_owed.py", "baseline").returncode)
+        self._write(self.APP, "fixed better\n")
+        self._verify()
+        self._approve()
+        self._closes()
+        self._commit("fix: as it was approved")
+        self.assertEqual(0, self._set().returncode)
+        self.assertEqual("Fixed", self._status())
+        self._commit("close it")
+        self._write(self.APP, "later work\n")
+        self._commit("feat: later work on the same file")
+        proc = self._run("close_owed.py", "detect")
+        self.assertEqual(0, proc.returncode, self._out(proc))
+        proc = self._set("Verified")
+        self.assertEqual(0, proc.returncode, self._out(proc))

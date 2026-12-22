@@ -3403,6 +3403,9 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
         review_on, review_error = False, str(exc)
     briefs: list[dict] = []
     refused: list[dict] = []
+    # which units' text comes from outside the project, over one read of the corpus
+    with sdlc_md.corpus_cache():
+        outside = {uid: critic.external_sources(root, uid) for uid in unit_ids or []}
     for uid in unit_ids or []:
         contract = lane_contract(root, uid)
         if not contract["ok"]:
@@ -3420,6 +3423,7 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
                                        f"solution review cannot be decided - {exc}"})
             continue
         home = lane_home_isolated(contract["text"])
+        sources = outside[uid]
         brief = {"id": contract["id"], "path": contract["path"],
                  "criteria": contract["criteria"],
                  "trd_constraints": trd_constraints(root, contract["text"]),
@@ -3432,12 +3436,10 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
                  # a bug's reach, quoted from the bug by critic's reader, so the builder and the
                  # review seat are briefed on the same paths
                  "reach": critic.builder_reach_lines(contract["type"], contract["text"],
-                                                     critic.external_sources(root, contract["id"])
-                                                     or None),
+                                                     sources or None),
                  "goal_line": critic.sprint_goal_line(root),
-                 "blast": critic.blast_section(root, contract["id"]),
-                 "self_check": _hand_in_self_check(
-                     critic.author_self_check(root, contract["id"]), contract["id"]),
+                 # both read below, over the history's one read of the corpus
+                 "blast": None, "self_check": None,
                  "points": sdlc_md.read_points(contract["text"]),
                  "home_isolated": home,
                  "seat_card": str(seat) if seat else None,
@@ -3449,7 +3451,7 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
             brief["solution_review"] = review
         # Text taken from outside the project: its brief prints it only inside a fence, and the
         # JSON form carries the sources and the rule beside the fields, which stay values.
-        if sources := critic.external_sources(root, contract["id"]):
+        if sources:
             brief["external"] = {"sources": sources, "note": sdlc_md.EXTERNAL_FENCE_NOTE}
         briefs.append(brief)
     # THE FILES' HISTORY, the section the unit's reviewer will read (`critic.py brief`), from the
@@ -3469,8 +3471,21 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
     with sdlc_md.corpus_cache():
         for b in briefs:
             b["history"] = reconcile.file_history_section(root, b["id"], list(b["affects"]))
+            b["goal_line"] = critic.brief_goal_line(root)
+            b["blast"] = critic.blast_section(root, b["id"])
+            b["self_check"] = _hand_in_self_check(critic.author_self_check(root, b["id"]), b["id"])
+            # a constraint or a lesson of the project's own that repeats an external artefact's
+            # words, kept with the ids it repeats, so the text form prints that line in a fence
+            if quoted := {ln: found for ln in [*_trd_lines(b), *lessons.render_lane(b["lessons"])]
+                          if (found := critic.external_quoted(root, ln))}:
+                b["quoted"] = quoted
     return {"briefs": briefs, "refused": refused, "seams": seams, "lessons": injected,
             "scope_note": scope_note}
+
+
+def _trd_lines(brief: dict) -> list[str]:
+    """The brief's TRD constraint lines, one per component row."""
+    return [f"  {r['component']}: {r['constraint']}" for r in brief.get("trd_constraints") or []]
 
 
 def _batch_seams(root: Path, unit_ids: list[str]) -> list[dict]:
@@ -3705,11 +3720,20 @@ def _unanswered_reject(root: Path, unit: str) -> dict | None:
 
 def lane_repair_scope(root: Path | str, unit: str) -> dict | None:
     """What a repair of `unit` answers: {"unit", "refusal", "reject"}, either of the last two
-    None, or None when the unit has neither a refused landing nor an unanswered REJECT, so
-    there is nothing to repair."""
+    None, with `quoted`, the external artefacts either repeats the words of, when any; or None
+    when the unit has neither a refused landing nor an unanswered REJECT, so there is nothing to
+    repair."""
     root = Path(root)
     refusal, reject = _landing_refusal(root, unit), _unanswered_reject(root, unit)
-    return {"unit": unit, "refusal": refusal, "reject": reject} if refusal or reject else None
+    if not (refusal or reject):
+        return None
+    scope = {"unit": unit, "refusal": refusal, "reject": reject}
+    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+    said = "\n".join([(refusal or {}).get("output") or "", (reject or {}).get("issues") or "",
+                      (reject or {}).get("blocking") or ""])
+    if quoted := critic.external_quoted(root, said):
+        scope["quoted"] = quoted
+    return scope
 
 
 def _lane_restore_worktree(root: Path | str, unit: str) -> str:
@@ -3763,7 +3787,7 @@ def lane_repair_brief_text(brief: dict, scope: dict | None, worktree: str | None
     as one of them. With neither a scope nor a line it is the build brief alone."""
     out = [lane_brief_text(brief)]
     if scope:
-        sources = (brief.get("external") or {}).get("sources")
+        sources = (brief.get("external") or {}).get("sources") or scope.get("quoted")
         out.append(lane_repair_text(scope, sources) if sources else lane_repair_text(scope))
     if worktree:
         out += ["", worktree]
@@ -3817,6 +3841,12 @@ def lane_brief_text(brief: dict) -> str:
     whose brief prints in the same text, has its lesson block as one line pointing at that
     unit's; alone, a brief carries its own."""
     ext = (brief.get("external") or {}).get("sources") or []
+    quoted = brief.get("quoted") or {}
+
+    def own(printed: list[str]) -> list[str]:
+        """The project's own lines, each one `quoted` marks as repeating outside text fenced."""
+        return [out for ln in printed for out in
+                (sdlc_md.fence_external([ln], quoted[ln]) if ln in quoted else [ln])]
     # An outside unit's own text is collected here and printed in one fence; the lines around it
     # are the project's. Its path (the file name follows its title) goes inside as well.
     fenced: list[str] = [f"Path: {sdlc_md.one_line(brief.get('path') or 'path unknown')}"]
@@ -3886,7 +3916,7 @@ def lane_brief_text(brief: dict) -> str:
     rules = brief.get("trd_constraints") or []
     lines.append("TRD constraints on the components this unit touches:" if rules
                  else TRD_NO_CONSTRAINTS)
-    lines.extend(f"  {r['component']}: {r['constraint']}" for r in rules)
+    lines.extend(own(_trd_lines(brief)))
     for seam in brief.get("seams") or []:
         other = [u for u in seam["units"] if u != brief["id"]]
         if ext:  # shared paths came from the units' Affects: plain tokens only, outside a fence
@@ -3913,10 +3943,10 @@ def lane_brief_text(brief: dict) -> str:
         lines.append(f"Build lessons: see the block printed with {brief['lessons_of']} above; it "
                      f"applies to this unit too.")
     else:
-        lines.extend(lessons.render_lane(brief.get("lessons") or {"phase": "build"}))
+        lines.extend(own(lessons.render_lane(brief.get("lessons") or {"phase": "build"})))
     # A unit the solution review setting names writes its approach note before any build step.
     if review := brief.get("solution_review"):
-        lines += ["", *_solution_review_lines(brief["id"], review)]
+        lines += ["", *_solution_review_lines(brief["id"], review, ext)]
     if brief.get("self_check"):
         lines += ["", brief["self_check"]]
     lines += ["", *_lane_builder_commands(brief["id"], affects, brief.get("points"),
@@ -3993,7 +4023,7 @@ def _panel_relay_state(root: Path, uid: str, rows: list[dict]) -> dict:
     else:
         digest = max({r["digest"] for r in seated}, key=first.__getitem__) if seated else None
         read = "ledger"
-    persona = critic._unit_persona(root, uid) if "persona" in state["seats"] else ""
+    persona = critic.shown_persona(root, uid) if "persona" in state["seats"] else ""
     seats = [{"seat": seat, "name": persona if seat == "persona" else seat,
               "row": ({k: row[k] for k in _ROW_KEYS}
                       if (row := state["latest"].get(seat)) else None)}
@@ -4002,7 +4032,7 @@ def _panel_relay_state(root: Path, uid: str, rows: list[dict]) -> dict:
             "why": state["why"], "digest": digest, "read": read}
 
 
-def _panel_relay_lines(uid: str, review: dict) -> list[str]:
+def _panel_relay_lines(uid: str, review: dict, ext: list[str] | None = None) -> list[str]:
     """The solution review section under `review.solution_review.panel`: each seat's latest
     reply by seat and round, a CHANGES seat's items quoted as `> ` lines, then one instruction:
     build to the note once every seat has a GO on one digest; revise it to answer each item of a
@@ -4037,7 +4067,8 @@ def _panel_relay_lines(uid: str, review: dict) -> list[str]:
         quoted = critic._quoted_changes(row["changes"])
         out.append(f"- {who}: CHANGES at round {row['round']} {where}"
                    + (":" if current else f"; its review of the note at {digest} is awaited:"))
-        out += quoted
+        # a seat's changes quote the unit, so for a unit of outside text (`ext`) they are data
+        out += sdlc_md.fence_external(quoted, ext) if ext else quoted
         if not current:
             waits.append(who)
             continue
@@ -4074,13 +4105,13 @@ def _panel_relay_lines(uid: str, review: dict) -> list[str]:
             hold]
 
 
-def _solution_review_lines(uid: str, review: dict) -> list[str]:
+def _solution_review_lines(uid: str, review: dict, ext: list[str] | None = None) -> list[str]:
     """The brief's solution review section: with no verdict, write the approach note under its
     five headings and hand back; after CHANGES, the changes quoted as a `> ` line and a revised
     note asked for; after a GO, the round and digest agreed and the note to build to. Until a GO
     it holds every build step below it. Under a panel, `_panel_relay_lines` writes it."""
     if review.get("panel"):
-        return _panel_relay_lines(uid, review)
+        return _panel_relay_lines(uid, review, ext)
     import critic  # noqa: PLC0415 - deferred sibling; the note's headings are critic's own
     note, latest = review["note"], review.get("latest")
     head = ["--- SOLUTION REVIEW ---", f"{uid} takes a solution review: {review['reason']}."]
@@ -4099,7 +4130,8 @@ def _solution_review_lines(uid: str, review: dict) -> list[str]:
         # ledger's cell holds one line.
         return [*head, f"The solution review at round {latest['round']} asked for changes to "
                        f"the approach (note digest {latest['digest']}):",
-                f"> {latest['changes']}",
+                *(sdlc_md.fence_external([latest["changes"]], ext) if ext
+                  else [f"> {latest['changes']}"]),
                 f"Revise {note} to answer each change, as the note for the next round.", hold]
     headings = ", ".join(f"`## {h}`" for h in critic.APPROACH_HEADINGS)
     return [*head, f"Before any code or test, write your approach note to {note} under five "
@@ -14699,7 +14731,8 @@ def _external_units(root: Path | str, ids: list[str]) -> dict[str, str]:
     The reading is `critic.external_provenance`, the one reader the briefs and the shell gate
     share: the unit itself stamped `Provenance: external`, or a request its `Delivers` lines
     name that is, or a request they name that no file carries, said as such and never passed in
-    silence."""
+    silence. An id no file carries is passed over only in a parenthesised note of a `Delivers`
+    field that also names a request outside one."""
     import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
     found: dict[str, str] = {}
     for uid in ids:

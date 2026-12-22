@@ -2601,6 +2601,9 @@ class StoryReport:
     # sha256 over the ACs and their verifiers as they stood at verification time; the
     # Done gate compares it to the story's current fingerprint (see `ac_fingerprint`)
     ac_fingerprint: str = ""
+    #: For a unit on the small-change path, the content of its declared files when the run began
+    #: (`small_change.code_state`), so its terminal transition can tell that code has moved on.
+    code: dict[str, list[str]] | None = None
     #: Per criterion, a hash of the Verify expression(s) it was last verified under. Written to
     #: the report so the next run can tell a pass under a changed expression from a re-run.
     verifier_fingerprints: dict[str, str] = field(default_factory=dict)
@@ -3292,6 +3295,23 @@ def _read_body(path: Path | str) -> str:
     return text
 
 
+#: A Provenance value whose first word is `external`, whatever marks (backticks, emphasis,
+#: quotes) stand before it and whatever follows the word; `externalised` is another word.
+_EXTERNAL_STAMP = re.compile(r"[\W_]*external(?![^\W_])", re.IGNORECASE)
+
+
+def is_external(text: str) -> bool:
+    """Whether this artefact's `Provenance` field says its text came from outside the project.
+    The one reader of that stamp, read by its first word, so `external (github #12)` counts."""
+    return bool(_EXTERNAL_STAMP.match(sdlc_md.extract_field(text, "Provenance") or ""))
+
+
+def artefact_texts(root: Path) -> list[tuple[Path, str]]:
+    """Every artefact's `(path, text)`, for a reader that asks `is_external` of the workspace.
+    An unreadable file is left out by the shared streamer, so one never aborts the pass."""
+    return [(p, text) for type_ in sdlc_md.ARTIFACT_TYPES
+            for p, text in sdlc_md.iter_artifact_files(type_, root) if text]
+
 
 def shell_allowed_for(text: str, *, allow_shell: bool = True,
                       allow_external: bool = False) -> bool:
@@ -3303,8 +3323,7 @@ def shell_allowed_for(text: str, *, allow_shell: bool = True,
     `shell` verifier on an external-provenance story that the authoritative runner refused,
     passing a criterion the project's own verifier failed.
     """
-    provenance = (sdlc_md.extract_field(text, "Provenance") or "").strip().lower()
-    return allow_shell and (allow_external or provenance != "external")
+    return allow_shell and (allow_external or not is_external(text))
 
 def run_lines(verifiers: list[str], run, *, every: bool = False) -> list[tuple]:
     """Run a criterion's Verify lines in order through `run(line)`; `[(line, result), ...]`.
@@ -3416,6 +3435,18 @@ def _timeout_under_load(result: VerifierResult, repo_root: Path) -> str | None:
             f"over the {got['threshold']} threshold")
 
 
+def _small_change_code(repo_root: Path, text: str) -> dict[str, list[str]] | None:
+    """The declared files' content for a unit that took the small-change path; None for any other
+    unit, or where git cannot say, which its terminal transition reads as no recorded run."""
+    if "**Small-change:**" not in text:
+        return None
+    import small_change  # noqa: PLC0415 - call time: it imports this module
+    try:
+        return small_change.code_state(repo_root, text)
+    except (small_change.Refusal, OSError):
+        return None
+
+
 def verify_story(
     story_path: Path,
     dry_run: bool,
@@ -3460,7 +3491,8 @@ def verify_story(
     current_holders = collections.Counter(
         verifier_fingerprint(b) for b in blocks if b.verifier is not None and not _is_manual(b.verifier))
     report = StoryReport(path=str(story_path), ac_count=len(blocks),
-                         ac_fingerprint=ac_fingerprint(text))
+                         ac_fingerprint=ac_fingerprint(text),
+                         code=_small_change_code(repo_root, text))
     story_allow_shell = shell_allowed_for(text, allow_shell=allow_shell,
                                           allow_external=allow_external)
     pending: list = []  # (block, new_state) - applied bottom-up after the loop
@@ -3748,6 +3780,8 @@ def write_report(path: Path, stories: list[StoryReport], dry_run: bool = False,
             # what was verified: a hash of the ACs and their verifiers. The Done gate
             # prefers this over mtime, so metadata-only edits do not invalidate a green.
             "ac_fingerprint": s.ac_fingerprint,
+            # a unit on the small-change path only: the declared files' content it ran against
+            **({"code": s.code} if s.code is not None else {}),
             # per criterion, the expression it last passed under: the next run compares it
             # to the current one to see that a pass is under a changed expression
             "verifier_fingerprints": s.verifier_fingerprints,

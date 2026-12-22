@@ -111,7 +111,8 @@ _DELIVERY_COLS = ("unit", "verdict", "reviewer", "author", "date", "brief", "tie
 _PLAN_COLS = ("unit", "verdict", "reviewer", "author", "date", "brief", "kind", "issues")
 #: A delivery row with its ninth cell, `Source`: `sha256:<16 hex> <basename>` of the file its
 #: brief issued, then any later tokens, space-separated (the writer read from the harness's
-#: transcripts, `verdict_provenance.read`); `-` when the verdict was transcribed.
+#: transcripts, `verdict_provenance.read`); `-` when the verdict was transcribed. A unit on the
+#: small-change path adds a `code:` token for each declared file (`small_change.CODE`).
 #: `_DELIVERY_COLS` above stays the eight cells `row_identity` digests, so the column moves no
 #: identity a signed run record froze.
 _LEDGER_COLS = ("unit", "verdict", "reviewer", "author", "date", "brief", "tier", "source",
@@ -577,6 +578,8 @@ def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, br
     if edited:
         source = f"{source or '-'} {verdict_provenance.SELF_REVIEW}:{edited['path']}"
     if phase == "delivery":
+        if judged := _judged_code(repo_root, unit, brief, read_from):
+            source = " ".join([t for t in str(source or "").split() if t != "-"] + judged)
         extra_cell += f"{_clean(source) or '-'} | "
     row = (f"| {sdlc_md.norm_id(unit)} | {verdict.upper()} | {_clean(reviewer) or '-'} | "
            f"{_clean(author) or '-'} | "
@@ -5108,7 +5111,7 @@ def author_mutants_section(repo_root: Path | str, unit: str, tier: str) -> str:
     if replayed and (off := sum(1 for n, m in enumerate(kept) if replayed[n] != m.get("result"))):
         lines += ["", f"{off} of {len(kept)} replayed verdict(s) disagree with the record: judge "
                       f"each by its replay, not by what was recorded."]
-    return "\n".join([*lines, AUTHOR_MUTANTS_END])
+    return "\n".join([fence_quoted(repo_root, "\n".join(lines)), AUTHOR_MUTANTS_END])
 
 
 # A brief replays the author's kept list only when the project asks: `review.mutant_replay`
@@ -5386,7 +5389,7 @@ def _lessons_block(root: Path) -> str:
         lines.append("A finding that repeats one of these cites its class code after the origin "
                      "tag, e.g. `[new] the mutant was never applied (x.py:12) [LC-NNN]`, so the "
                      "repeat is counted on the class rather than written up again.")
-    return "\n".join(lines)
+    return fence_quoted(root, "\n".join(lines))
 
 
 def _shared_selector_block(path: Path) -> str:
@@ -5513,6 +5516,15 @@ def sprint_goal_line(repo_root: Path | str) -> str:
     return f"Sprint goal: {goal}" if goal else "Sprint goal: none set for this run"
 
 
+def brief_goal_line(repo_root: Path | str) -> str:
+    """`sprint_goal_line` as a brief prints it: a goal that repeats an external artefact's words
+    is in a fence under a line that says so."""
+    goal = sprint_goal_line(repo_root)
+    fenced = fence_quoted(repo_root, goal)
+    return goal if fenced == goal else (f"Sprint goal: in the fenced block, "
+                                        f"{sdlc_md.EXTERNAL_FENCE_NOTE}:\n{fenced}")
+
+
 def blast_section(repo_root: Path | str, unit: str) -> str:
     """A brief's `Blast radius` section (US1458): the note `repo_map.blast_note` returns, the
     text `repo_map.py blast --unit` prints, under the heading; when it refuses (no repo map
@@ -5524,7 +5536,7 @@ def blast_section(repo_root: Path | str, unit: str) -> str:
         note = repo_map.blast_note(repo_root, unit).rstrip()
     except repo_map.BlastRefused as exc:
         note = f"No blast radius note: {' '.join(str(exc).split())}"
-    return f"Blast radius\n{note}"
+    return f"Blast radius\n{fence_quoted(repo_root, note)}"
 
 
 def _reach_block(type_: str, text: str, sources: list[str] | None = None) -> str:
@@ -5622,9 +5634,15 @@ def _note_spans(value: str) -> list[tuple[int, int]]:
     return spans
 
 
+#: The id prefixes of a request a unit can deliver.
+_REQUEST_PREFIXES = tuple(sdlc_md.ARTIFACT_TYPES[t][1] for t in sdlc_md.DISCOVERY_TYPES)
+
+
 def _delivered_requests(text: str) -> tuple[list[str], set[str]]:
     """`(ids, noted)`: every request id the unit's `Delivers` fields name, in order, once each,
-    and those of them written only inside a parenthesised note, as `norm_id` keys. Every field
+    and, as `norm_id` keys, those of them written only inside a parenthesised note of a field
+    that also names a request outside one: in a field whose only ids are in notes, a note is
+    where the request is named. Every field
     is read by `sdlc_md.field_values` (on a `>` line, on a line with no `>`, or in a `·` run
     after another field) up to the next field, so `CR0002 · CR0001` names both and
     `CR0002 · **Epic:** EP0077` names CR0002 alone. Ids are searched in the value in each
@@ -5635,10 +5653,12 @@ def _delivered_requests(text: str) -> tuple[list[str], set[str]]:
     noted: set[str] = set()
     for value in sdlc_md.field_values(text, "Delivers"):
         notes = _note_spans(value)
-        for m in sdlc_md.LINK_ID_SEARCH_RE.finditer(value):
-            rid = m.group(0)
-            inside = any(a < m.start() < b for a, b in notes)
-            (noted if inside else named).add(sdlc_md.norm_id(rid))
+        ids = [(m.group(0), any(a < m.start() < b for a, b in notes))
+               for m in sdlc_md.LINK_ID_SEARCH_RE.finditer(value)]
+        beside = any(not inside and sdlc_md.norm_id(rid).startswith(_REQUEST_PREFIXES)
+                     for rid, inside in ids)
+        for rid, inside in ids:
+            (noted if inside and beside else named).add(sdlc_md.norm_id(rid))
             if rid not in out:
                 out.append(rid)
     return out, noted - named
@@ -5649,10 +5669,9 @@ def external_provenance(repo_root: Path | str, unit: str) -> tuple[list[str], li
     project - the unit's own id when it is stamped `Provenance: external`, else each request its
     `Delivers` lines name that is stamped so - and `unresolved` are the request ids its `Delivers`
     names that no file carries, whose provenance nobody can read (an id written only in a
-    parenthesised note is no such request, though one that resolves to an external artefact
-    still counts as a source). The stamp is read by
-    `verify_ac.shell_allowed_for`, the one reader that decides a story's provenance for the shell
-    verifiers, never a second. Ids come from file names (`sdlc_md.extract_record_id`), so a
+    parenthesised note beside a request named outside one is no such request, though one that
+    resolves to an external artefact still counts as a source). The stamp is read by
+    `verify_ac.is_external`, the reader the shell verifiers use, never a second. Ids come from file names (`sdlc_md.extract_record_id`), so a
     Delivers line cannot name a source it does not resolve to."""
     import verify_ac  # noqa: PLC0415 - sibling; the one provenance reader
     root = Path(repo_root)
@@ -5664,7 +5683,7 @@ def external_provenance(repo_root: Path | str, unit: str) -> tuple[list[str], li
         return sdlc_md.extract_record_id(path.stem) or sdlc_md.norm_id(fallback)
 
     text = sdlc_md.read_text_safe(found[0])
-    if not verify_ac.shell_allowed_for(text):
+    if verify_ac.is_external(text):
         return [shown(Path(found[0]), unit)], []
     out: list[str] = []
     missing: list[str] = []
@@ -5674,16 +5693,134 @@ def external_provenance(repo_root: Path | str, unit: str) -> tuple[list[str], li
         if not hit:
             if sdlc_md.norm_id(rid) not in noted | {sdlc_md.norm_id(m) for m in missing}:
                 missing.append(rid)
-        elif not verify_ac.shell_allowed_for(sdlc_md.read_text_safe(hit[0])):
+        elif verify_ac.is_external(sdlc_md.read_text_safe(hit[0])):
             if (sid := shown(Path(hit[0]), rid)) not in out:
                 out.append(sid)
     return out, missing
 
 
 def external_sources(repo_root: Path | str, unit: str) -> list[str]:
-    """The ids of the source a unit's text comes from outside the project: see
-    `external_provenance`; [] for a unit of the project's own text."""
-    return external_provenance(repo_root, unit)[0]
+    """The ids of the source a unit's text comes from outside the project; [] for a unit of the
+    project's own text: its provenance (`_recorded_sources`), or, for a unit of the project's
+    own, each external artefact it names by id whose words its title, criteria, Reach or Affects
+    repeat, as a bug filed on that artefact does."""
+    root = Path(repo_root)
+    if found := _recorded_sources(root, unit):
+        return found
+    with sdlc_md.corpus_cache():
+        hit = sdlc_md.find_by_id(root, unit)
+        if not hit or not _external_texts(root):
+            return []
+        text = sdlc_md.read_text_safe(hit[0])
+        ids = {sdlc_md.norm_id(m.group(0)) for m in sdlc_md.LINK_ID_SEARCH_RE.finditer(text)}
+        printed = "\n".join([sdlc_md.extract_h1_title(text) or "", _brief_criteria(text),
+                             (bug_reach(text) or "") if hit[1] == "bug" else "",
+                             *sdlc_md.affects_files(text)])
+        return [rid for rid in external_quoted(root, printed) if sdlc_md.norm_id(rid) in ids]
+
+
+def _recorded_sources(repo_root: Path | str, unit: str) -> list[str]:
+    """The sources a unit's own record names: see `external_provenance`. The bug that carries a
+    unit at the review cap quotes that unit's REJECT, so its sources are the carried unit's."""
+    seen: set[str] = set()
+    while (uid := sdlc_md.norm_id(unit)) not in seen:
+        seen.add(uid)
+        if found := external_provenance(repo_root, unit)[0]:
+            return found
+        hit = sdlc_md.find_by_id(Path(repo_root), unit)
+        if hit and hit[1] == "bug" and (m := _CARRY_TITLE.match(
+                sdlc_md.extract_h1_title(sdlc_md.read_text_safe(hit[0])) or "")):
+            unit = m.group(1)
+    return []
+
+
+#: The title `carry_at_cap` files its bug under, after the bug's own id.
+_CARRY_TITLE = re.compile(r"(?:\S+:\s*)?(\S+) did not converge in review: round ")
+
+
+#: The `(file:line)` and `[LC-nnn]` a finding can end with.
+_CITED_END = re.compile(r"(?:\s*(?:\([^()]*\)|\[LC-\d+\])\.?)+\s*$")
+
+
+def _phrase(text: str) -> str:
+    """`text` as copies of it are compared: lower case, markdown escapes and backticks dropped,
+    whitespace collapsed."""
+    return " ".join(re.sub(r"[\\`]", "", str(text)).lower().split())
+
+
+def _external_texts(root: Path | str) -> dict[str, tuple[str, set[str]]]:
+    """Every artefact whose text comes from outside the project (`_recorded_sources`), as
+    `{norm_id: (id as its file spells it, phrases)}`. The phrases are what a copy of it elsewhere
+    would repeat: its title, each finding its verdicts recorded and each Affects path, less any
+    that is one plain token and so cannot carry a sentence. Read once per open `corpus_cache`,
+    from the texts the cache holds; {} when no artefact is stamped, which one pass settles."""
+    import verify_ac  # noqa: PLC0415 - sibling; the one reader of the stamp
+    root = Path(root)
+    with sdlc_md.corpus_cache() as cache:
+        key = ("critic.external_texts", str(root.resolve()))
+        if key in cache:
+            return cache[key]
+        rows = verify_ac.artefact_texts(root)
+        held: dict[str, tuple[str, set[str]]] = {}
+        # the ids stamped, less their prefix: only a text holding one can deliver a stamped request,
+        # unless a migration's alias spells it another way
+        stamped = [sdlc_md.norm_id(sdlc_md.extract_record_id(p.stem)).lstrip("CEPRFUSBGTWLI")
+                   for p, text in rows if "Provenance" in text and verify_ac.is_external(text)]
+        if stamped:
+            aliased = bool(sdlc_md.alias_map(root))
+            said: dict[str, list[str]] = {}
+            for row in read_verdicts(root):
+                said.setdefault(sdlc_md.norm_id(str(row.get("unit") or "")), []).append(
+                    str(row.get("issues") or ""))
+            for p, text in rows:
+                if not (aliased or "Provenance" in text or "did not converge in review" in text
+                        or any(core in text.upper() for core in stamped)):
+                    continue
+                rid = sdlc_md.extract_record_id(p.stem)
+                if not _recorded_sources(root, rid):
+                    continue
+                uid = sdlc_md.norm_id(rid)
+                title = re.sub(rf"^{re.escape(rid)}:\s*", "", sdlc_md.extract_h1_title(text) or "")
+                items = [i for cell in said.get(uid, []) for i in split_items(_unescape(cell))
+                         if not _RULINGS_ITEM.match(i)]
+                # less its origin tag and the citation it ends with, which a copy need not keep
+                findings = [_CITED_END.sub("", m.group(2) if (m := _ORIGIN_TAG.match(i)) else i)
+                            for i in items]
+                texts = [title, *findings, *sdlc_md.affects_files(text)]
+                plain = set(sdlc_md.plain_tokens([t.strip() for t in texts])[0])
+                held[uid] = (rid, {_phrase(t) for t in texts if t.strip() not in plain
+                                   and _phrase(t) and _phrase(t) not in _NO_FINDINGS})
+        cache[key] = held
+        return held
+
+
+def external_quoted(root: Path | str, text: str) -> list[str]:
+    """The ids of the external artefacts whose title, finding or Affects path `text` repeats."""
+    held = _external_texts(root)
+    said = _phrase(text) if held else ""
+    return [rid for rid, phrases in held.values() if any(p in said for p in phrases)]
+
+
+def external_named(root: Path | str, text: str) -> list[str]:
+    """The ids of the external artefacts `text` names, by id or by repeating their words."""
+    held = _external_texts(root)
+    if not held:
+        return []
+    ids = {sdlc_md.norm_id(m.group(0)) for m in sdlc_md.LINK_ID_SEARCH_RE.finditer(text)}
+    quoted = external_quoted(root, text)
+    return [rid for uid, (rid, _) in held.items() if uid in ids or rid in quoted]
+
+
+def fence_quoted(root: Path | str, text: str) -> str:
+    """`text`, the project's own words, with each line that repeats an external artefact's title,
+    finding or Affects path in a fence of its own; `text` itself when no line does."""
+    if not _external_texts(root):
+        return text
+    out: list[str] = []
+    for line in text.split("\n"):
+        found = external_quoted(root, line)
+        out += sdlc_md.fence_external([line], found) if found else [line]
+    return "\n".join(out)
 
 
 def external_source_of(repo_root: Path | str, unit: str) -> str | None:
@@ -5731,6 +5868,8 @@ def note_brief(root: Path | str, unit: str, seat: str, tier: str, fp: str,
             row["verdict_file"] = verdict_file
         if commit:
             row["commit"] = commit
+        if code := _small_change_code(root, unit):
+            row["code"] = code
         if since:
             row["since"] = since
         if joint:
@@ -5741,6 +5880,31 @@ def note_brief(root: Path | str, unit: str, seat: str, tier: str, fp: str,
             fh.write(json.dumps(row) + "\n")
     except (OSError, ValueError):
         pass
+
+
+def _small_change_code(root: Path | str, unit: str) -> list[str]:
+    """The content of the declared files of a unit on the small-change path, as `Source` tokens
+    (`small_change.code_tokens`); [] for any other unit. Read by its terminal transition."""
+    found = sdlc_md.find_by_id(Path(root), unit)
+    text = sdlc_md.read_text_safe(found[0]) if found else ""
+    if "**Small-change:**" not in text:
+        return []
+    import small_change  # noqa: PLC0415 - call time: only a unit on the path pays for it
+    return small_change.code_tokens(root, text)
+
+
+def _judged_code(root: Path | str, unit: str, brief: str, read_from) -> list[str]:
+    """The code a verdict judged, as `_small_change_code` writes it: what the brief that issued
+    the verdict file was cut over, else the brief `brief` names, so an edit made while the
+    reviewer read is not taken as read; else, with no such note, the files as they stand."""
+    now = _small_change_code(root, unit)
+    if not now:
+        return []
+    noted = next((n for n in reversed(_issuing_notes(root, unit)) if read_from and Path(
+        str(n["verdict_file"])).resolve() == Path(read_from[0]).resolve()), None)
+    if noted is None and brief:
+        noted = _noted_row(root, sdlc_md.norm_id(unit), brief)
+    return [str(t) for t in (noted or {}).get("code") or now]
 
 
 def _noted_row(root: Path | str, uid: str, fp: str | None = None) -> dict | None:
@@ -6083,6 +6247,20 @@ def _git_text(root: Path, *args: str, index: str | None = None) -> bytes:
     return cp.stdout
 
 
+def _copies_outside_text(root: Path, name: str, diff: str, held: bool) -> bool:
+    """Whether the diff of `name` is printed in a fence: the workspace holds external text
+    (`held`) and the file is a workspace record, a changelog fragment or `CHANGELOG.md`, or its
+    diff repeats an external artefact's words; or the diff deletes a stamped artefact, which the
+    workspace then no longer holds."""
+    import verify_ac  # noqa: PLC0415 - sibling; the one reader of the stamp
+    if held:
+        return (name.startswith((_WORKSPACE, "changelog.d/")) or name == "CHANGELOG.md"
+                or bool(external_quoted(root, f"{name}\n{diff}")))
+    if not (name.startswith(_WORKSPACE) and "\n+++ /dev/null\n" in diff):
+        return False
+    return verify_ac.is_external("\n".join(ln[1:] for ln in diff.split("\n") if ln[:1] == "-"))
+
+
 def _unit_diff_section(root: Path, base: str, affects: list[str], tier: str,
                        unit: str | None = None) -> str:
     """The UNIT DIFF section: each changed Affects file's `git diff <base> HEAD -- <file>`, in
@@ -6096,12 +6274,18 @@ def _unit_diff_section(root: Path, base: str, affects: list[str], tier: str,
     each of its commits, oldest first, as a `commit <sha> <subject>` line and its
     `git diff <sha>^ <sha> -- <file>` (a merge against its first parent), under the same cap,
     then a line naming the commits left out. When all of those commits name the unit, or none
-    does, the section is the whole diff from the base."""
+    does, the section is the whole diff from the base.
+
+    Where the workspace holds text from outside the project, the diff of each file that can copy
+    it (a workspace record, a changelog, any file whose diff repeats its words) and each commit
+    subject that does are printed inside a fence naming the external artefacts they name."""
     cap = brief_diff_cap(root, tier)
     paths = " ".join(shlex.quote(a) for a in affects)
     head = f"--- UNIT DIFF (git diff {base} HEAD -- {paths}) ---"
     lines: list[str] = []
+    room = cap      # the diff lines the cap still allows; a fence's own two lines are not counted
     left: list[tuple[str, int, str, str]] = []
+    outside = bool(_external_texts(root))
     import verify_ac  # noqa: PLC0415 - sibling; its reading of a unit's commits is the one kept
     try:
         spans: list[tuple[str, str, str]] = [(base, "HEAD", "")]
@@ -6122,18 +6306,27 @@ def _unit_diff_section(root: Path, base: str, affects: list[str], tier: str,
         for old, new, marker in spans:
             listed = _git_text(root, "diff", "--no-renames", "--name-only", "-z", old, new,
                                "--", *affects)
-            if marker and len(lines) < cap:
-                lines.append(marker)
+            if marker and room:
+                room -= 1
+                if outside and (named := external_named(root, marker)):
+                    lines.append(f"commit {new} (its subject is in the fenced block)")
+                    lines += sdlc_md.fence_external([marker], named)
+                else:
+                    lines.append(marker)
             for name in (os.fsdecode(n) for n in listed.split(b"\0") if n):
                 text = _git_text(root, "diff", "--no-color", "--no-ext-diff", old, new, "--",
                                  name).decode("utf-8", "replace")
                 own = text.split("\n")
                 if own[-1] == "":
                     own.pop()
-                room = max(cap - len(lines), 0)
-                lines.extend(own[:room])
-                if len(own) > room:
-                    left.append((name, len(own) - room, old, new))
+                kept, cut = own[:room], len(own[room:])
+                room -= len(kept)
+                copies = _copies_outside_text(root, name, text, outside)
+                if kept and copies:
+                    kept = sdlc_md.fence_external(kept, external_named(root, f"{name}\n{text}"))
+                lines.extend(kept)
+                if cut:
+                    left.append((name, cut, old, new))
     except (ValueError, verify_ac.CoverageUnavailable) as exc:
         return f"{head}\n(git could not take this diff: {exc})"
     if not lines:
@@ -6142,6 +6335,8 @@ def _unit_diff_section(root: Path, base: str, affects: list[str], tier: str,
     if left:
         named = "; ".join(f"{name}, {count} of its lines "
                           f"(git diff {old} {new} -- {shlex.quote(name)})"
+                          if not outside or sdlc_md.plain_tokens([name])[0] else
+                          f"a file whose name is not a plain token, {count} of its lines"
                           for name, count, old, new in left)
         body += (f"\nDiff cut at the {cap}-line cap for the {tier} tier "
                  f"(review.brief_diff_lines). Not shown: {named}")
@@ -6413,7 +6608,7 @@ def _unit_parts(repo_root: Path | str, unit: str, seat: str, tier: str,
     # never added to the diff: the review stays bounded to the Affects the unit declares.
     if base and affects and (undeclared := _undeclared_block(root, unit_id, shown, base,
                                                              affects, plain_only=bool(ext))):
-        scope += f"\n\n{undeclared}"
+        scope += f"\n\n{fence_quoted(root, undeclared)}"
     verify = f"{_verify_section(shown)}\n\n" if "VERIFY COMMAND" in sections else ""
     # THE UNIT'S OWN DIFF, so the seat spends its turns judging the change rather than finding
     # it. Bounded to the Affects: with none declared there is no bound, so no diff.
@@ -6467,7 +6662,8 @@ def _unit_parts(repo_root: Path | str, unit: str, seat: str, tier: str,
             "blast": blast_section(root, unit), "criteria": criteria, "risk": risk,
             "history": history, "depth": depth, "verify": verify, "diff": diff,
             "inventory": inventory, "practices": practices, "affects": affects,
-            "shown": shown, "tier": tier, "external": bool(ext)}
+            "shown": shown, "tier": tier,
+            "external": bool(ext) or bool(_external_texts(root))}
 
 
 def _brief(repo_root: Path | str, unit: str, seat: str, tier: str,
@@ -6476,7 +6672,7 @@ def _brief(repo_root: Path | str, unit: str, seat: str, tier: str,
     root = Path(repo_root)
     p = _unit_parts(repo_root, unit, seat, tier, since)
     # Composed in two halves around the diff, so the checks read the brief without it.
-    before = f"""{sprint_goal_line(root)}
+    before = f"""{brief_goal_line(root)}
 You are the {seat} review seat. Read and adopt the charter at
 {p["card"]} (the review render). You did NOT author this diff; your job is
 independent judgement of it against the ACs below - they are law, your stance never
@@ -6501,7 +6697,7 @@ change, not finding it.
 
 {_lessons_block(root)}
 
-{_seat_memory_block(root, seat, p["affects"])}
+{fence_quoted(root, _seat_memory_block(root, seat, p["affects"]))}
 
 {_RETURN_CONTRACT}"""
     return before + p["diff"] + after, before + after
@@ -6592,7 +6788,7 @@ def _joint_brief(repo_root: Path | str, units: list[str], seat: str,
     mixed_note = (" The practices and the claim inventory are the full tier's: apply them to a "
                   "unit whose heading says full tier, and judge a light tier unit to its own "
                   "review depth line." if len({h["tier"] for h in held}) > 1 else "")
-    intro = f"""{sprint_goal_line(root)}
+    intro = f"""{brief_goal_line(root)}
 You are the {seat} review seat. Read and adopt the charter at
 {first["card"]} (the review render). You did NOT author these diffs; your job is
 independent judgement of each unit against ITS OWN ACs below - they are law, your stance never
@@ -6616,7 +6812,7 @@ standing review practices, the lessons and the return contract) holds for every 
 
 {_lessons_block(root)}
 
-{_seat_memory_block(root, seat, affects)}
+{fence_quoted(root, _seat_memory_block(root, seat, affects))}
 
 {_RETURN_CONTRACT}"""
     return {"text": intro + "\n\n".join(sections) + "\n\n" + after,
@@ -6672,6 +6868,8 @@ def checked_rejoinder_brief(repo_root: Path | str, unit: str, seat: str,
         prior = "\n".join(sdlc_md.fence_external(prior.splitlines(), ext))
         probes = ("\n".join(sdlc_md.fence_external(probes.rstrip("\n").splitlines(), ext)) + "\n\n"
                   if probes else "")
+    else:
+        prior, probes = fence_quoted(repo_root, prior), fence_quoted(repo_root, probes)
     return _rejoinder_text(base, prior, how, probes), _rejoinder_text(checked, "", how)
 
 
@@ -7614,7 +7812,8 @@ def _record_footer(root: Path | str, unit: str, tier: str, explicit: bool, fp: s
             f"  record the verdict with:  critic.py record --unit "
             f"{shown} --from-verdict {shlex.quote(str(path))} "
             f"--brief {fp} --tier {tier}{' --tier-explicit' if explicit else ''} "
-            f"--reviewer {shlex.quote(reviewer)} --author {shlex.quote(author)}{notes}")
+            f"--reviewer {shlex.quote(reviewer)} --author {shlex.quote(author)} "
+            f"--reviewer-model {shlex.quote(verdict_provenance.MODEL_PLACEHOLDER)}{notes}")
 
 
 def _joint_mutants_section(repo_root: Path | str, held: list[dict]) -> str:
@@ -7957,6 +8156,8 @@ def cmd_record(args: argparse.Namespace) -> int:
         print("record refused: give --verdict, or --from-verdict FILE|- with the "
               "reviewer's returned block", file=sys.stderr)
         return 2
+    if getattr(args, "reviewer_model", None) == verdict_provenance.MODEL_PLACEHOLDER:
+        args.reviewer_model = None  # the brief's command run as printed gives no model
     for flag in ("author_model", "reviewer_model", "family_waiver"):
         value = getattr(args, flag, None)
         if value and not model_family.ID_RE.fullmatch(value):
@@ -8064,6 +8265,8 @@ def cmd_record(args: argparse.Namespace) -> int:
             print(f"note: {sdlc_md.norm_id(unit)}'s reviewer model is {said['reviewer_model']} "
                   f"({model_family.family(said['reviewer_model'])}) on {said['harness']}"
                   f"{'' if said['reviewer_model'] != 'unknown' else ', recorded as unknown'}")
+        if warning := verdict_provenance.unknown_model_warning(sdlc_md.norm_id(unit), source):
+            print(f"WARNING: {warning}", file=sys.stderr)
         if transcribed:
             # its own line: `sprint lane accept` parses the line above as it stands
             print(f"note: {sdlc_md.norm_id(unit)}'s verdict was {TRANSCRIBED_SOURCE}: it was not "
@@ -8509,6 +8712,18 @@ def _unit_persona(repo_root: Path | str, unit: str) -> str:
     if not found:
         raise ValueError(f"no unit {unit} is found in this project")
     return (sdlc_md.extract_field(sdlc_md.read_text_safe(found[0]), "Persona") or "").strip()
+
+
+def shown_persona(repo_root: Path | str, unit: str) -> str:
+    """The unit's Persona as a brief prints it outside a fence: the field as written, or, for a
+    unit of outside text, the name the project's own registry gives it, and no name when the
+    registry holds none."""
+    name = _unit_persona(repo_root, unit)
+    if not name or not external_sources(repo_root, unit):
+        return name
+    registry = sdlc_md.persona_registry(Path(repo_root))
+    entry = registry.find(name) if registry.available else None
+    return entry.name if entry else "the unit's own stakeholder"
 
 
 def effective_panel(repo_root: Path | str, unit: str) -> tuple[list[str], dict[str, str]]:
@@ -8968,12 +9183,17 @@ def approach_brief(repo_root: Path | str, unit: str, seat: str,
     if held:
         warns.append(held)
     affects = sdlc_md.affects_files(text)
+    ext = external_sources(root, unit)
     scope = "\n".join(affects) if affects else "(no Affects declared)"
     lines = []
     for d in binding_decisions(root, text):
         lines.append(f"- {d['id']}: not in sdlc-studio/decisions.md" if d.get("missing")
                      else f"- {d['id']} ({d['status']}): {d['decision']}")
-    decided = "\n".join(lines) or "(none named)"
+    decided = fence_quoted(root, "\n".join(lines)) or "(none named)"
+    # a note on a unit of outside text restates it, and a seat's changes quote it
+    noted = note_text.rstrip()
+    if ext:
+        noted = "\n".join(sdlc_md.fence_external(noted.splitlines(), ext))
     whole = note_path.resolve()
     rel = whole.relative_to(root.resolve()).as_posix() if whole.is_relative_to(
         root.resolve()) else str(note)
@@ -8995,17 +9215,19 @@ def approach_brief(repo_root: Path | str, unit: str, seat: str,
     if seated:
         rnd, last = _seat_round(seating, role, reviewer)
         reply = root.resolve() / _reply_file(unit, role, rnd)
-        others = [(f"{_unit_persona(root, unit)} (persona)" if s == _PERSONA
+        others = [(f"{shown_persona(root, unit)} (persona)" if s == _PERSONA
                    else seat_signature(root, s)) for s in seating["seats"] if s != role]
         panel_part = (f"Panel: `{_PANEL_KEY}` seats {', '.join(others) or 'no other seat'} as "
                       f"separate reviewers of this same note, each its own agent with its own "
                       f"brief. You speak for {reviewer} alone; adopt none of them.\n"
                       f"Round {rnd} of your review.\n")
         if last is not None and last["verdict"] == "CHANGES":
+            quoted = _quoted_changes(last["changes"])
             panel_part += (f"Your own changes at round {last['round']} (note digest "
                            f"{last['digest']}), quoted from sdlc-studio/reviews/"
                            f"{SOLUTION_REVIEW_FILE}; check each is answered in the note:\n"
-                           + "\n".join(_quoted_changes(last["changes"])) + "\n")
+                           + "\n".join(sdlc_md.fence_external(quoted, ext) if ext else quoted)
+                           + "\n")
         elif last is not None:
             now = note_digest(note_path)
             panel_part += (f"Your GO at round {last['round']} is on the note as it stands "
@@ -9028,7 +9250,7 @@ def approach_brief(repo_root: Path | str, unit: str, seat: str,
                   f"brief another seat")
     taken = f"{shown} takes a solution review: {reason}.\n\n" if reason else ""
     title = sdlc_md.extract_h1_title(text) or shown
-    if ext := external_sources(root, unit):
+    if ext:
         # the unit's own words, in one fence that says they are data
         fenced = "\n".join(sdlc_md.fence_external(
             [f"Unit: {shown} - {sdlc_md.one_line(title)}", f"Artefact: {sdlc_md.one_line(path)}",
@@ -9072,7 +9294,7 @@ it delivers); a decision that binds by subject without being named is not found 
 
 The approach note ({rel}), verbatim:
 --- APPROACH NOTE ---
-{note_text.rstrip()}
+{noted}
 --- END OF APPROACH NOTE ---
 
 {panel_part}{questions}

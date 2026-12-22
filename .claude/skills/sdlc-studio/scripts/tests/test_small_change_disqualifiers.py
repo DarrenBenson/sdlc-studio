@@ -8,6 +8,7 @@ import json
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 SCR = Path(__file__).resolve().parent.parent
@@ -379,6 +380,126 @@ class SmallChangeDisqualifierTests(unittest.TestCase):
         self.assertNotEqual(rc, 0)
         self.assertIn("finished", err)
         self.assertEqual(_tree(root), before)
+
+
+
+class OtherUnitsCommitTests(unittest.TestCase):
+    """What `check` counts since the base when other units commit to the same trunk."""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = _project(tmp.name)
+        _unit(self.root, "BG0001", "src/a.py")
+        _commit(self.root)
+        rc, out, err = _cli(["start", "--unit", "BG0001", "--root", str(self.root)])
+        self.assertEqual(0, rc, out + err)
+        _write(self.root, "src/a.py", "fixed\n")
+        self.land("fix(BG0001): the fix")
+        self.fixed = self.git("rev-parse", "HEAD")
+
+    def git(self, *args: str) -> str:
+        return gitutil.git(list(args), self.root).stdout.decode().strip()
+
+    def land(self, message: str) -> None:
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", message)
+
+    def other(self, message: str, text: str = "other\n") -> None:
+        _write(self.root, "src/b.py", text)
+        self.land(message)
+
+    def check(self) -> tuple[int, str]:
+        rc, out, err = _cli(["check", "--unit", "BG0001", "--root", str(self.root)])
+        return rc, out + err
+
+    def counts(self) -> None:
+        rc, said = self.check()
+        self.assertEqual(1, rc, said)
+        self.assertIn("src/b.py changed since the base", said)
+
+    def fits(self) -> None:
+        rc, said = self.check()
+        self.assertEqual(0, rc, said)
+
+    def back(self) -> None:
+        self.git("reset", "-q", "--hard", self.fixed)
+        self.git("clean", "-fdq", "src")
+        self.fits()
+
+    def test_unattributed_and_uncommitted_changes_still_count(self) -> None:
+        """AC1. MUTANTS: a commit naming no unit is left out; an uncommitted edit on top of
+        another unit's commit is left out with it; a log git cannot read leaves files out."""
+        for message in ("chore: tidy", "docs(CR0009): a request is no unit",
+                        "feat: tidy\n\nBG0002 is named in prose only"):
+            with self.subTest(message=message):
+                self.other(message)
+                self.counts()
+                self.back()
+        theirs = "fix(BG0002): theirs"
+        for way, tail in (("edited", ()), ("staged", ("add", "src/b.py"))):
+            with self.subTest(way=way):
+                self.other(theirs)
+                self.fits()
+                _write(self.root, "src/b.py", "edited after\n")
+                if tail:
+                    self.git(*tail)
+                    _write(self.root, "src/b.py", "other\n")
+                self.counts()
+                self.back()
+        with self.subTest(way="untracked"):
+            _write(self.root, "src/new.py", "new\n")
+            self.assertIn("src/new.py changed since the base", self.check()[1])
+            self.back()
+        with self.subTest(way="an unreadable log"):
+            self.other(theirs)
+            real = small_change._git_names
+
+            def no_log(root, *args):
+                if args[0] == "log":
+                    raise small_change.Refusal("git log failed")
+                return real(root, *args)
+
+            with unittest.mock.patch.object(small_change, "_git_names", side_effect=no_log):
+                self.counts()
+
+    def test_another_units_commit_leaves_the_fix_qualified(self) -> None:
+        """AC2, by each spelling of an id in the subject or a `Refs:` trailer. MUTANTS: every
+        commit counts, as before; the subject alone is read; one spelling of an id is read."""
+        for message in ("fix(BG0002): theirs", "fix(bg-0002): theirs",
+                        "feat(US-01M8BJ3BXY): theirs", "feat(US01M8BJ3BXY): theirs",
+                        "fix: theirs\n\nwhy\n\nRefs: BG0002, US0003",
+                        "fix(BG0002, CR0009): theirs"):
+            with self.subTest(message=message):
+                self.other(message)
+                _write(self.root, "src/new name.py", "new\n")
+                self.land(message)
+                self.fits()
+                self.back()
+
+    def test_a_commit_naming_this_unit_or_none_disqualifies(self) -> None:
+        """AC3. MUTANTS: a commit naming this unit among others is left out; a file is left out
+        when its newest commit is another unit's; a merge is read by its subject."""
+        for message in ("fix(BG0001): more", "fix(BG0002, BG-0001): both",
+                        "fix(BG0002): theirs\n\nRefs: BG0001"):
+            with self.subTest(message=message):
+                self.other(message)
+                self.counts()
+                self.back()
+        for first, second in (("fix(BG0001): ours", "fix(BG0002): theirs"),
+                              ("fix(BG0002): theirs", "chore: tidy")):
+            with self.subTest(first=first, second=second):
+                self.other(first)
+                self.other(second, "again\n")
+                self.counts()
+                self.back()
+        with self.subTest(way="a merge"):
+            self.git("checkout", "-q", "-b", "side")
+            self.other("fix(BG0002): theirs")
+            self.git("checkout", "-q", "-")
+            self.fits()
+            self.git("merge", "-q", "--no-ff", "-m", "fix(BG0002): merge theirs", "side")
+            self.counts()
 
 
 if __name__ == "__main__":

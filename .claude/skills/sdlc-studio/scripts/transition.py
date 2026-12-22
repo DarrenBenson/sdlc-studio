@@ -221,18 +221,27 @@ def _done_verify_gate(root: Path, path: Path, text: str) -> str | None:
         print("note: story.verify-ac is downgraded to human-judged by "
               "definition-of-done.md - the AC-verify Done gate stands down", file=sys.stderr)
         return None
+    return _recorded_run_gate(root, path, text)
+
+
+def _recorded_run_gate(root: Path, path: Path, text: str, noun: str = "story",
+                       target: str = "Done") -> str | None:
+    """Why the unit's recorded `verify_ac` run does not show its executable criteria green as
+    they now read, or None: no run recorded, a red one, or one of criteria since edited. The one
+    reader of that record for the Done gate and for the small-change path, which passes the
+    unit's own `noun` and `target`."""
     report_path = root / _REPORT_REL
     if not report_path.exists():
-        return "this story declares executable ACs but they were never verified - run `verify_ac`"
+        return f"this {noun} declares executable ACs but they were never verified - run `verify_ac`"
     try:
         entry = (json.loads(report_path.read_text(encoding="utf-8")).get("stories", {}) or {}).get(path.stem)
     except (ValueError, OSError):
         entry = None
     if entry is None:
-        return "this story is not in the verify-report - run `verify_ac` before Done"
+        return f"this {noun} is not in the verify-report - run `verify_ac` before {target}"
     red = _red_acs(entry)
     if red:
-        return f"AC verification is red ({red}) - fix or re-verify before Done"
+        return f"AC verification is red ({red}) - fix or re-verify before {target}"
     # A green entry can still be STALE: the story may have been edited since it was verified
     # (a changed Verify line, or a new AC). A merged report carries the old green forever, so
     # the entry alone is not proof the CURRENT story passes.
@@ -251,8 +260,8 @@ def _done_verify_gate(root: Path, path: Path, text: str) -> str | None:
             current_fp = None
         if current_fp is not None:
             if current_fp != recorded_fp:
-                return ("this story's acceptance criteria changed after it was last verified "
-                        "- re-run `verify_ac` before Done")
+                return (f"this {noun}'s acceptance criteria changed after it was last verified "
+                        f"- re-run `verify_ac` before {target}")
             return None  # ACs are byte-identical to what passed; mtime is noise
     verified_at = _iso_to_epoch(entry.get("verified_at"))
     try:
@@ -260,7 +269,7 @@ def _done_verify_gate(root: Path, path: Path, text: str) -> str | None:
     except OSError:
         story_mtime = None
     if verified_at is not None and story_mtime is not None and story_mtime > verified_at + 2:
-        return "this story was edited after it was last verified - re-run `verify_ac` before Done"
+        return f"this {noun} was edited after it was last verified - re-run `verify_ac` before {target}"
     reported_acs = entry.get("ac_count")
     if reported_acs is not None:
         try:
@@ -269,8 +278,8 @@ def _done_verify_gate(root: Path, path: Path, text: str) -> str | None:
         except Exception:  # noqa: BLE001 - a parse hiccup must not mask the gate; skip this leg
             current_acs = None
         if current_acs is not None and current_acs != reported_acs:
-            return (f"the story now has {current_acs} AC(s) but the verify-report covers "
-                    f"{reported_acs} - re-run `verify_ac` before Done")
+            return (f"the {noun} now has {current_acs} AC(s) but the verify-report covers "
+                    f"{reported_acs} - re-run `verify_ac` before {target}")
     return None
 
 
@@ -1176,6 +1185,43 @@ def _open_run_holds(root, uid: str) -> bool:
     return state.get("outcome") == run_state.RUNNING and run_state.batch_holds(state, uid)
 
 
+def _small_change_code_reasons(root: Path, shown: str, text: str, verdict: dict | None) -> list[str]:
+    """What stops an approved unit from closing as the path's own: its declared files are not
+    what the approving verdict judged (`small_change.recorded_code`), or its executable criteria
+    have no recorded green run over them. A verdict holding no record of its code is a reason."""
+    import small_change  # noqa: PLC0415 - call time: it imports this module
+    found = sdlc_md.find_by_id(root, shown)
+    if not found:
+        return [f"{shown}'s file could not be found"]
+    path, type_ = found
+    again = (f"brief an independent reviewer again with `python3 scripts/critic.py brief --unit "
+             f"{shown}` and record the verdict")
+    out = []
+    judged = small_change.recorded_code(str((verdict or {}).get("source") or ""))
+    if not judged and small_change.code_state(root, text):
+        out.append(f"{shown}'s approval holds no record of the code it judged, so whether that "
+                   f"code has changed since cannot be read: {again}")
+    elif moved := small_change.moved_since(root, text, judged):
+        out.append(f"{shown}'s approving reviewer did not read the code it would close on: "
+                   f"{', '.join(moved)} changed since the approval. Put the approved content "
+                   f"back, or {again}")
+    rerun = f"run `python3 scripts/verify_ac.py run --id {shown}`"
+    target = "Done" if type_ == "story" else "Fixed"
+    if why := _recorded_run_gate(root, path, text, type_, target):
+        return [*out, f"{shown} has no recorded green run of its criteria ({why}): {rerun}"]
+    entry = json.loads((root / _REPORT_REL).read_text(encoding="utf-8"))["stories"][path.stem]
+    unrun = [b.ac_id for b in small_change._executable(text)
+             if b.ac_id not in (entry.get("passed") or [])]
+    if unrun:
+        out.append(f"{shown} has no recorded green run of {', '.join(unrun)}: {rerun}")
+    elif not isinstance(entry.get("code"), dict):
+        out.append(f"{shown}'s recorded green run does not say what code it ran over: {rerun}")
+    elif moved := small_change.moved_since(root, text, entry["code"], tree_only=True):
+        out.append(f"{shown}'s recorded green run was over other code: {', '.join(moved)} changed "
+                   f"since it: {rerun}")
+    return out
+
+
 def small_change_standing(root, uid: str, text: str, *, closed: bool = False,
                           review_only: bool = False) -> list[str]:
     """What stops a unit that took the small-change path from counting as a reviewed one: empty
@@ -1184,12 +1230,13 @@ def small_change_standing(root, uid: str, text: str, *, closed: bool = False,
     The predicate is `small_change.disqualifiers` less its run arms (a run holding the unit
     matters only when the path starts), and "covered" is `conformance.critiqued_unmet`: an
     independent APPROVE at the depth the unit's risk band demands. A base or a read that cannot
-    be taken is a reason, never a pass.
+    be taken is a reason, never a pass. A covered unit must also stand on the code its approving
+    verdict judged, with a recorded green run over it (`_small_change_code_reasons`).
 
     `closed=True` is for a reader judging a unit after it closed (`close_owed`): it drops the
-    `outgrew-declaration` reason only, because the transition enforced that rule at the moment of
-    closing and later unrelated commits must not reopen it. Every other reason still applies. The
-    limit: a change that outgrew its declaration after closing goes unnoticed here.
+    `outgrew-declaration` reason and the code and run reasons, because the transition enforced
+    those at the moment of closing and later commits must not reopen it. Every other reason still
+    applies. The limit: a change to the unit's code after closing goes unnoticed here.
 
     `review_only=True` is for the move of a unit already at a delivered terminal to another
     (Fixed to Verified): the path's limits, and the base they are measured from, were judged when
@@ -1222,7 +1269,12 @@ def small_change_standing(root, uid: str, text: str, *, closed: bool = False,
     except Exception as exc:  # noqa: BLE001
         return [f"{shown}'s review could not be read ({exc})"]
     if not owed:
-        return []
+        if closed or review_only:
+            return []
+        try:
+            return _small_change_code_reasons(Path(root), shown, text, verdict)
+        except Exception as exc:  # noqa: BLE001 - unread code is a refusal, never a pass
+            return [f"{shown}'s code could not be compared with what was approved ({exc})"]
     why = ""
     if verdict and verdict.get("verdict") == critic.APPROVE and not critic.is_independent(verdict):
         why = " (its APPROVE is a self-review: the reviewer is the author)"

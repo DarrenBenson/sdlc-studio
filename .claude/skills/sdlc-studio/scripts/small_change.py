@@ -19,20 +19,28 @@ The production-file count reuses `verify_ac.revert_targets`, counting a declared
 exist yet as production. Globs are matched by `spec_guard`'s rule, the one `review.spec_paths`
 uses. For a unit that already carries a base, the diff since the base (committed, uncommitted and
 untracked, outside `sdlc-studio/`) is also read, so a change that grew past its declaration stops
-qualifying.
+qualifying. A committed file is left out only when every commit since the base that touched it names
+other units and not this one, in its subject or a `Refs:` trailer (`_others_only`).
+
+`code_state` is the content of a unit's declared files. A verdict row (`critic.py`) and a recorded
+criteria run (`verify_ac.py`) keep it for a unit on the path, and `moved_since` compares the kept
+one with the files as they stand, so the terminal transition can tell whether the code moved.
 """
 from __future__ import annotations
 
 import argparse
+import os
 import posixpath
 import re
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import quote, unquote_to_bytes
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib import run_state, sdlc_md  # noqa: E402
 import config  # noqa: E402
+import engagement_floor  # noqa: E402
 import spec_guard  # noqa: E402
 import transition  # noqa: E402
 import verify_ac  # noqa: E402
@@ -143,16 +151,159 @@ def _git_bytes(root: Path, *args: str) -> bytes:
     return done.stdout
 
 
-def _since_base(root: Path, base: str) -> list[str]:
+def _names_only_others(message: str, uid: str) -> bool:
+    """Does a commit message (subject on its first line) name a story or bug in its subject or a
+    `Refs:` trailer, and never `uid`? Ids are read in every spelling a link field holds. A
+    message naming only a request or an epic names no unit, so it answers no."""
+    read = [message.split("\n", 1)[0], *engagement_floor._REFS_LINE_RE.findall(message)]
+    named = {sdlc_md.norm_id(m.group(0)) for text in read
+             for m in sdlc_md.LINK_ID_SEARCH_RE.finditer(text)}
+    units = {i for i in named if i.startswith(("US", "BG"))}
+    return bool(units) and sdlc_md.norm_id(uid) not in units
+
+
+_LOG_HEAD = re.compile(r"\n*\x1e([0-9a-f]{40,64})")
+
+
+def _others_only(root: Path, base: str, uid: str) -> set[str]:
+    """The files every commit since `base` that touched them gives to other units: each commit
+    names another unit and not `uid` (`_names_only_others`), and none is a merge. Empty when git
+    cannot read the log, so nothing is left out on an unreadable one."""
+    span = f"{base}..HEAD"
+    try:
+        records = _git_names(root, "log", "--no-show-signature", "-z", "--format=%H%n%P%n%s%n%b", span)
+        listed = _git_names(root, "log", "--no-show-signature", "-z", "-m", "--no-renames", "--name-only",
+                            "--format=%x1e%H", span)
+    except Refusal:
+        return set()
+    others = set()
+    for record in records:
+        sha, parents, message = (record.split("\n", 2) + ["", ""])[:3]
+        if len(parents.split()) < 2 and _names_only_others(message, uid):
+            others.add(sha)
+    theirs: dict[str, bool] = {}
+    sha = ""
+    for token in listed:
+        head = _LOG_HEAD.fullmatch(token.rstrip("\n"))
+        if head:
+            sha = head.group(1)
+            continue
+        name = _norm(token.lstrip("\n"))
+        theirs[name] = theirs.get(name, True) and sha in others
+    return {name for name, only in theirs.items() if only}
+
+
+def _since_base(root: Path, base: str, uid: str) -> list[str]:
     """Files changed since `base`, normalised: committed and uncommitted edits to tracked files
     (a rename counts as the old name gone and the new one added) and untracked files that are
-    not ignored. A base that is not a commit in this clone is a refusal."""
+    not ignored. A committed file only other units' commits touched (`_others_only`) is left
+    out, unless it also has an uncommitted change. A base that is not a commit in this clone is
+    a refusal."""
     if _git(root, "cat-file", "-e", f"{base}^{{commit}}").returncode != 0:
         raise Refusal(f"the recorded base {base} is not a commit in this clone, so the change "
                       f"cannot be measured against it (fetch it, or `start --base <ref>`)")
-    changed = _git_names(root, "diff", "--name-only", "-z", "--no-renames", base)
-    changed += _git_names(root, "ls-files", "-z", "--others", "--exclude-standard")
-    return sorted({_norm(n) for n in changed})
+    changed = {_norm(n) for n in _git_names(root, "diff", "--name-only", "-z", "--no-renames",
+                                            base)}
+    if changed:
+        changed -= _others_only(root, base, uid)
+    for args in (("diff", "--name-only", "-z", "--no-renames", "HEAD"),
+                 ("diff", "--cached", "--name-only", "-z", "--no-renames", "HEAD"),
+                 ("ls-files", "-z", "--others", "--exclude-standard")):
+        changed |= {_norm(n) for n in _git_names(root, *args)}
+    return sorted(changed)
+
+
+#: What `code_state` says of a file that is not there.
+ABSENT = "-"
+#: The `Source` token of a verdict row holding one file of the code it judged:
+#: `code:<path, percent-encoded>=<working tree>[,<index or HEAD, where different>]`, each a git
+#: blob id cut to `_BLOB` digits, or `ABSENT`.
+CODE = "code"
+_BLOB = 12
+
+
+def code_state(root, text: str, also=()) -> dict[str, list[str]]:
+    """The content of each file the unit's text declares, and of each path in `also`: path to
+    `[working tree, index, HEAD]`, git blob ids cut short or `ABSENT`. A declared directory or
+    git pathspec stands for the tracked and unignored files it matches. Paths under
+    `sdlc-studio/` are left out: recording a review and closing a unit write there. Raises
+    `Refusal` where git cannot answer. Content only: a file's mode is not read."""
+    root = Path(root)
+    scope = [p for p in _declared(text, strict=False)
+             if p != "sdlc-studio" and not p.startswith("sdlc-studio/")]
+    names = {p for p in [*scope, *also] if not (root / p).is_dir() or (root / p).is_symlink()}
+    if scope:
+        for args in (("ls-files", "-z", "--cached", "--others", "--exclude-standard"),
+                     ("diff", "--cached", "--name-only", "-z", "--no-renames", "--relative",
+                      "HEAD")):
+            names |= {_norm(n) for n in _git_names(root, *args, "--", *scope)}
+    names = sorted(names)
+    if not names:
+        return {}
+    index = _blobs(_git_names(root, "--literal-pathspecs", "ls-files", "-s", "-z", "--", *names),
+                   1)
+    head = _blobs(_git_names(root, "ls-tree", "-r", "-z", "HEAD", "--", *names), 2)
+    return {n: [_file_blob(root, n), index.get(n, ABSENT), head.get(n, ABSENT)] for n in names}
+
+
+def _blobs(rows: list[str], column: int) -> dict[str, str]:
+    """`<fields>\\t<path>` rows of `ls-files -s` or `ls-tree` as path to blob id."""
+    split = (row.partition("\t") for row in rows)
+    return {_norm(path): fields.split()[column][:_BLOB] for fields, _tab, path in split}
+
+
+def _file_blob(root: Path, name: str) -> str:
+    """The blob id git would store for the file as it stands, through its own filters; a
+    symbolic link is its target's name, as git keeps it."""
+    path = root / name
+    if path.is_symlink():
+        done = subprocess.run(["git", "-C", str(root), "hash-object", "--stdin"],
+                              input=os.fsencode(os.readlink(path)), capture_output=True)
+        if done.returncode != 0:
+            raise Refusal(f"git could not read the link {name}")
+        return done.stdout.decode().strip()[:_BLOB]
+    if not path.is_file():
+        return ABSENT
+    return _git_bytes(root, "hash-object", "--", name).decode().strip()[:_BLOB]
+
+
+def code_tokens(root, text: str) -> list[str]:
+    """`code_state` as the `Source` tokens of a verdict row (`CODE`), one per file; [] for a unit
+    that did not take the path, or where git cannot answer."""
+    if not transition.carries_small_change(text):
+        return []
+    try:
+        state = code_state(root, text)
+    except (Refusal, OSError):
+        return []
+    # `_` and `~` too, which `quote` leaves: a ledger cell writes a backslash before a bare `_`
+    return [f"{CODE}:{quote(os.fsencode(name)).replace('_', '%5F').replace('~', '%7E')}="
+            f"{','.join(dict.fromkeys(blobs))}" for name, blobs in state.items()]
+
+
+def recorded_code(source: str) -> dict[str, list[str]]:
+    """The code a verdict row's `Source` cell says was judged: path to its blob ids, the working
+    tree's first; {} for a row holding none."""
+    out = {}
+    for token in str(source or "").split():
+        name, _, value = token.partition(":")
+        path, eq, blobs = value.rpartition("=")
+        if name == CODE and eq:
+            out[os.fsdecode(unquote_to_bytes(path))] = blobs.split(",")
+    return out
+
+
+def moved_since(root, text: str, kept: dict[str, list[str]], tree_only: bool = False) -> list[str]:
+    """The files whose content is not what `kept` holds, by name: every file the unit declares
+    now and every file in `kept`. The working tree must hold the first kept id, and the index and
+    HEAD one of the kept ids, so committing the very content that was judged moves nothing. A
+    file `kept` does not name was absent then. `tree_only` compares the working tree alone."""
+    moved = []
+    for name, (tree, *rest) in code_state(root, text, also=kept).items():
+        was = kept.get(name) or [ABSENT]
+        if tree != was[0] or (not tree_only and any(blob not in was for blob in rest)):
+            moved.append(name)
+    return moved
 
 
 def _is_production(path: str) -> bool:
@@ -194,7 +345,7 @@ def disqualifiers(root, unit_id: str, text: str,
     base = (base or sdlc_md.extract_field(text, FIELD) or "").strip()
     if base:
         named = set(declared)
-        outgrown = [p for p in _since_base(root, base) if _is_production(p) and p not in named]
+        outgrown = [p for p in _since_base(root, base, unit_id) if _is_production(p) and p not in named]
         if outgrown:
             out.append(_reason("outgrew-declaration", files=", ".join(outgrown)))
     return out

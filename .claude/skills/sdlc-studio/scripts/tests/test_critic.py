@@ -957,6 +957,7 @@ class FromVerdictTests(unittest.TestCase):
             root = Path(d)
             mod = _load()
             with contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()), \
                     unittest.mock.patch.object(sys, "stdin", io.StringIO(self.BLOCK)):
                 rc = mod.main(["record", "--brief", "abcdef123456",
                                "--unit", "US0001", "--reviewer", "Sam seat",

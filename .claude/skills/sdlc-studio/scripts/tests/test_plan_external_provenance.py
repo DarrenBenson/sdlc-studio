@@ -338,6 +338,25 @@ class PlanExternalProvenanceTests(unittest.TestCase):
             self.assertNotEqual(rc, 0, f"{value}: {out}{err}")
             self.assertIn("CR0099, a request no file carries", err, value)
 
+    def test_a_request_named_only_in_a_note_and_missing_is_named(self) -> None:
+        _cr(self.root, 2, external=False)
+        said = "CR0099, a request no file carries, so its provenance is unknown"
+        fields = ("the login change (CR0099)",
+                  "EP0077 (CR0099)",                                    # an epic is no request
+                  "CR0002\n> **Delivers:** the login change (CR0099)")   # judged field by field
+        for n, value in enumerate(fields, 80):
+            uid = self._with_field(n, f"> **Delivers:** {value}\n")
+            self.work.write_text(f"{uid}\n", encoding="utf-8")
+            rc, out, err = self._plan()
+            self.assertNotEqual(rc, 0, f"{value}: {out}{err}")
+            self.assertIn(said, err.replace("EP0077, ", ""), value)
+            self.assertFalse((self.root / _STATE).exists(), value)
+        # Positive control: the same note naming a request on disk is admitted.
+        uid = self._with_field(90, "> **Delivers:** the login change (CR0002)\n")
+        self.work.write_text(f"{uid}\n", encoding="utf-8")
+        rc, out, err = self._plan()
+        self.assertEqual(rc, 0, out + err)
+
     def test_a_delivers_value_ends_at_the_next_field_and_a_note_is_not_a_request(self) -> None:
         _cr(self.root, 2, external=False)
         for n, field in enumerate(("> **Delivers:** CR0002 · **Epic:** EP0077\n",
@@ -414,6 +433,8 @@ class PlanExternalProvenanceTests(unittest.TestCase):
                       "that is not an external unit is refused, a boundary never confirms one "
                       "itself, and the run records the confirmed ids, keeping them across "
                       "re-plans and batch changes.", text)
+        self.assertIn("An id no file carries is passed over only inside a parenthesised note of a "
+                      "`Delivers` that also names a request outside one.", text)
 
 
 if __name__ == "__main__":

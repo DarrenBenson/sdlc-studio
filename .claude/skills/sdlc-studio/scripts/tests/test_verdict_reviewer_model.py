@@ -10,14 +10,19 @@ Every case drives the shipped `critic.py` in a throwaway project; transcripts ar
 # test-census-subject: .claude/skills/sdlc-studio/scripts/lib/verdict_provenance.py
 from __future__ import annotations
 
+import contextlib
 import hashlib
+import io
+import os
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import loader  # noqa: E402
+import test_lane_accept as lane_base  # noqa: E402
 from test_critic_verdict_provenance import (  # noqa: E402
     _block, _brief, _critic, _env, _project, _session, _show_line)
 
@@ -32,7 +37,7 @@ def _retarget(t, agent, model: str | None) -> None:
     t.files[agent] = [ln.replace(f'"model":"{DEFAULT_MODEL}",', swap) for ln in t.files[agent]]
 
 
-class ReviewerModelTests(unittest.TestCase):
+class _BoundVerdict(unittest.TestCase):
 
     def _bound(self, d: str, unit: str = "US0001"):
         base = Path(d)
@@ -50,6 +55,9 @@ class ReviewerModelTests(unittest.TestCase):
                     "--root", str(root), env=env)
         self.assertEqual(0, r.returncode, r.stdout + r.stderr)
         return r
+
+
+class ReviewerModelTests(_BoundVerdict):
 
     def test_a_bound_row_names_the_reviewing_agents_model_and_harness(self) -> None:
         """AC1. Mutants: the main thread's model written for the row; no model token; `show`
@@ -129,6 +137,73 @@ class ReviewerModelTests(unittest.TestCase):
                 self.assertTrue(critic.independence(row["reviewer"], row["author"],
                                                     row.get("source", ""))[0], unit)
                 self.assertEqual(1, critic.rounds_spent(critic.delivery_rounds(root, unit)), unit)
+
+
+
+class UnknownModelWarningTests(_BoundVerdict):
+    """An unknown reviewer model is said when it is recorded, and the brief asks for it."""
+
+    WARNS = r"(?m)^\s*(?:critic\.py record: )?WARNING: \S+'s reviewer model is recorded as unknown"
+
+    def test_every_recording_route_warns_when_the_model_is_unknown(self) -> None:
+        """AC1: a bound verdict file, a transcribed verdict, and `sprint.py lane accept`.
+        MUTANTS: the warning only on a bound row; `lane accept` keeps record's stderr back."""
+        with tempfile.TemporaryDirectory() as d:
+            base, root, cwd, home, path, argv, written = self._bound(d)
+            env = _env(_session(base / "t", root, path, written).flush(), home, harness="cursor")
+            self.assertRegex(self._record(cwd, root, argv, env).stderr, self.WARNS)
+            typed = _critic(cwd, "record", "--unit", "US0001", "--verdict", "APPROVE",
+                            "--reviewer", "qa-seat", "--author", "builder (engineering)",
+                            "--root", str(root), env=env)
+            self.assertEqual(0, typed.returncode, typed.stderr)
+            self.assertRegex(typed.stderr, self.WARNS)
+        lane = lane_base.LaneAcceptTests()
+        lane.setUp()
+        self.addCleanup(lane._tmp.cleanup)
+        verdict = lane_base._write(lane.root, "verdicts/a.txt", lane_base.APPROVE)
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), \
+                unittest.mock.patch.dict(os.environ, {
+                    "SDLC_STUDIO_TRANSCRIPTS": str(lane.root / "none")}):
+            lane_base.sprint.main(["lane", "accept", "--unit", lane_base.GREEN, "--verdict",
+                                   str(verdict), "--reviewer", "qa-seat (qa)", "--author",
+                                   lane_base.AUTHOR, "--root", str(lane.root)])
+        self.assertIn("APPROVE recorded", out.getvalue() + err.getvalue())
+        self.assertRegex(err.getvalue(), self.WARNS)
+
+    def test_the_warning_names_the_flag_and_a_known_model_is_silent(self) -> None:
+        """AC2. MUTANTS: the warning names no flag; it prints for a model the transcript names,
+        or for one the flag gives."""
+        for given in ("read", "flag", "neither"):
+            with self.subTest(given=given), tempfile.TemporaryDirectory() as d:
+                base, root, cwd, home, path, argv, written = self._bound(d)
+                env = _env(_session(base / "t", root, path, written).flush(), home,
+                           **({} if given == "read" else {"harness": "cursor"}))
+                flag = ["--reviewer-model", REVIEWER_MODEL] if given == "flag" else []
+                said = self._record(cwd, root, [*argv, *flag], env).stderr
+                if given == "neither":
+                    self.assertRegex(said, self.WARNS + ".*--reviewer-model <id>")
+                else:
+                    self.assertNotIn("reviewer model is recorded as unknown", said)
+
+    def test_the_briefs_record_command_carries_the_flag(self) -> None:
+        """AC3, for a brief of one unit and of several. Run as printed, the unfilled value is no
+        model. MUTANTS: the flag dropped; the placeholder refused, or recorded as a model id."""
+        with tempfile.TemporaryDirectory() as d:
+            base, root, cwd, home, path, argv, written = self._bound(d)
+            self.assertEqual("<model id>", argv[argv.index("--reviewer-model") + 1])
+            env = _env(_session(base / "t", root, path, written).flush(), home, harness="cursor")
+            self.assertRegex(self._record(cwd, root, argv, env).stderr, self.WARNS)
+            self.assertEqual("unknown", critic.row_models(
+                critic.read_verdicts(root)[-1])["reviewer_model"])
+            story = next((root / "sdlc-studio" / "stories").glob("US0001*.md"))
+            second = story.with_name(story.name.replace("US0001", "US0002"))
+            second.write_text(story.read_text(encoding="utf-8").replace("US0001", "US0002"),
+                              encoding="utf-8")
+            both = _critic(cwd, "brief", "--unit", "US0001", "--unit", "US0002", "--seat", "qa",
+                           "--root", str(root), env=env)
+            self.assertEqual(0, both.returncode, both.stderr)
+            self.assertEqual(2, both.stderr.count("--reviewer-model '<model id>'"), both.stderr)
 
 
 if __name__ == "__main__":

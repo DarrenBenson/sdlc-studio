@@ -48,7 +48,8 @@ def _record(root: Path, verdict: str, *extra: str) -> str:
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
         rc = critic.main(["record", "--unit", UNIT, "--verdict", verdict, "--reviewer", REVIEWER,
-                          "--author", "builder", "--issues", issues, *extra,
+                          "--author", "builder", "--issues", issues, "--reviewer-model",
+                          "claude-opus-5-5", *extra,
                           "--root", str(root)])
     assert rc == 0, buf.getvalue()
     return buf.getvalue()

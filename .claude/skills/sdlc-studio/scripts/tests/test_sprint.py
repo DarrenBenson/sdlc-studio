@@ -36,19 +36,26 @@ def _load():
 
 
 def _load_critic():
-    """`critic` as a sibling module, for the tests that drive BOTH recording commands.
+    """A fresh `critic`, for the tests that drive BOTH recording commands.
 
-    `sprint` imports it lazily by name, so it must be registered under "critic" in `sys.modules`
-    exactly as `_load` registers "sprint" - loading it under any other name would give the test
-    one module and `sprint` another, and the two would read the same ledgers through different
-    module state.
+    It is registered under "critic" only while its body runs, and the entry is then put back as
+    it was. Left registered, it stood in for the `critic` another test module had imported and
+    patched, for every later test in the process. A test that needs `sprint` to read this copy
+    pins it itself with `patch.dict(sys.modules, {"critic": critic})`.
     """
     path = SCRIPT.parent / "critic.py"
     spec = importlib.util.spec_from_file_location("critic", path)
     assert spec and spec.loader
     mod = importlib.util.module_from_spec(spec)
+    held = sys.modules.get("critic")
     sys.modules["critic"] = mod
-    spec.loader.exec_module(mod)
+    try:
+        spec.loader.exec_module(mod)
+    finally:
+        if held is None:
+            del sys.modules["critic"]
+        else:
+            sys.modules["critic"] = held
     return mod
 
 
@@ -5313,14 +5320,6 @@ class _CloseReportBase(unittest.TestCase):
 # CloseBriefTests went with `critic.signoff_brief`, which it composed (US0919).
 
 
-def _critic_mod():
-    spec = importlib.util.spec_from_file_location("critic", SCRIPT.parent / "critic.py")
-    c = importlib.util.module_from_spec(spec)
-    sys.modules["critic"] = c
-    spec.loader.exec_module(c)
-    return c
-
-
 def _frozen_batch_review(root: Path, units, reviewer: str, author: str,
                          findings: str = "full-diff pass; none blocking") -> None:
     """An APPROVE row in the frozen batch ledger, as the retired `sprint review-batch` and
@@ -5352,7 +5351,7 @@ def _signoffable_story(root: Path, verified: bool = True) -> None:
              "failures": [] if verified else [{"ac": "AC1"}],
              "ac_count": 1, "verified_at": "2099-01-01T00:00:00Z"}
     rp.write_text(json.dumps({"stories": {"US0101-widget": entry}}), encoding="utf-8")
-    c = _critic_mod()
+    c = _load_critic()
     c.record_verdict(root, "US0101", "approve", reviewer="qa-seat", author="builder")
 
 
@@ -13805,17 +13804,6 @@ class BlockingScopeTests(unittest.TestCase):
     that passes every unit.
     """
 
-    def _load_critic(self):
-        spec = importlib.util.spec_from_file_location(
-            "critic", SCRIPT.parent / "critic.py")
-        mod = importlib.util.module_from_spec(spec)
-        swap = unittest.mock.patch.dict(sys.modules)
-        swap.start()
-        self.addCleanup(swap.stop)
-        sys.modules["critic"] = mod
-        spec.loader.exec_module(mod)
-        return mod
-
     def _review(self, issues, verdict="REJECT"):
         return {"verdict": verdict, "reviewer": "ada", "author": "grace", "issues": issues}
 
@@ -13823,7 +13811,7 @@ class BlockingScopeTests(unittest.TestCase):
         """MUTANT: treat any REJECT as not covering, as the predicate used to.
 
         The findings are real and reported; they are simply not this increment's debt."""
-        critic = self._load_critic()
+        critic = _load_critic()
         review = self._review("[pre-existing] BG0123 the gate is slow; "
                               "[pre-existing] CR0456 refine leaves placeholders")
         with tempfile.TemporaryDirectory() as d:
@@ -13838,7 +13826,7 @@ class BlockingScopeTests(unittest.TestCase):
 
         Without this the change is satisfied by a gate that simply stopped blocking, which is
         the failure mode opposite to the one being fixed and no better."""
-        critic = self._load_critic()
+        critic = _load_critic()
         review = self._review("[regression] verify_ac crashes on empty Affects; "
                               "[pre-existing] BG0123 the gate is slow")
         with tempfile.TemporaryDirectory() as d:
@@ -19111,7 +19099,7 @@ class TheSealIsATransactionTests(unittest.TestCase):
         rp.write_text(json.dumps(rep), encoding="utf-8")
         _frozen_batch_review(root, units, "qa-seat", "Claude Opus 5")
         if reviewer_on:
-            _critic_mod().record_verdict(root, reviewer_on, "approve",
+            _load_critic().record_verdict(root, reviewer_on, "approve",
                                          reviewer="Sam Eriksson (qa)", author="Claude Opus 5",
                                          issues="adversarial pass over the unit's diff")
         return root

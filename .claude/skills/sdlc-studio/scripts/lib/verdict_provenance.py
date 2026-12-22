@@ -77,6 +77,9 @@ SESSION, AGENT, LAST_WRITER, PROVENANCE = "session", "agent", "last-writer", "pr
 #: unknown family; a cell carrying none reads every model as `unknown`.
 HARNESS, REVIEWER_MODEL, AUTHOR_MODEL = "harness", "reviewer-model", "author-model"
 FAMILY_WAIVER = "family-waiver"
+#: What the record command a brief prints holds where the caller names the reviewer's model.
+#: `critic.py record` reads it, left unfilled, as no model given.
+MODEL_PLACEHOLDER = "<model id>"
 #: The `Source` token naming the Affects file the verdict's own context edited before its brief.
 SELF_REVIEW = "self-review"
 #: The key of a subagent's `.meta.json` naming the worktree it ran in.
@@ -234,6 +237,15 @@ def models(source: str) -> dict:
             "reviewer_model": fields.get(REVIEWER_MODEL, UNKNOWN),
             "author_model": fields.get(AUTHOR_MODEL, UNKNOWN),
             "waiver": fields.get(FAMILY_WAIVER)}
+
+
+def unknown_model_warning(unit: str, source: str) -> str | None:
+    """The warning for a verdict on `unit` recorded with the `Source` cell `source` when that
+    reads its reviewer model as `unknown`, naming the flag that gives it; None when it is known."""
+    if models(source)["reviewer_model"] != UNKNOWN:
+        return None
+    return (f"{unit}'s reviewer model is recorded as unknown, so reports count this review "
+            f"under no model family: name it with `critic.py record --reviewer-model <id>`")
 
 
 def _contexts(repo_root: Path, session: str, env: Mapping) -> tuple[Path, list]:

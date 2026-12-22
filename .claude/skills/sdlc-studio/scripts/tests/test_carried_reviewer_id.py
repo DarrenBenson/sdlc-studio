@@ -17,7 +17,9 @@ for orders of REJECTs by several reviewers that the round rule does not let a le
 # test-census-subject: .claude/skills/sdlc-studio/scripts/sprint.py
 from __future__ import annotations
 
+import ast
 import contextlib
+import importlib
 import io
 import os
 import subprocess
@@ -163,13 +165,16 @@ class CarriedReviewerIdTests(unittest.TestCase):
         C); the first-seen order with its first id (A, then B); the latest-first order with its
         last id (B, then B)."""
         self._carry()
+        # the copy `sprint` imports when it is called: another module's loader may have replaced
+        # the one this module imported when it was collected
+        live = importlib.import_module("critic")
         for order, named, listed in (
                 (("a", "b", "a"), "b", "'qa-seat-a' or 'qa-seat-b'"),
                 (("b", "a", "c", "a"), "c", "'qa-seat-a' or 'qa-seat-c' or 'qa-seat-b'")):
             rows = [{"unit": GREEN, "verdict": "REJECT", "reviewer": f"qa-seat-{who}"}
                     for who in order]
             with self.subTest(order=order), \
-                    unittest.mock.patch.object(critic, "_live_verdict_rows", return_value=rows), \
+                    unittest.mock.patch.object(live, "_live_verdict_rows", return_value=rows), \
                     contextlib.redirect_stderr(io.StringIO()) as said:
                 self.assertEqual(("qa-seat-a", None),
                                  sprint._lane_carried_reviewer(self.root, GREEN, None, None))
@@ -207,6 +212,51 @@ class CarriedReviewerIdTests(unittest.TestCase):
         self.assertNotIn("carried at the review cap", out + err)
         self.assertEqual(["APPROVE", f"qa-seat-{GREEN}-r2 (qa)"], self._rows(GREEN)[-1][1:3])
         self.assertEqual("Done", base._status(self.root, GREEN))
+
+
+
+class ModuleIdentityTests(unittest.TestCase):
+    """`test_sprint.py` loads its own `critic`, and shares a process with this module."""
+
+    TESTS = Path(__file__).resolve().parent
+
+    def test_the_sprint_tests_critic_loader_leaves_sys_modules_as_it_found_it(self) -> None:
+        """AC1. Every function of `test_sprint.py` that writes the `critic` entry is called in a
+        fresh process, with `critic` imported before it and with none. MUTANTS: the entry left
+        as the loader's own copy; a second loader that registers one and leaves it."""
+        tree = ast.parse((self.TESTS / "test_sprint.py").read_text(encoding="utf-8"))
+        writers = [fn.name for fn in ast.walk(tree) if isinstance(fn, ast.FunctionDef)
+                   and any(isinstance(n, ast.Assign) and ast.unparse(n.targets[0])
+                           == "sys.modules['critic']" for n in ast.walk(fn))]
+        self.assertEqual(["_load_critic"], writers, "a loader this test does not call")
+        code = ("import sys; sys.path[:0] = sys.argv[1:3]\n"
+                "import test_sprint\n"
+                "sys.modules.pop('critic', None)\n"
+                "loaded = test_sprint._load_critic()\n"
+                "assert loaded.record_verdict and 'critic' not in sys.modules, 'left behind'\n"
+                "import critic\n"
+                "before = dict(sys.modules)\n"
+                "assert test_sprint._load_critic() is not critic, 'premise: a fresh copy'\n"
+                "moved = [k for k, v in before.items() if sys.modules.get(k) is not v]\n"
+                "assert not moved, moved\n")
+        done = subprocess.run([sys.executable, "-B", "-c", code, str(self.TESTS), str(SCRIPTS)],
+                              capture_output=True, text=True, timeout=300, check=False)
+        self.assertEqual(0, done.returncode, done.stderr)
+
+    def test_the_default_holds_after_the_sprint_tests_loader_ran(self) -> None:
+        """AC2. The two modules collected in one process and run in the order that failed.
+        MUTANT: the loader leaves its copy registered and the test patches the copy it imported
+        at collection, so `sprint` reads another one unpatched."""
+        node = "::CarriedReviewerIdTests::test_the_default_is_the_reviewer_of_the_latest_" \
+               "unanswered_reject"
+        done = subprocess.run(
+            [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p",
+             "no:randomly", str(self.TESTS / "test_sprint.py") + "::PreflightCoverageCountsTests",
+             str(Path(__file__).resolve()) + node],
+            capture_output=True, text=True, timeout=300, check=False,
+            env={k: v for k, v in os.environ.items() if not k.startswith("PYTEST_")})
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        self.assertRegex(done.stdout, r"\b[2-9]\d* passed")
 
 
 if __name__ == "__main__":
