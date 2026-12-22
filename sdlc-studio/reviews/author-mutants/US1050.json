@@ -1,7 +1,7 @@
 {
   "unit": "US1050",
-  "digest": "d4ba4cad5030230e at 165c764dc939",
-  "report": "sdlc-studio/.local/lane/landed/lane-l4/US1050-mutation-edits.json",
+  "digest": "d9a976ae975fb8d8 at 5616aa2e3507",
+  "report": "sdlc-studio/.local/lane/landed/lane-l6/US1050-mutation-edits.json",
   "mutants": [
     {
       "mutant": "the gate never fires",
@@ -13,47 +13,47 @@
       "answer": ""
     },
     {
-      "mutant": "coverage_state in place of critiqued_unmet (no depth check)",
+      "mutant": "the gate narrowed to bugs",
       "file": ".claude/skills/sdlc-studio/scripts/transition.py",
-      "old": "        owed = conformance.critiqued_unmet(root, uid)",
-      "new": "        owed = [] if critic.coverage_state(root, uid, 'delivery') == critic.COVERAGE_APPROVED else conformance.critiqued_unmet(root, uid)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_an_approval_that_does_not_cover_the_unit_is_refused",
+      "old": "type_ in (\"story\", \"bug\") and carries_small_change(text)",
+      "new": "type_ == \"bug\" and carries_small_change(text)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_story_is_held_to_the_gate_too",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "the path's limits are not re-checked",
+      "mutant": "the run arms are kept",
       "file": ".claude/skills/sdlc-studio/scripts/transition.py",
-      "old": "small_change.disqualifiers(root, uid, text) if not k.startswith(\"run-\")\n                   and not (closed and k == \"outgrew-declaration\")]",
-      "new": "small_change.disqualifiers(root, uid, text) if False]",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_change_that_no_longer_qualifies_is_refused_its_terminal_status",
+      "old": "if not k.startswith(\"run-\")",
+      "new": "if True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_run_holding_other_work_does_not_refuse_this_unit",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "close_owed ignores the field",
-      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
-      "old": "        if t in (\"story\", \"bug\") and _small_change_accounted(root, cid):",
-      "new": "        if False and _small_change_accounted(root, cid):",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_reviewed_small_change_owes_no_sprint_close",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "every unit no run held is excused",
-      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
-      "old": "    return transition.carries_small_change(text) and not transition.small_change_standing(\n        root, sdlc_md.norm_id(cid), text, closed=True)",
-      "new": "    return True",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_runless_fix_off_the_path_still_owes_a_close",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "the after-close reader keeps the outgrew-declaration reason",
+      "mutant": "the ancestor check is dropped",
       "file": ".claude/skills/sdlc-studio/scripts/transition.py",
-      "old": "and not (closed and k == \"outgrew-declaration\")]",
-      "new": "]",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_closed_small_change_stays_accounted_after_unrelated_work",
+      "old": "        small_change._base_from_ref(Path(root), base)\n",
+      "new": "        pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_base_off_the_line_of_history_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a move on from Fixed is judged as a first close",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "closed=already)",
+      "new": "closed=False)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_fixed_unit_moves_on_after_unrelated_commits",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the open run is ignored by the gate",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "\n            and not _open_run_holds(root, sdlc_md.norm_id(artifact_id))):",
+      "new": "):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_unit_an_open_run_holds_closes_as_ordinary_work",
       "result": "killed",
       "answer": ""
     }

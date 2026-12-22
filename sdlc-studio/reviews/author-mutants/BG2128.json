@@ -1,0 +1,25 @@
+{
+  "unit": "BG2128",
+  "digest": "eb4e9d4a9dcd754f at 5616aa2e3507",
+  "report": "sdlc-studio/.local/lane/landed/lane-l6/BG2128-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the widening check skipped",
+      "file": ".claude/skills/sdlc-studio/scripts/conformance.py",
+      "old": "    if at_head is None or not (",
+      "new": "    if at_head is None or False and not (",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_accept_review_depth.py::RepairLightReReviewTests::test_a_repair_that_added_an_uncommitted_file_to_its_affects_is_held_for_depth",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the subset test reversed",
+      "file": ".claude/skills/sdlc-studio/scripts/conformance.py",
+      "old": "<= set(sdlc_md.affects_files(at_head.decode(\"utf-8\", \"replace\")))",
+      "new": ">= set(sdlc_md.affects_files(at_head.decode(\"utf-8\", \"replace\")))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_accept_review_depth.py::RepairLightReReviewTests::test_a_repair_that_added_an_uncommitted_file_to_its_affects_is_held_for_depth",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

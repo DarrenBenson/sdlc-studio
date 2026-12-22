@@ -1,0 +1,25 @@
+{
+  "unit": "BG2130",
+  "digest": "9fc3823b036ee3e3 at 5616aa2e3507",
+  "report": "sdlc-studio/.local/lane/landed/lane-l6/BG2130-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "a run that staged nothing read as the builder",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "unkeyed = [r for r in ordered if r[2].get(\"staged\") is None]",
+      "new": "unkeyed = [r for r in ordered]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_cross_family_gate.py::BlockAcceptTests::test_a_run_that_staged_nothing_names_no_builder_to_the_record",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a misspelt setting escapes as a ValueError",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "except ValueError as exc:  # a misspelt",
+      "new": "except KeyError as exc:  # a misspelt",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_cross_family_gate.py::BlockAcceptTests::test_a_misspelt_family_setting_is_a_refusal_naming_the_key",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

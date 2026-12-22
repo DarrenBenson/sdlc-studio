@@ -1,0 +1,52 @@
+{
+  "unit": "BG2127",
+  "digest": "6645a9e977047717 at 5616aa2e3507",
+  "report": "sdlc-studio/.local/lane/landed/lane-l6/BG2127-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "an approved seat still listed as owed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if latest.get(seat) != \"APPROVE\":",
+      "new": "if True:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_a_high_risk_repair_names_the_seats_the_landing_saved",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a saved brief's seat not read from the file",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if named and named.group(1) == seat and verdict",
+      "new": "if named and verdict",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_a_high_risk_repair_names_the_seats_the_landing_saved",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a brief whose verdict is written still named",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "and not drive._written(verdict):  # noqa: SLF001",
+      "new": "and True:  # noqa: SLF001",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_a_high_risk_repair_names_the_seats_the_landing_saved",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a dashed id read as another unit",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "dict.fromkeys(sdlc_md.norm_id(u) for u in units if u.strip())",
+      "new": "dict.fromkeys(u.strip().upper() for u in units if u.strip())",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_a_repeated_or_lowercase_id_is_one_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the reviewer definition still reviews one unit",
+      "file": ".claude/skills/sdlc-studio/templates/agents/sdlc-reviewer.md",
+      "old": "each unit of an SDLC Studio sprint your prompt names",
+      "new": "one unit of an SDLC Studio sprint",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_the_reviewer_definition_names_each_unit_of_a_batch",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

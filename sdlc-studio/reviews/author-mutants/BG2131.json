@@ -1,0 +1,25 @@
+{
+  "unit": "BG2131",
+  "digest": "751e5b5b80eeb8ad at 5616aa2e3507",
+  "report": "sdlc-studio/.local/lane/landed/lane-l6/BG2131-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the latest run read when none staged",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "pick = (built or unkeyed)[-1:]",
+      "new": "pick = (built or ordered)[-1:]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_a_run_that_staged_nothing_leaves_the_recorded_author_model_to_stand",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unkeyed record no longer read as before",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "unkeyed = [r for r in ordered if r[2].get(\"staged\") is None]",
+      "new": "unkeyed = []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_the_brief_names_a_harness_and_model_of_another_family",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,10 +1,10 @@
 {
   "unit": "US1049",
-  "digest": "90418971032e7e54 at 165c764dc939",
-  "report": "sdlc-studio/.local/lane/landed/lane-l4/US1049-mutation-edits.json",
+  "digest": "282b54d1a60b11c2 at 5616aa2e3507",
+  "report": "sdlc-studio/.local/lane/landed/lane-l6/US1049-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "brief reads only the run's ref",
+      "mutant": "the brief reads only the run's ref",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
       "old": "base = judged or run_state.unit_base_ref(root, unit)",
       "new": "base = judged or run_state.unit_run_base_ref(root, unit)",
@@ -13,11 +13,20 @@
       "answer": ""
     },
     {
-      "mutant": "field preferred over the holding run",
+      "mutant": "the open run no longer wins over the field",
       "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
-      "old": "    held = unit_run_base_ref(repo_root, unit)\n    if held:\n        return held\n",
-      "new": "    held = \"\"\n",
+      "old": "if state.get(\"outcome\") == RUNNING and batch_holds(state, unit):",
+      "new": "if False:",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::SmallChangeBaseRefTests::test_a_run_that_holds_the_unit_keeps_its_base",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an ended run's base beats the recorded one",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "return field or unit_run_base_ref(repo_root, unit)",
+      "new": "return unit_run_base_ref(repo_root, unit) or field",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::SmallChangeBaseRefTests::test_an_ended_run_does_not_override_a_newer_recorded_base",
       "result": "killed",
       "answer": ""
     },
@@ -27,15 +36,6 @@
       "old": "base = str(base_ref or run_state.unit_base_ref(root, uid) or \"\").strip()\n    if not base:\n        result",
       "new": "base = str(base_ref or run_state.base_ref(root) or \"\").strip()\n    if not base:\n        result",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::SmallChangeBaseRefTests::test_another_runs_base_is_not_this_units",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "revert-check reads only the run's ref",
-      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
-      "old": "base = str(base_ref or run_state.unit_base_ref(root, uid) or \"\").strip()\n    if not base:\n        result",
-      "new": "base = str(base_ref or run_state.unit_run_base_ref(root, uid) or \"\").strip()\n    if not base:\n        result",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::SmallChangeBaseRefTests::test_revert_check_uses_the_recorded_base",
       "result": "killed",
       "answer": ""
     },
