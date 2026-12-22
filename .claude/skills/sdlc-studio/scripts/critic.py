@@ -5867,11 +5867,15 @@ _UNSEEN = re.compile("[\x00-\x08\x0e-\x1b\x7f-\x84\x86-\x9f\u00ad\u034f\u061c\u1
                      "\u180b-\u180f\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff"
                      "\uffa0\ufff0-\ufffb\U0001bca0-\U0001bca3\U0001d173-\U0001d17a"
                      "\U000e0000-\U000e0fff]")
-#: What markdown and HTML do not show: a comment, a tag, what follows a link's text, the marks, and
-#: the controls that are white space only to a program. `_readings` takes them out with nothing in
-#: their place, so a mark inside a word leaves the word whole.
-_MARKUP = re.compile(r"<!--.*?-->|</?[a-z][^<>\n]*>|\]\((?:[^()\n]|\([^()\n]*\))*\)|\]\[[^\[\]\n]*\]"
-                     "|[*`~\\[\\]\x0b\x0c\x1c-\x1f]", re.I | re.S)
+#: What markdown and HTML do not show, by how each opens: a comment and its kind (`_MARK_ENDS`), a
+#: tag, whose quoted attribute may hold a `>`, what follows a link's text, a footnote's mark, the
+#: marks themselves, and the controls that are white space only to a program.
+_MARKUP = re.compile(r"""<!--|<\?|<!\[cdata\[|<![a-z]|</?[a-z](?:"[^"]*"|'[^']*'|[^<>"'\n]|\n(?![ \t]*\n))*>"""
+                     r"|\]\(|\]\[[^\[\]]*\]|\[\^[^\[\]\s]+\]|[*`~\[\]\x0b\x0c\x1c-\x1f]", re.I)
+_MARK_ENDS = {"<!--": "-->", "<?": "?>", "<![cdata[": "]]>", "<!": ">"}
+#: What settles which `)` ends a link: an escape, a title before one, an address in `<>`, and the
+#: blank line no link crosses.
+_LINK_PART = re.compile(r"""\\.|\s(?:"[^"]*"|'[^']*')\s*(?=\))|<[^<>\n]*>|[()]|\n[ \t]*\n""")
 #: Follows such a letter that a quote follows, so `_words` can tell it.
 _QUOTED = "\x01"
 #: A field's name, on a metadata line or on the `Verified` line a run of the criteria writes.
@@ -5890,13 +5894,43 @@ class _Outside(NamedTuple):
     runs: dict[tuple[str, ...], dict[tuple[str, ...], set[str]]]
 
 
+def _rendered(text: str) -> str:
+    """`text` less its markup (`_MARKUP`), with nothing in its place, so a mark inside a word leaves
+    the word whole, and a line break that went with it put after the word."""
+    ends, opened = {}, []
+    for part in _LINK_PART.finditer(text):
+        if part[0] == "(":
+            opened.append(part.start())
+        elif part[0] == ")" and opened:
+            ends[opened.pop()] = part.end()
+        elif not part[0].strip():
+            opened.clear()
+    out, at, unclosed = [], 0, set()
+    while mark := _MARKUP.search(text, at):
+        out.append(text[at:mark.start()])
+        at, name = mark.end(), mark[0].lower()
+        if name == "](":
+            at = ends.get(at - 1, at - 1)
+        elif end := _MARK_ENDS.get(name if name in _MARK_ENDS else name[:2] if name[:2] == "<!" else ""):
+            # one never closed is text, and so is each after it
+            found = -1 if end in unclosed else text.find(end, mark.start() + 2)
+            if found < 0:
+                unclosed.add(end)
+                out.append(mark[0])
+            else:
+                at = found + len(end)
+        out.append("\0" * text.count("\n", mark.start(), at))
+    out.append(text[at:])
+    return re.sub(r"\0\S*", lambda m: m[0].replace("\0", "") + "\n" * m[0].count("\0"), "".join(out))
+
+
 def _readings(text: str) -> list[str]:
-    """`text` as it is written and, where that differs, as it reads once rendered (`_MARKUP`), its
-    lines kept. A copy is looked for in both, from both readings of its source: the second finds
-    one marked up another way, and the first keeps what the second takes for markup, as it does two
-    labels in brackets side by side, or a link's title."""
-    text = "\n".join(html.unescape(line).replace("\n", " ") for line in text.split("\n"))
-    shown = _MARKUP.sub(lambda m: "\n" * m[0].count("\n"), text)
+    """`text` as it is written and, where that differs, as it reads once rendered (`_rendered`),
+    its lines kept. A copy is looked for in both, from both readings of its source: the second
+    finds one marked up another way, and the first keeps what the second takes for markup, as it
+    does two labels in brackets side by side, or a link's title."""
+    text = "\n".join(html.unescape(line).replace("\n", " ").replace("\0", "") for line in text.split("\n"))
+    shown = _rendered(text)
     return [text] if shown == text else [text, shown]
 
 
