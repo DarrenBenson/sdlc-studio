@@ -2772,6 +2772,37 @@ def unit_run_base_ref(repo_root: Path | str, unit: str) -> str:
 
 #: The unit field `small_change.py start` writes: the commit a small change is measured against.
 SMALL_CHANGE_FIELD = "Small-change"
+#: The field a run's delivery leaves in its place: the base, and in brackets the runs that
+#: delivered the unit and had not undone it, oldest first.
+SMALL_CHANGE_DELIVERED = "Small-change-delivered"
+_DELIVERING_RUNS = re.compile(r"\s*\((RUN-\w+(?:, RUN-\w+)*)\)\s*$")
+
+
+def delivered_mark(text: str) -> tuple[str, list[str]]:
+    """The base and the delivering runs a unit's `SMALL_CHANGE_DELIVERED` field names."""
+    value = (sdlc_md.extract_field(text, SMALL_CHANGE_DELIVERED) or "").strip()
+    runs = _DELIVERING_RUNS.search(f" {value}")
+    return (value[:max(runs.start() - 1, 0)].strip(), runs[1].split(", ")) if runs else (value, [])
+
+
+def open_run_id(repo_root: Path | str) -> str:
+    """The open run's id, or "" when none is open or the record cannot be read."""
+    try:
+        state = read(repo_root) or {}
+    except RunStateError:
+        return ""
+    return str(state.get("run_id") or "") if state.get("outcome") == RUNNING else ""
+
+
+def _base_of_run(repo_root: Path | str, run_id: str) -> str:
+    """The base ref the run `run_id` recorded, or ""."""
+    try:
+        state = read(repo_root) or {}
+    except RunStateError:
+        state = {}
+    if state.get("run_id") != run_id:
+        state = next((r for r in reversed(archived(repo_root)) if r.get("run_id") == run_id), {})
+    return str(state.get(BASE_REF) or "")
 
 
 def unit_base_ref(repo_root: Path | str, unit: str) -> str:
@@ -2779,9 +2810,12 @@ def unit_base_ref(repo_root: Path | str, unit: str) -> str:
     names it (that run wins over the unit's own field), else the unit's `Small-change` field, else
     the base of the latest ended run that named it (`unit_run_base_ref`). A run that delivers a
     unit clears its field (`transition.transition`), so a unit that still carries one and is not
-    delivered is on the small-change path, whatever run held it since. A delivered unit can carry
-    a field an earlier version left, and one reopened after a run that ended carries both fields: there the run's base answers when it is the later of the two,
-    that is when the field's commit is its ancestor and differs from it. A run about other work is never read. The brief, revert-check and the line-coverage
+    delivered is on the small-change path, whatever run held it since. A unit reopened after a run
+    delivered it carries both fields, and one an earlier version delivered can carry the first:
+    there the run's base answers when it is the later of the two, that is when the field's commit
+    is its ancestor and differs from it. That run is the last one the second field names, never a
+    later run that held the unit and did not deliver it, so what was committed between the two is
+    in the diff. A run about other work is never read. The brief, revert-check and the line-coverage
     report read it here, so they agree about a unit's base, except a unit carried at the review cap,
     whose brief diffs from the commit the capping REJECT judged and prints that commit in its
     revert-check command."""
@@ -2794,16 +2828,16 @@ def unit_base_ref(repo_root: Path | str, unit: str) -> str:
         if held:
             return held
     found = sdlc_md.find_by_id(Path(repo_root), unit)
-    field, delivered = "", False
+    field, delivered, base, runs = "", False, "", []
     if found:
         text = sdlc_md.read_text_safe(found[0])
         field = (sdlc_md.extract_field(text, SMALL_CHANGE_FIELD) or "").strip()
         delivered = sdlc_md.is_delivered_terminal(found[1], sdlc_md.canonical_status(
             sdlc_md.extract_field(text, "Status"), sdlc_md.status_vocab(found[1], repo_root)) or "")
-        delivered = delivered or "**Small-change-delivered:**" in text.split("\n## ", 1)[0]
-    if field and not delivered:
+        base, runs = delivered_mark(text)
+    if field and not (delivered or runs):
         return field
-    run = unit_run_base_ref(repo_root, unit)
+    run = (_base_of_run(repo_root, runs[-1]) or base) if runs else unit_run_base_ref(repo_root, unit)
     if field and not (run and _strictly_precedes(Path(repo_root), field, run)):
         return field
     return run

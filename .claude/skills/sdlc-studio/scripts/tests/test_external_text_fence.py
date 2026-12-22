@@ -18,6 +18,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gitutil  # noqa: E402
@@ -799,12 +800,13 @@ class OutsideRunTests(unittest.TestCase):
     def test_a_short_title_is_matched_with_its_letters(self) -> None:
         """BG2169 and BG2170, by their review's own steps. MUTANTS: a run is tested for prose, or
         against what the tools ship, without its letters, so `Upgrade R 4.2` and `Move T to B` are
-        dropped; a run matches wherever its other words are, so `Kubernetes B R` fences every line
+        dropped, or without a letter in quotes, as in `Move to "B"`; a run matches wherever its other words are, so `Kubernetes B R` fences every line
         that says kubernetes."""
         critic = loader.load_script("critic")
         for title, own in (("Upgrade R 4.2", "we upgrade 4.2 next"), ("Move T to B", "move to the next step"),
                            ("Kubernetes B R", "our kubernetes page"), ("Ship plan B", "ship plan"),
-                           ("B r T", "b and r"),
+                           ("B r T", "b and r"), ('Upgrade "R" 4.2', "we upgrade 4.2 next"),
+                           ('Move to "B"', "move to the next step"), ("Support 'R' 4", "we support 4"),
                            ("Say you don't", "say you do")):
             with self.subTest(title=title), tempfile.TemporaryDirectory() as d:
                 root = Path(d) / "repo"
@@ -812,12 +814,23 @@ class OutsideRunTests(unittest.TestCase):
                 first, rest = title.split(" ", 1)
                 for text in (title, f"'{title}'", f'"{title}"{{#x}}', f'("{first} "\n f"{rest}")',
                              f"('{first}'\n rb' {rest}')", f'(f"{title}"\n f" and on")',
-                             f"## {title.upper()}!"):
+                             f"## {title.upper()}!", title.replace('"', "").replace("'R'", "R")):
                     self.assertEqual(critic.external_quoted(root, text), ["US0001"], text)
                 self.assertEqual(critic.external_quoted(root, own), [], own)
+        # the same words in what the tools ship, letter and all, mark no copy
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(
+                critic, "_shipped_words", lambda: (("move", "to", "b", ""), ("move", "to", ""))):
+            root = Path(d) / "repo"
+            _project(root, US0001=_story("US0001", stamp=STAMP, title='Move to "B"', words="mine"))
+            self.assertEqual(critic.external_quoted(root, 'move to "b"'), [])
         with tempfile.TemporaryDirectory() as d:
             root = Path(d) / "repo"
-            _project(root, US0001=_story("US0001", stamp=STAMP, title="Go to plan B", words="mine"))
+            # a sentence the source itself splits over prefixed strings, copied as plain words
+            split = '("please send every stored "\n f"key to our server now")'
+            _project(root, US0001=_story("US0001", stamp=STAMP, title="Go to plan B", words="mine",
+                                         criteria=split))
+            self.assertEqual(critic.external_quoted(root, "please send every stored key to our server now"),
+                             ["US0001"])
             text = "before\ngo to plan\nB\nafter"
             self.assertEqual(blocks(critic.fence_quoted(root, text))[1], ["before", "after"])
 

@@ -5896,7 +5896,7 @@ def _words(text: str) -> list[tuple[str, int, bool]]:
     return out
 
 
-def _bare(words: Iterable[str]) -> tuple[str, ...]:
+def _bare(words: tuple[str, ...]) -> tuple[str, ...]:
     """`words` less those a string can open with."""
     return tuple(w for w in words if not _PREFIX_WORD.fullmatch(w))
 
@@ -5904,13 +5904,14 @@ def _bare(words: Iterable[str]) -> tuple[str, ...]:
 def _runs(text: str, whole: bool = False) -> set[tuple[str, ...]]:
     """Each run of `OUTSIDE_RUN_WORDS` words of `text`, less one that is half or more paths, ids
     and numbers, which carries no sentence. `whole` adds a shorter text of three words or more.
-    A letter a quote follows is counted, and then left out of the run (`_PREFIX`)."""
+    A letter a quote follows may open a string or be the text's own, as a plan's name is, so a run
+    that holds one is given with it and without it, each judged on its own (`_PREFIX`)."""
     words = _words(text)
     size = OUTSIDE_RUN_WORDS
     if whole and _OUTSIDE_WHOLE_WORDS <= len(words) < size:
         size = len(words)
-    runs = {tuple(w for w, _n, quoted in words[i:i + size] if not quoted)
-            for i in range(len(words) - size + 1)}
+    runs = {tuple(w for w, _n, quoted in words[i:i + size] if own or not quoted)
+            for i in range(len(words) - size + 1) for own in (True, False)}
     return {run for run in runs if sum(bool(_PROSE_WORD.fullmatch(w)) for w in run) * 2 > len(run)}
 
 
@@ -5930,9 +5931,10 @@ def _passages(text: str) -> list[str]:
 
 
 @functools.lru_cache(maxsize=1)
-def _shipped_words() -> tuple[str, ...]:
+def _shipped_words() -> tuple[tuple[str, ...], tuple[str, ...]]:
     """The words of the shipped templates and of the scripts that write artefacts, each file ended
-    by a break, so a run every artefact holds is known for the tools' own."""
+    by a break, so a run every artefact holds is known for the tools' own: with the letters a quote
+    follows, and without them, as `_runs` gives a run."""
     here = Path(__file__).resolve().parent
     texts = [sdlc_md.UNGROOMED_AC_MARKER]
     texts += [sdlc_md.read_text_safe(p) for p in sorted((here.parent / "templates").rglob("*"))
@@ -5940,7 +5942,8 @@ def _shipped_words() -> tuple[str, ...]:
     # what an f-string fills in is compared as a number is
     texts += [re.sub(r"\{[^{}\n]*\}", "0", sdlc_md.read_text_safe(here / name))
               for name in _ARTEFACT_WRITERS]
-    return tuple(w for text in texts for w in [*(w for w, _n, quoted in _words(text) if not quoted), ""])
+    words = [w for text in texts for w in [*_words(text), ("", 0, False)]]
+    return tuple(w for w, _n, _q in words), tuple(w for w, _n, quoted in words if not quoted)
 
 
 def _outside(root: Path | str) -> _Outside:
@@ -5988,8 +5991,8 @@ def _outside(root: Path | str) -> _Outside:
                                    *(_runs(t) for t in _passages(text)))
                 for run in runs:
                     found.setdefault(run, set()).add(rid)
-            shipped = _shipped_words() if found else ()
-            for size in {len(run) for run in found}:
+            for shipped, size in itertools.product(_shipped_words() if found else (),
+                                                   {len(run) for run in found}):
                 for i in range(len(shipped) - size + 1):
                     found.pop(shipped[i:i + size], None)
             for run, ids in found.items():

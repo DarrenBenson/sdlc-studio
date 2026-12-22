@@ -43,7 +43,7 @@ Fix each finding above, then deliver BG2164 again in a later run.
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every finding the round 2 REJECT of BG2164 raised is closed on every path listed under Reach, not only where the reviewer saw it; each finding is its own criterion below
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_stopped_run_leaves_the_unit_owed
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_second_run_undoes_only_its_own_delivery
 - [ ] **AC2** The round 2 REJECT finding no longer holds: BLOCKING: [regression] two status moves clear the close a run is owed, so AC4 ("a unit a run delivered always owes that run's close") fails: a reopen after the run has ended puts the `Small-change` field back (transition.py:1952), the review recorded in the run then satisfies the path's gate, and `close_owed._small_change_accounted` excuses the unit. Steps run on both trees: `small_change.py start --unit BG0001`, fix, `sprint.py plan --write` with BG0001 and BG0002, review APPROVE, `transition.py set BG0001 Fixed`, `sprint.py stop --reason x --force`, `close_owed.py detect` (exit 1, BG0001 owed), `transition.py set BG0001 "In Progress"`, `verify_ac.py run --id BG0001`, `transition.py set BG0001 Fixed`, `close_owed.py detect`. No code changed and no new review was recorded. At eb4aa4fbd the last detect exits 0 with "close owed: none", at 43bde1091 it exits 1 and still names the unit
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::RunTakesTheUnitTests::test_a_stopped_run_leaves_the_unit_owed
 - [ ] **AC3** The round 2 REJECT finding no longer holds: [regression] reopening a unit after a later-based run delivered it moves its base back to the old small change, so `revert-check` passes over an edit no criterion covers: small change at A, a run opened at B delivers it with an uncovered edit and stops, a run about BG0002 opens. `revert-check --unit BG0001` exits 1 from B, then `transition.py set BG0001 "In Progress"` alone makes it exit 0 from A. At 43bde1091 it exits 1 both times
@@ -73,3 +73,4 @@ Fix each finding above, then deliver BG2164 again in a later run.
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
 | 2026-12-22 | Claude (v6.8 run 5) | Groomed in the same run: each finding names the test that holds it |
+| 2026-12-22 | Claude (v6.8 run 5) | Round 1 REJECT answered: the mark names the runs that delivered the unit, so a reopen undoes only the open run's and the base is the delivering run's |

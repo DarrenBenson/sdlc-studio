@@ -344,12 +344,20 @@ class ReuseNeverHidesARedTests(unittest.TestCase):
                           encoding="utf-8")
         release_cut.record_green(root, "HEAD")
         self.assertEqual(release_cut.green_stamp(root), {"commit": stamp["commit"]})
+        # The other machine ran the full gate, so its green is a tag's green, also in a clone that
+        # keeps a base for its own changed-only verify and refuses a stamp with no mode.
+        base = root / release_cut.VERIFY_BASE_REL
         for red in (0, 2):
+            base.write_text(gate.json.dumps({"commit": stamp["commit"]}), encoding="utf-8")
             record.write_text(gate.json.dumps({**gate.json.loads(kept), "count": red}), encoding="utf-8")
             with mock.patch("builtins.print"):
                 self.assertEqual(release_cut.main(["--root", str(root), "record-green", "--elsewhere",
                                                    "--commit", "HEAD"]), 0)
-            self.assertEqual(release_cut.green_stamp(root), {"commit": stamp["commit"]})
+            self.assertEqual(release_cut.green_stamp(root),
+                             {"commit": stamp["commit"], "verify_mode": "full"})
+            allowed, reason = tag(root)
+            self.assertTrue(allowed, reason)
+        base.unlink()
         record.write_text(kept, encoding="utf-8")
         # An older stamp holds no count: the verdict is the one it always gave.
         for key in ("by_reference_acs", "by_reference_runs"):

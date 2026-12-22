@@ -1137,6 +1137,9 @@ class RunTakesTheUnitTests(_Fixture):
         self.assertEqual(0, self._run("transition.py", "set", "BG0003", "Fixed", "--force").returncode)
         self._commit("chore(BG0003): x")
         self._sprint("stop", "--reason", "out of time", "--force")
+        run = self.sprint.run_state.read(self.root)["run_id"]
+        self.assertRegex(path.read_text(encoding="utf-8"),
+                         rf"(?m)^> \*\*Small-change-delivered:\*\* \({run}\)$\n> \*\*Severity:\*\* Low$")
         for status in ("Open", "In Progress", "Fixed", "Open"):
             self.assertEqual(0, self._run("transition.py", "set", "BG0003", status, "--force").returncode)
         self.assertRegex(path.read_text(encoding="utf-8"), r"(?m)^> \*\*Small-change:\*\*\s*$")
@@ -1177,6 +1180,52 @@ class RunTakesTheUnitTests(_Fixture):
             proc = self._run("close_owed.py", "detect")
             self.assertNotEqual(0, proc.returncode, "a reopen cleared the run's close")
             self.assertIn("BG0001", self._out(proc))
+        # A base the unit was given since is its own: a later reopen does not write the older one over it.
+        since = "f" * 40
+        self.bug.write_text(self.bug.read_text(encoding="utf-8").replace(
+            f"**Small-change:** {self._field('Small-change')}", f"**Small-change:** {since}"), encoding="utf-8")
+        self.assertEqual(0, self._set("In Progress").returncode)
+        self.assertEqual(since, self._field("Small-change"))
+
+    def test_a_second_run_undoes_only_its_own_delivery(self) -> None:
+        """BG2150 and BG2171, by their review's own steps. Run 1 delivers the unit and stops; run 2
+        takes it, reopens it and drops it, or delivers it, reopens it and stops. MUTANTS: a reopen
+        inside a run removes an earlier run's mark; the base is the last run's to hold the unit,
+        so an edit committed between the two is not in the brief."""
+        self.assertEqual(0, self._run("close_owed.py", "baseline").returncode)
+        self._unit("BG0002", field="")
+        self._commit("chore(BG0002): planned")
+        self._plan("BG0001")
+        self._verdict("APPROVE", "qa", "dev", "full")
+        self.assertEqual(0, self._set().returncode)
+        first = self.sprint.run_state.read(self.root)
+        self._sprint("stop", "--reason", "out of time", "--force")
+        self.assertEqual(0, self._set("In Progress").returncode)
+        self._commit("chore(BG0001): between the two runs")
+        self._plan("BG0002")
+        self._sprint("batch", "add", "BG0001", "--reason", "r")
+        second = self.sprint.run_state.read(self.root)
+        self.assertNotEqual(first["base_ref"], second["base_ref"])
+
+        def held() -> None:
+            self.assertEqual(first["base_ref"],
+                             self.sprint.run_state.unit_base_ref(self.root, "BG0001"))
+            self._verify()
+            proc = self._set()
+            self.assertEqual(0, proc.returncode, self._out(proc))
+            proc = self._run("close_owed.py", "detect")
+            self.assertNotEqual(0, proc.returncode, "a second run cleared the first one's close")
+            self.assertIn("BG0001", self._out(proc))
+        self.assertEqual(0, self._run("transition.py", "set", "BG0001", "Fixed", "--force").returncode)
+        self.assertIn(f"({first['run_id']}, {second['run_id']})", self._field("Small-change-delivered"))
+        self.assertEqual(0, self._set("In Progress").returncode)
+        self.assertIn(f"({first['run_id']})", self._field("Small-change-delivered"))
+        self._sprint("batch", "drop", "BG0001", "--reason", "r")
+        held()
+        self._sprint("batch", "add", "BG0001", "--reason", "r")
+        self.assertEqual(0, self._set("In Progress").returncode)
+        self._sprint("stop", "--reason", "out of time", "--force")
+        held()
 
     def test_a_delivery_undone_inside_the_run_owes_the_run_nothing(self) -> None:
         """BG2171. MUTANT: every reopen keeps the mark, so a unit the run then drops, reviewed and

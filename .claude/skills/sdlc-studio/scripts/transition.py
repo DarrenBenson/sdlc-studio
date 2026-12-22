@@ -791,13 +791,16 @@ def annotate(repo_root: Path | str, artifact_id: str, field: str, value: str) ->
             "changed": new_text != text, "path": str(path)}
 
 
-def _renamed_field(text: str, name: str, new: str) -> str:
-    """`text` with the label of the metadata field `name` in its head made `new`, its value and
-    place kept, and any field `new` already there taken out."""
+def _renamed_field(text: str, name: str, new: str, value: str) -> str:
+    """`text` with the metadata field `name` in its head made `new`, holding `value`, its place
+    kept, and any field `new` already there taken out. An empty value is written and replaced as
+    one, never read on into the next line."""
     text = _without_field(text, new)
     cut = re.search(r"^## ", text, re.M)
     at = cut.start() if cut else len(text)
-    return text[:at].replace(f"**{name}:**", f"**{new}:**") + text[at:]
+    said = f"**{new}:** {value}".rstrip()
+    return re.sub(rf"\*\*{re.escape(name)}:\*\*[^\n]*?(?=[ \t]*{_VALUE_END})", lambda _m: said,
+                  text[:at], flags=re.M) + text[at:]
 
 
 def _without_field(text: str, name: str) -> str:
@@ -1208,8 +1211,8 @@ def _unanswered_delivery_reject(root, uid: str) -> str | None:
     return f"{sdlc_md.display_id(root, uid)} carries an {UNANSWERED_REJECT} ({who}): {detail}"
 
 
-#: Where the base of a small change goes when a run delivers its unit, kept for a reopen. Beside
-#: a `Small-change` field it says a run that has ended delivered the unit, so its close is owed.
+#: Where the base of a small change goes when a run delivers its unit, kept for a reopen, with the
+#: runs that did (`run_state.delivered_mark`): each still owes the unit its close.
 SMALL_CHANGE_DELIVERED = "Small-change-delivered"
 #: The `Small-change` field line a unit that took the small-change path carries. Its mere presence
 #: binds the gate below, so an empty or unreadable value is refused, never read as "not on the path".
@@ -1944,27 +1947,32 @@ def transition(repo_root: Path | str, artifact_id: str, new_status: str,
         if bypassed:
             new_text, result["forced_override"] = _record_force_override(
                 new_text, bypassed, result["id"], new_status)
+    from lib import run_state  # noqa: PLC0415
     # A run delivers this unit, so the run accounts for it: its close is owed (`close_owed`) and
     # its base is the run's (`run_state.unit_base_ref`). Until that moment the field stays, so a
     # unit a run drops, or stops with undelivered, is still held to the path's own review. The
     # base stays under `SMALL_CHANGE_DELIVERED`, and a move out of a delivered status, whatever
-    # run is open, puts the field back: the unit is undelivered again. Where the open run holds
-    # the unit its delivery is undone; where none does, a run that ended still owes its close, so
-    # the mark stays too.
+    # run is open, puts the field back: the unit is undelivered again. That undoes the open run's
+    # delivery and no other's: a run that ended still owes its close, so the mark keeps its name.
     if (type_ in ("story", "bug") and carries_small_change(new_text)
             and sdlc_md.is_delivered_terminal(type_, target_canon or "")
             and _open_run_holds(root, sdlc_md.norm_id(artifact_id))):
         base = (sdlc_md.extract_field(new_text, "Small-change") or "").strip()
-        new_text = _renamed_field(new_text, "Small-change", SMALL_CHANGE_DELIVERED)
+        run = run_state.open_run_id(root)
+        runs = [r for r in run_state.delivered_mark(new_text)[1] if r != run] + [run]
+        new_text = _renamed_field(new_text, "Small-change", SMALL_CHANGE_DELIVERED,
+                                  f"{base} ({', '.join(runs)})".strip())
         said = (f"the open run delivers {result['id']}, so its `Small-change` field (base "
                 f"{base or 'not recorded'}) is cleared and the run's close accounts for it")
         gate_warn = result["warning"] = f"{gate_warn}; {said}" if gate_warn else said
     elif (delivered_by_a_run(new_text) and not carries_small_change(new_text)
             and not sdlc_md.is_delivered_terminal(type_, target_canon or "")):
-        kept = (sdlc_md.extract_field(new_text, SMALL_CHANGE_DELIVERED) or "").strip()
-        new_text = _renamed_field(new_text, SMALL_CHANGE_DELIVERED, "Small-change")
-        if not _open_run_holds(root, sdlc_md.norm_id(artifact_id)):
-            new_text = _upsert_field(new_text, SMALL_CHANGE_DELIVERED, kept or "none")
+        base, runs = run_state.delivered_mark(new_text)
+        runs = [r for r in runs if r != run_state.open_run_id(root)]
+        new_text = _renamed_field(new_text, SMALL_CHANGE_DELIVERED, "Small-change", base)
+        if runs:
+            new_text = _upsert_field(new_text, SMALL_CHANGE_DELIVERED,
+                                     f"{base} ({', '.join(runs)})".strip())
         said = (f"{result['id']} is no longer delivered, so it is back on the small-change path "
                 f"from the base it held")
         gate_warn = result["warning"] = f"{gate_warn}; {said}" if gate_warn else said
@@ -1973,7 +1981,6 @@ def transition(repo_root: Path | str, artifact_id: str, new_status: str,
     # The unit's measured time and tokens, for a batch unit of an open run. Never a reason for
     # the transition to fail: it has already landed, and an unrecorded span is reported.
     try:
-        from lib import run_state  # noqa: PLC0415
         run_state.record_unit_actual(root, artifact_id, target_canon or "",
                                      sdlc_md.is_terminal_status(type_, target_canon or ""))
     except Exception as exc:  # noqa: BLE001 - the status write has landed; never fail it now

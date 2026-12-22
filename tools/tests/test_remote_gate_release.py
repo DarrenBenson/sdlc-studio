@@ -307,7 +307,8 @@ class RemoteReleaseGateTests(unittest.TestCase):
             encoding="utf-8")
         r = fx.release(green[:12])
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(json.loads(fx.marker.read_text(encoding="utf-8")), {"commit": green},
+        self.assertEqual(json.loads(fx.marker.read_text(encoding="utf-8")),
+                         {"commit": green, "verify_mode": "full"},
                          "the green does not name exactly the commit the host passed")
 
     def _boundary(self, commit: str) -> subprocess.CompletedProcess:

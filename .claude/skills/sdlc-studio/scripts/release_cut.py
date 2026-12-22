@@ -221,9 +221,9 @@ def record_green(root: Path | str, commit: str, elsewhere: bool = False) -> Path
     A name such as HEAD or a branch moves with every commit, so a stamp holding it would match
     whatever commit it names when the tag is checked, a tree the gate never ran on. Raises
     ValueError, writing nothing, when git cannot resolve `commit` to a commit, or when that
-    record says criteria were red on it. `elsewhere` says the gate passed on another machine, as
-    `remote-gate.sh push --release` runs it: this clone's record is then of some other run, so it is
-    not read, and the stamp holds the commit alone."""
+    record says criteria were red on it. `elsewhere` says `gate.py --release --full` passed on
+    another machine, as `remote-gate.sh push --release` runs it: this clone's record is then of
+    some other run, so it is not read, and the stamp holds the commit and that the verify was full."""
     sha = _resolve_commit(root, commit)
     if sha is None:
         raise ValueError(f"`{(commit or '').strip()}` does not resolve to a commit in this "
@@ -234,7 +234,7 @@ def record_green(root: Path | str, commit: str, elsewhere: bool = False) -> Path
     except (OSError, ValueError, UnicodeDecodeError):
         run = None
     if elsewhere:
-        run = None
+        run, stamp["verify_mode"] = None, "full"
     if isinstance(run, dict) and run.get("commit") == sha and run.get("count"):
         raise ValueError(f"the last release verify of {sha[:9]} was red ({run['count']} "
                          f"finding(s)) - no stamp was written")
@@ -774,7 +774,8 @@ def build_parser() -> argparse.ArgumentParser:
     r = sub.add_parser("record-green", help="stamp the commit the pre-tag gate passed on")
     r.add_argument("--commit", required=True)
     r.add_argument("--elsewhere", action="store_true",
-                   help="the gate passed on another machine: do not read this clone's verify record")
+                   help="`gate.py --release --full` passed on another machine: stamp a full green "
+                        "without reading this clone's verify record")
     r.set_defaults(func=_cmd_record_green)
     t = sub.add_parser("tag-check", help="refuse a tag unless the gate was green on that commit")
     t.add_argument("--commit", required=True)

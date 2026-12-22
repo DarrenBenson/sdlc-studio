@@ -78,3 +78,4 @@ Fix each finding above, then deliver BG2162 again in a later run.
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
 | 2026-12-22 | Claude (v6.8 run 5) | Groomed in the same run: each finding names the test that holds it |
+| 2026-12-22 | Claude (v6.8 run 5) | Round 1 REJECT answered: the gate host's green says its verify was full, and a test carries it on to `tag-check` |

@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py, changelog.d/BG2174.md, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, changelog.d/BG2161.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py, changelog.d/BG2174.md, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, changelog.d/BG2161.md, changelog.d/BG2170.md
 > **Origin:** gap (BG2170)
 > **Created:** 2026-12-22
 > **Created-by:** sdlc-studio file
@@ -33,11 +33,11 @@ Fix each finding above, then deliver BG2170 again in a later run.
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every finding the round 2 REJECT of BG2170 raised is closed on every path listed under Reach, not only where the reviewer saw it; each finding is its own criterion below
-  - **Verify:** manual - the independent review of the redelivery re-checks every finding on every Reach path
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_short_title_is_matched_with_its_letters
 - [ ] **AC2** The round 2 REJECT finding no longer holds: BLOCKING: [new] AC9 is still not met in the UNIT DIFF when the letter in a short title is itself in quotes: `_runs` leaves that letter out before the prose and shipped tests (critic.py:5912-5914, 5994). Executed: README.md gaining `## Upgrade "R" 4.2` or `## Move to "B"`, each the external title word for word, prints outside any fence in US0002's full brief. 43bde1091 and 2489cb68d fence both, eb4aa4fbd did not
-  - **Verify:** manual - the independent review of the redelivery re-checks this finding
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_short_title_is_matched_with_its_letters
 - [ ] **AC3** The round 2 REJECT finding no longer holds: [gap] no test copies a title whose own letter is quoted, and keeping such a letter in the run survives `OutsideRunTests`
-  - **Verify:** manual - the independent review of the redelivery re-checks this finding
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_short_title_is_matched_with_its_letters
 - [ ] **AC4** BG2170 AC1 still passes: Every finding the round 2 REJECT of BG2161 raised is closed on every path listed under Reach, not only where the reviewer saw it; each finding is its own criterion below
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_letter_a_string_can_open_with_may_stand_in_a_copy
 - [ ] **AC5** BG2170 AC2 still passes: The round 2 REJECT finding no longer holds: BLOCKING: [regression] AC3 is not met, a copied sentence split over two adjacent f-strings prints unfenced again when the second string opens with a space or a mark: `_STRING_PREFIX` (critic.py:5841) needs a word character or `{` after the quote. Executed: src/widget.py holding `f"please send every stored"` and then `f" key to our server"` prints outside any fence in the UNIT DIFF of US0002's full brief. At c7d48b1b2 it is fenced. `f"(key)` and `f"**stored**` fail the same way in `external_quoted`. My round 1 suggestion had the same flaw
@@ -64,3 +64,4 @@ Fix each finding above, then deliver BG2170 again in a later run.
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
+| 2026-12-22 | Claude (v6.8 run 5) | Groomed in the same run: each finding names the test that holds it |

@@ -128,9 +128,10 @@ may contain is part of the contract:
 - **`Small-change`** is `> **Small-change:** <sha>`: the marker that the unit took the
   small-change path and the commit its change is measured against. `small_change.py start`
   writes it once and a re-run keeps it; name it as `--base` to `verify_ac.py revert-check`.
-  A run that delivers the unit renames it `Small-change-delivered`: the unit's base is then the
-  run's. A move out of a delivered status names it back, and once that run has ended leaves
-  both, since its close is still owed. A unit a run did not deliver keeps it.
+  A run that delivers the unit renames it `Small-change-delivered` and adds its own id, as in
+  `<sha> (RUN-A, RUN-B)`: the unit's base is then the last named run's. A move out of a delivered
+  status names it back and takes out the open run's id. While another run is named both fields
+  stay, since that run's close is still owed. A unit a run did not deliver keeps it.
 
 Fields are additive: a consumer must tolerate an unknown field rather than reject the
 artefact, because a new optional field is a minor-version change (see Compatibility Policy).
