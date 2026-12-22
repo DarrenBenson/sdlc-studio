@@ -60,9 +60,39 @@ Every consuming project's release and this repository's own corpus from here on.
 - [ ] The release gate is measured on a consuming project before and after, and the figures are recorded beside the evidence above rather than claimed
   - **Verify:** manual read the recorded before and after timings
 
+## Measurement
+
+Recorded by US1473 on 2026-12-22. Every figure names its source. A figure not measured is marked "not measured", never estimated. The release verify lane is measured on the gate host devserver1 (8 cores by `nproc`, 2026-12-22).
+
+### Release verify lane: before and after
+
+| Run | Mode | Wall-clock | Criteria run | Not run | Reused by reference | Host (cores) | Date | Commit |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Before | full | not measured | not measured | not measured | not measured | devserver1 (8) | not measured | not measured |
+| After, changed-only | changed-only | not measured | not measured | not measured | not measured | devserver1 (8) | not measured | not measured |
+| After, solo retry | n/a | not measured | not measured | n/a | n/a | devserver1 (8) | not measured | not measured |
+| After, CI reuse | n/a | not measured | not measured | n/a | not measured | devserver1 (8) | not measured | not measured |
+
+Why not measured, 2026-12-22: devserver1 answered over ssh but holds no record of a release-lane run. Its files under `~/sdlc-gate/local/` (`gate-cost.json`, `boundary-last.log`, `suite-verdict.json`, `suite-durations.json`) record push-boundary and `run-suite` runs only, so none can stand as a release-lane figure. No new release-lane run was started in this lane: it is a whole-corpus gate that records a release green, and the lane must not leave one behind. The release-lane before and after stay pending on devserver1 until the release gate is run there (before: a commit ahead of US1466 to US1471; after: a commit with them, changed-only and `--full`).
+
+`~/sdlc-gate/run.holder` named run 2bd6a9126e63, commit 867f47711, since 2026-12-21T20:53:31Z. On 2026-12-22 no gate process ran and no process held `run.lock` (`pgrep`, `lsof`), so it reads as a stale holder; confirm the lock is free before a later measurement.
+
+### Figures that exist, and what they are
+
+Not release-lane figures and not compared as such. Host devserver1, 8 cores.
+
+| Figure | Wall-clock | Count | Commit | Source |
+| --- | --- | --- | --- | --- |
+| `run-suite all`, whole suite | 1340 s | 12047 passed | c863c2c15 (2026-12-16) | `~/sdlc-gate/local/ce73bb15b9fc47ec/suite-verdict.json` |
+| push-boundary gate, `full-suite` lane | 1449.0 s | 12378 passed, 12 skipped, 847 modules | not recorded in the log | `~/sdlc-gate/local/ce73bb15b9fc47ec/boundary-last.log`, dated 2026-12-21 14:25 |
+| push-boundary gate, whole gate | 1474.0 s | n/a | not recorded in the log | same file, its "gate cost" line |
+
+The consuming project's figures in Evidence (about 1.7 hours on a 16-core workstation, 3 to 5 hours on a 4-core CI host) come from that project's release logs and are not re-measured here.
+
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-17 | claude | Created via `new` (deterministic) |
 | 2026-12-17 | Claude (v6.7 release) | Renumbered from CR-0792 on merge: CR-0792 was already minted on agentbox01's unpushed main for the story-review gap route (EP0415) |
+| 2026-12-22 | claude (US1473) | Recorded the Measurement section: release-lane before and after not measured, pending on devserver1, with the figures that exist and their sources |
