@@ -1,50 +1,68 @@
 {
   "unit": "US1392",
-  "digest": "91fc572e3b03e721 at 16a729ef6ffa",
-  "report": "sdlc-studio/.local/lane/landed/lane-us1392b/US1392-mutation-edits.json",
+  "digest": "818843da4f77d768 at 165c764dc939",
+  "report": "sdlc-studio/.local/lane/landed/lane-l4/US1392-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "Delivers is not looked through",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "for token in re.split(r\"[\\s,;]+\", sdlc_md.extract_field(text, \"Delivers\") or \"\"):\n            token = token.strip",
-      "new": "for token in []:\n            token = token.strip",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_the_plan_names_and_refuses_each_external_unit",
+      "mutant": "only the first Delivers line is read",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "for value in re.findall(r\"(?m)^>[ \\t]*\\*\\*Delivers:\\*\\*(.*)$\", text):",
+      "new": "for value in re.findall(r\"(?m)^>[ \\t]*\\*\\*Delivers:\\*\\*(.*)$\", text)[:1]:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_every_form_of_delivers_is_read_and_a_missing_request_is_named",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a stray confirmation is ignored",
+      "mutant": "batch add asks no gate",
       "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "stray = [c for c in wanted if c not in external]",
-      "new": "stray = []",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_a_confirmation_admits_only_its_unit_and_is_recorded",
+      "old": "external, refusal = _external_gate(root, [args.id], args)",
+      "new": "external, refusal = {}, \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_batch_add_swap_and_add_epic_ask_the_same_gate",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "one confirmation admits every external unit",
+      "mutant": "swap --in asks no gate",
       "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "owed = [u for u in external if u not in wanted]",
-      "new": "owed = [] if wanted else list(external)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_a_confirmation_admits_only_its_unit_and_is_recorded",
+      "old": "external, refusal = _external_gate(root, [u for u in in_ids if u not in out_ids], args)",
+      "new": "external, refusal = {}, \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_batch_add_swap_and_add_epic_ask_the_same_gate",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "the confirmation is not recorded",
+      "mutant": "the boundary confirms by itself",
       "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "extra[\"external_confirmed\"] = sorted(external)",
-      "new": "extra[\"external_confirmed\"] = []",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_a_confirmation_admits_only_its_unit_and_is_recorded",
+      "old": "external_held = {sdlc_md.norm_id(u) for u in carried}",
+      "new": "external_held = set(external)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_a_boundary_never_confirms_and_names_the_units_and_the_command",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "--write does not refuse",
+      "mutant": "a re-plan forgets earlier confirmations",
       "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "if refusal and getattr(args, \"write\", False):",
-      "new": "if False:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_the_plan_names_and_refuses_each_external_unit",
+      "old": "keys = dict.fromkeys(sdlc_md.norm_id(u) for u in [*(prior or []), *external])",
+      "new": "keys = dict.fromkeys(sdlc_md.norm_id(u) for u in [*external])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_a_re_plan_keeps_the_confirmations_the_run_already_holds",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ids are compared as typed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "wanted = [sdlc_md.norm_id(c) for raw in confirmed for c in raw.split(\",\") if c.strip()]",
+      "new": "wanted = [c.strip() for raw in confirmed for c in raw.split(\",\") if c.strip()]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_a_dashed_v3_id_is_admitted_and_shown_as_the_project_spells_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the json preview goes to stdout",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "              file=sys.stderr if args.format == \"json\" else sys.stdout)\n    data[\"sprint_goal\"]",
+      "new": "              file=sys.stdout)\n    data[\"sprint_goal\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_a_json_preview_keeps_stdout_one_document",
       "result": "killed",
       "answer": ""
     }

@@ -1,0 +1,61 @@
+{
+  "unit": "BG2125",
+  "digest": "0b8150e9c73ba4dd at 165c764dc939",
+  "report": "sdlc-studio/.local/lane/landed/lane-l4/BG2125-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "declared paths are not normalised",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "        path = _norm(raw)\n",
+      "new": "        path = raw\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_every_spelling_of_a_path_reads_as_one_file",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the globs are not normalised",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "protected = [_norm(g) for g in _protected_globs(root)]",
+      "new": "protected = _protected_globs(root)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_every_spelling_of_a_path_reads_as_one_file",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the file count is not deduplicated",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "    production = list(dict.fromkeys(\n        _norm(p) for p in targets[\"production\"] + targets[\"unresolvable\"]))",
+      "new": "    production = targets[\"production\"] + targets[\"unresolvable\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_one_file_declared_in_several_spellings_is_one_production_file",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the run-share compares the raw declared paths",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "set(_declared(sdlc_md.read_text_safe(found[0]),\n                                                     strict=False))",
+      "new": "set(sdlc_md.affects_files(sdlc_md.read_text_safe(found[0])))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_a_run_share_is_found_whatever_the_spelling",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a path outside the repository passes",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "            if strict:\n                raise",
+      "new": "            if False:\n                raise",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_a_path_that_climbs_out_of_the_repository_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a finished unit with a base is started again",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "not (started and checking)",
+      "new": "not started",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_start_refuses_a_finished_unit_that_already_carries_a_base",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

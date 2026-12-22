@@ -1,0 +1,70 @@
+{
+  "unit": "US1218",
+  "digest": "5cf7447c3214b4bc at 165c764dc939",
+  "report": "sdlc-studio/.local/lane/landed/lane-l4/US1218-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "each unit takes the first unit's tier",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "unit_tier = tier or tier_for(root, unit)",
+      "new": "unit_tier = tier or tier_for(root, units[0])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_several_units.py::BriefSeveralUnitsTests::test_the_stable_blocks_print_once_and_each_unit_apart",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the joint note drops the unit list",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "                   joint=shown)",
+      "new": "                   joint=None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_several_units.py::BriefSeveralUnitsTests::test_each_unit_has_its_own_verdict_path_and_records",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a unit text line that reads as a heading is admitted",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "head.startswith((JOINT_UNIT_OPEN, JOINT_UNIT_CLOSE, JOINT_FILES_MARK,",
+      "new": "head.startswith((JOINT_FILES_MARK,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_several_units.py::BriefSeveralUnitsTests::test_text_of_one_unit_cannot_imitate_another_units_heading",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the self-check gate skipped per unit",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "notices[h[\"unit\"]] = _self_check_gate(args.root, h[\"unit\"])",
+      "new": "notices[h[\"unit\"]] = None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_several_units.py::BriefSeveralUnitsTests::test_a_refused_unit_refuses_the_brief_and_one_unit_is_unchanged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a unit named twice is counted",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if found[0].resolve() in named:",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_several_units.py::BriefSeveralUnitsTests::test_a_unit_named_twice_or_unknown_refuses_the_brief",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the joint verdict section is not stripped from the fingerprint",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if joint := _JOINT_FILES_RE.search(text):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_several_units.py::BriefSeveralUnitsTests::test_each_unit_has_its_own_verdict_path_and_records",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the one-unit brief gains a blank line before the criteria",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "{p[\"blast\"]}\n\n{p[\"criteria\"]}\n{p[\"risk\"]}",
+      "new": "{p[\"blast\"]}\n\n\n{p[\"criteria\"]}\n{p[\"risk\"]}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_several_units.py::BriefSeveralUnitsTests::test_a_refused_unit_refuses_the_brief_and_one_unit_is_unchanged",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

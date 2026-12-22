@@ -1,0 +1,9 @@
+UNIT: US1218
+BRIEF: 72b82fb929a0-d6c31d27
+VERDICT: APPROVE
+ISSUES: [gap] the refusal of a joint brief for a unit holding a standing REJECT is unpinned: disabling the `repair_scope` check in `_cmd_joint_brief` leaves test_critic_brief_several_units.py green. The behaviour is right: driven after a repair commit, the joint brief exits 2, prints nothing and names the unit;
+[gap] the joint replay of recorded mutants is unpinned: replacing the `_joint_mutants_section` call with nothing leaves the same file green. Driven with `review.mutant_replay: on`, the section prints once with both units under their ids and the fingerprint holds;
+[gap] one assertion cannot fail: `assertIn(f"UNIT: {name}", refused.stderr + f"UNIT: {name}")` in test_each_unit_has_its_own_verdict_path_and_records appends the text it looks for;
+[gap] no help or reference page says `critic.py brief` takes a repeated `--unit`\; only `--help` and the changelog do, so an orchestrator following reference-review.md will not find it
+BLOCKING: none
+RULINGS: Driven in throwaway projects: three units print the charter, practices, lessons and contract once, with each unit's scope, criteria, tier and diff under its own heading. Separate verdict files are issued, and all three verdicts were recorded through `lane accept` against the one fingerprint, a story moving to Done and a bug to Fixed, while a unit with a red criterion stayed at Review. A one-unit brief compared with 78dc5df20 at both tiers differs only in the revert-check line (US1049) and the dispatch wording (US1241), neither of them this unit's. Deriving every unit's tier from the first unit turns two tests red. The changelog's claims hold.

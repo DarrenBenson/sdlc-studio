@@ -1,0 +1,61 @@
+{
+  "unit": "US1050",
+  "digest": "d4ba4cad5030230e at 165c764dc939",
+  "report": "sdlc-studio/.local/lane/landed/lane-l4/US1050-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the gate never fires",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "    if (not force and type_ in (\"story\", \"bug\") and carries_small_change(text)",
+      "new": "    if (False and type_ in (\"story\", \"bug\") and carries_small_change(text)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_an_unreviewed_small_change_is_refused_its_terminal_status",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "coverage_state in place of critiqued_unmet (no depth check)",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "        owed = conformance.critiqued_unmet(root, uid)",
+      "new": "        owed = [] if critic.coverage_state(root, uid, 'delivery') == critic.COVERAGE_APPROVED else conformance.critiqued_unmet(root, uid)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_an_approval_that_does_not_cover_the_unit_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the path's limits are not re-checked",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "small_change.disqualifiers(root, uid, text) if not k.startswith(\"run-\")\n                   and not (closed and k == \"outgrew-declaration\")]",
+      "new": "small_change.disqualifiers(root, uid, text) if False]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_change_that_no_longer_qualifies_is_refused_its_terminal_status",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "close_owed ignores the field",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "        if t in (\"story\", \"bug\") and _small_change_accounted(root, cid):",
+      "new": "        if False and _small_change_accounted(root, cid):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_reviewed_small_change_owes_no_sprint_close",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every unit no run held is excused",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "    return transition.carries_small_change(text) and not transition.small_change_standing(\n        root, sdlc_md.norm_id(cid), text, closed=True)",
+      "new": "    return True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_runless_fix_off_the_path_still_owes_a_close",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the after-close reader keeps the outgrew-declaration reason",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "and not (closed and k == \"outgrew-declaration\")]",
+      "new": "]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_closed_small_change_stays_accounted_after_unrelated_work",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

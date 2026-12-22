@@ -6,10 +6,10 @@
 
 | Status | Count |
 | --- | --- |
-| Draft | 54 |
+| Draft | 53 |
 | Ready | 0 |
 | Approved | 0 |
-| In Progress | 9 |
+| In Progress | 10 |
 | Done | 317 |
 | Superseded | 40 |
 | **Total** | **420** |
@@ -48,7 +48,7 @@
 | [EP0329](EP0329-one-command-writes-a-unit-s-changelog-fragment.md) | One command writes a unit's changelog fragment from its title and acceptance criteria | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0330](EP0330-agents-find-a-symbol-s-line-range-from.md) | Agents find a symbol's line range from the repo map and from their brief, without searching | Draft | 3 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0331](EP0331-a-reviewer-works-from-one-complete-brief-and.md) | A reviewer works from one complete brief and no longer re-fetches what the brief could carry | Draft | 6 | -- | 2026-11-17 | 2026-11-17 |
-| [EP0332](EP0332-one-reviewer-takes-up-to-three-small-units.md) | One reviewer takes up to three small units of a wave, and a fresh round two reviewer is named | Draft | 3 | -- | 2026-11-17 | 2026-11-17 |
+| [EP0332](EP0332-one-reviewer-takes-up-to-three-small-units.md) | One reviewer takes up to three small units of a wave, and a fresh round two reviewer is named | In Progress | 3 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0333](EP0333-an-author-s-self-check-proves-each-criterion.md) | An author's self-check proves each criterion at its observable before a reviewer is briefed | Draft | 4 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0334](EP0334-three-shipped-steps-stop-leaving-state-that-the.md) | Three shipped steps stop leaving state that the next step refuses | Draft | 3 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0335](EP0335-a-project-s-own-seat-cards-and-the.md) | A project's own seat cards and the card template carry the hand-back contract | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |

@@ -1,6 +1,6 @@
 # US1051: The small-change path is written down once, and every step is a runbook command that runs end to end
 
-> **Status:** Ready
+> **Status:** Done
 > **Delivers:** CR0626
 > **Created:** 2026-10-09
 > **Created-by:** sdlc-studio new
@@ -21,10 +21,13 @@
 
 - **AC1:** Given the runbook's small-change table, when the test runs each command it names in order against a fixture bug, filling only the placeholders and making the fixture's own test and fix edits between the steps, then the bug goes from Open to Fixed with an independent verdict recorded, no run record or report is written, and `close_owed.py detect` reports nothing owed.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_runbook.py::SmallChangeRunbookTests::test_the_runbook_table_runs_a_bug_to_fixed_end_to_end
+  - **Verified:** yes (2026-12-22)
 - **AC2:** Given the small-change section of reference-sprint.md, when its list of disqualifiers is compared with the set `small_change.py` publishes, then each names exactly the other's members.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_runbook.py::SmallChangeRunbookTests::test_the_page_and_the_command_name_the_same_disqualifiers
+  - **Verified:** yes (2026-12-22)
 - **AC3:** Given a batch of one unit that the small-change check passes, when `sprint.py plan` previews it, then it prints that the unit qualifies for the small-change path, with the `small_change.py start` command for it.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_runbook.py::SmallChangeRunbookTests::test_plan_names_the_small_path_for_a_qualifying_single_unit
+  - **Verified:** yes (2026-12-22)
 
 ## Notes
 

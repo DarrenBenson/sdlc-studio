@@ -1,0 +1,52 @@
+{
+  "unit": "US1051",
+  "digest": "61e908be59642f9a at 165c764dc939",
+  "report": "sdlc-studio/.local/lane/landed/lane-l4/US1051-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "plan prints the line for a batch of two",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if len(batch) != 1 or data.get(\"count\") != 1:",
+      "new": "if len(batch) < 1:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_runbook.py::SmallChangeRunbookTests::test_plan_names_the_small_path_for_a_qualifying_single_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "plan prints the line for a unit the check rules out",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if small_change.disqualifiers(root, uid, text):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_runbook.py::SmallChangeRunbookTests::test_plan_names_the_small_path_for_a_qualifying_single_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the table omits small_change.py start",
+      "file": ".claude/skills/sdlc-studio/reference-sprint-toolchain.md",
+      "old": "| Take the path and record the base commit | `small_change.py start --unit <id>` | noting `git rev-parse HEAD` yourself |\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_runbook.py::SmallChangeRunbookTests::test_the_runbook_table_runs_a_bug_to_fixed_end_to_end",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a row names a flag its script does not accept",
+      "file": ".claude/skills/sdlc-studio/reference-sprint-toolchain.md",
+      "old": "--unit <id> --base <base>`",
+      "new": "--unit <id> --basis <base>`",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_runbook.py::SmallChangeRunbookTests::test_the_runbook_table_runs_a_bug_to_fixed_end_to_end",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the page omits a disqualifier the command publishes",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "`spec-path` (a `review.spec_paths` glob), ",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_runbook.py::SmallChangeRunbookTests::test_the_page_and_the_command_name_the_same_disqualifiers",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

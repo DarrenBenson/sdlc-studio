@@ -1,0 +1,6 @@
+UNIT: BG2126
+BRIEF: 3c63b8e4ace4-eae140a8
+VERDICT: APPROVE
+ISSUES: [pre-existing] the pre-commit hook's copy of the refusal log still reads git with `text=True` (.githooks/pre-commit:163), so a staged file name that is not UTF-8 drops the line this unit now keeps in commit-msg. It is outside this bug's Reach, was not changed here, and refuses no commit
+BLOCKING: none
+RULINGS: AC1 and AC2, "The traceback refusal survives one call further on": CLOSED. I ran the real commit-msg hook in a clone of this repository, at 16a729ef6 and at 165c764dc, under a real en_US.ISO-8859-1 locale built for the test, under the C locale, and under the host's own. At the old commit a message with an em dash, a latin-1 message and a PRD with one stray byte were each refused with a traceback, row or no row. At the new commit each lands with its row, and without its row is refused with the rule's own sentence naming BG9999. A staged name that is not UTF-8 now gets its refusal logged, where before the log line was lost. An ordinary commit with its row lands at both commits. AC3, "no test pins the PRD clause": CLOSED, deleting the clause's words fails test_the_listed_message_refs_rule_states_the_prd_clause. AC4 and AC5 pass. Both codec mutants, in `_git` and in the hook's log, are killed. 48 tests pass across the two test files in the Reach. The changelog fragment is TRUE as run.

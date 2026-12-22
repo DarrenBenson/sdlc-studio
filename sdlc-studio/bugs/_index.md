@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 4 |
+| Open | 7 |
 | In Progress | 0 |
-| Fixed | 1640 |
+| Fixed | 1642 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2125** |
+| **Total** | **2130** |
 
 ## All Bugs
 
@@ -377,8 +377,13 @@
 | [BG2122](BG2122-us1473-reached-the-review-cap-on-a-cr0793.md) | US1473 reached the review cap on a CR0793 criteria count its source did not reproduce | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2123](BG2123-us1482-renamed-cursor-to-grok-build-in-readme.md) | US1482 renamed Cursor to Grok Build in README's 6.3 cost paragraph, which names the meters the report reads | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2124](BG2124-the-whole-suite-lint-advice-names-npx-verify.md) | The whole-suite lint advice names npx Verify forms the verifier refuses | Fixed | Low | 2026-12-22 | 2026-12-22 |
-| [BG2125](BG2125-us1048-did-not-converge-in-review-round-2.md) | US1048 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
-| [BG2126](BG2126-bg2108-did-not-converge-in-review-round-2.md) | BG2108 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2125](BG2125-us1048-did-not-converge-in-review-round-2.md) | US1048 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
+| [BG2126](BG2126-bg2108-did-not-converge-in-review-round-2.md) | BG2108 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
+| [BG2127](BG2127-us1219-did-not-converge-in-review-round-2.md) | US1219 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2128](BG2128-bg2121-did-not-converge-in-review-round-2.md) | BG2121 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2129](BG2129-us1392-did-not-converge-in-review-round-2.md) | US1392 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2130](BG2130-us1240-did-not-converge-in-review-round-2.md) | US1240 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2131](BG2131-us1241-did-not-converge-in-review-round-2.md) | US1241 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
 
 ## Archived Releases
 

@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 145 |
-| Ready | 11 |
+| Ready | 9 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1113 |
+| Done | 1115 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 100 |
@@ -42,7 +42,7 @@
 | [US1048](US1048-the-small-change-check-refuses-a-change-the.md) | The small-change check refuses a change the path does not fit, naming every reason at once | Ready | EP0286 | 2026-10-09 | 2026-10-09 |
 | [US1049](US1049-the-review-brief-and-revert-check-diff-against.md) | The review brief and revert-check diff against the base a small change recorded | Ready | EP0286 | 2026-10-09 | 2026-10-09 |
 | [US1050](US1050-a-small-change-reaches-its-terminal-status-only.md) | A small change reaches its terminal status only on an independent approval at the derived depth while it still qualifies, and then owes no sprint close | Ready | EP0286 | 2026-10-09 | 2026-10-09 |
-| [US1051](US1051-the-small-change-path-is-written-down-once.md) | The small-change path is written down once, and every step is a runbook command that runs end to end | Ready | EP0286 | 2026-10-09 | 2026-10-09 |
+| [US1051](US1051-the-small-change-path-is-written-down-once.md) | The small-change path is written down once, and every step is a runbook command that runs end to end | Done | EP0286 | 2026-10-09 | 2026-10-09 |
 | [US1060](US1060-a-learning-past-its-horizon-is-reported-at.md) | A learning past its horizon is reported at the close until it is revalidated or retired, and the persona review reports memory problems | Draft | EP0287 | 2026-10-12 | 2026-10-12 |
 | [US1063](US1063-the-seat-record-reads-each-verdict-s-source.md) | The seat record reads each verdict's source and the operator rulings that name the seat | Draft | EP0287 | 2026-10-12 | 2026-10-12 |
 | [US1069](US1069-the-close-runs-each-traced-persona-s-executable.md) | The close runs each traced persona's executable End goal Verify and records the result beside the goal verdict | Draft | EP0287 | 2026-10-12 | 2026-10-12 |
@@ -84,7 +84,7 @@
 | [US1214](US1214-a-verify-stamp-records-the-affects-digest-and.md) | A verify stamp records the Affects digest, and a transition accepts a current stamp without a re-run | Draft | EP0331 | 2026-11-17 | 2026-11-17 |
 | [US1215](US1215-a-rejoinder-brief-diffs-from-the-round-one.md) | A rejoinder brief diffs from the round one verdict's commit and leaves out the file history | Draft | EP0331 | 2026-11-17 | 2026-11-17 |
 | [US1216](US1216-each-recorded-verdict-says-whether-it-cites-the.md) | Each recorded verdict says whether it cites the file history | Draft | EP0331 | 2026-11-17 | 2026-11-17 |
-| [US1218](US1218-critic-brief-given-several-units-prints-the-stable.md) | Critic brief given several units prints the stable blocks once and each unit's scope, criteria and diff apart | Ready | EP0332 | 2026-11-17 | 2026-11-17 |
+| [US1218](US1218-critic-brief-given-several-units-prints-the-stable.md) | Critic brief given several units prints the stable blocks once and each unit's scope, criteria and diff apart | Done | EP0332 | 2026-11-17 | 2026-11-17 |
 | [US1219](US1219-the-review-dispatch-groups-a-wave-s-units.md) | The review dispatch groups a wave's units of at most 3 points into reviewer batches of at most three | Ready | EP0332 | 2026-11-17 | 2026-11-17 |
 | [US1220](US1220-self-check-record-runs-one-shipped-command-for.md) | Self-check record runs one shipped command for each criterion and stores its exit and an output digest | Draft | EP0333 | 2026-11-17 | 2026-11-17 |
 | [US1221](US1221-the-self-check-lists-the-documents-outside-affects.md) | The self-check lists the documents outside Affects that name what the diff changed and needs a ruling on each | Draft | EP0333 | 2026-11-17 | 2026-11-17 |

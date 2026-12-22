@@ -18,7 +18,7 @@ Decomposed from CR0626. Delivers the work CR0626 requested.
 - [ ] [US1048: The small-change check refuses a change the path does not fit, naming every reason at once](../stories/US1048-the-small-change-check-refuses-a-change-the.md)
 - [ ] [US1049: The review brief and revert-check diff against the base a small change recorded](../stories/US1049-the-review-brief-and-revert-check-diff-against.md)
 - [ ] [US1050: A small change reaches its terminal status only on an independent approval at the derived depth while it still qualifies, and then owes no sprint close](../stories/US1050-a-small-change-reaches-its-terminal-status-only.md)
-- [ ] [US1051: The small-change path is written down once, and every step is a runbook command that runs end to end](../stories/US1051-the-small-change-path-is-written-down-once.md)
+- [x] [US1051: The small-change path is written down once, and every step is a runbook command that runs end to end](../stories/US1051-the-small-change-path-is-written-down-once.md)
 
 ## Acceptance Criteria (Epic Level)
 

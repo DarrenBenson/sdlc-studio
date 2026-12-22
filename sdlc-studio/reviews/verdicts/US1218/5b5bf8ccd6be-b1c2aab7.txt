@@ -1,0 +1,8 @@
+UNIT: US1218
+BRIEF: 5b5bf8ccd6be-b1c2aab7
+VERDICT: APPROVE
+ISSUES: [gap] the refusal of a unit holding a standing REJECT in a joint brief is unpinned: replacing `if repair_scope(args.root, unit, args.seat)` in `_cmd_joint_brief` with `if False` leaves test_critic_brief_several_units.py green. The code is right: a fixture with a REJECT and a repair commit is refused naming US0001;
+[gap] the author's mutants section of a joint brief is unpinned: dropping the `_joint_mutants_section` line in `_cmd_joint_brief` leaves the test file green. The code is right: with `review.mutant_replay: on` the section prints once, each unit under its id, and the fingerprint is stable;
+[gap] the heading check on a unit's diff is unpinned: calling `_joint_refusals(shown, body)` without the diff in `_joint_brief` leaves the test file green
+BLOCKING: none
+RULINGS: The three criteria tests pass and `verify_ac.py run --id US1218 --dry-run` reports 3 of 3. Mutants that swap a unit's criteria for the first unit's, admit a rejoinder, or skip the joint strip are killed. A REJECT recorded from a joint brief is found by the bounded re-review exactly as one from a single brief is. The unfenced UNIT DIFF heading of an external unit appears in a joint brief too and is recorded on US1391.

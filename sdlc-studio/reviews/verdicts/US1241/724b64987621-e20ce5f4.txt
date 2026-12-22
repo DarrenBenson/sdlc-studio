@@ -1,0 +1,7 @@
+UNIT: US1241
+BRIEF: 724b64987621-e20ce5f4
+VERDICT: APPROVE
+ISSUES: [gap] AC4 asks the brief to say that the harness offers one model\; it now says the project declares no other model and `routing.models` is empty (lib/lanes.py `reviewer_dispatch`). That is the true statement and follows my own round 1 finding, and AC4's failure cases (a vendor fallback, a refused brief) do not occur, but the criterion's wording should be amended to match;
+[gap] reference-review.md:412 still does not name one reason for naming nobody: a builder model the family table does not list, which the brief itself reports correctly
+BLOCKING: none
+RULINGS: "the dispatch line names a command that builds the unit" CLOSED: the brief now says to give it to a fresh session of `--harness codex --model gpt-5.4` and that `sprint lane run` builds and does not review\; the reference and changelog agree. "following the line corrupts the next brief" CLOSED: with the builder's staged run recorded, I ran `lane run --harness codex` with a stub that staged nothing, and the next brief still named claude-opus-5-5 as builder and codex as reviewer. Reading the latest run regardless of staging turns a test red, as does restoring the old wording. "claude offers one model" CLOSED: the default configuration now names the empty `routing.models`. The reasons gap is MOVED to the second finding above. Named tests pass at 165c764dc. AC1's form is met by the harness and model flags `lane run` takes.

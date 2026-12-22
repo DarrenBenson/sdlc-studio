@@ -1,41 +1,59 @@
 {
   "unit": "BG2121",
-  "digest": "ef071dfbbcf31881 at 16a729ef6ffa",
-  "report": "sdlc-studio/.local/lane/landed/lane-bg2121b/BG2121-mutation-edits.json",
+  "digest": "11057e20c3d3ad31 at 165c764dc939",
+  "report": "sdlc-studio/.local/lane/landed/lane-l4/BG2121-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "accept never holds a depth-owing APPROVE",
+      "mutant": "a repair's pending REJECT row still holds the unit",
+      "file": ".claude/skills/sdlc-studio/scripts/conformance.py",
+      "old": "return not (verdict and repair_count_pending(root, rid, verdict))",
+      "new": "return True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_accept_review_depth.py::RepairLightReReviewTests::test_a_repair_light_re_review_moves_the_unit_while_the_reject_row_is_uncommitted",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gap close skips the depth question",
       "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
-      "old": "    if conformance.depth_owed(root, unit):",
-      "new": "    if False and conformance.depth_owed(root, unit):",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_accept_review_depth.py::LaneAcceptDepthTests::test_an_approval_too_shallow_for_conformance_does_not_move_the_unit",
+      "old": "    if conformance.depth_owed(root, unit):\n        # The commit that closed",
+      "new": "    if False:\n        # The commit that closed",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_accept_review_depth.py::GapCloseDepthTests::test_a_gap_close_that_widened_the_unit_into_a_full_band_is_held_for_depth",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a repair that widened still briefed light",
+      "mutant": "a REJECT is answered by a full review",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "            and conformance.repair_stays_light(root, unit, scope[\"since\"])):",
-      "new": "            and True):",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_accept_review_depth.py::RepairBriefDepthTests::test_a_repair_that_widened_its_affects_is_briefed_full",
+      "old": "    return bool(prev and prev.get(\"depth_held\")\n                and str(prev.get(\"verdict\") or \"\").upper() == APPROVE\n",
+      "new": "    return bool(prev and prev.get(\"depth_held\")\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_accept_review_depth.py::LaneAcceptDepthTests::test_only_a_held_approve_is_answered_by_a_full_review",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "depth hold gives the full review no shared round",
+      "mutant": "dry run drops the tier",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "             or _answers_depth_hold(prior[-1] if prior else None, tier)\n",
-      "new": "",
+      "old": "                            getattr(args, \"ruling\", None), args.author, brief,\n                            getattr(args, \"tier\", None)):\n        raise ValueError(why)\n    bound",
+      "new": "                            getattr(args, \"ruling\", None), args.author, brief,\n                            None):\n        raise ValueError(why)\n    bound",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_accept_review_depth.py::LaneAcceptDepthTests::test_the_depth_hold_is_its_own_ledger_and_a_dry_run_reads_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a depth hold counts as a second-seat hold",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "                and isinstance(note.get(\"unit\"), str) and sdlc_md.norm_id(note[\"unit\"]) == uid\n                and not note.get(\"depth\")):",
+      "new": "                and isinstance(note.get(\"unit\"), str) and sdlc_md.norm_id(note[\"unit\"]) == uid):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_accept_review_depth.py::LaneAcceptDepthTests::test_the_depth_hold_is_its_own_ledger_and_a_dry_run_reads_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "depth hold does not number a round",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "                  or _owed_parallel(repo_root, out, row.get(\"reviewer\") or \"\")\n                  or _answers_depth_hold(prev, row.get(\"tier\")))",
+      "new": "                  or _owed_parallel(repo_root, out, row.get(\"reviewer\") or \"\"))",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_accept_review_depth.py::LaneAcceptDepthTests::test_the_full_review_a_depth_hold_asks_for_is_not_refused_by_the_cap",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "any tier answers a depth hold",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "and str(tier or \"\").strip().split(\" \")[0] == \"full\")",
-      "new": ")",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_accept_review_depth.py::LaneAcceptDepthTests::test_a_further_light_verdict_and_a_full_reject_are_held_to_the_cap",
       "result": "killed",
       "answer": ""
     }

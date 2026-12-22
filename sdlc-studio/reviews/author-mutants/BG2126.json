@@ -1,0 +1,43 @@
+{
+  "unit": "BG2126",
+  "digest": "6a01f75d247278ea at 165c764dc939",
+  "report": "sdlc-studio/.local/lane/landed/lane-l4/BG2126-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "_git decodes with the locale's codec",
+      "file": "tools/prd_changelog_row.py",
+      "old": "encoding=\"utf-8\", errors=\"replace\", check=False)",
+      "new": "text=True, check=False)",
+      "test": "tools/tests/test_prd_changelog_row.py::PrdChangelogRowHookTests::test_an_8_bit_locale_and_a_non_utf8_prd_never_refuse_with_a_traceback",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "_git decodes strictly",
+      "file": "tools/prd_changelog_row.py",
+      "old": "errors=\"replace\", check=False)",
+      "new": "errors=\"strict\", check=False)",
+      "test": "tools/tests/test_prd_changelog_row.py::PrdChangelogRowHookTests::test_an_8_bit_locale_and_a_non_utf8_prd_never_refuse_with_a_traceback",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the refusal log reads with the locale's codec",
+      "file": ".githooks/commit-msg",
+      "old": "capture_output=True, encoding=\"utf-8\", errors=\"replace\").stdout",
+      "new": "capture_output=True, text=True).stdout",
+      "test": "tools/tests/test_prd_changelog_row.py::PrdChangelogRowHookTests::test_a_staged_name_that_is_not_utf8_still_gets_its_refusal_logged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the PRD clause is deleted from the listed rule",
+      "file": ".githooks/commit-msg",
+      "old": "; a commit that changes sdlc-studio/prd.md needs a row in the PRD's Changelog table naming a unit its subject names (a unit id in the body alone does not count)",
+      "new": "",
+      "test": "tools/tests/test_prd_changelog_row.py::PrdChangelogRowHookTests::test_the_listed_message_refs_rule_states_the_prd_clause",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

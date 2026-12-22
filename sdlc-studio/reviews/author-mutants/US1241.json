@@ -1,41 +1,68 @@
 {
   "unit": "US1241",
-  "digest": "3a63db5a923d063a at 3396ccbbc177",
-  "report": "sdlc-studio/.local/lane/landed/lane-us1240/US1241-mutation-edits.json",
+  "digest": "f50003d4afc673ef at 165c764dc939",
+  "report": "sdlc-studio/.local/lane/landed/lane-l4/US1241-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "brief names the builder's own family",
+      "mutant": "a later no-op run read as the builder",
       "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
-      "old": "fam not in (mine, model_family.UNKNOWN)",
-      "new": "fam not in (model_family.UNKNOWN,)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_the_brief_names_a_harness_and_model_of_another_family",
+      "old": "if r[2].get(\"staged\")]",
+      "new": "if True]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_the_builder_is_the_latest_run_that_staged_work",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "dispatch line under any",
+      "mutant": "earliest run read",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "(built or sorted(runs, key=lambda r: r[:2]))[-1:]",
+      "new": "(built or sorted(runs, key=lambda r: r[:2]))[:1]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_the_builder_is_the_latest_run_that_staged_work",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "author-model fallback dropped",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "if _family_settings(root)[0] != model_family.REFUSE:\n        return \"\"",
-      "new": "if False:\n        return \"\"",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_no_dispatch_line_when_the_setting_is_any",
+      "old": "model = row_models(rows[-1])[\"author_model\"] if rows else None",
+      "new": "model = None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_the_last_recorded_author_model_stands_where_no_lane_ran",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "single-model harness falls through to the unknown-family message",
+      "mutant": "unlisted builder branch removed",
       "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
-      "old": "    if not models:\n        where",
-      "new": "    if False:\n        where",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_a_single_model_harness_names_no_dispatch_and_falls_back_to_nothing",
+      "old": "    if mine == model_family.UNKNOWN:\n        return None",
+      "new": "    if False:\n        return None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_an_unlisted_builder_with_a_tier_map_and_unharnessed_families_name_nothing",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "unknown builder model guessed",
+      "mutant": "google mapped to a harness",
       "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
-      "old": "if not named or named == model_family.UNKNOWN:",
-      "new": "if False:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_an_unknown_builder_family_names_no_dispatch",
+      "old": "FAMILY_HARNESS = {\"anthropic\": \"claude\", \"openai\": \"codex\"}",
+      "new": "FAMILY_HARNESS = {\"anthropic\": \"claude\", \"openai\": \"codex\", \"google\": \"codex\"}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_an_unlisted_builder_with_a_tier_map_and_unharnessed_families_name_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "smallest tier first",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "_TIERS_LARGEST_FIRST = (\"xlarge\", \"large\", \"medium\", \"small\", \"tiny\")",
+      "new": "_TIERS_LARGEST_FIRST = (\"tiny\", \"small\", \"medium\", \"large\", \"xlarge\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_an_unlisted_builder_with_a_tier_map_and_unharnessed_families_name_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "line presents sprint lane run as the way to review",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "`sprint lane run` builds and does not review, so it is not how this \"\n                    f\"reviewer is run",
+      "new": "run it with sprint lane run",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_the_brief_names_a_harness_and_model_of_another_family",
       "result": "killed",
       "answer": ""
     }
