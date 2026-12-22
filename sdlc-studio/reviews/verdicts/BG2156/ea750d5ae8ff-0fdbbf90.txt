@@ -1,0 +1,8 @@
+UNIT: BG2156
+BRIEF: ea750d5ae8ff-0fdbbf90
+VERDICT: REJECT
+ISSUES: [new] The TRD's new threat row states a false limit: sdlc-studio/trd.md:957 says "the file history, blast radius and approach notes ... are not fenced", but this same commit fences them (critic.py:5543 for the blast note, critic.py:9319-9320 for the approach note, and the history rows). Run in a scratch project, `critic.py brief --unit <id> --seat qa` printed a delivered external unit's title in the FILE HISTORY section inside an `external-text` fence, as changelog.d/BG2142.md says it does. Only the JSON-form half of the sentence still holds. A threat model that names closed holes as open, and leaves out the real limit BG2142 states (reworded text is not detected), misleads its reader;
+ [gap] No test pins the substance of that row or of the PRD's: "are not fenced" to "are fenced" in trd.md, and "`tag-check` refuses a changed-only green" to "accepts" in prd.md:368, both survive test_lean_docs_v68.py [LC-051];
+ [gap] Dropping `--triage-severity <severity>` from the runbook's triage row survives test_lean_docs_v68.py
+BLOCKING: [new] The TRD's new threat row states a false limit
+RULINGS: The small-change runbook rows ran in order on a schema 3 scratch project: file, start refused at inbox, triage, check, start, red run, green run, revert-check, brief, a close refused with no verdict, record, close to Fixed. `init` wrote both agents for all four harnesses and kept an edited one. `plugin_manifest_check.py` and the link check pass. The Version and Coverage lines at 6.7.0 were not judged, as instructed.

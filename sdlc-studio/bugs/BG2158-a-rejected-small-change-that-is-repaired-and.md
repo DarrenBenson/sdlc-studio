@@ -1,7 +1,7 @@
 # BG2158: A rejected small change that is repaired and approved has no review round left for a second seat
 
 > **Status:** Open
-> **Severity:** Low
+> **Severity:** Medium
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py
 > **Origin:** gap (BG2149)
@@ -31,12 +31,16 @@ Count rounds for each seat outside a run, as the cap's purpose is to stop one ar
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** A second seat's first review is never refused because of another seat's rounds
-- [ ] **AC2** The behaviour described is corrected: Outside a run, a high-risk small change needs two seats to approve.
-- [ ] **AC3** The proposed fix lands, pinned by a test: Count rounds for each seat outside a run, as the cap's purpose is to stop one argument running on.
+- [ ] **AC1 (invariant)** Outside a run, a second seat's first review is never refused because of another seat's rounds: with the default `review.max_rounds`, a high-risk small fix rejected once, repaired and approved by that seat closes once the second seat approves
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_a_second_seat_records_after_the_first_used_both_rounds
+- [ ] **AC2** Each seat is still held to the cap on its own rounds, and a unit in a run is counted as before
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_each_seat_keeps_its_own_cap_and_a_run_counts_as_before
+- [ ] **AC3** A two-seat approval whose rows hold no record of the code is refused for that reason, never as one seat's approval
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_two_seats_with_no_recorded_code_are_named_for_that
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
+| 2026-12-22 | Claude (v6.8 run 5) | Raised to Medium: the review of BG2149 reproduced it, and any high-risk small fix rejected once meets it. AC3 takes that review's wrong-reason finding |

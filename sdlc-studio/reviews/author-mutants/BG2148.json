@@ -1,0 +1,52 @@
+{
+  "unit": "BG2148",
+  "digest": "c2b2a8a3abc9ec12 at 2489cb68d8a9",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5all/BG2148-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the split refers without asking whether the tests are defined",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if hit is None or not verify_ac.story_tests_defined(story, root, nodes):",
+      "new": "if hit is None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_a_missing_verifier_or_test_is_run_not_referred",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a criterion with no verifier is let through",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "if not block.verifiers or (recorded and",
+      "new": "if (recorded and",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_a_missing_verifier_or_test_is_run_not_referred",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an author's recorded no is let through",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "if not block.verifiers or (recorded and recorded not in sdlc_md.VERIFIED_POSITIVE):",
+      "new": "if not block.verifiers:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_a_missing_verifier_or_test_is_run_not_referred",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any defined name counts as a test",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "if not any(name.rsplit(\"::\", 1)[-1].startswith(\"test\") for name",
+      "new": "if not any(True for name",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_a_missing_verifier_or_test_is_run_not_referred",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the stamp counts stories, not criteria",
+      "file": ".claude/skills/sdlc-studio/scripts/release_cut.py",
+      "old": "sum(len(r.get(\"criteria\") or []) for r in refs)",
+      "new": "len(refs)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_the_stamp_carries_the_reference_count",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

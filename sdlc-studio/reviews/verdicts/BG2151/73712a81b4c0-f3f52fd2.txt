@@ -1,0 +1,8 @@
+UNIT: BG2151
+BRIEF: 73712a81b4c0-f3f52fd2
+VERDICT: APPROVE
+ISSUES: [gap] Meaning-reversing edits survive the two criteria's tests: help/gate.md "`--full` does not turn that off" to "turns that off", "moved only by a green full run" to "moved by any green", and reference-doctrine.md "`tag-check` refuses that green" to "accepts" (test_gate_changed_only_release.py, PreTagPagesTests) [LC-068];
+ [gap] sdlc-studio/prd.md:301 still says `--release` "EXECUTES every story's `Verify:` line", which is false without `--full` and disagrees with prd.md:368, and the page scan leaves the PRD out;
+ [gap] The repository's own tools/remote-gate.sh:18 and :166 still call bare `gate.py --release` the pre-tag gate and tell the operator to run it on this machine, outside the unit's Reach and not a shipped page
+BLOCKING: none
+RULINGS: Driven in a scratch project, `--release --full` wrote only the records help/gate.md names plus gate-cost.json, left the tree clean, and named its mode. A search of the shipped pages for the bare form found no other page that sends a reader to a tag on it. The changed-only refusal by `tag-check` was read in release_cut.py and not driven, because the scratch project had no suite to select from and its second run was full.

@@ -1,0 +1,43 @@
+{
+  "unit": "BG2151",
+  "digest": "3dbd6fd4b1445616 at 2489cb68d8a9",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5all/BG2151-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the doctrine names the bare form",
+      "file": ".claude/skills/sdlc-studio/reference-doctrine.md",
+      "old": "tag: `scripts/gate.py --release --full`",
+      "new": "tag: `scripts/gate.py --release`",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::PreTagPagesTests::test_every_page_gives_the_full_form_before_a_tag",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the checklist command drops --full",
+      "file": ".claude/skills/sdlc-studio/templates/workflows/release-gate.md",
+      "old": "--root . --release --full`",
+      "new": "--root . --release`",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::PreTagPagesTests::test_every_page_gives_the_full_form_before_a_tag",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the gate page drops the tag-check refusal",
+      "file": ".claude/skills/sdlc-studio/help/gate.md",
+      "old": "`release_cut.py tag-check` refuses a changed-only green. With",
+      "new": "`release_cut.py tag-check` reads the stamp. With",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::PreTagPagesTests::test_the_gate_page_states_the_default",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the gate page omits the flake record",
+      "file": ".claude/skills/sdlc-studio/help/gate.md",
+      "old": "and `verify-flakes.json` (the",
+      "new": "and another (the",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::PreTagPagesTests::test_the_gate_page_states_the_default",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

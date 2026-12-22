@@ -1,0 +1,34 @@
+{
+  "unit": "BG2140",
+  "digest": "a23a0d11f324d105 at 2489cb68d8a9",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5all/BG2140-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "only the current run record is read",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "        state = next((rec for rec in reversed(archived(repo_root)) if names(rec)), {})\n",
+      "new": "        state = {}\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::LatestDeliveryBaseTests::test_a_later_run_does_not_bring_back_a_stale_base",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the oldest archived run answers",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "for rec in reversed(archived(repo_root)) if",
+      "new": "for rec in archived(repo_root) if",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::LatestDeliveryBaseTests::test_the_newest_archived_run_that_held_the_unit_answers",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an archived run about other work answers",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "(archived(repo_root)) if names(rec))",
+      "new": "(archived(repo_root)))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::LatestDeliveryBaseTests::test_the_newest_archived_run_that_held_the_unit_answers",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

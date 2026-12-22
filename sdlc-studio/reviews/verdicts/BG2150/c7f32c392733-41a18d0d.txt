@@ -1,0 +1,7 @@
+UNIT: BG2150
+BRIEF: c7f32c392733-41a18d0d
+VERDICT: REJECT
+ISSUES: [regression] planning a small-change unit and then dropping it removes its review gate and its base: `_take_from_small_change` (lib/run_state.py:2815) clears the field on entry and `drop_from_batch` (lib/run_state.py:3043) never puts it back, though a torn-down plan does (`sprint._back_on_small_change`). Steps run on both trees: `small_change.py start --unit BG0001`, commit the fix, `sprint.py plan --write` with BG0001 and BG0002, `sprint.py batch drop BG0001 --reason r`, `transition.py set BG0001 Fixed` with no review. At b5b1890f1 it is refused with "still owes independent APPROVE verdict", at 2489cb68d it exits 0 and BG0001 is Fixed unreviewed. After the drop `critic.py brief` also says no base commit is recorded and carries no diff, and the drop prints nothing about either loss. `close_owed.py detect` does then list the unit as owed
+[gap] no test drops or swaps out a unit that was on the small-change path, so nothing pins what the unit is after it leaves the batch
+BLOCKING: [regression] planning a small-change unit and then dropping it removes its review gate and its base
+RULINGS: AC1 and AC2 hold as written. Plan, re-plan, batch add, swap, add-epic, boundary, reopen and a carry that rejoins each clear the field, and removing any one of the three call sites in run_state.py turns a test red. A stopped run leaves the unit owed, and `small_change.py start` refuses the finished unit, so it cannot be used to excuse it again. Both criteria go red at the base under revert-check.

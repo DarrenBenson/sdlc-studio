@@ -1,0 +1,52 @@
+{
+  "unit": "BG2156",
+  "digest": "77d4d7dacc693dc1 at 2489cb68d8a9",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5all/BG2156-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the PRD drops CI reuse from its row",
+      "file": "sdlc-studio/prd.md",
+      "old": "CI reuse records a story that a green CI run",
+      "new": "it records a story that a green CI run",
+      "test": "tools/tests/test_lean_docs_v68.py::SpecsNameTheReleaseTests::test_each_spec_names_what_it_owns",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the TRD threat row for outside text is gone",
+      "file": "sdlc-studio/trd.md",
+      "old": "| Instructions carried in outside text | M | H |",
+      "new": "| Other text | M | H |",
+      "test": "tools/tests/test_lean_docs_v68.py::SpecsNameTheReleaseTests::test_each_spec_names_what_it_owns",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the TSD drops the lone retry's module",
+      "file": "sdlc-studio/tsd.md",
+      "old": "`test_gate_solo_retry.py`",
+      "new": "its own module",
+      "test": "tools/tests/test_lean_docs_v68.py::SpecsNameTheReleaseTests::test_each_spec_names_what_it_owns",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the runbook triage row drops its triager",
+      "file": ".claude/skills/sdlc-studio/reference-sprint-toolchain.md",
+      "old": "`transition.py set <id> Open --triaged-by \"<name>; <human, persona or agent>; <version>\" --triage-severity <severity>`",
+      "new": "`transition.py set <id> Open`",
+      "test": "tools/tests/test_lean_docs_v68.py::SpecsNameTheReleaseTests::test_the_runbook_help_and_install_pages",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the install page calls the Gemini route supported again",
+      "file": "docs/INSTALL.md",
+      "old": "`gemini skills install` is untested too; use\n`install.sh --target gemini`, the supported path.",
+      "new": "Use `gemini skills install` or `install.sh`\nfor the supported path.",
+      "test": "tools/tests/test_lean_docs_v68.py::SpecsNameTheReleaseTests::test_the_runbook_help_and_install_pages",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

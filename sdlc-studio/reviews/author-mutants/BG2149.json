@@ -1,0 +1,52 @@
+{
+  "unit": "BG2149",
+  "digest": "2f2b8b4304cf091c at 2489cb68d8a9",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5all/BG2149-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the second seat is never asked for",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "            second = _small_change_seat_owed(root, uid)\n",
+      "new": "            second = None\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatTests::test_a_high_risk_fix_needs_both_seats",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the lane's seat reader answers, so two seats recorded by hand never close it",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "    code = judged(rows[-1]) if rows else {}\n",
+      "new": "    code = {}\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatTests::test_a_high_risk_fix_needs_both_seats",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a seat's approval of other code counts",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "        elif judged(row) != code:\n",
+      "new": "        elif False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatTests::test_both_seats_must_judge_the_same_code_after_the_last_reject",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an approval given before the last REJECT counts",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "for r in rows[repaired + 1:]}",
+      "new": "for r in rows}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatTests::test_both_seats_must_judge_the_same_code_after_the_last_reject",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every approval that does not count is called a self-review",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "        why = \" (its APPROVE does not count: \" + critic.independence(\n            verdict.get(\"reviewer\", \"\"), verdict.get(\"author\", \"\"),\n            verdict.get(\"source\", \"\"))[1] + \")\"\n",
+      "new": "        why = \" (its APPROVE is a self-review: the reviewer is the author)\"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatTests::test_a_same_family_approval_is_refused_for_its_family",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

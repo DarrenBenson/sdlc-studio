@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 18 |
+| Open | 21 |
 | In Progress | 0 |
 | Fixed | 1658 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2157** |
+| **Total** | **2160** |
 
 ## All Bugs
 
@@ -410,7 +410,10 @@
 | [BG2155](BG2155-no-persona-or-seat-card-has-a-recorded.md) | No persona or seat card has a recorded review, and nothing records that they were deferred | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2156](BG2156-the-prd-trd-tsd-and-help-pages-do.md) | The PRD, TRD, TSD and help pages do not describe what 6.8 ships | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2157](BG2157-the-unknown-reviewer-model-warning-names-a-remedy.md) | The unknown reviewer model warning names a remedy that cannot correct the row | Open | Low | 2026-12-22 | 2026-12-22 |
-| [BG2158](BG2158-a-rejected-small-change-that-is-repaired-and.md) | A rejected small change that is repaired and approved has no review round left for a second seat | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2158](BG2158-a-rejected-small-change-that-is-repaired-and.md) | A rejected small change that is repaired and approved has no review round left for a second seat | Open | Medium | 2026-12-22 | 2026-12-22 |
+| [BG2159](BG2159-the-gate-host-s-release-gate-can-run.md) | The gate host's release gate can run changed-only, and its green is recorded with no mode | Open | Medium | 2026-12-22 | 2026-12-22 |
+| [BG2160](BG2160-bg2142-did-not-converge-in-review-round-2.md) | BG2142 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2161](BG2161-bg2139-did-not-converge-in-review-round-2.md) | BG2139 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
 
 ## Archived Releases
 

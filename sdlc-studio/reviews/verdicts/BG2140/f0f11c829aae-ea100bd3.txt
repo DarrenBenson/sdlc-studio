@@ -1,0 +1,6 @@
+UNIT: BG2140
+BRIEF: f0f11c829aae-ea100bd3
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: AC1 holds by execution with the shipped commands: small change at A, redelivery in a run planned at B with an uncovered edit, that run stopped, a run planned about BG0002. `revert-check --unit BG0001` measures from B and exits 1, `--base A` exits 0, and the brief diffs from B. After a third run took and dropped the unit the brief still diffs from B, the latest delivery. Three mutants on `unit_run_base_ref` (oldest archive first, any archived run answers, current record only) are each killed, and the criterion goes red at the base. A unit that was only ever a small change loses its base when a run takes and drops it: that comes from the clearing BG2150 added and is judged there.

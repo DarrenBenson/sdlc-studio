@@ -1,50 +1,41 @@
 {
   "unit": "BG2143",
-  "digest": "e4ebafd88f6b82fd at ac5014f9fdd1",
-  "report": "sdlc-studio/.local/lane/landed/lane-r5try/BG2143-mutation-edits.json",
+  "digest": "d8b9880c52f3d366 at 2489cb68d8a9",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5all/BG2143-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "index and HEAD are not compared",
-      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
-      "old": "if tree != was[0] or (not tree_only and any(blob not in was for blob in rest)):",
-      "new": "if tree != was[0]:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCodeTests::test_every_way_a_declared_file_moves_after_approval_is_refused",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "the refusal names no file",
-      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
-      "old": "f\"{', '.join(moved)} changed since the approval.",
-      "new": "f\"a file changed since the approval.",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCodeTests::test_a_file_changed_after_approval_is_named",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "the green run's own code is not read",
-      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
-      "old": "moved := small_change.moved_since(root, text, entry[\"code\"], tree_only=True)",
-      "new": "moved := []",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCodeTests::test_no_recorded_green_run_is_refused",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a closed unit is still asked about its code",
-      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
-      "old": "if closed or review_only:",
-      "new": "if review_only:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCodeTests::test_an_unchanged_approved_fix_closes_and_stays_accounted",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "the code is read at the record, not at the brief",
+      "mutant": "a note holding no code falls back to the files as they stand",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "return [str(t) for t in (noted or {}).get(\"code\") or now]",
-      "new": "return now",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCodeTests::test_an_edit_between_the_brief_and_the_record_is_refused",
+      "old": "    return [str(t) for t in (noted or {}).get(\"code\") or []]",
+      "new": "    return [str(t) for t in (noted or {}).get(\"code\") or _small_change_code(root, unit)]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCodeTests::test_a_brief_cut_before_the_start_records_no_code",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "another seat's later brief answers for a transcribed verdict",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        noted = (_noted_row(root, uid, seat=verdict_seat(root, reviewer))\n                 or _noted_row(root, uid))",
+      "new": "        noted = _noted_row(root, uid)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCodeTests::test_a_transcribed_verdict_is_held_to_the_brief_cut_for_its_seat",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the working tree's mode is always read as 100644",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "\"100755\" if path.stat().st_mode & 0o100 else \"100644\"",
+      "new": "\"100644\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCodeTests::test_a_file_mode_changed_after_approval_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "core.fileMode false is not honoured",
+      "file": ".claude/skills/sdlc-studio/scripts/small_change.py",
+      "old": "trusted != 'false'",
+      "new": "True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCodeTests::test_an_untrusted_file_mode_is_the_index_s",
       "result": "killed",
       "answer": ""
     }

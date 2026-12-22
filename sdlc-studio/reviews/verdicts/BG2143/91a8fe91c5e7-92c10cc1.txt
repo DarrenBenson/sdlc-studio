@@ -1,0 +1,6 @@
+UNIT: BG2143
+BRIEF: 91a8fe91c5e7-92c10cc1
+VERDICT: APPROVE
+ISSUES: [pre-existing] a criterion weakened after the approval and run again still closes, since the approval is not compared with the unit's criteria. Not re-run this round, the repair does not touch it, and it is outside these criteria
+BLOCKING: none
+RULINGS: "AC1 is not met for a verdict recorded from a brief whose note holds no `code`" CLOSED: the late-start steps and a note stripped of its `code` key are both refused with the remedy named, and a fresh brief closes the unit. "AC1 is not met for a committed mode change" CLOSED: the committed `chmod 644` is refused by the approval and by the green run, the mode put back closes, and 0711, which git ignores, closes. "a transcribed verdict recorded with no `--brief`" CLOSED: it is held to the brief cut for its seat, and a test pins it. "BG2149 the second seat" is delivered in this commit and judged there. Three mutants of the repair (fallback to the files at the record, mode not read, another seat's brief answering) were each applied once and killed. The two small-change test files pass, 59 tests, and all four criteria are green. An approval of uncommitted code still closes after that code is committed.

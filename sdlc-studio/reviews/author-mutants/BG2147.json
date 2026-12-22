@@ -1,0 +1,52 @@
+{
+  "unit": "BG2147",
+  "digest": "97cd6c6433e8aa42 at 2489cb68d8a9",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5all/BG2147-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "every small change ever closed is listed",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "        if since and since_sha is None:\n",
+      "new": "        if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SmallChangeSectionTests::test_none_an_older_one_and_an_older_pack",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the newest commit to touch the file is given as its close",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "        elif now[1] is not None and now != was:\n",
+      "new": "        elif now[1] is not None:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SmallChangeSectionTests::test_a_small_change_since_the_last_release_is_listed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a pack under an earlier annex is rebuilt with the section",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "annex is not None and annex < SMALL_CHANGES_SINCE",
+      "new": "False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SmallChangeSectionTests::test_none_an_older_one_and_an_older_pack",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the newest record is always the previous release",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "(own.get(\"previous\") if own else records",
+      "new": "(records",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SmallChangeSectionTests::test_the_pack_reads_the_same_before_and_after_the_cut_records_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a unit a named report delivered is listed as unsigned too",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": " or sdlc_md.norm_id(unit) in reported:",
+      "new": ":",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SmallChangeSectionTests::test_a_unit_delivered_again_is_listed_once_by_its_last_close",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

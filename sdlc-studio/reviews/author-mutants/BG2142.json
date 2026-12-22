@@ -1,50 +1,50 @@
 {
   "unit": "BG2142",
-  "digest": "5f9c04931417e68d at ac5014f9fdd1",
-  "report": "sdlc-studio/.local/lane/landed/lane-r5try/BG2142-mutation-edits.json",
+  "digest": "c8161e570e54c0a8 at 2489cb68d8a9",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5all/BG2142-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "history row of an external unit printed plain",
-      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
-      "old": "        if sources:\n            lines.append(f\"{head} changed",
-      "new": "        if False:\n            lines.append(f\"{head} changed",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::FileHistoryFenceTests::test_an_external_units_history_is_fenced_in_an_ordinary_units_briefs",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "strip knows only a three-backtick fence",
-      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
-      "old": "(?P<fence>`{{3,}})ext",
-      "new": "(?P<fence>`{{3}})ext",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::FileHistoryFenceTests::test_a_history_with_no_external_unit_is_unchanged_and_both_forms_strip",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a row repeating outside text without naming it is printed plain",
-      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
-      "old": " or critic.external_named(root, said)",
-      "new": "",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_no_brief_prints_an_external_phrase_outside_a_fence",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a bug naming and quoting an external unit is not fenced",
+      "mutant": "a copy is a run of seven words",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "return [rid for rid in external_quoted(root, printed) if sdlc_md.norm_id(rid) in ids]",
-      "new": "return []",
+      "old": "OUTSIDE_RUN_WORDS = 6\n",
+      "new": "OUTSIDE_RUN_WORDS = 7\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_is_a_run_of_words_and_the_page_says_so",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an ordinary unit repeating outside words without the id is printed plain",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        return external_quoted(root, printed)\n",
+      "new": "        return [r for r in external_quoted(root, printed) if r in text]\n",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_no_brief_prints_an_external_phrase_outside_a_fence",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a TRD line repeating outside text printed plain",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "lines.extend(own(_trd_lines(brief)))",
-      "new": "lines.extend(_trd_lines(brief))",
+      "mutant": "runs the tools write into every artefact count as outside text",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "shipped = _shipped_words() if held.runs else ()",
+      "new": "shipped = ()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_is_a_run_of_words_and_the_page_says_so",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "only the titles and findings are outside text, not the body",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "*(_runs(t) for t in _passages(text)))",
+      "new": "*())",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_no_brief_prints_an_external_phrase_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a seat's changes repeating outside text are printed plain in the lane brief",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "review[\"sources\"] = found",
+      "new": "review[\"unused\"] = found",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_the_approach_note_and_its_changes_are_data_for_an_external_unit",
       "result": "killed",
       "answer": ""
     }
