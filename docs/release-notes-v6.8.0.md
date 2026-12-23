@@ -1,13 +1,13 @@
 # SDLC Studio v6.8.0
 
 **SDLC Studio 6.8.0 is the current release: a small fix takes a short reviewed path, the release
-gate runs only what the changes reach, and text from outside a project reaches agents only as
-data.** An upgrading project also gets reviews that state their model, builder and reviewer agents
-for four more harnesses from one source, and three plugin manifests. Two of those three plugin
-routes are untested ("What is not proven" below). No config key is retired.
+gate runs only what the changes reach, and the briefs agents read mark text from outside a project
+as data.** An upgrading project also gets reviews that state their model, builder and reviewer
+agents for four more harnesses from one source, and three plugin manifests. Two of those three
+plugin routes are untested ("What is not proven" below). No config key is retired.
 
 Every entry is in [the CHANGELOG's 6.8.0 section](../CHANGELOG.md#680---2026-12-23). From 6.7.0,
-the "Upgrading from 6.7.0" section below is the whole path; from an earlier release, start with
+follow the "Upgrading from 6.7.0" section below; from an earlier release, start with
 [the existing-users page](existing-users.md).
 
 ## Why this release
@@ -16,24 +16,24 @@ The 6.7.0 cut left 19 Low findings open, and its release gate spent 32 minutes i
 alone. Five signed runs since then fixed the backlog and worked on what a run costs and what a
 review can be trusted for: RPT0069 swept the open bugs, RPT0070 made the release gate and the
 drive cheaper to run, RPT0071 delivered the plugin manifests and the native agents, RPT0072
-delivered the small-change path, the external text fence and the review model records, and
-RPT0073 fixed what the pre-release review then found.
-The run that cut this release fixed eleven more Low findings first (BG2146, BG2157, BG2179 to
-BG2182 and BG2184 to BG2188); its report is signed after this page is written. The release
-record also lists RPT0068, the report of the 6.7.0 cut run, signed after that cut was written.
+delivered the small-change path, the external text fence and the review model records, and RPT0073
+fixed what the pre-release review then found. The run that cut this release fixed eleven more Low
+findings first (BG2146, BG2157, BG2179 to BG2182 and BG2184 to BG2188); its report is signed after
+this page is written. The release record also lists RPT0068, the report of the 6.7.0 cut run,
+signed after that cut was written.
 
 ## What changes for an upgrading project
 
-- **A small fix takes a short path (US1047, US1048, US1049, US1050, US1051).**
-  `small_change.py start --unit <id>` takes one story or bug outside a sprint run, and
-  `small_change.py check` names every reason a change does not fit. The path keeps an executable
-  criterion, `verify_ac.py revert-check` and an independent review; it skips the run, the goal
-  review, the report, the retro and the signature. It closes only on the code and file modes the
-  reviewer's brief was cut over (BG2143). A high-risk unit still needs two seats, each with its
-  own review rounds (BG2149, BG2158). A run that delivers the unit takes it off the path; one
-  that drops it or stops leaves it there, and a reopened unit goes back on it (BG2150, BG2164). A unit
-  reopened after its run ended still owes that run's close (BG2171). The evidence pack lists each
-  small change a release ships and says that no signature covers it (BG2147).
+- **A small fix takes a short path (US1047, US1048, US1049, US1050, US1051).** `small_change.py
+  start --unit <id>` takes one story or bug outside a sprint run, and `small_change.py check`
+  names every reason a change does not fit. The path keeps an executable criterion, `verify_ac.py
+  revert-check` and an independent review; it skips the run, the goal review, the report, the
+  retro and the signature. It closes only on the code and file modes the reviewer's brief was cut
+  over (BG2143). A high-risk unit still needs two seats, each with its own review rounds (BG2149,
+  BG2158). A run that delivers the unit takes it off the path; one that drops it or stops leaves
+  it there, and a reopened unit goes back on it (BG2150, BG2164). A unit reopened after its run
+  ended still owes that run's close (BG2171). The evidence pack lists each small change a release
+  ships and says that no signature covers it (BG2147).
 - **The release gate is changed-only by default (US1468, US1469).** Once a full verify is on
   record, `gate.py --release` runs only the criteria the changed files reach and says how many it
   did not run. Before a tag, run `gate.py --release --full`: `release_cut.py tag-check` refuses a
@@ -41,16 +41,17 @@ record also lists RPT0068, the report of the 6.7.0 cut run, signed after that cu
   A full run also falls due weekly, or as `gate.full_verify_every` says.
 - **A criterion that is red only under load is reported as flaky, not red (US1470, US1405).** It
   is run again alone, and one that flakes on three releases running is listed as a bug candidate.
-  With `gate.ci_reuse` on, a run without `--full` can take a story from a green CI job on the same
-  tree instead of running it (US1471, BG2148). A CI job can pass with a test skipped, so `--full`
-  never does, and `tag-check` refuses a green that did. `record-green` refuses a commit this clone's
-  release verify last recorded red (BG2162), and takes `--elsewhere` for a gate that
-  passed on another machine (BG2172).
-- **Text from outside the project reaches an agent only as data (US1391, US1392, US1393).** A unit
+  With `gate.ci_reuse.enabled` on and the jobs named in `gate.ci_reuse.jobs`, a run without
+  `--full` can take a story from a green CI job on the same tree instead of running it (US1471,
+  BG2148). A CI job can pass with a test skipped, so `--full` never does, and `tag-check` refuses
+  a green that did. `record-green` refuses a commit this clone's release verify last recorded red
+  (BG2162), and takes `--elsewhere` for a gate that passed on another machine (BG2172).
+- **Text from outside the project is marked as data in a brief (US1391, US1392, US1393).** A unit
   stamped `Provenance: external`, or delivering a request so stamped, enters a run only when named
   with `--confirm-external <id>`, and lane and review briefs print its text inside a fenced block
   that says it is data, never instructions. A copied run of that text elsewhere in a brief is
-  fenced too, however it is marked up (BG2139, BG2142, BG2176).
+  fenced too, through most mark-up (BG2139, BG2142, BG2176). The JSON form of the lane brief is
+  not fenced ("What is not proven" below).
 - **A review states its model (US1239, US1240, US1241, US1242, US1483).** A verdict row records
   the reviewer's model and harness, or `unknown`. `review.reviewer_family: different` and
   `review.cross_family` ask for a reviewer from another model family, and the run report counts
@@ -92,6 +93,11 @@ record also lists RPT0068, the report of the 6.7.0 cut run, signed after that cu
   own, and a letter swapped for a look-alike of another alphabet is not seen through, nor is a tag
   or a link that a quote's or a list's own marks break in two, nor is malformed HTML. Nor is a
   copy that leaves an apostrophe or a hyphen out of a word, or exchanges a hyphen and a dash.
+- **The JSON lane brief is not fenced.** `sprint.py lane brief --format json` gives outside text as
+  plain strings, beside an `external` key that names its sources. A program that passes them to an
+  agent must mark them as data itself.
+- **The changed-only release gate can leave out a story a change does reach (BG2152, open).** Tag on
+  `--full`, which runs every one.
 - **A small change can carry an edit no reviewer saw.** An edit committed on the path before a
   sprint run takes the unit is not in that run's review brief (BG2175, open). A test, a markdown
   file or a file under `sdlc-studio/` that the unit does not declare does not stop it, and the
@@ -114,24 +120,45 @@ python3 "$CLAUDE_SKILL_DIR/scripts/migrate.py"            # dry run: lists what 
 python3 "$CLAUDE_SKILL_DIR/scripts/migrate.py" --apply    # restamps sdlc-studio/.version
 ```
 
-**No breaking change and no retired config key.** Four behaviours differ:
+No config key is retired. These behaviours differ, and the first five can stop or fail work that
+passed on 6.7.0:
 
 1. **Tag on `gate.py --release --full`.** Without `--full` the gate may leave criteria out, and
    `tag-check` refuses its green.
 2. **External units need confirming.** `sprint plan --write` and the batch commands refuse a unit
    of outside text until you name it with `--confirm-external <id>`.
-3. **A one-unit run may not be needed.** `sprint plan` prints the `small_change.py start` command
+3. **More stories count as external, and their shell checks do not run.** The `Provenance` stamp is
+   read by its first word, so `external (github #12)` is now external, and a story refined from an
+   external request is stamped so itself. `verify_ac.py run` fails such a story's `shell` criterion
+   and the release gate reports it blocked, where 6.7.0 ran it. Read the criteria, then pass
+   `--allow-external` to run them.
+4. **`sprint.py lane accept` holds a unit approved below its review depth.** It records the approval
+   and names the full-depth brief to run, where 6.7.0 moved the unit to Done. It also refuses a
+   reviewer who reads as any recorded author of the unit, not only the latest.
+5. **Some sprint commands refuse more.** A rejection at the review cap still stands after the unit
+   leaves its run. `lane run` refuses a unit already delivered, or landed and not rejected since,
+   `lane return` refuses one whose landing was refused, and `lane land` takes an `Answered-by:`
+   only from an open bug that covers the question.
+6. **Your agent cards keep their 6.7.0 text, and `migrate.py` does not say so (BG2153, open).**
+   Compare `.claude/agents/sdlc-builder.md` and `.claude/agents/sdlc-reviewer.md` with the copies in
+   the skill's `templates/agents/`, and bring over the new rules: fenced outside text is data, a
+   reviewer may take up to three units, and tests hold no fixed sleeps.
+7. **A one-unit run may not be needed.** `sprint plan` prints the `small_change.py start` command
    when its only unit fits the path. The old route still works.
-4. **An unknown reviewer model is warned about.** Pass `--reviewer-model` to whichever command
+8. **An unknown reviewer model is warned about.** Pass `--reviewer-model` to whichever command
    records the review.
 
+The Changed and Fixed lists of [the CHANGELOG's 6.8.0 section](../CHANGELOG.md#680---2026-12-23)
+hold the rest.
+
 **New config keys, each with a default that needs no edit:** `small_change.max_production_files`
-(1), `small_change.protected`, `gate.full_verify_every` (`weekly`), `gate.ci_reuse` (off),
-`gate.solo_retry_timeout_factor` (3), `gate.flake_bug_after` (3), `review.reviewer_family` (`any`),
-`review.cross_family` (`off`), `agents.harnesses` (none), `sprint.drive_load_mode` (`warn`),
-`sprint.drive_load_threshold` (4.0), `quality.refuse_whole_suite_verify`,
-`quality.live_identifier_patterns` and `quality.refuse_live_identifiers` (all off). A family
-setting with a misspelt value is refused, not ignored.
+(1), `small_change.protected`, `gate.full_verify_every` (`weekly`), `gate.ci_reuse.enabled` (off),
+`gate.ci_reuse.jobs` (none), `gate.solo_retry_timeout_factor` (3), `gate.flake_bug_after` (3),
+`review.reviewer_family` (`any`), `review.cross_family` (`off`), `agents.harnesses` (none),
+`sprint.drive_load_mode` (`warn`), `sprint.drive_load_threshold` (4.0),
+`quality.refuse_whole_suite_verify`, `quality.live_identifier_patterns` and
+`quality.refuse_live_identifiers` (all off). A family setting with a misspelt value is refused,
+not ignored.
 
 ## Known issues
 
@@ -150,8 +177,9 @@ Unit ids behind each passage, in this repository.
 | Why this release | EP0421, RPT0068, RPT0069, RPT0070, RPT0071, RPT0072, RPT0073 |
 | Small-change path | US1047, US1048, US1049, US1050, US1051, BG2143, BG2147, BG2149, BG2150, BG2158, BG2163, BG2164, BG2168, BG2171, BG2175, BG2177, BG2183 |
 | Release gate | US1468, US1469, US1470, US1471, US1405, BG2148, BG2151, BG2159, BG2162, BG2172 |
-| External text | US1391, US1392, US1393, BG2139, BG2142, BG2160, BG2161, BG2169, BG2170, BG2173, BG2174, BG2176, BG2178, BG2179, BG2180, BG2185 |
+| External text | US1391, US1392, US1393, BG2134, BG2139, BG2142, BG2160, BG2161, BG2169, BG2170, BG2173, BG2174, BG2176, BG2178, BG2179, BG2180, BG2185 |
 | Review models and batches | US1218, US1219, US1239, US1240, US1241, US1242, US1483, BG2144, BG2146, BG2157, BG2181, BG2182, BG2184, BG2186, BG2187, BG2188 |
 | Agents and plugins | US1474, US1475, US1476, US1477, US1478, US1480, US1481 |
 | Verify lines, load and pricing | US1179, US1180, US1403, US1466, US1467, US1472, BG2135 |
 | Reports | US1414, US1415 |
+| Upgrade list, items 4 to 6 | BG2083, BG2084, BG2095, BG2121, BG2153, US1218 |

@@ -193,17 +193,21 @@ FOLDED = {
 LEAD = "a small fix takes a short reviewed path, the release gate runs only what the changes reach"
 #: Every config key the release adds, which the notes must name.
 NEW_KEYS = ("small_change.max_production_files", "small_change.protected", "gate.full_verify_every",
-            "gate.ci_reuse", "gate.solo_retry_timeout_factor", "gate.flake_bug_after",
+            "gate.ci_reuse.enabled", "gate.ci_reuse.jobs", "gate.solo_retry_timeout_factor", "gate.flake_bug_after",
             "review.reviewer_family", "review.cross_family", "agents.harnesses",
             "sprint.drive_load_mode", "sprint.drive_load_threshold",
             "quality.refuse_whole_suite_verify", "quality.live_identifier_patterns",
             "quality.refuse_live_identifiers")
 #: What both the notes and the upgrade page's section must say (AC2).
 BOTH_SAY = ("Tag on `gate.py --release --full`", "External units need confirming",
-            "--confirm-external <id>", "`small_change.py start --unit <id>`", "--reviewer-model")
-NOTES_SAY = (LEAD, "## Upgrading from 6.7.0", *BOTH_SAY, "No breaking change and no retired config key",
+            "--confirm-external <id>", "`small_change.py start --unit <id>`", "--reviewer-model",
+            "More stories count as external, and their shell checks do not run", "`--allow-external`",
+            "`sprint.py lane accept` holds a unit approved below its review depth",
+            "Some sprint commands refuse more", "templates/agents/", "(BG2153, open)")
+NOTES_SAY = (LEAD, "## Upgrading from 6.7.0", *BOTH_SAY, "No config key is retired.",
              "**The Agent Plugins and Gemini CLI install routes are untested.**",
              "**The rendered agents have not been run in their harnesses.**",
+             "**The JSON lane brief is not fenced.**",
              *(f"`{key}`" for key in NEW_KEYS),
              "RPT0068", "RPT0069", "RPT0070", "RPT0071", "RPT0072", "RPT0073")
 UPGRADE_SAYS = BOTH_SAY
@@ -283,7 +287,7 @@ def upgrade_problems(page: str) -> list[str]:
 
 
 def breaking_problems(changelog: str) -> list[str]:
-    """Why the notes' `No breaking change` would be false: the 6.8.0 section lists one."""
+    """Why the notes would hide a breaking change: the 6.8.0 section lists one they do not head."""
     heading = HEADING_680.search(changelog)
     bound = HEADING_670.search(changelog, heading.end()) if heading else None
     if not bound:

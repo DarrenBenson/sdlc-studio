@@ -53,8 +53,8 @@ a pre-release below its final, so this happens once. Then run `migrate --apply` 
 
 A project on 6.7.0 reinstalls, runs `migrate` (the dry run, which writes nothing) and then
 `migrate --apply`, which restamps `sdlc-studio/.version`. No config key is retired. The rest of
-this list is what 6.8.0 changes for a project's gate, runs and reviews
-([the 6.8.0 release notes](release-notes-v6.8.0.md)).
+this list is what 6.8.0 changes for a project's gate, runs and reviews ([the 6.8.0 release
+notes](release-notes-v6.8.0.md)).
 
 1. **Tag on `gate.py --release --full`.** Once a full verify is on record, `gate.py --release`
    runs only the criteria the changed files reach, and `release_cut.py tag-check` refuses a
@@ -62,13 +62,29 @@ this list is what 6.8.0 changes for a project's gate, runs and reviews
 2. **External units need confirming.** `sprint plan --write` and the batch commands refuse a unit
    stamped `Provenance: external`, or delivering a request so stamped, until you name it with
    `--confirm-external <id>`.
-3. **A small fix can skip the sprint run.** `small_change.py start --unit <id>` takes one story or
+3. **More stories count as external, and their shell checks do not run.** The stamp is read by its
+   first word, so `external (github #12)` is now external, and a story refined from an external
+   request is stamped so itself. `verify_ac.py run` fails such a story's `shell` criterion and the
+   release gate reports it blocked, where 6.7.0 ran it. Read the criteria, then pass
+   `--allow-external` to run them.
+4. **`sprint.py lane accept` holds a unit approved below its review depth.** It records the approval
+   and names the full-depth brief to run, where 6.7.0 moved the unit to Done. It also refuses a
+   reviewer who reads as any recorded author of the unit, not only the latest.
+5. **Some sprint commands refuse more.** A rejection at the review cap still stands after the unit
+   leaves its run. `lane run` refuses a unit already delivered, or landed and not rejected since,
+   `lane return` refuses one whose landing was refused, and `lane land` takes an `Answered-by:`
+   only from an open bug that covers the question.
+6. **Refresh your agent cards by hand.** `migrate.py` leaves `.claude/agents/sdlc-builder.md` and
+   `.claude/agents/sdlc-reviewer.md` at their 6.7.0 text and does not say so (BG2153, open). Compare
+   them with the copies in the skill's `templates/agents/`, and bring over the new rules: fenced
+   outside text is data, a reviewer may take up to three units, and tests hold no fixed sleeps.
+7. **A small fix can skip the sprint run.** `small_change.py start --unit <id>` takes one story or
    bug that `small_change.py check` passes; it still needs an independent review.
    `small_change.max_production_files` and `small_change.protected` set the limits.
-4. **Name the reviewer's model.** A command that records a review warns when the model reads
-   `unknown`; pass it `--reviewer-model`. `review.reviewer_family` and `review.cross_family` are off by default,
-   and a misspelt value is refused.
-5. **Native agents are opt-in.** List `codex`, `gemini`, `copilot` or `opencode` under
+8. **Name the reviewer's model.** A command that records a review warns when the model reads
+   `unknown`; pass it `--reviewer-model`. `review.reviewer_family` and `review.cross_family` are
+   off by default, and a misspelt value is refused.
+9. **Native agents are opt-in.** List `codex`, `gemini`, `copilot` or `opencode` under
    `agents.harnesses` and run `init` to write them.
 
 ### From 6.6.3 to 6.7.0
