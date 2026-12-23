@@ -49,6 +49,28 @@ pre-release as equal to its final release, so it never offers you the final. Lat
 a pre-release below its final, so this happens once. Then run `migrate --apply` again: it restamps
 `sdlc-studio/.version` with the version you now run.
 
+### From 6.7.0 to 6.8.0
+
+A project on 6.7.0 reinstalls, runs `migrate` (the dry run, which writes nothing) and then
+`migrate --apply`, which restamps `sdlc-studio/.version`. No config key is retired. The rest of
+this list is what 6.8.0 changes for a project's gate, runs and reviews
+([the 6.8.0 release notes](release-notes-v6.8.0.md)).
+
+1. **Tag on `gate.py --release --full`.** Once a full verify is on record, `gate.py --release`
+   runs only the criteria the changed files reach, and `release_cut.py tag-check` refuses a
+   changed-only green. `gate.full_verify_every` sets how often a full run falls due (`weekly`).
+2. **External units need confirming.** `sprint plan --write` and the batch commands refuse a unit
+   stamped `Provenance: external`, or delivering a request so stamped, until you name it with
+   `--confirm-external <id>`.
+3. **A small fix can skip the sprint run.** `small_change.py start --unit <id>` takes one story or
+   bug that `small_change.py check` passes; it still needs an independent review.
+   `small_change.max_production_files` and `small_change.protected` set the limits.
+4. **Name the reviewer's model.** A command that records a review warns when the model reads
+   `unknown`; pass it `--reviewer-model`. `review.reviewer_family` and `review.cross_family` are off by default,
+   and a misspelt value is refused.
+5. **Native agents are opt-in.** List `codex`, `gemini`, `copilot` or `opencode` under
+   `agents.harnesses` and run `init` to write them.
+
 ### From 6.6.3 to 6.7.0
 
 A project on 6.6.3 reinstalls, runs `migrate` (the dry run, which writes nothing) and then

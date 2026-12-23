@@ -7,6 +7,527 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.8.0] - 2026-12-23
+
+### Added
+
+- **`review.reviewer_family` and `review.cross_family` share one family table, and the stricter
+  setting holds.** With `review.reviewer_family: different`, `critic.py record` refuses a
+  verdict whose reviewer and author models share a family, once, naming both settings and both
+  models, whatever `review.cross_family` says. A model the table does not list reads `unknown`,
+  is never guessed into a family, and is admitted only by `--family-waiver <decision id>`, which
+  the row records. A value outside a setting's vocabulary is refused rather than read as the
+  default. Both keys are described in `reference-config.md`. `critic.py record --dry-run`
+  makes the same family check, so it never reports "would be recorded" for a verdict the record
+  refuses.
+- **US1481: the Codex fixture sprint run is recorded as not run.** The build host has no Codex
+  (`which codex` finds nothing), so the Codex record in `docs/harnesses.md` reads `not run` with
+  that reason and the date 2026-12-21, names no model as used, and invents no version, command or
+  bug. The Codex row keeps every cell Untested that it held, and a test refuses a run record whose
+  builder and reviewer lanes do not name a GPT model, or that names another vendor's beside it.
+- **US1480: the Copilot CLI fixture sprint run is recorded as not run.** The build host has no
+  Copilot CLI (`which copilot` finds nothing and `gh copilot` is not an extension), so the record
+  for Copilot CLI on grok-4.7 in `docs/harnesses.md` reads `not run` with that reason and the date
+  2026-12-21, with no version, command or bug invented. The GitHub Copilot row keeps every cell
+  Untested that it held, and a test refuses a cell that leaves Untested without a dated run record
+  that the cell names.
+- **US1479: a fixture sprint project and a run-record check.** `evals/fixture-sprint/README.md`
+  names the small project every harness run uses (`wordtally`), the plan, build, review, close and
+  report steps, and the one command for each. `docs/harnesses.md` gains run records, each with a
+  status, date, harness version, model, commands, failures and bugs.
+  `tools/tests/test_harness_evidence_runs.py` refuses a record missing a field or dated wrongly,
+  a `not run` record that invents a version, command or bug, and a `run` record with no evidence
+  file.
+- **US1478: `init` writes the rendered agents for the harnesses a project selects.** List `codex`, `gemini`, `copilot` or `opencode` under `agents.harnesses` in `sdlc-studio/.config.yaml` and `init` writes both agents in each one's own folder and format; an unlisted harness gets no folder. Each file carries a generated comment holding a hash of its own text, so a re-run on any checkout, with no `.local` state, refreshes a file whose text still matches it and leaves one you edited or that has no marker, naming it as kept. The rendered agents name no model, so a harness on one model with no tier map (Copilot on grok-4.7) gets them with no refusal and no fallback to a vendor's model; `reference-config.md` and `docs/harnesses.md` say so.
+- **US1477: one renderer turns each markdown agent source into the native agent file of Codex, Gemini CLI, Copilot and opencode.** `lib/agent_render.py` reads `templates/agents/sdlc-builder.md` and `sdlc-reviewer.md` and renders `.codex/agents/<name>.toml` (`name`, `description`, `developer_instructions`, the body escaped so it parses back unchanged), `.gemini/agents/<name>.md`, `.github/agents/<name>.agent.md` and `.opencode/agents/<name>.md`. Every format carries the instruction body byte for byte. A rendered agent carries no `model` and no `tools` field, so it inherits the session's model and names no vendor.
+- **`tools/plugin_manifest_check.py` refuses a plugin manifest that disagrees with the skill.**
+  It reads the four manifests against `package.json` and `install.sh`, exits 1 naming each file
+  with the value it found and the one it expected for a version, name or skill folder that
+  differs, and exits 0 on a clean copy. It also refuses a manifest that names a model, a tier or
+  an effort setting. `docs/INSTALL.md` and `docs/harnesses.md` name the three plugin routes and
+  say `install.sh` still works for every harness.
+- **An Agent Plugins 1.0 `plugin.json` and a Gemini CLI `gemini-extension.json`.** Both sit at
+  the repository root, name `sdlc-studio` and carry the version in `package.json`. Both
+  harnesses find a skill only in a `skills/` folder at the root, so the root holds
+  `skills/sdlc-studio`, a symlink to `.claude/skills/sdlc-studio`, and neither manifest names a
+  skills path. Neither route was installed: no Agent Plugins host or `gemini` binary was
+  available, so both are untested, and the Gemini CLI documents no subfolder install. Neither
+  manifest names a model, a tier or an effort setting.
+- **A Claude Code plugin manifest and marketplace entry for the skill.**
+  `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` name `sdlc-studio` and
+  carry the version in `package.json`. The marketplace lists exactly one plugin, sourced from
+  the skill folder `.claude/skills/sdlc-studio` itself, with no symlink on its path. Installed
+  with the Claude Code CLI into a throwaway configuration, the plugin cache held the skill alone,
+  with `SKILL.md` at the plugin root and none of the project records. Nothing submits to a
+  marketplace: `docs/INSTALL.md` says submission waits for Darren Benson's go-ahead and that
+  `install.sh` stays the supported path.
+- **US1472: the testing reference and the builder and reviewer checklists state load tolerance and
+  no live identifiers.** Tests carry no fixed sleeps or wall-clock assertions (fake timers, or
+  polling with a generous deadline), scale timeouts by one environment factor, and name fixture
+  identifiers only. `verify_ac lint` also reads the test file a story still being authored verifies
+  with: with a project pattern list in `quality.live_identifier_patterns` it warns on a match, and
+  `quality.refuse_live_identifiers: true` refuses it with a non-zero exit. Both default off.
+- **US1471: with CI reuse configured, `gate.py --release` records a criterion a green CI run covers as verified by reference.**
+  Set `gate.ci_reuse.enabled: true` and map each CI job to the test files it runs under
+  `gate.ci_reuse.jobs`. A story whose test files a green job covers, in a CI run that is green
+  for exactly this tree, is recorded with that run's id, commit and job and its command is not
+  executed. A different or dirty tree, a red job or an uncovered file runs the story as before,
+  and reuse is off by default. The report counts references apart from executed criteria, and
+  `reconcile` fails a reference that is missing or stale.
+- **US1466: `verify_ac lint` warns on a Verify line that runs a whole suite.** A line such as
+  `npm test`, a bare `npx vitest run`, a bare `npx playwright test` or a whole pytest module is
+  warned in a story still being authored, naming the narrower form (a pytest node id, vitest `-t`,
+  Playwright `--grep`). Setting `quality.refuse_whole_suite_verify: true` (default false) refuses it
+  with a non-zero exit, unless a `- **Whole-suite:** <why>` line under it names why the suite is the
+  subject; an empty reason is still refused. A closed story is never judged.
+- **The evidence page has a Harness column.** `sprint_report.py evidence` reads each row's
+  Harness cell from the report's `harnesses` figure, and a report filed before the figure
+  existed reads `not recorded`. The cell names the harness as filed, so a Copilot run on grok-4.7
+  shows Copilot beside its own model, never a vendor's.
+- **The sprint report records the harnesses its meter read.** The Cost section carries a
+  `harnesses` figure naming each harness the run's meter read, comma separated, and `not
+  recorded` where the meter read nothing, never a harness guessed from the environment. A run
+  on one model the price table does not list is recorded under its harness and its model as
+  read. The figure sits under the new `harnesses_read` envelope mark, so a page filed before it
+  re-derives as it was filed, and the Markdown page states it under the tokens table. The
+  evidence annex is at 1.13.
+- **US1403: `sprint drive step` reads the host load before it starts an agent.** Over
+  `sprint.drive_load_threshold` (default 4.0, one-minute load average) it names the load and
+  the outside pytest runs. With `sprint.drive_load_mode` `wait` it withholds the next builder
+  start until `drive step --after <agent>` is run again under the threshold; with `warn` (the
+  default) it prints the start under a warning; with `off` it reads neither. The reading is
+  one function, `drive.load_probe`, for later callers to share; a caller passes `exclude=` to
+  leave its own sibling test runs out of the list.
+- **US1392: external provenance is confirmed before a unit enters a run, by every route.**
+  `sprint plan --write`, `sprint batch add`, `batch swap --in`, `batch add-epic` and the next
+  cycle of `sprint boundary` refuse a unit stamped `Provenance: external`, or whose `Delivers`
+  lines name a request so stamped, written as a link, a list, an anchor or a second line, or
+  naming a request no file carries. The refusal names each unit with its source and the
+  repeatable `--confirm-external <id>` that admits it; an id that is not an external unit is
+  refused by name, and dashed ids compare as the project spells them. Nothing is written before
+  a refusal. A boundary never confirms a unit itself: it stops, names the units and the command,
+  and admits only what that call names. The run records `external_confirmed`, adds to it on each
+  re-plan or batch change, and lets go a unit that has left the batch. A plan without `--write`
+  prints the same lines and exits as a preview does.
+- The sprint report gains a Reviews by model family section after the Review yield. Each reviewer model family has a row stating the run's reviews, the rejections upheld (a REJECT no supersession retires as recorded in error) and the escapes, the later bugs `retro.py seats` charges to that family's approvals as missed. A verdict row that names no model, or one the family table does not list, is counted under `unknown` and never as a guessed family, so a harness with one model reads unknown throughout and the report still builds. The section also states how many of the run's high-risk units a different family reviewed, out of how many, by each unit's latest verdict, naming the same-family and unknown units apart; a run with no high-risk unit states no figure. The section reads the rows frozen when the run closed and replays its escapes and high-risk figures from the filed page, so nothing recorded after the signature moves it. A page filed before the section re-derives without it. The evidence annex is at 1.14.
+- With `review.reviewer_family: different`, `critic.py brief` adds a REVIEWER DISPATCH section naming the `--harness` and `--model` of a family other than the builder's, to give this brief to as a fresh session; it says that `sprint lane run` builds and does not review. The builder is read from its latest lane run that staged work. Where none can be named, because the builder's model is not recorded or the project declares no other model in `routing.models`, the section says why and names no model. With the setting unset or `any` the brief is unchanged.
+- **A recorded verdict states the reviewing agent's model and harness, or `unknown`.**
+  `critic.py record --from-verdict` reads the model id from the briefed reviewer agent's own
+  transcript and writes `harness:<name>` and `reviewer-model:<id>` after the writer tokens of
+  the row's `Source` cell; `show` prints both. A store that is not read, or a transcript that
+  names no model, records `unknown` with the reason on the line `record` prints, and still
+  records. `--author-model` and `--reviewer-model` record the two ids on any row, and
+  `critic.row_models` reads them back with each family from `lib/model_family.py`, the one
+  table (`claude-` is anthropic, `gpt-` openai, `gemini-` google; any other id, grok-4.7
+  included, reads `unknown` and is never refused). A row recorded before the tokens existed
+  reads `unknown`, and `row_identity` is unchanged.
+- **US1219: `sprint.py lane review` groups a wave's units into reviewer batches.** It reads only
+  and prints one dispatch for each reviewer: at most three units to a reviewer, each of at most
+  3 points, with one brief and one verdict file named for each unit. A larger unit, and a unit
+  that declares no Points, goes to a reviewer alone, the latter named as unsized. Each dispatch
+  names every author any recorded self-check of a unit in it names as someone the reviewer must
+  not be, and says so where an author is unknown. A high-risk unit still names both seats it
+  owes: on a repair, the seat whose rejection stands at the saved brief, the other seat at the
+  brief `lane land` saved for it, and a seat no landing briefed with the command that briefs it;
+  a unit built at the second seat is not sent to it. A repeated id is one unit and an id in
+  lower case is the unit it names. `lane accept` also refuses a reviewer who reads as any
+  recorded author of the unit, not only the latest. The batches follow the wave's own order, so
+  two runs give the same dispatches. The sprint reference, the toolchain runbook and the sprint
+  help state the rule.
+- **`critic.py brief` takes several units.** Repeat `--unit` to brief units together: the seat's
+  charter, the standing practices, the lessons and the return contract print once, and each unit
+  has its own section holding its scope, criteria, risk and dispatch lines, depth, verify command
+  and diff. Each unit keeps its own tier, verdict file and record command, and the brief's one
+  fingerprint is noted for each unit, so each verdict is recorded against it. One refused unit
+  refuses the whole brief, names the unit and prints, saves and notes nothing for the others. A
+  unit named twice, or one that resolves to nothing, refuses it. A unit whose own text holds a
+  line that reads as a section heading of the brief is refused, so one unit cannot pass for
+  another. A brief of one unit is unchanged.
+- The small-change path is written down once. `reference-sprint.md` gains a `small-change` section saying what the path keeps (one executable criterion, `revert-check` at the base, an independent review at the derived tier, and a terminal transition that holds the review and the path's limits), what it skips (the run, goal review, report, retro and signature) and the nine reasons `small_change.py check` rules a change out. The toolchain runbook gains section 0, a table of the commands in order, each with the hand-rolled shape it replaces. `sprint.py plan` now prints one line, with the `small_change.py start` command, when its batch is a single unit that passes the check; it prints nothing for a batch of two, a unit the check rules out or a check that could not run, and never stops the plan. A test runs the runbook table end to end in a git fixture and compares the page's disqualifiers with the set `small_change.py` publishes.
+- **`small_change.py check --unit ID` says whether a change fits the small-change path, naming every
+  reason it does not in one pass.** Reasons: more production files than
+  `small_change.max_production_files` (a file not yet created counts), a `small_change.protected` or
+  `review.spec_paths` match, a story with `Affects production runtime` true, a collision with an open
+  run or one awaiting signature, and an edit since the base to a production file the unit does not
+  declare. `start` refuses on the same reasons. Both keys are described in `reference-config.md`.
+  A base missing from the clone or a failed git call is a refusal, never a pass; renamed files,
+  spaces, non-ASCII and `./` names are read correctly; `small_change.protected` may be one string;
+  `check` refuses the kinds, finished units and missing Verify lines `start` refuses.
+- **`small_change.py start --unit ID` starts a small fix outside a run.** It moves a story or bug to
+  In Progress and records the commit the change is measured against as `> **Small-change:** <sha>`;
+  a re-run keeps the first base. It refuses a change request (naming `refine.py apply`), a unit with
+  no executable criterion, and a fix already committed (naming `--base <ref>`), writing nothing.
+  The field is listed in `reference-schema.md`.
+  Starting with `--base REF` measures the change against REF, so it replaces an old base and refuses a
+  REF whose diff does not fit; a fix that is only uncommitted is told to use `--base HEAD`.
+
+### Changed
+
+- **US1482: the Cursor row of `docs/harnesses.md` is Grok Build.** The matrix row and the
+  fallbacks rows read Grok Build, a note says the row was Cursor, and the row sits in alphabetical
+  order after GitHub Copilot. Its install folders, `--harness cursor` lanes and meter and hook
+  scripts are unchanged, and the page test still checks them against both installers.
+- **US1473: CR0793 records its release verify lane before figure, with sources.** The CR's
+  Measurement section gives the before row from this repository's v6.7.0 release gate on
+  devserver1 (wall-clock, criteria count, date, host and commit, each naming its source), marks
+  the after rows pending until the v6.8 cut's release gate runs, and lists the run-suite and
+  push-boundary figures devserver1 holds, none presented as a release-lane figure.
+- **US1470: a criterion red in the parallel pytest pass is run again alone and reported as flaky under load.**
+  The release verify lane now re-runs a criterion that failed in the pytest batch on its own,
+  with the timeout scaled by `gate.solo_retry_timeout_factor` (3 by default). Green alone, it
+  is reported as flaky under load with the one-minute load average the shared probe read, and
+  the lane stays green. Red alone, it fails the lane as before. A criterion that flakes on
+  `gate.flake_bug_after` consecutive releases (3 by default) is listed as a bug candidate.
+- **US1469: the release verify report names its mode, and `--full` or a schedule runs the whole corpus.**
+  Every `gate.py --release` verify verdict now says `VERIFY MODE: changed-only` or `full`, the
+  base commit and how many criteria were not run, so a changed-only green never reads as a full
+  one. `--full` verifies every criterion. `gate.full_verify_every` (`weekly` by default, a whole
+  number N for every Nth release, or `never`) forces a full run when it falls due. A changed-only
+  green leaves the recorded full-verify commit and time untouched; only a full green on a clean
+  tree moves them.
+- **US1468: the release verify lane runs only the criteria the changed files reach.**
+  `gate.py --release` records the commit of its last green full verify, and from then on runs only
+  the stories whose own file or named test file changed since, or whose test file a changed file
+  reaches by the same import selection the commit hook uses. A story whose criteria name no single
+  test file always runs. The rest are reported as not in scope: not run, and never counted as
+  green. With no recorded green full verify, or a base git cannot find, every criterion runs.
+  A changed file the import selection cannot place, such as a data file, also runs each story
+  whose test file names it, so the scope widens rather than narrows. The run records its mode, and
+  `release_cut.py record-green` copies it onto the green stamp: `tag-check` refuses a changed-only
+  green, and a stamp with no mode in a checkout that scopes its verify, as not a full green. Only a
+  full run moves the recorded base, so the scope only grows until `--full` runs.
+- **US1467: the story template and the testing references steer each executable criterion to a
+  named test or tag.** The story template's Verify note names the three narrow forms (a pytest
+  node, `vitest <file> -t "name"`, `shell npx playwright test --grep @tag`) and calls a
+  whole-suite command the exception. `reference-test-best-practices.md` tells the author to
+  select a named test, and `reference-test-e2e-guidelines.md` prefers one spec per user flow,
+  tagged per criterion, and warns that `--grep @US0001-AC2` is a regular expression that also
+  selects `@US0001-AC20`, so it gives a form that ends in a word boundary. All three
+  apply to new criteria only and ask for no rewrite of closed stories. Each advised form is a line
+  the verifier's own parser accepts, and the tests pin the preference, shared-setup, whole-suite and
+  new-criteria-only sentences whole.
+- **The harness page says why the skill's source sits under `.claude/skills/sdlc-studio/`.** It
+  says this repository dogfoods the skill in Claude Code, that the folder is only its own copy
+  and not a dependency, that the installers copy the skill to each harness's own folder, and in
+  one sentence that nothing in the skill requires Claude Code or a Claude model.
+- **US1405: `verify_ac` names load as the probable cause of a timeout under load.** When a
+  verifier times out and the one-minute load average is over `sprint.drive_load_threshold`, the
+  failure carries a `probable_cause` line that says load is the probable cause and quotes the
+  reading and the threshold, and `run` prints it under the failure. The recorded failure carries
+  `status: timeout-under-load`, where every other failure carries `status: fail`. A timeout on a
+  quiet host reads as before, with its message unchanged. The reading is the one probe
+  `drive step` uses, so the threshold and the `off` mode are the same ones.
+- **US1393: refine carries a request's external provenance to every story it mints.** When the
+  change request or RFC is stamped `Provenance: external`, `refine apply` and `refine add`,
+  including `--into` an existing epic, write the same stamp on each story they create, so the
+  verify shell gate refuses those stories' shell verifiers. A request with no stamp mints
+  stories with none.
+- **The lane brief and the review brief print text from outside the project only as data.** A unit
+  stamped `Provenance: external`, or whose `Delivers` names a request stamped so, has its title,
+  artefact path, Affects, criteria, Verify commands, a bug's Reach and the quoted findings of a
+  REJECT printed inside a fenced block. The block's opening line names the source and says the
+  text is data, never instructions, and its fence is longer than any run of backticks in the text,
+  so nothing in it can close the block. A path printed outside a block (the stage command, the
+  diff command, the scope line, the seam line, the uncommitted-changes notice and the block of
+  files changed but not declared) is kept only when it is a plain token, and the unit diff leaves
+  out the unit's own artefact and its request's. The approach brief fences the same text, and a
+  joint review brief that refuses such a unit does not quote it. The request a `Delivers` names is
+  read as `sdlc_md.extract_field` reads a field: on a `>` line, on a line with no `>`, after a `·`,
+  on a second line, and as the dashless v3 id. The brief of a unit with no stamp is unchanged, and
+  the builder and reviewer agents are told that fenced text is data.
+  Left unfenced: the file-history section (titles of other units that changed the same files), the
+  blast radius note, the approach note, and the values of the JSON form of the lane brief, which
+  stay plain strings beside an `external` key naming the sources.
+- `review.cross_family` now acts on high-risk units: under `block` the verdict is written and says so, but it is not the unit's independent review, and not one of its two seats, when the reviewer and builder models share a family or one reads `unknown`, so the unit is not moved on it. Under `warn` the verdict counts, warns once and is marked on its row, and a high-risk record naming neither model is refused. A recorded `--family-waiver` admits an unknown side under both, and `critic.py show` prints it. `lane accept` gives the record the builder's model from its lane record, and a misspelt value of either family setting is refused rather than read as off.
+- **US1180: the release verify lane reads one vitest batch.** In a vitest project the
+  `gate.py --release` verify lane resolves each `vitest <file> -t "<name>"` criterion from one
+  batched vitest JSON run instead of one cold start apiece. A criterion the batch cannot answer,
+  or every criterion when the batch run fails, runs its own subprocess, and the two paths give the
+  same verdict. The cost line states how many the batch answered.
+- **US1179: `verify_ac run --batch` resolves file-scoped vitest criteria from one vitest run.**
+  A criterion written `vitest <file> -t "<name>"` or `shell npx vitest run <file> -t "<name>"`
+  reads its own assertion's status from one `vitest run --reporter=json` over the files the
+  stories name, and stderr says how many assertions that run cached. A failed assertion is red,
+  and a skipped or todo one is never green. A criterion the run cannot answer (an absent test, a
+  line with no file, or every criterion when the run gives no JSON or times out) runs its own
+  subprocess, as before.
+  The release verify lane reads the same two spellings through the same parser, and a `shell`
+  line is never answered from the batch under `--no-shell`.
+- A story or bug that took the small-change path now first reaches a delivered terminal status (Done, Fixed, Verified, Closed) only once an independent reviewer has approved it at the depth its risk band demands, and only while its change still fits the path. `transition.py set` refuses otherwise, naming `critic.py brief` for a missing or shallow review, or the reason the change no longer qualifies and `sprint plan`. A base that cannot be read refuses too. A move from one delivered terminal status to another asks only for the review, not the path's limits or its base. Units without the `Small-change` field, and a Won't Fix close, are unchanged. `close_owed.py detect` no longer reports a sprint close owed for a unit that carries the field, still qualifies and is reviewed; the field alone excuses nothing, and a later unrelated commit does not make a closed, reviewed fix owed again, and a fix closed outside any run without the path still owes its close.
+
+  A unit that is already Fixed moves on to Verified or Closed without `--force` after unrelated commits, and a unit an open run holds is closed as ordinary work, so the `sprint plan` remedy in the refusal works.
+- The review brief, `verify_ac.py revert-check --unit` and the line-coverage report now read one base for a unit: the base of the open run whose batch names it, else the later of the commit its `Small-change` field recorded and the base of an ended run that named it, or whichever one there is. A small fix taken with `small_change.py start` therefore gets its `git diff <base>` line and a `revert-check` command in the brief, and `revert-check` and `run --coverage` measure it without `--base`. A run about other work is never used: `revert-check` now refuses a unit that no run names and that records no base, and names `small_change.py start`.
+
+  An open run that holds the unit comes first; a run that has ended never overrides a newer base, and its base counts when it is later than the recorded one or the unit records none. The brief says whose base it prints, and its `revert-check` command now carries `--base` with that base.
+- The PRD, TRD and TSD name what this release ships, each in the part that owns it: the small-change path, the fence round text from outside the project and `--confirm-external`, the reviewer's model and family, joint briefs and `sprint.py lane review`, the release verify modes, the lone retry, CI reuse, the two new `verify_ac.py lint` checks, the host-load probe, `agents.harnesses` and the plugin manifests. The TRD's threat model gains a row for instructions carried in outside text, which says which copies the fence finds and which it cannot. The small-change runbook carries the triage command that a bug filed in a schema 3 project needs before `small_change.py start` takes it. The init, sprint, review and verify help pages name their new flags and settings. `docs/INSTALL.md` marks `gemini skills install` and `gh skills install` untested and calls `install.sh` (`install.ps1` on Windows) the one supported path.
+
+### Fixed
+
+- `critic.py record` and `artifact.py close` warn of an unknown reviewer model on a review they keep when its carry at the review cap fails, as they do for every other row.
+- `sprint.py lane review` no longer prints a brief command for a seat that has no card, which `critic.py brief` refuses. A REJECT standing under such a name is said to stand until the same reviewer approves the repair.
+- `transition.py set --verdict` warns of an unknown reviewer model wherever it leaves the review on record, a move that failed after its status write included.
+- A copy of outside text retyped with curly quotes or apostrophes, or with a typographic hyphen, is fenced in a brief as the plain copy is. The page on outside text names what is still missed: a copy that leaves an apostrophe or a hyphen out of a word, or puts a dash in a hyphen's place.
+- `sprint.py lane review` no longer says that no review is owed while a REJECT from the builder's own seat stands. It names that seat again, for a reviewer who did not build the unit.
+- Every command that records a review takes `--reviewer-model`: `sprint.py lane accept`, `artifact.py close` and `transition.py set`, beside `critic.py record`. The last two wrote an unknown model without a word, and now warn as the others do. A value that is no plain id is refused by all four.
+- `review.reviewer_family: off` is refused, as the page says a value outside `any` and `different` is. YAML reads the bare word as False, and the setting took that for its default without saying so.
+- A brief in a project that holds outside text is cut faster. The last fixes to the comparison had made it read the shipped templates in about 1.3 seconds, and it now takes about 0.6. The test file for it, which had grown past five minutes on a busy host, takes about three. Which text is fenced does not change.
+- The page on outside text names one more shape of copy that is not seen through: malformed HTML inside a sentence. Two of 13,117 random mark-ups in the last review of the comparison were missed for it.
+- A brief reads markdown and HTML by their own rules when it looks for a copy of outside text, so it sees through a tag with a `>` in an attribute, a tag, comment or link that crosses a line, a link whose address nests brackets, a footnote's mark, and an underscore that marks part of a word. A link inside a quoted phrase in brackets is seen through as well. An outside page of comments that never close no longer slows a brief. A tag or a link that a quote's or a list's own marks break in two is still not seen through.
+- The small-change section of the sprint reference says which undeclared files are caught. Production files rule the change out. A test, a markdown file or anything under `sdlc-studio/` does not. The review brief names one only when it is outside `sdlc-studio/`, its commit names the unit, and no other unit that commit names declares it. The page had said that any undeclared file ruled the change out.
+- A brief fences a copy of outside text that differs from its source only in characters that print as nothing, such as a zero-width space, in how a letter is stored, or in its markdown or HTML: a mark, a tag, a comment or a footnote's number inside a word, or a link on some or part of its words. Each text is compared as written, less its marks, and as it reads once rendered. A letter swapped for a look-alike of another alphabet is still not seen through.
+- The review brief's unit diff fences a copied title whose single letter is in quotes, as BG2173 does for the brief's other parts.
+- A copied title whose single letter is in quotes, such as `Move to "B"`, is fenced in a brief. The letter was taken for the opening of a Python string, and the title was then too short or too common to compare.
+- `tools/remote-gate.sh push --release` records the gate host's green whatever this clone's own release verify last said of the commit. `release_cut.py record-green` takes `--elsewhere` for a `gate.py --release --full` that passed on another machine and stamps it as a full verify, which `tag-check` accepts. Without the flag it still refuses a commit this clone last recorded red. The release gate's mode line counts the criteria it took by reference among those not run.
+- A unit that a run delivered still owes that run's close when it is reopened later and closed again on the small-change path, whether no run is open or a later run holds it. The reopen excused it. `Small-change-delivered` names each run that delivered the unit, a reopen takes out only the open run's name, and the unit's base is the last named run's, so work committed before a later run took the unit stays in its review brief. An empty `Small-change` field comes back empty, which the path refuses.
+- The review brief's unit diff finds a sentence split over two adjacent prefixed strings when the second half opens with a space or a mark, and a quoted title ending in a single letter whatever follows its closing quote.
+- A brief fences a copied title that ends in a single letter such as `B`, whatever follows its closing quote, and a copied sentence split over two prefixed strings, wherever the space between the halves falls. A letter a Python string can open with (`b`, `f`, `r`, `t`, `u` or a pair such as `rb`) may stand between the words of a copy, and one the source holds must be in the copy.
+- Outside a run, an approval by a reviewer who names no seat no longer hands a seat that has used its review rounds two more. A seat's count ends only at an approval followed by that seat's own next review, and reviews the reviewers who name no seat finished among themselves count against no seat but for the last. A seat refused because of such a reviewer's rounds is told how many rounds are counted for it, not that it recorded them.
+- Two runs opened within the same second are read back from the archive in the order they were archived. Their random ids decided it before, so a reader after the newest run that held a unit could take the older one's base.
+- A unit on the small-change path that a run held and did not deliver is still refused a delivered status without its review, by every way out of the run: a drop, a swap, a carry at the review cap, a called sprint or a stopped run. Its `Small-change` field stays until a run delivers it, so its review brief still carries its diff from the base it recorded. A unit reopened after a run delivered it goes back on the path from the same base, kept meanwhile in a `Small-change-delivered` field.
+- A release's evidence pack names every close of a unit that took the small-change path more than once since the previous release. It named the last one alone, so the earlier change shipped unsaid. A unit whose file was removed after its close is no longer called reopened.
+- No tag passes on a criterion that CI only says it ran. A CI job can be green with a test skipped, deselected or never collected, and no reading of the test files finds every way. `gate.py --release --full`, the form to run before a tag, now executes every criterion whatever `gate.ci_reuse` says, and `release_cut.py tag-check` refuses a green that took one by reference, naming the count and the CI run. Without `--full`, reuse still applies, and an empty `conftest.py` no longer turns it off. `record-green` now refuses a commit whose own release verify was red.
+- The review brief's unit diff finds a copy of outside text in a script with no spaces between words, and one split over adjacent Python strings that carry a prefix such as `f`.
+- A brief fences copied outside text written in a script with no spaces between words, such as Japanese, Chinese or Thai, quoted or not. A whole sentence of it was read as one word, so a copy printed as the project's own. Each letter of such a script now counts as a word.
+- A release gate sent to the gate host with `tools/remote-gate.sh push --release` always verifies every criterion. The host keeps its records between runs, so a second gate there ran changed-only, and the green recorded on this machine did not say so.
+- Outside a run, `critic.py record` now counts `review.max_rounds` for each reviewing seat rather than for the unit. A high-risk small fix that one seat rejects, and then approves once repaired, used both rounds of the default cap, so the second seat it needs was refused and the fix could not close. Each seat is still held to the cap on its own rounds, a reviewer who names no seat shares every seat's, and a refusal names the seat and the `--ruling` that grants one more. In a run the count is as it was, and so it is for a unit once carried at the cap.
+
+  A small fix whose approvals hold no record of the code they judged is now refused for that reason. Two such approvals were reported as one seat's.
+- The warning about a review recorded with an unknown model no longer names a step that fails. It said to record the verdict again with `--reviewer-model`, which is refused for a verdict file already recorded, and spends a review round for a REJECT. It now says the row stays as it is and the flag belongs on the next one.
+- Tests hold three refusals on an unreadable record: a path git cannot answer for is read as outside text, a run record that cannot be read holds no unit, and a review that cannot be read is not counted as given. No shipped behaviour changes.
+- **BG2151: the pages name the full release gate before a tag.** The gate help, the
+  arguments page, the doctrine, the script reference, the release checklist and `SKILL.md` said to
+  tag on `gate.py --release`, which runs only the stories the changed files reach once a full
+  verify is on record. They now give `gate.py --release --full`, and `help/gate.md` says what the
+  default leaves out, which records the lane writes under `sdlc-studio/.local/`, and that
+  `tag-check` refuses a changed-only green.
+- A unit that took the small-change path and was then delivered by a run now owes that run's close. The run clears the unit's `Small-change` field at the move to a delivered status and says so with the base it held, so `close_owed.py detect` lists the unit when the run stopped with no close, where the old field excused it. The unit's base is then the run's. A unit that only took the path still owes no close.
+- A unit in the top risk class now needs two independent seats on the small-change path too. `transition.py set` refuses it a delivered status (Done, Fixed, Verified, Closed) on one seat's approval, naming the seat owed and the `critic.py brief` command for it. Both seats must have approved the same code, since the last rejection. `close_owed.py detect` asks the same of a closed one, so a unit forced closed on one seat still owes a sprint close. An approval that does not count is now refused for its own reason: under `review.cross_family: block` a same-family approval names the two models' family, where it was called a self-review.
+- **BG2148: CI reuse no longer hides a red criterion from a tag.** With `gate.ci_reuse` on, the release
+  verify referred a whole story to a green CI job that ran its test files, even when a criterion
+  had no `Verify:` line or named a test that was gone or that the job had skipped. Such a story
+  is now executed when its files show it, and so is one whose criterion records an author's
+  `Verified: no`. `release_cut.py record-green` writes the count of criteria verified by reference
+  and the CI run id onto the green stamp. A stamp from before this change reads as it did.
+- A release's evidence pack now names the changes that shipped without a run. A section after the risk groups lists each story or bug that took the small-change path to a delivered status since the previous release, with each commit that closed it, the base it is measured from and its independent review, and says that no run report or signature covers it. A unit that a named report also delivered is listed too, as is one reopened since, and each says so. With none, the pack says so. The previous release is read from the committed `releases.jsonl`; one that cannot be placed refuses a pack with such a change to list. The evidence annex moves to version 1.15, and a pack written under an earlier version still passes `release_cut.py tag-check`.
+- `sprint.py lane review` names exactly the seats a high-risk unit still owes. A unit built at the qa seat with one approval was told that both were held, and a third seat was asked again when two approvals already counted.
+- `small_change.py check`, and the transition that closes a small fix, no longer count another unit's commits against it. A file changed since the base is left out when every commit that touched it names another story or bug, and not this one, in its subject or a `Refs:` trailer. A commit naming this unit or no unit still counts, as do a merge commit, a history git cannot read, and every uncommitted or untracked file.
+- `critic.py record` now warns when a verdict's reviewer model is recorded as unknown, naming `--reviewer-model`, and `sprint.py lane accept` passes the warning on. The record command a brief prints carries `--reviewer-model '<model id>'` for the caller to fill; run with the placeholder left in, it records as if no model had been given.
+- A small fix now closes only on the code its approving reviewer read. For a unit on the small-change path the verdict row records the content and mode of each declared file, as they were when the brief it answers was cut, and the move to a delivered terminal status is refused, naming the file, when one has since been committed, edited, staged, added or deleted, or had its mode alone changed. Content and mode are compared, so approving first and committing the same content afterwards still closes. The move is also refused when an executable criterion has no recorded green `verify_ac.py run` over the files as they stand. Files under `sdlc-studio/` are not compared. Where `core.fileMode` is false the mode read is the index's, as git does.
+
+  An approval holds no such record when no brief for it was cut in this checkout, or its brief was cut before `small_change.py start` or before this release: the refusal says so and names the brief to run again. A small fix already closed stays closed and accounted when later work changes the same file.
+- A brief no longer prints another unit's external text as plain text. The file history of `sprint.py lane brief` and `critic.py brief` quoted the title and review findings of every delivered unit that changed the same files. A unit of outside text now keeps only its id, status, date and plain paths in its row, and its title and findings follow in the same fence its own brief uses. The bug that carries such a unit at the review cap is fenced as that unit is. Everything else a brief prints is held to one rule: a copy is a run of 6 consecutive words of an external artefact's body or of a finding recorded against it, or a title or finding of three to five words whole, wherever its lines break. A unit of the project's own that repeats such words has its title and criteria fenced, whether or not it names the source, and so has any line of the sprint goal, a lesson, a TRD constraint, a binding decision, a seat's learnings, the blast note or a repair's findings; an approach note or a re-review's prior findings are fenced whole. Text put in other words cannot be detected and prints as the project's own. A workspace holding no external text gets the briefs it got before.
+- `sprint plan` names a request that a unit's `Delivers` gives only in a parenthesised note when no file carries it. `Delivers: the login change (CR0099)` with no CR0099 on disk entered a run unnamed. An unresolved id in a note is now passed over only when the same field also names a request outside one.
+- A unit's base is now the one its latest delivery started from, whatever run is open. Once a later run replaces the current run record, `verify_ac.py revert-check`, the review brief and the line-coverage report read the base from the newest archived run that held the unit, so an older `Small-change` base no longer comes back and lets `revert-check` pass over an uncovered edit. A small change recorded after that run still uses its own base.
+- The review brief's unit diff fences the workspace files that can copy an external title. An index row or an epic breakdown line quoting one was printed as plain text, in the external unit's own brief and in an ordinary unit's. While the workspace holds a unit or request of outside text, the diff of each declared file under `sdlc-studio/` or `changelog.d/`, of `CHANGELOG.md`, and of any other file that repeats a run of 6 consecutive words of that text is inside a fence, as is a commit subject that names the unit or repeats it. The words are found across line breaks, in a code comment or a docstring as in a page. Other code is diffed as before.
+- The review brief's unit diff for a unit of outside text now leaves out any declared path that holds the unit's own artefact or a request's: a directory containing it, a pathspec pattern git matches to it, or the old name of a renamed one. Before, only the artefact's exact path was left out, so a declared directory printed the outside text unfenced.
+- A story or bug that took the small-change path and is already at a delivered terminal status now moves to another (Fixed to Verified or Closed) on the independent review alone. The path's limits are not asked again, so a unit that outgrew the path and was delivered through a run is no longer stuck at Fixed once that run closes. Leaving any other status is judged as before, and a unit forced to Fixed with no review is still refused.
+- An ended run's base now counts for a unit when it is later than the commit its `Small-change` field recorded, so a unit delivered again through a run is measured from that run's base and not from the older small fix. `revert-check`, the review brief and the line-coverage report all read it. The field still stands when it is the later of the two, when the two are unrelated or git cannot read them, and an open run that holds the unit still comes first.
+- The shipped price table now lists Claude Opus 5.6 and Claude Sonnet 5.6 at Anthropic's list
+  rates, so a run on either model has a dollar cost instead of being reported as not priced.
+- A `Provenance` stamp is read by its first word. `external (github #12)`, or `external` in backticks or emphasis, was read as the project's own text, so its shell verifiers ran, its briefs were not fenced and `sprint plan` did not name it. `internal`, an absent stamp and `externalised docs` read as before.
+- The test suite no longer fails at random when `test_sprint` runs before `test_carried_reviewer_id` in one worker. The sprint tests' `critic` loader puts the module registry back as it was, and the carried-reviewer test patches the module `sprint` reads.
+- **BG2131: the reviewer-dispatch brief no longer names the builder's family from a run that staged nothing.** With only such a run, the unit's recorded `author-model` stands, or the brief says it is not recorded.
+- **BG2130: a run that staged nothing names no builder to `lane accept`.** `builder_of` reads a record holding `staged: []` as having built nothing, so a high-risk unit's two same-family approvals are no longer recorded against that run's model under `review.cross_family: block`. A misspelt family setting is now a refusal with exit 2 naming the key, not an uncaught error.
+- **A `Delivers` field is read the way every other field is.** An external request named on a `·`
+  metadata run, on a line with no `>` mark or as the dashless v3 id was missed, so `sprint plan
+  --write` and `batch add` admitted the unit unnamed. Each field is now read by
+  `sdlc_md.field_values` and only up to the next field, so `CR0002 · **Epic:** EP0077` no longer
+  refuses a unit for EP0077. A `·` that no field follows stays
+  part of the list, so `CR0002 · CR0001` names both. An id written only in a parenthesised note
+  is no missing request, though one naming an external artefact still counts as a source.
+  After `sprint boundary --confirm-external US0002` the stop no longer
+  lists US0002 among the units nobody confirmed.
+- **BG2128: a light re-review of a repair that added a file to the unit's Affects is held for the full tier.** `conformance.repair_count_pending` trusts the pending paperwork commit only when every file the unit declares today is declared by its file at HEAD, so `lane accept`, `critiqued_unmet` and the depth notice agree after that commit.
+- **BG2127: `lane review` names a high-risk unit's owed seats from the briefs on disk.** Each saved brief's seat is read from the file's own opening line, never from the ledger, and a brief counts only while the verdict file it names is unwritten; a seat whose approval still counts is left out, a seat with no saved brief gets the `critic.py brief` command, and the unit's own line is its first owed seat's brief. Ids are compared through their record key, so `US-0002`, `us0002` and `US0002` are one unit. The `sdlc-reviewer` definition now reviews each unit its prompt names.
+- **The PRD Changelog check no longer refuses a commit with a traceback under an 8-bit locale or
+  over a staged PRD holding a byte that is not UTF-8.** It reads git as UTF-8 with replacement, as
+  does the commit-msg hook's refusal log, so such a commit is judged, not refused.
+- **`small_change.py` reads a unit's declared paths once, normalised and deduplicated.** `src/b.py`,
+  `./src/b.py`, `src//b.py` and `src/x/../b.py` are one file for the protected and spec globs (a glob
+  written `./src/b.py` matches too), the production-file count and the run-share and outgrown
+  comparisons. A path outside the repository is refused, and `start` refuses a finished unit that
+  already carries a base.
+- **The whole-suite lint advice names Verify forms the verifier accepts.** `verify_ac.py lint`
+  advised `npx vitest run <file> -t "name"` and `npx playwright test --grep @tag`, which
+  `verify_ac.py run` refuses as an unrecognised verifier. It now advises
+  `vitest <file> -t "name"` and `shell npx playwright test --grep @tag`, and a test puts every
+  form the lint and the story template advise through the verifier's own parser.
+- **README's 6.3 cost paragraph names Cursor again.** It lists the harness stores the token meter
+  reads, and the meter reads Cursor's, not Grok Build's; the README's harness sentence keeps
+  Grok Build.
+- `sprint lane accept` no longer moves a unit Done on an independent APPROVE taken below the review depth conformance demands: it records the APPROVE, holds the unit and names the full-tier brief to run. The re-review brief of a repair whose Affects gained a file since its full-tier REJECT is now written at the full tier, and the full-tier verdict that answers a depth hold takes the held round, so the review cap no longer leaves a decision ruling as the only route. A repair's light re-review whose full-tier REJECT row is not yet committed, as in the drive's order, is not held unless the unit's Affects gained a file that HEAD does not declare: `conformance.depth_owed` reads `conformance.repair_count_pending`, as the depth warning of `critic.py record` does, so the two cannot disagree. `lane accept --unit` with no verdict asks the same depth question before it moves a unit whose gaps a commit has closed.
+- **BG2120: the Claude Code plugin installs its skill from a checkout that keeps no symlinks.** The
+  marketplace entry now names the skill folder `.claude/skills/sdlc-studio` as its plugin root
+  (`strict` false, `skills` `["./"]`) and the `plugin/skills` symlink is gone, so a clone made with
+  `core.symlinks=false` no longer installs a plugin with no skill. `tools/plugin_manifest_check.py`
+  refuses a plugin root reached through a symlink, a leftover `plugin/` folder and a
+  `skills/sdlc-studio` that is a plain file, naming the path. `docs/INSTALL.md` says the Agent
+  Plugins and Gemini routes need a checkout that keeps symlinks (`core.symlinks`) and that
+  `install.sh` needs none.
+- **BG2119: US1480 and US1481 stamp a test their own class defines.** The harness evidence
+  run test moved from the shared mixin onto each of the Copilot and Codex run classes as a thin
+  method calling one shared helper, so the retired-surface check no longer reads the stamped
+  node as deleted. The assertions are unchanged and both nodes still run.
+- **The PRD Changelog-row refusal now holds with `sdlc.gateHost` set, and `test_lean_prd_refresh.py` judges committed history only.** The check runs in the commit-msg hook on this machine, from the message file git handed the hook and the staged PRD, so a gate host that judges a wrapped commit cannot turn it into a pass. A `#` comment line names no unit, and a message naming no unit is told to name one in the subject rather than to give a commit hash.
+- **BG2117: US1444 AC2 verifies on the Lint run.** Its Verify line now names
+  `ExampleParseCheckTests::test_every_shipped_example_names_a_real_script_whose_parser_accepts_it`,
+  which runs outside the boundary suite, instead of the boundary-only whole-tree run the weekly
+  corpus-verify job skipped and read red. The parse check names a missing script, an unknown flag
+  or verb, a missing required flag and a skip with no reason; a traceback at run time is still
+  caught only at the push boundary.
+- **BG2116: two passing tests no longer print an uncaptured diagnostic line.** The drive-step
+  test for a REJECT sharing a held round captures and asserts the WARNING that author
+  'builder' lacks the holder (role) form, and the close-writers lint test for a graduation CR
+  captures and asserts the warning that authored criteria carry no verifier.
+- **BG2115: the commit hooks' test selection reaches the repo-wide invariant modules.** A staged agent card (`.claude/agents/*.md`) or agent template selects `test_agent_definitions.py`, a staged script selects `test_lean_config_keys_read.py`, and a staged test module selects `test_repo_hygiene.py`. All three come from entries of the one declared map `gate.INVENTORY_TESTS`, so a new invariant module is one entry.
+- **BG2114: `reference-config.md` documents `gate.flake_bug_after` and `gate.solo_retry_timeout_factor`.** Each has a row in the gate table with its default (3 for both) and what it does.
+- **BG2113: `test_sprint.py` ends with its `__main__` guard.** The guard sat above `RoundTwoHandoverBriefTierTests`, so running the file directly never ran that class; it is now the file's last statement.
+- **BG2112: the shipped builder and reviewer agent cards carry the load-tolerance and no-live-identifier lines.** `templates/agents/sdlc-builder.md` and `sdlc-reviewer.md` are now byte-identical to the cards installed under `.claude/agents/`, so a fresh install gets US1472's wall-clock and fixture-identifier rules.
+- **BG2111: a criterion red on any Verify line is never reported as flaky.** `verify_story` now
+  adds a criterion's retried lines to the flaky list only when the criterion as a whole is green,
+  so a criterion with one line that is red only under parallel load and another that is red alone
+  fails the lane and is absent from the flaky list and from the flake history.
+- **BG2110: an unrecognised `gate.full_verify_every` no longer disables the scheduled full verify.** A value that is not `weekly`, `never`, `off`, `none` or a whole number of 1 or more falls back to the default `weekly` schedule, and the release verify report names the bad value.
+- **BG2109: the release verify ceiling test gives the same verdict alone and inside a selection.**
+  `test_the_verify_ceiling_defaults_to_the_gate_host_figure` now holds `sys.modules["verify_ac"]`
+  on the module object it patches for the length of the call, so the `import verify_ac` inside
+  `gate._verify_acs` and the recorder cannot name different modules, and it fails with a plain
+  message if the lane ran no verifier. The 900 s default and the override are asserted as before.
+- **A commit that changes `sdlc-studio/prd.md` is refused by the commit-msg hook when the PRD's Changelog has no row naming a unit its subject names.** `tools/prd_changelog_row.py` judges the staged PRD against the message being committed, inside the hook's message lane and before any suite runs or goes to a gate host. The refusal names the unit id the row must carry, and ends with the PRD remedy; a unit id in the message body alone does not count, and a message that is not UTF-8 is judged, not refused. The hook cannot tell an amend: `git commit --amend` is judged as a new commit on HEAD, so the committed-history check at push is what judges the final commit.
+- **BG2107: the PRD's Changelog table names the evidence annex's move to 1.12.** BG2106 changed the
+  PRD's annex row with no Changelog row, so the PRD refresh check was red on `main`; the row is added
+  and names both BG2106 and BG2107, since each commit that changes the PRD must be named.
+- **BG2106: the evidence annex reads 1.12 for the `dollar_basis` envelope mark.** BG2094 added the
+  mark after 1.11 shipped, so a page stamped 1.11 might or might not carry it. The annex masthead and
+  `sprint_report.EVIDENCE_SCHEMA_VERSION` now read 1.12, and the annex names `dollar_basis` as added in 1.12.
+- **BG2105: a lane brief carries only the build lessons that bear on its unit, and a multi-unit
+  lane prints the block once.** `sprint lane brief` ranks the build lessons by how many of their
+  own named files and commands appear in the unit's Affects, criteria and reach (a lesson's
+  `lib/lanes.py` matches a unit's `scripts/lanes.py`, and its `changelog.d/<id>.md` matches a real fragment),
+  then by hits, carries at most eight, and names the rest by id with a pointer to
+  `lessons.py classes`. The text of a lane of several units prints the block with the first
+  unit and a one-line pointer in each later one; a brief rendered alone still carries its own
+  block. `phase_digest` and the JSON dispatch still carry every live class.
+- `HostScopeTests._path_without` in `tools/tests/test_gate_prereqs.py` skips a PATH entry it
+  cannot stat, such as a symlink into a directory the running user cannot traverse, instead of
+  raising `PermissionError`, so the host-scope and release-scope tests reach their assertions on
+  any host. A new test builds a PATH directory holding a symlink into a mode-000 directory.
+- The evidence annex's Report envelope keys table now lists `dollar_basis`, the rule mark
+  `sprint_report.build_report` stamps on a page whose cost line says its dollars are price-table
+  dollars and whether they are complete, so every top-level key a filed report can carry has a row.
+- The drive's round-2 handover brief is now taken at the deeper of the unit's risk band and the tier its standing REJECT was recorded at. `sprint.py drive step` passes that tier as `--tier` to `critic.py brief --rejoinder`, so a full-band unit's repair round is no longer briefed light, and a light-band unit whose REJECT was full is not briefed lighter than it.
+- **BG2101: a lane question's `Answered-by:` release check closes the round 3 findings of
+  BG2095.** An `Answered-by:` naming the unit by an alias or a synced `GH<n>` number that
+  resolves to the unit's own file is refused as the unit itself, not only the typed id. A bug
+  status is matched without regard to case, so `Status: open` is open and a closed one reads
+  `is fixed, not open`. A Reach bullet holding a path then prose, a backticked Sibling, or a
+  `:12-14` range names the plain path. A failed `Answered-by:` no longer overrides a full widening
+  of the unit's Affects, which still answers the question. The docstring now says a filed bug
+  must be open, other than the unit, and name the sibling path. Tests pin each, and kill the
+  survivors of the earlier rounds: the pathless question, every sibling path, the `Widen Affects:`
+  fallback, the open-status set and the case-variant own id.
+- `markdown-it-py` (import name `markdown_it`), which `gate.py` reads a document's code lines
+  with, is now listed in `requirements-dev.txt` so CI and the gate host run the commonmark path,
+  and named in the soft-dependency tables of `AGENTS.md` and `CONTRIBUTING.md` and in the TRD's
+  technology stack, with the behaviour when it is absent: a stdlib reader that fails closed runs.
+- **BG2099: an added or removed skill test module meets its noise check at the commit, on a
+  gate host too.** `gate.py`'s commit-time selection no longer asks whether the interpreter
+  making it has pytest: the commit hook selects with the local `python3` and the gate host
+  `sdlc.gateHost` names runs the selection, so the noise inventory was left to the push on a
+  clone without pytest even where the gate host has it. A change to a skill test module or to
+  `tools/test-noise-baseline.json` now always selects
+  `tools/tests/test_test_noise.py::NoiseBudgetEntryTests`, a `unittest.TestCase` holding the
+  noise budget entry check, which runs under pytest on the gate host and under the hook's
+  unittest lane where pytest is absent. The deferral, and its reason the hook printed only on a
+  skip, are gone.
+- **BG2098: re-closing an older report keeps its row in id order.** Filing a report now places
+  its row in `sdlc-studio/reports/_index.md` in report-id order instead of appending it at the
+  end: a re-filed report's row stays where it was, and a report filed for the first time goes
+  before the first row with a higher id. Re-closing an older run after a newer report is filed
+  no longer leaves the index out of order for the push gate to refuse.
+- **BG2097: the reconcile reference no longer describes a status line that does not exist.**
+  The cadence triggers section said `/sdlc-studio status` reads `.local/reconcile-state.json`
+  and emits a reconcile recommendation, and documented that file's schema; no shipped script
+  reads or writes it. The triggers table stays as advice for the operator, and the page now
+  agrees with `help/status.md` that status prints no reconcile recommendation.
+- `sprint.py lane return` and `lane accept` now take their default per-verifier timeout from the release gate, so `SDLC_VERIFY_TIMEOUT` raises the lane's ceiling as it raises the gate's; sprint.py no longer keeps its own copy of the 900 s figure, and `lane --help` names the gate's ceiling and the variable instead of a number. Re-adding a unit to the batch reads the out-of-batch review base under the key `critic.py record` writes, spelt once in critic.py. The gate-host busy probe takes its directory from one constant, and a test reads `GATE_DIR` from tools/remote-gate.sh and fails when the two differ.
+- **BG2095: `Answered-by:` releases a lane question only with an open bug that holds the
+  sibling.** `sprint lane land` used to release a unit's QUESTION on any id that resolved to a
+  bug, the unit's own and a closed one included. It now refuses, with exit 2 and the reason, an
+  `Answered-by:` naming the unit itself, a bug that is not open, or an open bug whose Affects and
+  Reach leave out one of the question's `Sibling:` paths (the `Widen Affects:` paths when it
+  names no sibling), naming the path left out. The Reach is read as the bug check reads it, so a
+  path inside an HTML comment or a code fence, or under a `## Reach` heading inside a fence,
+  names nothing. An open bug other than the unit whose Affects or Reach names every sibling path
+  still releases the hold, as does a full widening of the unit's Affects on a question with no
+  `Answered-by:` line.
+- The dollars baseline behind the plan's cost budget and the close's cost check counts only
+  pages filed on the current cost basis, and names any page it left out for another basis; the
+  baseline, the close's own figure and the report's cost line each say they are price-table
+  dollars and whether they are complete or a lower bound, by one rule: a page whose dollars
+  name a lower bound or leave a model or total unpriced is partial. `sprint cost --anatomy` marks a role
+  that leaves out an unpriced model as `$x.xx+` and its total row sums the priced dollars with the
+  same mark instead of reading blank. `sprint appetite resize --spend-usd` raises or lowers a
+  run's dollar ceiling on the record, a raise only with `--decision`, and a re-plan refused for a
+  dollar raise names that route.
+- The release cut's evidence pack check no longer calls the committed 6.6.3 pack stale or tells
+  the operator to rebuild it (BG2089). A pack whose head carries the layout line BG2066 wrote,
+  marking it as kept as signed, is left alone; a pack without that line is still rebuilt and
+  refused as stale when it reads differently.
+- help/status.md no longer shows an INTEGRITY section `status.py dashboard` does not print; its
+  index reconciliation section points to `/sdlc-studio reconcile` instead. reference-upgrade.md's
+  bug reach rule names the two exceptions to "does not lift it out": a stripped bug no commit has
+  added yet, and a bug at or before `conformance.adopt_after`. A test pins each page, and the
+  sprint-report template's Dollars column, against what its command does (BG2088).
+- **BG2087: a retired config default or an added test module meets its inventory test at the
+  commit.** `gate.py`'s commit-time selection (`select_tests`) now reads an `INVENTORY_TESTS`
+  table: a change to `templates/config-defaults.yaml` selects `test_lean_migrate_config.py`,
+  `test_lean_breaking_inventory.py` and `test_lean_upgrade_page_docs.py`, and a change to a
+  skill test module or to `tools/test-noise-baseline.json` selects
+  `tools/tests/test_test_noise.py::NoiseBudgetEntryTests`, the class that checks every module's
+  noise entry. The selection is the same whichever interpreter makes it, so the noise check runs
+  at the commit on a gate host as on a clone without pytest. Each refused only at the push gate
+  before. The bug's Reach named `tools/test_selection.py`, which does not exist and never did:
+  the selection lives in `gate.py`, which this change covers.
+- The paperwork a review-cap carry writes is now taken as written by the steps that read it (BG2086). `critic.py brief` writes its `BRIEF: <stem>` line with its own line end and flushes it before the self-check, so with stdout and stderr on one stream the stem no longer runs into the self-check header. The bug a carry files gives its AC1 (invariant) a `manual` Verify line, so `lane accept` takes the carry's APPROVE without a hand edit. On a carried unit, `brief --rejoinder` to a seat other than the one whose REJECT was carried is refused at brief time, naming that seat, rather than issuing a brief whose verdict `record` then refuses.
+- **BG2085: `sprint lane run` runs a repair.** A unit with an unanswered REJECT or a landing the
+  commit hook refused is now run on its repair brief, the unit's brief followed by the repair
+  section that quotes the REJECT or the refusal, as `lane brief --repair` prints it, rather
+  than on the first-build brief. The builder runs in the worktree that built the unit, recreated where the
+  landing removed it or left where a refused landing kept it, and only while that path is a
+  worktree on the branch the land record names; a path anything else occupies, another
+  branch's worktree or a plain directory, is not taken for it. With no kept worktree found it
+  runs in the lane's own, and says so, and a named `--worktree` still wins. Its lane record
+  carries the same fields as a build's, with `repair` true where a build's is false, so `lane
+  return` prices the repair session beside the build's. A unit with neither still gets the
+  build brief alone.
+- **BG2084: lane run and lane return read a unit's landing state.** `sprint.py lane run`
+  refuses a unit already at a terminal status such as Fixed, and a unit whose latest landing
+  committed in the open run, naming that landing, unless the unit's latest verdict is a REJECT
+  recorded after that landing; a repair landed after a REJECT waits on its re-review, so it is
+  refused too. Each landing keeps the count of verdict rows the ledger held when it landed, and
+  a landing kept before that count falls back to the verdict's date. A refused landing still
+  leaves a repair to build. `sprint.py lane return` refuses when any unit it names has a
+  latest landing the commit hook refused, naming it, and records nothing. A lane run record
+  that staged nothing is no longer priced once a later session of the unit staged work, so a
+  unit is priced from the session that built it; a repair session that staged work still adds
+  to its builder's, and a record that keeps no staged list is always priced. A lane run
+  removes a question file an earlier lane left in its worktree once the unit's Affects is
+  widened to hold its paths, or a filed bug answers it, so the builder builds rather than
+  staging nothing.
+- A delivery REJECT recorded at the review cap now stands when the unit leaves its run's batch without a carry, whether by a hand drop or with the run itself. After a failed carry, a `sprint.py batch drop` with any reason other than `carried at the review cap: <bug id>`, or a run ended with the unit still in its batch (`sprint.py stop --force`, or a bare close), let an all-`[pre-existing]` cap REJECT read as answered, so `transition.py set --status Fixed` moved the unit. The Fixed and Done gate now refuses a unit whose current delivery ends in a REJECT at the cap once a run held it on or after that REJECT's day (dropped it, ended with it, or holds it now), and the refusal says so: it names the carry bug when the unit was carried, or the carry instruction when it was not. A cap REJECT that no run held is judged as before. `sprint.py batch drop` still records such a drop, and now warns that the REJECT still stands and names the one reason that carries. A unit carried with that reason drops as before, and its carry bug, not the unit, is what closes.
+- **BG2082: the close's carve-out reads code the way CommonMark does.** Where markdown-it-py is
+  installed, `gate._fenced_lines` takes its code lines from the commonmark preset's fence,
+  code_block and html_block token maps, and the hand-rolled list, quote, fence, HTML and setext
+  rules are gone. Where markdown-it-py is absent, a stdlib reader fails closed: it reads every
+  line from a fence or long HTML block it cannot place to the end of the text as code, and any
+  line indented four or more spaces or by a tab as code, so the close refuses such a key rather
+  than excuse it. A raw HTML block now counts as code. The fail-open shapes of BG1989, BG2000,
+  BG2049, BG2057, BG2080 and BG2081 are pinned closed with markdown-it-py installed and absent.
+  Lines are numbered by the line feed, as the close's diff numbers them: a carriage return
+  alone, which markdown-it reads as a line break, no longer shifts a code block off the line
+  the diff reports, and the close reads its diff as bytes split on the line feed only.
+
 ## [6.7.0] - 2026-12-17
 
 ### Breaking

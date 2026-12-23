@@ -1,7 +1,7 @@
 # Product Requirements Document
 
 **Project:** SDLC Studio
-**Version:** 6.7.0
+**Version:** 6.8.0
 **Last Updated:** 2026-12-17
 **Status:** Generated (brownfield extraction; epics/stories validated and closed out 2026-07-09, commit 841471e)
 
@@ -11,7 +11,7 @@
 > tests validate the spec against the implementation. Confidence markers and
 > status values are defined at the foot of this document.
 >
-> **Coverage:** v6.7.0 as cut, plus the 6.8 work on `main` since. The v6 line
+> **Coverage:** v6.8.0 as cut, plus the 6.9 work on `main` since. The v6 line
 > covers the refusal gates (the breakdown gate, the executable-criteria gate on
 > Done, the vacuous-verifier refusal), one independent review per unit and one
 > signature per run (`sprint sign`), the cost work that made the gate cheap enough
@@ -224,7 +224,7 @@ importing it.
 
 ## 3. Feature Inventory
 
-Baseline: v6.7.0 as cut, plus the 6.8 work on `main` (the skill is in production
+Baseline: v6.8.0 as cut, plus the 6.9 work on `main` (the skill is in production
 use); each row's Status column gives its feature's state. Confidence **[HIGH]**
 unless noted – extracted directly from source. The Epic column maps each feature to
 its owning epic (see `sdlc-studio/epics/`); a few rows delivered before the
@@ -329,7 +329,7 @@ per-request epic decomposition cite their governing RFC or CR instead.
 | Boundary gates | `gate.py --boundary push` adds the `full-suite` lane, the whole suite run once, to the standard lanes and judges conformance and validate over the pushed range; `--boundary release` adds the `release-rehearsal` and `module-alone` lanes beside it. A boundary declines a green verdict a partial run earned. This repository's pre-push hook runs `release` for a commit a pushed tag points at and `push` for the rest | Complete | High | help/gate.md, scripts/gate.py, .githooks/pre-push | EP0177, EP0214, EP0261 |
 | Risk-banded review | `critic.py brief` derives a unit's review tier from its risk band, `route.py`'s difficulty estimate: a trivial or low band gets the light brief and a medium or worse one the full adversarial pass, and an unresolvable band fails towards full. The light tier leaves out the file history and the claim inventory, cuts the diff at a lower line cap and states a smaller tool-call budget. `--tier` overrides the derivation and is recorded as an explicit choice | Complete | High | reference-review.md, scripts/critic.py, scripts/route.py | EP0208 |
 | Line coverage gate | `review.line_coverage` sets what a story's Done or a bug's Fixed does with an added line the unit's own verifiers never executed, measured by `verify_ac.py run --coverage` at the transition: `block` refuses, naming the file and the line; `report` prints the count and proceeds; `off`, the shipped default, collects nothing. `verify_ac.py coverage rule` rules one uncovered line equivalent, inside the artefact. Needs `coverage` 7.10 or later, an optional dependency | Complete | Medium | help/verify.md, scripts/verify_ac.py, scripts/transition.py | EP0247 |
-| Changelog fragments and release cut | Release notes are composed from per-unit fragments under `changelog.d/`, and `changelog.py check` lists any not yet composed. `release_cut.py changelog-cut --version X.Y.Z` composes them into `[Unreleased]` and moves that body under a new versioned heading; `record-green` stamps the commit the pre-tag gate passed on, refusing one whose own release verify was red, and `tag-check` refuses a tag unless that stamp names the tagged commit and CI passed on it, asked of the forge with `gh run list`. Only a clone with no remote, or one whose forge `gh` cannot address (a non-GitHub forge), is let through without that answer; an absent or unauthenticated `gh` refuses the tag | Complete | Medium | reference-scripts-domain.md, scripts/changelog.py, scripts/release_cut.py | EP0058, EP0117 |
+| Changelog fragments and release cut | Release notes are composed from per-unit fragments under `changelog.d/`, and `changelog.py check` lists any not yet composed. `release_cut.py changelog-cut --version X.Y.Z` composes them into `[Unreleased]` and moves that body under a new versioned heading; `record-green` stamps the commit the pre-tag gate passed on, refusing one whose own release verify was red, and takes `--elsewhere` when the gate passed on another machine, and `tag-check` refuses a tag unless that stamp names the tagged commit and CI passed on it, asked of the forge with `gh run list`. Only a clone with no remote, or one whose forge `gh` cannot address (a non-GitHub forge), is let through without that answer; an absent or unauthenticated `gh` refuses the tag | Complete | Medium | reference-scripts-domain.md, scripts/changelog.py, scripts/release_cut.py | EP0058, EP0117 |
 | Sprint report and sign | `sprint.py close --retro RETROxxxx` runs the close as one chain (the steps are listed in section 4), once its preconditions hold (a sprint goal and its goal verdict), and files the run's one-page report, `RPTxxxx` under `sdlc-studio/reports/`, derived from the run's own artefacts. `sprint.py sign` then seals the run under one principal, moving the batch to its terminal statuses. It refuses a report that is not the run's, a tree changed since the close, a page that no longer re-derives to what was filed, a principal who is a unit's author or a reviewer recorded on it, and a run whose close recorded it not ready to sign: an unwaived outstanding or expired compulsory checklist item, the goal-judged row included while the goal panel is silent. The report leads with one readiness verdict, READY TO SIGN or NOT READY TO SIGN: <n> item(s): <ids>, and its HTML page reads DRAFT until it is ready. `/sdlc-studio sprint sign "<name>"` (`sprint.py sign "<name>"`) signs by naming only who signs | Complete | High | reference-sprint.md, scripts/sprint.py, scripts/sprint_report.py | EP0048, EP0192, EP0255, EP0404, EP0405, EP0406 |
 | Multi-harness token meter | The cost axis reads the store of the harness running the session (`lib/token_meters.py`): Claude Code's transcripts, Codex CLI's state store, Copilot CLI's session events, OpenCode's database, or Cursor's cloud usage API, CLI chat store or hook ledger. `SDLC_STUDIO_HARNESS` names the harness, else the one harness the environment signals, else the one whose store is on disk; two candidates read as not measured, never a sum | Complete | High | reference-sprint.md#token-meters, scripts/lib/token_meters.py, scripts/lib/meter_cursor.py | EP0274, EP0299 (US0986, US0987, US0988, US0989, US0990, US1127) |
 | Price table and dollar cost | A dated per-model price table, `templates/model-prices.json` (`pricing.models` adds or replaces a model), prices each reading per model through `scripts/lib/prices.py`. The run report states a Dollar cost row, Dollars per point and each unit's dollars, marks the table STALE past `pricing.stale_after_days`, and names a model the table does not list rather than counting it as $0 | Complete | High | reference-sprint.md#dollar-cost, reference-config.md#pricing, scripts/lib/prices.py | EP0299, EP0300 (US1122, US1123, US1135) |
@@ -957,6 +957,7 @@ none.
 | 2026-12-22 | 6.8.0 | Evidence annex version (BG2147): the Evidence annex and committed run record row cites the annex at version 1.15, which adds the evidence pack's section of small changes shipped with no run report |
 | 2026-12-22 | 6.8.0 | What 6.8 ships (BG2156): eight Feature Inventory rows (the small-change path, outside text as data, the reviewer's model and family, joint briefs and review dispatch, the release verify modes, the two lints, the host-load probe and the plugin packages), `agents.harnesses` on the Lean subagent definitions row, their keys in the flags table, and the release gate's CI read in Security and External Services |
 | 2026-12-22 | 6.8.0 | BG2162: the release-gate rows say that CI reuse never applies under `--full` and that `tag-check` refuses a green that used it, and name the due full run |
+| 2026-12-23 | 6.8.0 | Release cut (US1485): the Version field, the Coverage note and the Feature Inventory baseline read v6.8.0 as cut, plus the 6.9 work on `main`, and the release-cut row names `record-green --elsewhere` (BG2172) |
 
 ---
 

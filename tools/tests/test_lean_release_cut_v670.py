@@ -418,8 +418,8 @@ class ReleaseCutTests(unittest.TestCase):
                                  spec_problems({rel: old}))
                 cov = v65.COVERAGE.search(text)
                 stale = text.replace(cov.group(0), cov.group(0).replace(cov.group(1), "6.6.3"))
-                self.assertIn(f"{rel}'s Coverage reads [('6.6.3', '6.8')], not one at or above "
-                              "v6.7.0", spec_problems({rel: stale}))
+                self.assertIn(f"{rel}'s Coverage reads [('6.6.3', '{cov.group(2)}')], not one at "
+                              "or above v6.7.0", spec_problems({rel: stale}))
                 self.assertEqual([f"{rel}'s Coverage reads {[cov.groups()] * 2}, not one at or "
                                   "above v6.7.0"], spec_problems({rel: f"{text}\n{cov.group(0)}"}))
                 self.assertEqual([f"{rel} has no revision row naming US1465"],

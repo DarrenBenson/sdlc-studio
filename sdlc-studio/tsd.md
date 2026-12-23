@@ -1,7 +1,7 @@
 # Test Strategy Document
 
 > **Project:** SDLC Studio
-> **Version:** 6.7.0
+> **Version:** 6.8.0
 > **Last Updated:** 2026-12-17
 > **Status:** In Progress
 >
@@ -14,7 +14,7 @@
 > Consistent with PRD section 5 (Non-Functional Requirements) and section 10
 > (Quality Assessment), and with the TRD component and script inventory.
 >
-> **Coverage:** v6.7.0 as cut, plus the 6.8 work on `main` since. The
+> **Coverage:** v6.8.0 as cut, plus the 6.9 work on `main` since. The
 > document version tracks the product version; it is not itself a release artefact.
 
 ---
@@ -954,6 +954,7 @@ one is set (see Pipeline Stages), whose `full-suite` lane runs both suites once,
 | 2026-12-22 | BG2151 | The release gate is named as `gate.py --release --full` wherever it is the manual pre-tag step, and the `--release` row says what the default leaves out |
 | 2026-12-22 | BG2156 | The differential tests' oracle is `markdown-it-py` first and `node` second. The section gains the release verify modes, the lone retry, CI reuse, the small-change close gate and the outside-text fence, and the tools table the plugin manifest and PRD Changelog row checkers (TSD-1) |
 | 2026-12-22 | BG2162 | The CI reuse row says it never applies under `--full` |
+| 2026-12-23 | US1485 | The release cut: the header's Version moves to 6.8.0 and its Coverage baseline to v6.8.0, with the 6.9 work on `main` beside it |
 
 ---
 

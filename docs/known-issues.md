@@ -4,19 +4,25 @@ The defects SDLC Studio knows about and has chosen to ship. This page is the dis
 half of the release bar: a project that hides its open findings is asking to be trusted
 rather than read.
 
-## The bar v6.7 is held to
+## The bar v6.8 is held to
 
-**Fewer than 20 open bugs at the tag, and none at Medium or above.** The bar tightens from
-v6.5's fifty. A finding either reaches a terminal status or ships open at Low severity,
-listed below by id.
+**Fewer than 10 open bugs at the tag, and none at Medium or above.** The bar tightens from
+v6.7's twenty (D0735). A finding either reaches a terminal status or ships open at Low
+severity, listed below by id.
 
-**Low findings ship open, listed here by id, triaged to v6.8.** Each is a real
+**Low findings ship open, listed here by id, triaged to v6.9.** Each is a real
 defect with a reproduction and, in most cases, a proposed fix. None of them stops the
 lifecycle running. They are listed rather than closed, because closing a bug to make a
 release look clean is the practice this tool exists to prevent.
 
 Each id below is a file in `sdlc-studio/bugs/` in the source repository, carrying the
 evidence, the reproduction and the proposed fix in full.
+
+## The bar v6.7 was held to, kept as history
+
+**Fewer than 20 open bugs at the tag, and none at Medium or above.** The bar tightens from
+v6.5's fifty. A finding either reaches a terminal status or ships open at Low severity,
+listed below by id.
 
 ## The bar v6.5 was held to, kept as history
 
@@ -45,31 +51,21 @@ severity; it moved on 2026-08-11, because holding a release for findings that ar
 but not release-blocking had cost a month and was buying nothing a disclosure could not
 buy honestly.
 
-## Triaged to v6.8
+## Triaged to v6.9
 
 | Id | Severity | Finding |
 | --- | --- | --- |
-| `BG1989` | Low | The carve-out may still excuse a key in one deeply nested quote and fence shape recorded in BG1970's APPROVE |
-| `BG2000` | Low | The carve-out's code reader over-reads a numbered heading item after a paragraph and a line after a nested item's fence |
-| `BG2049` | Low | BG1989 did not converge in review: round 2 REJECT findings |
-| `BG2057` | Low | BG2000 did not converge in review: round 2 REJECT findings |
-| `BG2080` | Low | BG2049 did not converge in review: round 2 REJECT findings |
-| `BG2081` | Low | BG2057 did not converge in review: round 2 REJECT findings |
-| `BG2082` | Low | The close's carve-out reader is a hand-rolled CommonMark reader that does not converge: a fuzz still finds fail-open shapes |
-| `BG2083` | Low | A hand batch drop of a unit carried at the review cap lets transition set Fixed move it without the carry reason |
-| `BG2084` | Low | lane run and lane return misread a unit's landing state |
-| `BG2085` | Low | lane run cannot run a repair: it renders only the first-build brief, so repair cost is unmeasured |
-| `BG2086` | Low | The carry and rejoinder paperwork trips its own refusals |
-| `BG2087` | Low | A retired config key or a new test module reaches only the push gate before its coupled edits are checked |
-| `BG2088` | Low | Three shipped pages over-claim: status INTEGRITY section, upgrade exceptions, report dollars |
-| `BG2089` | Low | `release_cut.py` calls a signed 6.6.3 evidence pack stale and tells the operator to rebuild it |
-| `BG2094` | Low | Dollar cost reporting mixes cost bases, hides a partly priced role and offers no on-record raise of a dollar ceiling |
-| `BG2095` | Low | Answered-by releases a lane question on any bug id, the unit's own included |
-| `BG2096` | Low | Three constants are copied across files with only a comment to keep them in step |
-| `BG2097` | Low | reference-reconcile.md says status reads reconcile-state.json and prints a reconcile line, but no script reads that file |
-| `BG2098` | Low | Re-closing a report moves its row to the end of the reports index, out of id order |
+| `BG2133` | Low | An epic closed after its story took the small-change path is reported as owing a sprint close |
+| `BG2152` | Low | The changed-only release verify leaves out stories that a change does reach |
+| `BG2153` | Low | An upgrade leaves a project's agent cards at their old text and says nothing |
+| `BG2155` | Low | No persona or seat card has a recorded review, and nothing records that they were deferred |
+| `BG2166` | Low | A high-risk small fix that both seats reject once cannot close without a ruling |
+| `BG2167` | Low | A brief fences the project's own Japanese text when it shares one six-letter word with outside text |
+| `BG2175` | Low | An edit committed on the small-change path before a run takes the unit is not in that run's review brief |
+| `BG2183` | Low | A small change closes on criteria that were changed after its review approved it |
+| `BG2189` | Low | The review dispatch crashes on a reviewer id too long to be a file name |
 
-19 findings: 0 Medium, 19 Low.
+9 findings: 0 Medium, 9 Low.
 
 ## Not carried
 

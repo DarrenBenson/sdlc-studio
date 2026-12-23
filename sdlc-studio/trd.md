@@ -1,7 +1,7 @@
 # Technical Requirements Document
 
 **Project:** SDLC Studio
-**Version:** 6.7.0
+**Version:** 6.8.0
 **Status:** Draft
 **Last Updated:** 2026-12-17
 **PRD Reference:** [PRD](./prd.md)
@@ -34,7 +34,7 @@ shared library, the data architecture (markdown artifacts plus JSON state, and t
 two id eras), the gate architecture, soft runtime dependencies, tool-neutral
 portability, and the architectural decisions (ADRs).
 
-Coverage: v6.7.0 as cut, plus the 6.8 work on `main` since. The document version
+Coverage: v6.8.0 as cut, plus the 6.9 work on `main` since. The document version
 tracks the product version; it is not itself a release artefact.
 
 Not covered: the per-command process flows (these live in the `reference-*.md`
@@ -1921,6 +1921,7 @@ touches the component. The constraints below span components.
 | 2026-12-22 | 6.8.0 | BG2151: §3 and §13 name `gate.py --release --full` as the pre-tag form and say what the default leaves out. BG2148: the green stamp's row names its verify mode and its count of criteria verified by reference |
 | 2026-12-22 | 6.8.0 | BG2156: what 6.8 adds to the design: the small-change path and its terminal gate, the fence round outside text with `--confirm-external` and its threat row, the model and family tokens on a verdict row, the release verify modes, lone retry and CI reuse, the native agent files and plugin manifests, the landing's verdict-row count, and `markdown-it-py` among the soft packages (TRD-3) |
 | 2026-12-22 | 6.8.0 | BG2162: §3 says CI reuse stops at a tag. BG2164: a small change's field stays until a run delivers the unit |
+| 2026-12-23 | 6.8.0 | US1485: the release cut. The Version field reads 6.8.0 and the Coverage line v6.8.0 as cut, plus the 6.9 work on `main`; 6.8.0 adds no ADR, and its design changes were recorded under BG2156 |
 
 ---
 
