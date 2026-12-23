@@ -2016,15 +2016,14 @@ _PROVENANCE_LINE_RE = re.compile(r"<!--\s*provenance\s*:", re.I)
 
 
 #: A seat card's claim about the cast: `the Primary (design) persona` then `is`, a comma, a colon
-#: or an opening bracket and a name; or a name then `(Primary)`. With no `persona` after the role
-#: (`the skill's Primary, Maya Okafor`) the same marks count only before a cast member's full name:
-#: a shorter run there may open a clause. Matched over the card's text with newlines as
-#: whitespace, so a claim wrapped across a line break still reads.
+#: or an opening bracket and a name; or a name then `(Primary)`. Matched over the card's text with
+#: newlines as whitespace, so a claim wrapped across a line break still reads. A role with no
+#: `persona` after it is `_bare_role_claims`' to read.
 _CLAIM_ROLES = r"(?P<role>(?i:primary|secondary|negative))"
 _CLAIM_WORD = r"[^\W\d_][\w'’-]*"
 _CLAIM_GAP = r"(?:[ \t]+|[ \t]*\n[ \t]*)"
 _SEAT_CLAIM_RE = re.compile(
-    rf"\b{_CLAIM_ROLES}(?P<persona>\s+(?i:design\s+)?(?i:persona))?(?P<sep>\s+is\s+|\s*[,:(]\s*)"
+    rf"\b{_CLAIM_ROLES}\s+(?i:design\s+)?(?i:persona)(?P<sep>\s+is\s+|\s*[,:(]\s*)"
     rf"(?P<name>{_CLAIM_WORD}(?:{_CLAIM_GAP}{_CLAIM_WORD}){{0,3}})")
 _SEAT_NAMED_ROLE_RE = re.compile(
     rf"(?P<name>(?:{_CLAIM_WORD}{_CLAIM_GAP}){{0,3}}{_CLAIM_WORD})[ \t]*\({_CLAIM_ROLES}\)")
@@ -2113,6 +2112,24 @@ def _resolve_claim(words: list[str], names: list[str]) -> str | None:
     return None
 
 
+def _bare_role_claims(body: str, names: list[str]) -> list[re.Match]:
+    """Claims with no `persona` after the role (`the skill's Primary, Maya Okafor`), found apart
+    from the others so that neither can consume the other's text. Prose uses these words without
+    claiming anything, so one counts only as a capitalised role and a cast member's full name:
+    after `is`, or after a comma, colon or bracket where punctuation or a blank line closes the
+    name. A word straight after the name opens a clause (`Unlike the Primary, Maya Okafor works
+    alone`), and `and`, `or` or another cast name after its comma continues a list."""
+    if not names:
+        return []
+    cast = "|".join(r"\s+".join(map(re.escape, n.split()))
+                    for n in sorted(names, key=len, reverse=True))
+    closed = (r"(?=[,.;:!?)\]\"”`]|['’](?!\w)|\s*[–—]|\s+[-*#|<]|\s*\Z|[ \t]*\n[ \t]*\n)"
+              rf"(?!\s*,\s*(?:(?:and|or)\b|{cast}))")
+    return list(re.finditer(
+        rf"\b(?P<role>Primary|Secondary|Negative)(?:\s+is\s+(?P<is_name>{cast})(?!\w|['’]\w|\s+[A-Z])"
+        rf"|\s*[,:(]\s*(?P<name>{cast})(?!\w){closed})", body))
+
+
 def _seat_persona_findings(path: Path, text: str, cast: tuple[dict, dict | None]) -> list[dict]:
     """A warning for each claim on a seat card naming a persona the cast does not declare
     (`seat-persona-unknown`) or declares in another role (`seat-persona-role`), at the line its
@@ -2131,8 +2148,13 @@ def _seat_persona_findings(path: Path, text: str, cast: tuple[dict, dict | None]
     out: list[dict] = []
     claims = [(m, True) for m in _SEAT_CLAIM_RE.finditer(body)]
     claims += [(m, False) for m in _SEAT_NAMED_ROLE_RE.finditer(body)]
+    claims += [(m, None) for m in _bare_role_claims(body, names)]
     for m, leading in sorted(claims, key=lambda c: c[0].start()):
-        named = _claimed_name(m, leading)
+        if leading is None:
+            group = "name" if m.group("name") else "is_name"
+            named = m.group(group).split(), m.start(group)
+        else:
+            named = _claimed_name(m, leading)
         if named is None:
             continue
         words, at = named
@@ -2140,8 +2162,6 @@ def _seat_persona_findings(path: Path, text: str, cast: tuple[dict, dict | None]
         lineno = body.count("\n", 0, at) + 1
         where = f"line {lineno} (`{lines[lineno - 1].strip()}`)"
         who = _resolve_claim(words, names)
-        if leading and not m.group("persona") and who != " ".join(words):
-            continue
         if who is None and not _reads_as_name(words, m, leading):
             continue
         if who is None:

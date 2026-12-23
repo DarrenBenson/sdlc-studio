@@ -135,26 +135,63 @@ class SeatCastTests(unittest.TestCase):
     def test_a_role_beside_a_full_name_needs_no_word_persona(self) -> None:
         """BG2196. The product seat's own sentence is read, wrapped or not, and so is each
         example of the reference row. MUTANTS: the word `persona` is required again; a first name
-        alone, a longer name or an unknown one is read as a claim; the role is not compared."""
+        alone, a longer name or an unknown one is read as a claim; a clause, a list or the plain
+        adjective is read as one; the role is not compared."""
         row = next(ln for ln in REFERENCE.read_text(encoding="utf-8").splitlines()
                    if ln.startswith("| `seat-persona-role` |"))
-        examples = {"the shipped skill's Primary, Maya Okafor": True,
-                    "the Primary is Maya Okafor": True, "the Primary, Maya": False}
+        examples = {"the shipped skill's Primary, Maya Okafor, decides": True,
+                    "the Primary is Maya Okafor": True, "the Primary, Maya": False,
+                    "Unlike the Primary, Maya Okafor works alone": False,
+                    "the Primary, Maya Okafor, and Trevor Hale": False,
+                    "Cost is secondary: Maya Okafor": False}
         for example in examples:
             self.assertIn(f"`{example}`", row)
         examples |= {"the shipped\n  skill's Primary, Maya\n  Okafor - quoting": True,
                      "the Primary: Maya Okafor": True, "the Primary (Maya Okafor)": True,
                      "the Secondary, Maya Okafor": False, "the Primary, Zed Quill": False,
                      "the Primary, Maya Okafor Smith": False, "the Primary for Maya Okafor": False,
-                     "the Primary. Maya Okafor": False}
+                     "the Primary. Maya Okafor": False,
+                     "the Primary is Maya Okafor Smith": False,
+                     "Unlike the Primary, Maya Okafor's day is short.": False,
+                     "the Primary is Maya Okafor's employer": False,
+                     "the Primary, Maya Okafor, Trevor Hale and Abena Osei": False,
+                     "the Primary, Maya Okafor & Trevor Hale": False,
+                     "Unlike the Primary, Maya Okafor (Secondary) works alone.": False,
+                     "the Primary is Maya Okafor and she decides": True,
+                     "the Primary, Maya Okafor\n\nNext words": True,
+                     "the Primary, Maya Okafor\n  works alone": False,
+                     "the primary is Maya Okafor": False,
+                     "Cost is primary, Maya Okafor, says": False,
+                     "the board is primary (Maya Okafor never opens it).": False,
+                     "the Primary (Maya Okafor never opens it).": False,
+                     "Weigh the goals of the Primary, Maya Okafor and Trevor Hale.": False,
+                     "When it does not serve the Primary, Maya Okafor is asked next.": False}
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            _personas(root, {"Maya Okafor": "Secondary"}, {"Secondary": ["Maya Okafor"]})
+            _personas(root, {"Maya Okafor": "Secondary", "Trevor Hale": "Secondary"},
+                      {"Secondary": ["Maya Okafor", "Trevor Hale"]})
             for example, fires in examples.items():
                 with self.subTest(example=example):
                     _seat(root, "product", "Lena Park", lens=f"- {example}")
                     self.assertEqual([f["rule"] for f in _seats(root)[1]],
                                      ["seat-persona-role"] if fires else [])
+
+    def test_a_bare_role_does_not_hide_the_claim_after_it(self) -> None:
+        """BG2196 round 1: a role without `persona` consumed the claim that has it. MUTANT: one
+        pattern reads both forms."""
+        examples = {"the Secondary, not the Primary persona, Maya Okafor": ["seat-persona-role"],
+                    "the Secondary, or the Negative persona is Maya Okafor": ["seat-persona-role"],
+                    "the Secondary: the Primary persona, Zed Quill, decides":
+                        ["seat-persona-unknown"],
+                    "the Primary, Maya Okafor, not the Negative persona, Maya Okafor":
+                        ["seat-persona-role"] * 2}
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _personas(root, {"Maya Okafor": "Secondary"}, {"Secondary": ["Maya Okafor"]})
+            for example, rules in examples.items():
+                with self.subTest(example=example):
+                    _seat(root, "product", "Lena Park", lens=f"- {example}")
+                    self.assertEqual([f["rule"] for f in _seats(root)[1]], rules)
 
     def test_role_the_registry_does_not_declare_warns(self) -> None:
         """Mutants: never compare the claimed role; compare it with the card's Cast role while
