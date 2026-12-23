@@ -2260,7 +2260,8 @@ def _return_argv(unit: str, target: str, rnd: str, timeout: int,
 
 
 def _accept(root: Path, unit: str, verdict: Path, reviewer: str, author: str | None,
-            terminal: dict[str, str], timeout: int, passthrough: list[str]) -> int:
+            terminal: dict[str, str], timeout: int, passthrough: list[str],
+            reviewer_model: str | None = None) -> int:
     import critic  # noqa: PLC0415 - sibling; only accept needs it
     found = sdlc_md.find_by_id(root, unit)
     if not found:
@@ -2295,6 +2296,8 @@ def _accept(root: Path, unit: str, verdict: Path, reviewer: str, author: str | N
             built := builder_of(root, unit)[1]) and critic.model_family.ID_RE.fullmatch(built):
         # the builder's own record names its model, so a family setting can compare it
         models = ["--author-model", built]
+    if reviewer_model:
+        models += ["--reviewer-model", reviewer_model]
     rec = _script(root, "critic.py", "record", "--unit", unit, "--from-verdict", str(verdict),
                   "--reviewer", reviewer, "--author", author, "--brief", fp, "--tier", tier, *models, timeout=CRITIC_TIMEOUT)
     if rec.returncode:
@@ -2405,10 +2408,12 @@ def _move_and_return(root: Path, unit: str, target: str, rnd: str, timeout: int,
 
 def accept(root: Path | str, unit: str | None, verdict: Path | str | None,
            reviewer: str | None, terminal: dict[str, str], author: str | None = None,
-           timeout: int = 300, passthrough: list[str] | None = None) -> int:
+           timeout: int = 300, passthrough: list[str] | None = None,
+           reviewer_model: str | None = None) -> int:
     """Record one unit's verdict and, on an APPROVE, verify, move and return it; the exit status.
     A high-risk unit's APPROVE that leaves it without a second seat's is held instead.
-    `terminal` maps each type lane accept moves to its status; `passthrough` is the argv handed
+    `reviewer_model` is handed to the record, for a model no transcript names. `terminal` maps
+    each type lane accept moves to its status; `passthrough` is the argv handed
     to `sprint.py lane return` as given."""
     try:
         for flag, value in (("--unit", unit), ("--verdict", verdict), ("--reviewer", reviewer)):
@@ -2416,7 +2421,8 @@ def accept(root: Path | str, unit: str | None, verdict: Path | str | None,
                 raise LandError(f"name {flag}: the verdict is recorded against the unit, from "
                                 f"the reviewer's returned block, under the reviewer's name", 2)
         return _accept(Path(root).resolve(), str(unit).strip(), Path(verdict).resolve(),
-                       str(reviewer).strip(), author, terminal, timeout, passthrough or [])
+                       str(reviewer).strip(), author, terminal, timeout, passthrough or [],
+                       reviewer_model)
     except LandError as exc:
         _say(f"sprint lane accept: {exc}", err=True)
         return exc.code

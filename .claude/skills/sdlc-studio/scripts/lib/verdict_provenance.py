@@ -241,11 +241,14 @@ def models(source: str) -> dict:
 
 def unknown_model_warning(unit: str, source: str) -> str | None:
     """The warning for a verdict on `unit` recorded with the `Source` cell `source` when that
-    reads its reviewer model as `unknown`, naming the flag that gives it; None when it is known."""
+    reads its reviewer model as `unknown`; None when it is known. A written row is never
+    changed, and recording it again is refused or spends a review round, so the flag that names
+    the model is given for the next one."""
     if models(source)["reviewer_model"] != UNKNOWN:
         return None
     return (f"{unit}'s reviewer model is recorded as unknown, so reports count this review "
-            f"under no model family: name it with `critic.py record --reviewer-model <id>`")
+            f"under no model family. This row stays as it is: give `--reviewer-model <id>` with the "
+            f"next verdict you record")
 
 
 def _contexts(repo_root: Path, session: str, env: Mapping) -> tuple[Path, list]:

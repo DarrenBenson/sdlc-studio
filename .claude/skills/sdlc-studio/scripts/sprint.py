@@ -12164,21 +12164,23 @@ def _owed_seats(root, uid: str, build_role: str | None) -> list[dict]:
     The seats that judged the current delivery come first, the one whose REJECT stands then the
     others in the order `critic.repair_seat` gives, then the first-delivery pair until there are
     two; never the seat that built the unit. A seat whose APPROVE still counts
-    (`critic.seat_standing`, the reading `critic.second_seat_owed` makes) is left out."""
+    (`critic.seat_standing`, the reading `critic.second_seat_owed` makes) is left out, and seats
+    are named only until the approvals held and owed make the two that gate asks for."""
     import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
     latest, _blocked = critic.seat_standing(root, uid)
     first, others = critic.repair_seat(root, uid)
     judged = [first, *(critic.verdict_seat(root, r.get("reviewer") or "") for r in others)]
     judged = [x for x in dict.fromkeys([*judged, *latest]) if x]
-    seats = [x for x in judged if x != build_role]
-    for seat in (FIRST_REVIEW_SEAT, second_review_seat(root, build_role)):
-        if len(seats) < 2 and seat not in seats and seat != build_role:
-            seats.append(seat)
+    import persona_resolve  # noqa: PLC0415 - deferred sibling; the shipped seats
+    standing = [x for x in judged if latest.get(x) == "REJECT"]
+    offered = [*standing, *judged, FIRST_REVIEW_SEAT, second_review_seat(root, build_role),
+               *review_seats(root)[0], *persona_resolve.SEATS]
+    short = 2 - sum(v == "APPROVE" for v in latest.values())
+    seats = [x for x in dict.fromkeys(offered) if x != build_role and latest.get(x) != "APPROVE"]
     owed = []
-    for seat in seats:
-        if latest.get(seat) != "APPROVE":
-            brief, verdict = _saved_brief(root, uid, seat)
-            owed.append({"seat": seat, "brief": brief, "verdict": verdict})
+    for seat in seats[:max(short, len([x for x in standing if x != build_role]))]:
+        brief, verdict = _saved_brief(root, uid, seat)
+        owed.append({"seat": seat, "brief": brief, "verdict": verdict})
     return owed
 
 
@@ -12366,7 +12368,8 @@ def cmd_lane(args: argparse.Namespace) -> int:
         timeout = args.timeout or _lane_verify_timeout()
         rc = lanes.accept(args.root, unit, getattr(args, "verdict", None), reviewer,
                           _SIGNOFF_TERMINAL, author=author, timeout=timeout,
-                          passthrough=passthrough)
+                          passthrough=passthrough,
+                          reviewer_model=getattr(args, "reviewer_model", None))
         return _accept_outside_reach(args.root, unit, getattr(args, "verdict", None), rc,
                                      timeout, passthrough)
     root = Path(args.root)
@@ -17449,6 +17452,8 @@ def build_parser() -> argparse.ArgumentParser:
                     help="(accept) the reviewer the verdict is recorded under; for a unit "
                          "carried at the review cap, the reviewer whose REJECT it carried, "
                          "which is the default and the only id taken")
+    ln.add_argument("--reviewer-model", dest="reviewer_model", metavar="ID", default=None,
+                    help="(accept) the reviewer's model id, recorded where no transcript names it")
     ln.add_argument("--format", choices=("text", "json"), default="text")
     ln.add_argument("--root", default=".", help="Repo root (default: .)")
     ln.set_defaults(func=cmd_lane)

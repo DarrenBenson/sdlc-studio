@@ -2126,6 +2126,12 @@ def cmd_set(args: argparse.Namespace) -> int:
             print(f"error: {why} - independence is the floor, so nothing was written",
                   file=sys.stderr)
             return 2
+        from lib import verdict_provenance  # noqa: PLC0415 - only this close records a review
+        source = critic._with_models("-", None, getattr(args, "reviewer_model", None), None)
+        if not args.dry_run:
+            for aid in ids:
+                if warning := verdict_provenance.unknown_model_warning(aid, source):
+                    print(f"WARNING: {warning}", file=sys.stderr)
     # Parse the per-attempt list ONCE, up front: a malformed --attempt is a usage error, not a
     # per-id block, so it must fail fast (rc 2) before any id is touched, not be caught and
     # re-reported once per id inside the loop.
@@ -2148,7 +2154,7 @@ def cmd_set(args: argparse.Namespace) -> int:
             # unit is still at its from-status - a raise after the status write keeps it.
             start = _status_on_disk(args.root, aid)
             verdict = (critic.provisional_verdict(
-                args.root, aid, args.verdict, reviewer, author, brief=brief,
+                args.root, aid, args.verdict, reviewer, author, brief=brief, source=source,
                 pending=lambda a=aid, s=start: _status_on_disk(args.root, a) == s)
                 if reviewer and not args.dry_run else contextlib.nullcontext())
             with verdict:
@@ -2430,6 +2436,8 @@ def build_parser() -> argparse.ArgumentParser:
                         "criteria and its `Verify:` run are its evidence - drop the flag")
     s.add_argument("--reviewer", help="one-call close: record the critic verdict under this "
                                       "reviewer (must differ from --author)")
+    s.add_argument("--reviewer-model", dest="reviewer_model", metavar="ID",
+                   help="one-call close: the reviewer's model id, recorded on the verdict")
     s.add_argument("--author", help="one-call close: the authoring seat the reviewer judged "
                                     "(reviewer != author enforced before any write)")
     s.add_argument("--brief", help="one-call close: the fingerprint `critic.py brief` printed "

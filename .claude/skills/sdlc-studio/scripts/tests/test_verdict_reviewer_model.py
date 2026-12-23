@@ -14,6 +14,7 @@ import contextlib
 import hashlib
 import io
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -185,6 +186,57 @@ class UnknownModelWarningTests(_BoundVerdict):
                     self.assertRegex(said, self.WARNS + ".*--reviewer-model <id>")
                 else:
                     self.assertNotIn("reviewer model is recorded as unknown", said)
+
+    def test_the_warning_names_no_step_the_ledger_refuses(self) -> None:
+        """BG2157. MUTANT: the warning says to name the model by recording the verdict again. A
+        bound file recorded again with the flag is refused, and the row stands as written."""
+        with tempfile.TemporaryDirectory() as d:
+            base, root, cwd, home, path, argv, written = self._bound(d)
+            env = _env(_session(base / "t", root, path, written).flush(), home, harness="cursor")
+            said = self._record(cwd, root, argv, env).stderr
+            self.assertIn("This row stays as it is: give `--reviewer-model <id>` with the next "
+                          "verdict you record", said)
+            self.assertNotIn("critic.py record --reviewer-model", said.split("WARNING: ")[-1])
+            before = critic.read_verdicts(root)
+            again = _critic(cwd, *argv, "--reviewer", "qa-seat", "--author", "builder (engineering)",
+                            "--root", str(root), "--reviewer-model", REVIEWER_MODEL, env=env)
+            self.assertNotEqual(0, again.returncode, again.stdout)
+            self.assertEqual(before, critic.read_verdicts(root))
+
+    def test_every_recording_command_can_name_the_model(self) -> None:
+        """BG2182: `sprint.py lane accept` and the close that records a review. MUTANTS: either
+        drops the flag; the close writes an unknown model without a word; the close passes over
+        a family setting that refuses an unknown one."""
+        for given in (True, False):
+            flag = ["--reviewer-model", REVIEWER_MODEL] if given else []
+            want = REVIEWER_MODEL if given else "unknown"
+            with self.subTest(route="lane accept", given=given):
+                lane = lane_base.LaneAcceptTests()
+                lane.setUp()
+                self.addCleanup(lane._tmp.cleanup)
+                verdict = lane_base._write(lane.root, "verdicts/a.txt", lane_base.APPROVE)
+                err = io.StringIO()
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err), \
+                        unittest.mock.patch.dict(os.environ, {
+                            "SDLC_STUDIO_TRANSCRIPTS": str(lane.root / "none")}):
+                    lane_base.sprint.main(["lane", "accept", "--unit", lane_base.GREEN, "--verdict",
+                                           str(verdict), "--reviewer", "qa-seat (qa)", "--author",
+                                           lane_base.AUTHOR, "--root", str(lane.root), *flag])
+                self.assertEqual(want, critic.row_models(
+                    critic.read_verdicts(lane.root)[-1])["reviewer_model"], err.getvalue())
+            for script, close in (("artifact.py", ["close"]), ("transition.py", ["set", "--status", "Won't Implement"])):
+                with self.subTest(route=script, given=given), tempfile.TemporaryDirectory() as d:
+                    _base, root, *_rest = self._bound(d)
+                    status = ["--status", "Won't Implement"] if script == "artifact.py" else []
+                    done = subprocess.run(
+                        [sys.executable, str(loader.SCRIPTS_DIR / script), *close, *status, "--id", "US0001",
+                         "--verdict", "APPROVE", "--reviewer", "qa-seat (qa)", "--author",
+                         "builder (engineering)", "--root", str(root), *flag],
+                        capture_output=True, text=True)
+                    rows = critic.read_verdicts(root)
+                    self.assertTrue(rows, done.stderr)
+                    self.assertEqual(want, critic.row_models(rows[-1])["reviewer_model"], done.stderr)
+                    (self.assertNotRegex if given else self.assertRegex)(done.stderr, self.WARNS)
 
     def test_the_briefs_record_command_carries_the_flag(self) -> None:
         """AC3, for a brief of one unit and of several. Run as printed, the unfilled value is no

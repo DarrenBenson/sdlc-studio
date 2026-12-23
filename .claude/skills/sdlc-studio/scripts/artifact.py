@@ -1947,12 +1947,16 @@ def cmd_close(args: argparse.Namespace) -> int:
     if reviewer and not args.dry_run:
         # FIRST, so a verdict `critic.record_verdict` refuses (its vocabulary, the review
         # rounds) leaves nothing written.
+        from lib import verdict_provenance  # noqa: PLC0415 - only this close records a review
+        source = critic._with_models("-", None, getattr(args, "reviewer_model", None), None)
         try:
             critic.record_verdict(args.root, args.id, args.verdict, reviewer, author,
-                                  issues=getattr(args, "issues", "") or "")
+                                  issues=getattr(args, "issues", "") or "", source=source)
         except ValueError as exc:
             print(f"error: {exc} - nothing was written", file=sys.stderr)
             return 2
+        if warning := verdict_provenance.unknown_model_warning(args.id, source):
+            print(f"WARNING: {warning}", file=sys.stderr)
     metrics = {}
     if args.iterations is not None:
         metrics["iterations"] = int(args.iterations)
@@ -2130,6 +2134,8 @@ def build_parser() -> argparse.ArgumentParser:
                                       "this reviewer (must differ from --author)")
     c.add_argument("--author", help="orchestrated close: the authoring seat the verdict "
                                     "judges (reviewer != author enforced up front)")
+    c.add_argument("--reviewer-model", dest="reviewer_model", metavar="ID",
+                   help="orchestrated close: the reviewer's model id, recorded on the verdict")
     c.add_argument("--issues", help="orchestrated close: critic verdict issues/tier note")
     c.add_argument("--triaged-by", dest="triaged_by",
                    help="v3 finding close: the triaging seat as 'Name; type; version' - lets "

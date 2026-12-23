@@ -20255,6 +20255,33 @@ class ReviewBatchDispatchTests(unittest.TestCase):
                     else:
                         self.assertIn("NOT SAVED", line)
 
+    def test_the_seats_owed_are_those_the_closing_gate_still_needs(self) -> None:
+        """BG2146. MUTANTS: a unit built at the qa seat with one APPROVE is said to owe nothing; a
+        third seat is asked again once two approvals count; a standing REJECT's seat is left out."""
+        from lib import run_state
+        critic = _load_critic()
+        qa, prod, eng = "agent-q (qa)", "agent-p (product)", "agent-e (engineering)"
+        cases = (("qa", [("APPROVE", eng)], ["product"]),
+                 ("qa", [], ["engineering", "product"]),
+                 ("product", [("APPROVE", qa)], ["engineering"]),
+                 (None, [("APPROVE", eng), ("REJECT", qa), ("APPROVE", qa), ("APPROVE", prod)], []),
+                 (None, [("APPROVE", eng), ("REJECT", qa), ("APPROVE", qa)], ["engineering"]),
+                 (None, [("APPROVE", prod), ("REJECT", qa)], ["qa", "product"]),
+                 (None, [("REJECT", qa), ("APPROVE", eng), ("APPROVE", prod)], ["qa"]))
+        for built, rows, want in cases:
+            with self.subTest(built=built, rows=rows), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                [uid] = self._wave(root, [(901, 1, "A (engineering)", True)])
+                if built:
+                    run_state.path(root).parent.mkdir(parents=True, exist_ok=True)
+                    run_state.path(root).write_text('{"run_id": "RUN-T"}', encoding="utf-8")
+                    run_state.record_lane_start(root, uid, built)
+                self._verdicts(root, uid, *rows)
+                owed = sprint._owed_seats(root, uid, built)
+                self.assertEqual(want, [row["seat"] for row in owed])
+                if rows:
+                    self.assertEqual(bool(critic.second_seat_owed(root, uid)), bool(owed))
+
     def test_a_unit_built_at_the_product_seat_is_not_sent_to_it(self) -> None:
         for built, second in (("product", "engineering"), ("engineering", "product")):
             with self.subTest(built=built), tempfile.TemporaryDirectory() as d:

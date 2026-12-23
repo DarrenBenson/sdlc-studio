@@ -106,10 +106,12 @@ class ReviewerFamilyTests(unittest.TestCase):
         the value as off."""
         cases = (("reviewer_family", "diferent", ("review.reviewer_family", "diferent",
                                                   "any", "different")),
+                 # BG2181: YAML reads the bare word as False, which only `cross_family` takes
+                 ("reviewer_family", "off", ("review.reviewer_family is 'off'", "any", "different")),
                  ("cross_family", "strict", ("review.cross_family", "strict",
                                              "off", "warn", "block")))
         for key, value, wanted in cases:
-            with self.subTest(key=key), tempfile.TemporaryDirectory() as d:
+            with self.subTest(key=key, value=value), tempfile.TemporaryDirectory() as d:
                 base, root = _tree(d, "US0001")
                 _configure(root, **{key: value})
                 for extra in ((), ("--dry-run",)):
@@ -119,6 +121,14 @@ class ReviewerFamilyTests(unittest.TestCase):
                     for want in wanted:
                         self.assertIn(want, r.stdout + r.stderr)
                 self.assertEqual([], critic.read_verdicts(root))
+
+    def test_a_bare_off_turns_the_cross_family_check_off(self) -> None:
+        """BG2181 control. MUTANT: a bare `off` is refused for the setting that takes it."""
+        with tempfile.TemporaryDirectory() as d:
+            base, root = _tree(d, "US0001")
+            _configure(root, cross_family="off")
+            r = _record(base, root, "US0001", "claude-opus-5-5", "claude-sonnet-5.5")
+            self.assertEqual(0, r.returncode, r.stdout + r.stderr)
 
 
 if __name__ == "__main__":

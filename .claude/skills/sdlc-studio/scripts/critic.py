@@ -498,7 +498,7 @@ def record_verdict(repo_root: Path | str, unit: str, verdict: str,
                    reviewer: str = "independent-critic", author: str = "",
                    issues: str = "", phase: str = "delivery", brief: str = "",
                    tier: str | None = None, tier_explicit: bool = False,
-                   ruling: str | None = None) -> Path:
+                   ruling: str | None = None, source: str = "-") -> Path:
     """Append a critic verdict for a unit (creating the table if absent).
 
     `author` is the authoring seat / delegation instance id that produced the diff
@@ -513,7 +513,7 @@ def record_verdict(repo_root: Path | str, unit: str, verdict: str,
     run's batch (`_rejoin_if_discharged`), and its notice is printed here.
     """
     path, _round, bug, rejoined = _record(repo_root, unit, verdict, reviewer, author, issues,
-                                          phase, brief, tier, tier_explicit, ruling)
+                                          phase, brief, tier, tier_explicit, ruling, source)
     for notice in (carried_notice(unit, bug) if bug else None, rejoined):
         if notice:
             print(notice, file=sys.stderr)
@@ -662,8 +662,8 @@ def row_models(row: dict) -> dict:
 
 
 def _family_setting(value, key: str, default: str, allowed: tuple) -> str:
-    # YAML reads an unquoted `off` as False: the default, not an unknown word
-    value = default if value is False else str(value).strip().lower()
+    # YAML reads an unquoted `off` as False: that word, judged as any other is
+    value = "off" if value is False else str(value).strip().lower()
     if value not in allowed:
         raise ValueError(f"{key} is {value!r}, not one of {', '.join(allowed)}: refused rather "
                          f"than read as {default}, which would turn the check off unseen")
@@ -835,7 +835,8 @@ def _ledger_lock(path: Path):
 
 @contextlib.contextmanager
 def provisional_verdict(repo_root: Path | str, unit: str, verdict: str, reviewer: str,
-                        author: str, issues: str = "", pending=None, brief: str = ""):
+                        author: str, issues: str = "", pending=None, brief: str = "",
+                        source: str = "-"):
     """Record a delivery verdict that stands only if the block's transition lands.
 
     `transition set --verdict` writes the verdict before the gated transition, because a gate
@@ -848,7 +849,7 @@ def provisional_verdict(repo_root: Path | str, unit: str, verdict: str, reviewer
     path = verdicts_path(repo_root)
     existed = path.exists()
     path, row = _write_verdict(repo_root, unit, verdict, reviewer, author, issues, "delivery",
-                               brief, None, False)
+                               brief, None, False, source=source)
     try:
         yield path
     except BaseException:
@@ -5955,6 +5956,18 @@ def _readings(text: str) -> list[str]:
                                _LIKE_MARKUP.sub("", text), _rendered(text))))
 
 
+@functools.lru_cache(maxsize=2 ** 16)
+def _part_words(part: str) -> tuple[tuple[str, bool], ...]:
+    """The words of one stretch of text without a break, as `_words` gives them. Kept, since the
+    shipped text says the same few thousand words a million times over."""
+    out = []
+    for piece in (part,) if part.isascii() else _WORD_PIECE.findall(part):
+        word = re.sub(r":\d+(?:-\d+)?$", "", _WORD_EDGE.sub("", piece))
+        if word and not re.fullmatch(r"ac\d+", word):
+            out.append(("0" if re.fullmatch(r"[\d.-]+", word) else word, piece.endswith(_QUOTED)))
+    return tuple(out)
+
+
 def _words(text: str) -> list[tuple[str, int, bool]]:
     """The words of `text`, one of a text's `_readings`, as copies of it are compared, each with
     the number of its line and whether it is a letter a string can open with and a quote follows:
@@ -5968,11 +5981,7 @@ def _words(text: str) -> list[tuple[str, int, bool]]:
         if not (plain.isascii() and plain.isprintable()):
             plain = unicodedata.normalize("NFKC", _UNSEEN.sub("", plain))
         for part in _WORD_BREAK.split(_PREFIX_QUOTE.sub(rf" \1{_QUOTED} ", plain.casefold())):
-            for piece in (part,) if part.isascii() else _WORD_PIECE.findall(part):
-                word = re.sub(r":\d+(?:-\d+)?$", "", _WORD_EDGE.sub("", piece))
-                if word and not re.fullmatch(r"ac\d+", word):
-                    out.append(("0" if re.fullmatch(r"[\d.-]+", word) else word, n,
-                                piece.endswith(_QUOTED)))
+            out += [(word, n, quoted) for word, quoted in _part_words(part)]
     return out
 
 
@@ -6030,8 +6039,9 @@ def _shipped_words() -> tuple[tuple[str, ...], ...]:
     texts += [re.sub(r"\{[^{}\n]*\}", "0", sdlc_md.read_text_safe(here / name))
               for name in _ARTEFACT_WRITERS]
     words = [w for text in texts for shown in _readings(text) for w in [*_words(shown), ("", 0, False)]]
-    return (tuple(_joined(w) for w, _n, _q in words),
-            tuple(_joined(w) for w, _n, quoted in words if not quoted))
+    # joined as one text, since a word holds no line break and there are some 650,000 of them
+    return tuple(tuple(_joined("\n".join(kept)).split("\n")) for kept in (
+        [w for w, _n, _q in words], [w for w, _n, quoted in words if not quoted]))
 
 
 def _outside(root: Path | str) -> _Outside:
@@ -6079,10 +6089,12 @@ def _outside(root: Path | str) -> _Outside:
                                    *(_runs(t) for t in _passages(text)))
                 for run in runs:
                     found.setdefault(run, set()).add(rid)
-            for shipped, size in itertools.product(_shipped_words() if found else (),
-                                                   {len(run) for run in found}):
-                for i in range(len(shipped) - size + 1):
-                    found.pop(shipped[i:i + size], None)
+            # only a run that opens as a held one does can be one, so no other is cut out
+            sizes, pairs = {len(run) for run in found}, {run[:2] for run in found}
+            for shipped in _shipped_words() if found else ():
+                for i, pair in enumerate(zip(shipped, shipped[1:])):
+                    for size in sizes if pair in pairs else ():
+                        found.pop(shipped[i:i + size], None)
             for run, ids in found.items():
                 held.runs.setdefault(_bare(run), {})[run] = ids
         cache[key] = held
