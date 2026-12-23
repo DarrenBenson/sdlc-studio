@@ -281,7 +281,7 @@ class AgentCardTests(unittest.TestCase):
     def test_a_card_reached_through_a_link_is_named_and_never_written(self) -> None:
         """MUTANTS: only a link at the card itself is seen; a linked card, or a linked generated
         one, is refreshed through the link; a link with nothing at its far end, or a missing card
-        under a linked folder, is written; `init` no longer refreshes a linked card."""
+        under a linked folder, is written; an edited linked card is named with no word of the link; `init` no longer refreshes a linked card."""
         outside = self.root / "shared"
         outside.mkdir()
         (outside / "sdlc-reviewer.md").write_text(self.OLD, encoding="utf-8")
@@ -303,6 +303,11 @@ class AgentCardTests(unittest.TestCase):
                 self.assertTrue(all("symbolic link" in h["detail"] for h in human))
         self.assertEqual((outside / "sdlc-reviewer.md").read_text(encoding="utf-8"), self.OLD)
         self.assertEqual((outside / rendered.name).read_text(encoding="utf-8"), kept)
+        # an edited one is named for the link too: the way out is at the far end, not here
+        (outside / rendered.name).write_text(kept + "# ours\n", encoding="utf-8")
+        said = {h["path"]: h["detail"] for h in self._run(True)[1]}
+        self.assertIn("differs from the generated card, and is reached through a symbolic link",
+                      said[str(rendered.relative_to(self.root))])
         # nothing at the far end: a dangling link at each card, then a linked empty folder
         for path in (outside / "sdlc-reviewer.md", outside / rendered.name):
             path.unlink()

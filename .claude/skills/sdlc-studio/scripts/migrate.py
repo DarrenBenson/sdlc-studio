@@ -879,9 +879,9 @@ def _agent_cards(root: Path, apply: bool) -> tuple[list[dict], list[dict]]:
         leave(rel, "differs from the generated card and holds edits, or cannot be read, so it is "
                    "left as it is - move it aside and run migrate again to see the current one")
     for rel in rendered["linked"]:
-        leave(rel, "is missing or older than the generated card, and is reached through a symbolic "
-                   "link, so it may be shared and nothing was written - update the place it leads "
-                   "to")
+        leave(rel, "is missing or differs from the generated card, and is reached through a "
+                   "symbolic link, so it may be shared and nothing was written - update the place "
+                   "it leads to, keeping any edits there")
     for item in rendered["unwritable"]:
         leave(item["path"], f"could not be written ({item['reason']})")
     return auto, human
