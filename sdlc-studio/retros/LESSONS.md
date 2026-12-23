@@ -6,6 +6,15 @@
 <!-- Per-project tier (this repo only). Cross-project wisdom is promoted to the
      skill's lessons/ folder ONLY once it clearly generalises - see help/lessons.md. -->
 
+## L-0525: Before the notes go to review, run the commands of the upgrade section in a project left at the previous version, and list each one that…
+
+- **Added:** 2026-12-23
+- **Review-by:** 2027-03-23
+
+Before the notes go to review, run the commands of the upgrade section in a project left at the previous version, and list each one that now stops.
+
+Recorded from retro RETRO0188.
+
 ## L-0524: Plan the review of high-risk repairs with both seats' first verdicts recorded together, so an APPROVE given beside a REJECT is not given…
 
 - **Added:** 2026-12-23

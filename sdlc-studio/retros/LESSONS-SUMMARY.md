@@ -2,6 +2,7 @@
 
 Rolling digest of still-valid project lessons, read at sprint start. The full log with closed entries lives in the project tier (`sdlc-studio/retros/LESSONS.md`); regenerate this with `lessons summary`.
 
+- **L-0525: Before the notes go to review, run the commands of the upgrade section in a project left at the previous version, and list each one that…**
 - **L-0524: Plan the review of high-risk repairs with both seats' first verdicts recorded together, so an APPROVE given beside a REJECT is not given…**
 - **L-0523: Hand off and resume in a fresh session at each batch of reviews: the main thread averaged over 200,000 tokens of context a call**
 - **L-0522: Trust this repository for worktree isolation on agentbox01 before run 4, so builder subagents can run again**

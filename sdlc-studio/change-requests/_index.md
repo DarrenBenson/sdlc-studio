@@ -6,7 +6,7 @@
 
 | Status | Count |
 | --- | --- |
-| Proposed | 11 |
+| Proposed | 12 |
 | Approved | 0 |
 | In Progress | 55 |
 | Complete | 603 |
@@ -14,7 +14,7 @@
 | Deferred | 16 |
 | Superseded | 76 |
 | Blocked | 0 |
-| **Total** | **798** |
+| **Total** | **799** |
 
 ## All Changes
 
@@ -134,6 +134,7 @@
 | [CR-0796](CR0796-dated-evidence-runs-in-other-harnesses-one-fixture.md) | Dated evidence runs in other harnesses: one fixture sprint end to end in Copilot CLI on Grok 4.7 and one in Codex on a GPT model, recorded on docs/harnesses.md | Complete | Medium | Improvement | 2026-12-18 | EP0420 |
 | [CR-0797](CR0797-prevent-or-retire-lesson-lc-039-rehearse-the.md) | Prevent or retire lesson LC-039 (rehearse the commit's own selection) | Proposed | Medium | Improvement | 2026-12-23 | -- |
 | [CR-0798](CR0798-prevent-or-retire-lesson-lc-069-a-supported.md) | Prevent or retire lesson LC-069 (a supported state change is tested through every consumer) | Proposed | Medium | Improvement | 2026-12-23 | -- |
+| [CR-0799](CR0799-prevent-or-retire-lesson-lc-068-pin-the.md) | Prevent or retire lesson LC-068 (pin the sentence an upgrade note exists to say) | Proposed | Medium | Improvement | 2026-12-23 | -- |
 
 ## Archived Releases
 

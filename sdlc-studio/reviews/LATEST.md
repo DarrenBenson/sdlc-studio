@@ -1,7 +1,7 @@
 # RV0034 - Unified Review - before the v6.8.0 tag
 
 <!-- close-status:begin -->
-> **RUN-01MAESWE closed partial.** 39 unit(s) in the batch. **The run is SIGNED** - nothing is owed on this run.
+> **RUN-01MAGDKE closed goal-reached.** 12 unit(s) in the batch. **The run is SIGNED** - nothing is owed on this run.
 > Stamped by `sprint close` - edit the prose below, not this block.
 <!-- close-status:end -->
 
