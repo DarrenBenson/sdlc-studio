@@ -49,7 +49,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lessons  # noqa: E402  (sibling: the one entry parser and field writer)
 import persona_resolve  # noqa: E402  (sibling: the one seat roster)
-from lib import run_state, sdlc_md  # noqa: E402
+from lib import outside_text, run_state, sdlc_md  # noqa: E402
 
 MEMORY_REL = "sdlc-studio/personas/memory"
 PERSONAS_REL = "sdlc-studio/personas"
@@ -591,8 +591,11 @@ def render(d: dict, render_name: str) -> list[str]:
 
 
 def brief_block(root: Path | str, key: str, render_name: str, affects=()) -> str:
-    """The learnings block a brief or a framing appends for `key`."""
-    return "\n".join(render(digest(root, key, affects), render_name))
+    """The learnings block a brief or a framing appends for `key`: in a project that holds text
+    from outside it, everything under the heading is in a fence, since a learning quotes the
+    findings it answers."""
+    head, *rest = render(digest(root, key, affects), render_name)
+    return "\n".join([head, outside_text.mark(root, "\n".join(rest))])
 
 
 # --------------------------------------------------------------- the close and the signature
@@ -813,18 +816,20 @@ def learn_brief(root: Path | str, key: str, retro_id: str) -> str:
     except persona_resolve.RenderError as exc:
         raise MemoryRefusal(str(exc))
     target = learning_file(rid, key)
+    kept = json.dumps({"id": rid, "seat": key, **record}, indent=2)
+    adverse = "\n".join(f"  [{i['key']}] {i['text']}" for i in adverse_items(record))
     lines = [f"--- LEARNING BRIEF: {key}, {rid} ---",
              f"You are the {key} seat, looking back on {rid}. Your record below is read from the "
              f"review ledger by `retro.py seats`, not from your own account. Write, in your own "
              f"words, what you will do differently, and cite by key the adverse items it answers.",
-             "",
+             "", *([outside_text.RULE, ""] if outside_text.held(root) else []),
              f"--- RECORD: {key} in {rid} (`retro.py seats --id {rid} --format json`, this seat "
              f"only) ---",
-             "```json", json.dumps({"id": rid, "seat": key, **record}, indent=2), "```", "",
+             outside_text.fence(kept) if outside_text.held(root) else f"```json\n{kept}\n```", "",
              "Adverse items (cite each by its key; another seat approves the learning against "
              "them):"]
-    lines += ([f"  [{i['key']}] {i['text']}" for i in adverse_items(record)] or
-              ["  none: the record holds no adverse item, so a learning keeps a habit that held"])
+    lines.append(outside_text.mark(root, adverse) or
+                 "  none: the record holds no adverse item, so a learning keeps a habit that held")
     lines += ["", "--- WHAT A LEARNING MAY NOT DO ---",
               f"A learning cannot change the {key} card's Non-Negotiables or its Authority: it "
               f"shapes how the seat works within them, and the approving seat rejects one that "
@@ -1022,10 +1027,13 @@ def approve_brief(root: Path | str, entry_id: str, seat: str) -> str:
              f"You are the {seat} seat. Approve or reject {subject}'s learning against the "
              f"record it answers and the card it must not drift from; a seat never approves "
              f"its own learning.", "",
-             f"--- THE LEARNING, VERBATIM: {entry['title']} ---", prose_of(entry), "",
+             *([outside_text.RULE, "", "--- THE LEARNING, VERBATIM ---",
+                outside_text.fence(f"{entry['title']}\n\n{prose_of(entry)}"), ""]
+               if outside_text.held(root) else
+               [f"--- THE LEARNING, VERBATIM: {entry['title']} ---", prose_of(entry), ""]),
              f"--- {subject.upper()}'S ADVERSE ITEMS ({retro_id}, from `retro.py seats`) ---"]
-    lines += ([f"  [{i['key']}] {i['text']}" for i in items] or
-              ["  none: the record lists no adverse item"])
+    lines.append(outside_text.mark(root, "\n".join(f"  [{i['key']}] {i['text']}" for i in items))
+                 or "  none: the record lists no adverse item")
     lines += ["", f"--- {subject.upper()}'S CARD: Non-Negotiables and Authority ---"]
     for name in GUARDED_SECTIONS:
         lines += [_card_section(text, name) or f"(the card has no {name} section)", ""]

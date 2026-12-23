@@ -67,6 +67,8 @@ notes](release-notes-v6.8.0.md)).
    request is stamped so itself. `verify_ac.py run` fails such a story's `shell` criterion and the
    release gate reports it blocked, where 6.7.0 ran it. Read the criteria, then pass
    `--allow-external` to run them.
+   Once a project holds such a stamp, in its files or its git history, every brief prints project
+   text inside a fence, and `lane brief --format json` moves those fields under `project_text`.
 4. **`sprint.py lane accept` holds a unit approved below its review depth.** It records the approval
    and names the full-depth brief to run, where 6.7.0 moved the unit to Done. It also refuses a
    reviewer who reads as any recorded author of the unit, not only the latest.

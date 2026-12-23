@@ -53,7 +53,7 @@ import sys
 from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import persona_goals, run_state, sdlc_md  # noqa: E402
+from lib import outside_text, persona_goals, run_state, sdlc_md  # noqa: E402
 import config  # noqa: E402  (sibling - routing block for tier enrichment)
 import lessons  # noqa: E402  (sibling - the still-valid lessons digest carried in the plan)
 import reconcile  # noqa: E402  (sibling - reconcile before plan)
@@ -3403,13 +3403,19 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
         review_on, review_error = False, str(exc)
     briefs: list[dict] = []
     refused: list[dict] = []
-    # which units' text comes from outside the project, over one read of the corpus
+    # whether the project holds text from outside it, and which units' own text does, over one
+    # read of the corpus
     with sdlc_md.corpus_cache():
+        fenced = outside_text.held(root)
         outside = {uid: critic.external_sources(root, uid) for uid in unit_ids or []}
     for uid in unit_ids or []:
         contract = lane_contract(root, uid)
         if not contract["ok"]:
-            refused.append({"id": contract["id"], "refusal": contract["refusal"]})
+            # a refusal names the file, whose name follows the unit's title
+            refused.append({"id": contract["id"],
+                            "refusal": (f"{contract['id']}, for the reason in the fenced block\n"
+                                        + outside_text.fence(contract["refusal"])
+                                        if fenced else contract["refusal"])})
             continue
         try:
             if review_error:
@@ -3419,8 +3425,9 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
                       if review_on else None)
         except (OSError, ValueError) as exc:
             refused.append({"id": contract["id"],
-                            "refusal": f"{contract['id']} ({Path(contract['path']).name}): its "
-                                       f"solution review cannot be decided - {exc}"})
+                            "refusal": f"{contract['id']}"
+                                       + ("" if fenced else f" ({Path(contract['path']).name})")
+                                       + f": its solution review cannot be decided - {exc}"})
             continue
         home = lane_home_isolated(contract["text"])
         sources = outside[uid]
@@ -3436,7 +3443,7 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
                  # a bug's reach, quoted from the bug by critic's reader, so the builder and the
                  # review seat are briefed on the same paths
                  "reach": critic.builder_reach_lines(contract["type"], contract["text"],
-                                                     sources or None),
+                                                     sources, fenced),
                  "goal_line": critic.sprint_goal_line(root),
                  # both read below, over the history's one read of the corpus
                  "blast": None, "self_check": None,
@@ -3449,9 +3456,9 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
                  "role_tiers": tiers}
         if review:
             brief["solution_review"] = review
-        # Text taken from outside the project: its brief prints it only inside a fence, and the
-        # JSON form carries the sources and the rule beside the fields, which stay values.
-        if sources:
+        # A project that holds text from outside it: the brief prints what it reads from the
+        # project only inside a fence, and its JSON form keeps it under one key (`lane_json`).
+        if fenced:
             brief["external"] = {"sources": sources, "note": sdlc_md.EXTERNAL_FENCE_NOTE}
         briefs.append(brief)
     # THE FILES' HISTORY, the section the unit's reviewer will read (`critic.py brief`), from the
@@ -3474,23 +3481,8 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
             b["goal_line"] = critic.brief_goal_line(root)
             b["blast"] = critic.blast_section(root, b["id"])
             b["self_check"] = _hand_in_self_check(critic.author_self_check(root, b["id"]), b["id"])
-            # a constraint or a lesson of the project's own that repeats an external artefact's
-            # words, kept with the ids it repeats, so the text form prints that line in a fence
-            if quoted := {ln: found for ln in [*_trd_lines(b), *lessons.render_lane(b["lessons"])]
-                          if (found := critic.external_quoted(root, ln))}:
-                b["quoted"] = quoted
-            # a seat's changes to the unit's approach are fenced when they repeat outside text
-            if (review := b.get("solution_review")) and (found := critic.external_quoted(
-                    root, "\n".join(_review_changes(review)))):
-                review["sources"] = found
     return {"briefs": briefs, "refused": refused, "seams": seams, "lessons": injected,
             "scope_note": scope_note}
-
-
-def _review_changes(review: dict) -> list[str]:
-    """The Changes cell of each latest reply the solution review section quotes."""
-    rows = [review.get("latest"), *(s["row"] for s in (review.get("panel") or {}).get("seats", ()))]
-    return [str(row.get("changes") or "") for row in rows if row]
 
 
 def _trd_lines(brief: dict) -> list[str]:
@@ -3730,20 +3722,13 @@ def _unanswered_reject(root: Path, unit: str) -> dict | None:
 
 def lane_repair_scope(root: Path | str, unit: str) -> dict | None:
     """What a repair of `unit` answers: {"unit", "refusal", "reject"}, either of the last two
-    None, with `quoted`, the external artefacts either repeats the words of, when any; or None
-    when the unit has neither a refused landing nor an unanswered REJECT, so there is nothing to
+    None; or None when the unit has neither a refused landing nor an unanswered REJECT, so there is nothing to
     repair."""
     root = Path(root)
     refusal, reject = _landing_refusal(root, unit), _unanswered_reject(root, unit)
     if not (refusal or reject):
         return None
-    scope = {"unit": unit, "refusal": refusal, "reject": reject}
-    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
-    said = "\n".join([(refusal or {}).get("output") or "", (reject or {}).get("issues") or "",
-                      (reject or {}).get("blocking") or ""])
-    if quoted := critic.external_quoted(root, said):
-        scope["quoted"] = quoted
-    return scope
+    return {"unit": unit, "refusal": refusal, "reject": reject}
 
 
 def _lane_restore_worktree(root: Path | str, unit: str) -> str:
@@ -3760,13 +3745,14 @@ def _lane_restore_worktree(root: Path | str, unit: str) -> str:
                 f"read ({type(exc).__name__}: {exc})")
 
 
-def lane_repair_text(scope: dict, sources: list[str] | None = None) -> str:
+def lane_repair_text(scope: dict, sources: list[str] | None = None,
+                     fenced: bool = False) -> str:
     """The repair section `lane brief --repair` prints after the unit's brief: the landing's
     refusal and the REJECT's findings, each quoted byte for byte from the file named beside it,
-    never summarised. For a unit of text from outside the project (`sources`), each quotation is
-    inside a fence that says it is data: a refusal or a finding can repeat the unit's words."""
+    never summarised. In a project that holds text from outside it (`fenced`) each quotation is
+    inside a fence that says it is data, naming the unit's `sources` when it has any."""
     def quote(body: str) -> list[str]:
-        return sdlc_md.fence_external(body.splitlines(), sources) if sources else [body]
+        return [outside_text.fence(body.splitlines(), sources)] if fenced else [body]
     unit = scope["unit"]
     out = [f"--- REPAIR: what this repair of {unit} answers, quoted verbatim ---",
            "Carry only the blocking fix and the pins that kill it, and file the rest."]
@@ -3775,13 +3761,14 @@ def lane_repair_text(scope: dict, sources: list[str] | None = None) -> str:
         out += [f"The landing's refusal: the commit hook refused the landing of "
                 f"{ref['landing']}. Its output, byte for byte, from {ref['log']}:",
                 "----- begin commit.log -----",
-                *(quote(body) if sources else [body + "----- end commit.log -----"])]
-        if sources:
+                *(quote(body) if fenced else [body + "----- end commit.log -----"])]
+        if fenced:
             out.append("----- end commit.log -----")
     if rej := scope.get("reject"):
         bound = "" if rej["bound"] else (" (the row is bound to no verdict file, so its ledger "
                                          "cell is quoted)")
-        out += [f"The REJECT this repair answers: recorded {rej['date']} by {rej['reviewer']}, "
+        whose = "" if fenced else f" recorded {rej['date']} by {rej['reviewer']},"
+        out += [f"The REJECT this repair answers:{whose} "
                 f"verbatim from {rej['source']}{bound}:", "ISSUES:", *quote(rej["issues"] or "none")]
         if rej["bound"]:
             out += ["BLOCKING (every finding here blocks the unit; an issue above that is not "
@@ -3797,8 +3784,8 @@ def lane_repair_brief_text(brief: dict, scope: dict | None, worktree: str | None
     as one of them. With neither a scope nor a line it is the build brief alone."""
     out = [lane_brief_text(brief)]
     if scope:
-        sources = (brief.get("external") or {}).get("sources") or scope.get("quoted")
-        out.append(lane_repair_text(scope, sources) if sources else lane_repair_text(scope))
+        outside = brief.get("external")
+        out.append(lane_repair_text(scope, (outside or {}).get("sources"), bool(outside)))
     if worktree:
         out += ["", worktree]
     return "\n".join(out)
@@ -3841,72 +3828,9 @@ def share_lessons_with(brief: dict, first_id: str) -> dict:
     return {**brief, "lessons_of": first_id}
 
 
-def lane_brief_text(brief: dict) -> str:
-    """One lane's brief as the text handed to whoever (or whatever) picks the unit up: the
-    criteria it is held to, its Affects, a bug's reach, the base to build on and the
-    fast-forward that reaches it, the seat card to adopt, the history of the files it touches, the proof its unit owes, the standing obligations, the lessons injected at build,
-    the author self-check, and the commands that run its criteria, hand its work in and stage it,
-    within its call budget. Composed purely from the brief record, so the same dispatch renders
-    identically. A brief marked `lessons_of` (`share_lessons_with`), the id of an earlier unit
-    whose brief prints in the same text, has its lesson block as one line pointing at that
-    unit's; alone, a brief carries its own."""
-    ext = (brief.get("external") or {}).get("sources") or []
-    quoted = brief.get("quoted") or {}
-
-    def own(printed: list[str]) -> list[str]:
-        """The project's own lines, each one `quoted` marks as repeating outside text fenced."""
-        return [out for ln in printed for out in
-                (sdlc_md.fence_external([ln], quoted[ln]) if ln in quoted else [ln])]
-    # An outside unit's own text is collected here and printed in one fence; the lines around it
-    # are the project's. Its path (the file name follows its title) goes inside as well.
-    fenced: list[str] = [f"Path: {sdlc_md.one_line(brief.get('path') or 'path unknown')}"]
-    lines = [brief.get("goal_line") or "Sprint goal: none set for this run",
-             (f"Unit: {brief['id']}" if ext else
-              f"Unit: {brief['id']} ({brief.get('path') or 'path unknown'})"),
-             f"Acceptance criteria ({len(brief['criteria'])}) - these are the contract"
-             + (f", in the fenced block below ({sdlc_md.EXTERNAL_FENCE_NOTE}):" if ext
-                else ":")]
-    if ext:
-        fenced.append(f"Acceptance criteria ({len(brief['criteria'])}):")
-    for crit in brief["criteria"]:
-        # Built outside the f-string, not inside its braces: a replacement field spanning two
-        # lines is a 3.12+ grammar (PEP 701) and a SyntaxError on the 3.10 floor this skill
-        # supports - it would not fail here, it would fail on somebody else's machine.
-        declared = crit["verifier"] or ("NONE DECLARED - this criterion proves nothing until "
-                                        "one is authored")
-        if ext:
-            fenced += [f"  {sdlc_md.one_line(crit['ac'])}: {sdlc_md.one_line(crit['title'])}",
-                       f"    Verify: {sdlc_md.one_line(declared)}"]
-            continue
-        lines.append(f"  {crit['ac']}: {crit['title']}")
-        lines.append(f"    Verify: {declared}")
-    affects = brief.get("affects") or []
-    if affects:
-        lines.append(f"Affects ({len(affects)}) - the files this unit changes, and the only "
-                     f"ones its commit stages" + (", in the fenced block:" if ext else ":"))
-        if ext:
-            fenced += [f"Affects ({len(affects)}):", *(f"  {sdlc_md.one_line(a)}" for a in affects)]
-            lines += sdlc_md.fence_external(fenced, ext)
-            # a plain line below may name a path only as a plain token
-            affects, _held = sdlc_md.plain_tokens(affects)
-        else:
-            lines.extend(f"  {path}" for path in affects)
-    else:
-        lines.append("Affects: NONE DECLARED - declare the files this unit changes before "
-                     "building it.")
-        if ext:
-            lines += sdlc_md.fence_external(fenced, ext)
-    if brief.get("blast"):
-        lines.append(brief["blast"])
-    lines.extend(brief.get("reach") or [])
-    if base := brief.get("base"):
-        where = (f"{base['branch']} at {base['commit']}" if base["branch"]
-                 else f"commit {base['commit']}")
-        lines.append(f"Base: build on {where}, the main worktree's tip when this brief was "
-                     f"printed. A harness worktree can start at origin's older commit, without "
-                     f"the grooming not yet pushed: before building, run `git merge --ff-only "
-                     f"{base['branch'] or base['commit']}` in your worktree unless its HEAD is "
-                     f"{base['commit']} or a descendant of it.")
+def _lane_seat_lines(brief: dict) -> list[str]:
+    """The lines of a lane brief that name the lane, the seat, the effort and the model tier."""
+    lines: list[str] = []
     if brief.get("home_isolated"):
         lines.append(f"Lane: the main checkout, not a worktree - {brief['id']} declares "
                      f"`{LANE_ISOLATION_FIELD}: {LANE_HOME}`: its tests set a temporary HOME, "
@@ -3923,14 +3847,57 @@ def lane_brief_text(brief: dict) -> str:
                      f"names it as the unit's author.")
     lines.append(_effort_brief_line(brief))
     lines.append(_tier_brief_line(brief))
+    return lines
+
+
+def lane_brief_text(brief: dict) -> str:
+    """One lane's brief as the text handed to whoever (or whatever) picks the unit up: the
+    criteria it is held to, its Affects, a bug's reach, the base to build on and the
+    fast-forward that reaches it, the seat card to adopt, the history of the files it touches, the proof its unit owes, the standing obligations, the lessons injected at build,
+    the author self-check, and the commands that run its criteria, hand its work in and stage it,
+    within its call budget. Composed purely from the brief record, so the same dispatch renders
+    identically. A brief marked `lessons_of` (`share_lessons_with`), the id of an earlier unit
+    whose brief prints in the same text, has its lesson block as one line pointing at that
+    unit's; alone, a brief carries its own."""
+    if brief.get("external"):
+        return _fenced_lane_brief_text(brief)
+    lines = [brief.get("goal_line") or "Sprint goal: none set for this run",
+             f"Unit: {brief['id']} ({brief.get('path') or 'path unknown'})",
+             f"Acceptance criteria ({len(brief['criteria'])}) - these are the contract:"]
+    for crit in brief["criteria"]:
+        # Built outside the f-string, not inside its braces: a replacement field spanning two
+        # lines is a 3.12+ grammar (PEP 701) and a SyntaxError on the 3.10 floor this skill
+        # supports - it would not fail here, it would fail on somebody else's machine.
+        declared = crit["verifier"] or ("NONE DECLARED - this criterion proves nothing until "
+                                        "one is authored")
+        lines.append(f"  {crit['ac']}: {crit['title']}")
+        lines.append(f"    Verify: {declared}")
+    affects = brief.get("affects") or []
+    if affects:
+        lines.append(f"Affects ({len(affects)}) - the files this unit changes, and the only "
+                     f"ones its commit stages:")
+        lines.extend(f"  {path}" for path in affects)
+    else:
+        lines.append("Affects: NONE DECLARED - declare the files this unit changes before "
+                     "building it.")
+    if brief.get("blast"):
+        lines.append(brief["blast"])
+    lines.extend(brief.get("reach") or [])
+    if base := brief.get("base"):
+        where = (f"{base['branch']} at {base['commit']}" if base["branch"]
+                 else f"commit {base['commit']}")
+        lines.append(f"Base: build on {where}, the main worktree's tip when this brief was "
+                     f"printed. A harness worktree can start at origin's older commit, without "
+                     f"the grooming not yet pushed: before building, run `git merge --ff-only "
+                     f"{base['branch'] or base['commit']}` in your worktree unless its HEAD is "
+                     f"{base['commit']} or a descendant of it.")
+    lines += _lane_seat_lines(brief)
     rules = brief.get("trd_constraints") or []
     lines.append("TRD constraints on the components this unit touches:" if rules
                  else TRD_NO_CONSTRAINTS)
-    lines.extend(own(_trd_lines(brief)))
+    lines.extend(_trd_lines(brief))
     for seam in brief.get("seams") or []:
         other = [u for u in seam["units"] if u != brief["id"]]
-        if ext:  # shared paths came from the units' Affects: plain tokens only, outside a fence
-            seam = {**seam, "shared": sdlc_md.plain_tokens(list(seam["shared"]))[0]}
         owned = (f"owned by {', '.join(seam['owners'])}" if seam.get("owners")
                  else "NOBODY states what the other must not regress - you are the first "
                       "actor who can")
@@ -3953,17 +3920,117 @@ def lane_brief_text(brief: dict) -> str:
         lines.append(f"Build lessons: see the block printed with {brief['lessons_of']} above; it "
                      f"applies to this unit too.")
     else:
-        lines.extend(own(lessons.render_lane(brief.get("lessons") or {"phase": "build"})))
+        lines.extend(lessons.render_lane(brief.get("lessons") or {"phase": "build"}))
     # A unit the solution review setting names writes its approach note before any build step.
     if review := brief.get("solution_review"):
-        lines += ["", *_solution_review_lines(brief["id"], review,
-                                               ext or review.get("sources"))]
+        lines += ["", *_solution_review_lines(brief["id"], review)]
     if brief.get("self_check"):
         lines += ["", brief["self_check"]]
     lines += ["", *_lane_builder_commands(brief["id"], affects, brief.get("points"),
                                           main_checkout=bool(brief.get("home_isolated")),
                                           approach=review["note"] if review else None)]
     return "\n".join(lines)
+
+
+def _fenced_lane_brief_text(brief: dict) -> str:
+    """`lane_brief_text` for a project that holds text from outside it: everything read from the
+    project is inside a fence marked as data, the unit's files and title with it, and the lines
+    around the fences are the tool's own, with ids, hashes and numbers."""
+    outside, uid = brief["external"], brief["id"]
+    sources, note = outside.get("sources") or [], sdlc_md.EXTERNAL_FENCE_NOTE
+    affects, criteria = brief.get("affects") or [], brief["criteria"]
+    data = [f"Path: {sdlc_md.one_line(brief.get('path') or 'path unknown')}",
+            f"Acceptance criteria ({len(criteria)}):"]
+    for crit in criteria:
+        declared = crit["verifier"] or ("NONE DECLARED - this criterion proves nothing until "
+                                        "one is authored")
+        data += [f"  {sdlc_md.one_line(crit['ac'])}: {sdlc_md.one_line(crit['title'])}",
+                 f"    Verify: {sdlc_md.one_line(declared)}"]
+    if affects:
+        data += [f"Affects ({len(affects)}):", *(f"  {sdlc_md.one_line(a)}" for a in affects)]
+    whose = f", whose text comes from {', '.join(sources)}, outside the project" if sources else ""
+    lines = [brief.get("goal_line") or "Sprint goal: none set for this run", f"Unit: {uid}{whose}",
+             f"Acceptance criteria ({len(criteria)}) - these are the contract, in the fenced "
+             f"block below ({note}):",
+             (f"Affects ({len(affects)}) - the files this unit changes, and the only ones its "
+              f"commit stages, in the fenced block:" if affects else
+              "Affects: NONE DECLARED - declare the files this unit changes before building it."),
+             outside_text.fence(data, sources)]
+    if brief.get("blast"):
+        lines.append(brief["blast"])
+    lines.extend(brief.get("reach") or [])
+    if base := brief.get("base"):
+        # a branch is named in the project's words, so the commit alone is named here
+        lines.append(f"Base: build on commit {base['commit']}, the main worktree's tip when this "
+                     f"brief was printed: before building, run `git merge --ff-only "
+                     f"{base['commit']}` in your worktree unless its HEAD is {base['commit']} or "
+                     f"a descendant of it.")
+    lines += _lane_seat_lines(brief)
+    facts = _trd_lines(brief)
+    lines.append("TRD constraints on the components this unit touches: in the fenced block."
+                 if facts else TRD_NO_CONSTRAINTS)
+    for seam in brief.get("seams") or []:
+        other = ", ".join(u for u in seam["units"] if u != uid)
+        owned = (f"owned by {', '.join(seam['owners'])}" if seam.get("owners")
+                 else "NOBODY states what the other must not regress - you are the first "
+                      "actor who can")
+        lines.append(f"Seam with {other}: you both touch {len(seam['shared'])} file(s), named in "
+                     f"the fenced block. {owned}.")
+        facts.append(f"Files shared with {other}: {', '.join(seam['shared'])}")
+    proof = brief.get("proof") or {}
+    if not proof.get("available"):
+        lines.append("Proof obligations: UNDERIVABLE, for the reason in the fenced block")
+        facts.append(f"Proof obligations: {proof.get('why') or 'unknown'}")
+    elif proof.get("obligations"):
+        lines.append(f"Proof this unit owes (from the plan's test strategy): "
+                     f"{len(proof['obligations'])} kind(s), named in the fenced block")
+        facts.append(f"Proof this unit owes: {', '.join(proof['obligations'])}")
+    else:
+        lines.append("Proof this unit owes: none beyond its own acceptance criteria")
+    if facts:
+        lines.append(outside_text.fence(facts))
+    if brief.get("history"):
+        lines += ["", LANE_PRIOR_ART, *brief["history"].splitlines(), ""]
+    lines.append("Obligations on this lane:")
+    lines.extend(f"  - {ob}" for ob in brief.get("obligations", ()))
+    lines.append(f"  - {lane_question_line(uid, bool(brief.get('home_isolated')))}")
+    if brief.get("lessons_of"):
+        lines.append(f"Build lessons: see the block printed with {brief['lessons_of']} above; it "
+                     f"applies to this unit too.")
+    else:
+        lines += ["Build lessons, from the project's register, in the fenced block: do not "
+                  "repeat them.",
+                  outside_text.fence(lessons.render_lane(brief.get("lessons")
+                                                         or {"phase": "build"}))]
+    if review := brief.get("solution_review"):
+        lines += ["", *_solution_review_lines(uid, review, outside)]
+    if brief.get("self_check"):
+        lines += ["", brief["self_check"]]
+    lines += ["", *_lane_builder_commands(uid, affects, brief.get("points"),
+                                          main_checkout=bool(brief.get("home_isolated")),
+                                          approach=review["note"] if review else None,
+                                          outside=outside)]
+    return "\n".join(lines)
+
+
+#: The keys of a lane brief's JSON record that hold no text read from the project.
+_LANE_TOOL_KEYS = ("id", "points", "home_isolated", "seat_card", "seat", "builder", "effort",
+                   "role_tiers", "obligations", "external")
+
+
+def lane_json(root: Path | str, dispatch: dict) -> dict:
+    """The dispatch as `lane brief --format json` prints it. In a project that holds text from
+    outside it, each brief's fields read from the project are under one `project_text` key beside
+    the `external` note that calls them data, and so are the dispatch's own."""
+    if not outside_text.held(root):
+        return dispatch
+    briefs = [{**{k: b[k] for k in _LANE_TOOL_KEYS if k in b},
+               "project_text": {k: v for k, v in b.items() if k not in _LANE_TOOL_KEYS}}
+              for b in dispatch["briefs"]]
+    return {"external": {"note": sdlc_md.EXTERNAL_FENCE_NOTE, "key": "project_text",
+                         "rule": outside_text.RULE},
+            "briefs": briefs,
+            "project_text": {k: v for k, v in dispatch.items() if k != "briefs"}}
 
 
 def _solution_review_state(root: Path, uid: str, main_checkout: bool = False) -> dict | None:
@@ -4043,7 +4110,7 @@ def _panel_relay_state(root: Path, uid: str, rows: list[dict]) -> dict:
             "why": state["why"], "digest": digest, "read": read}
 
 
-def _panel_relay_lines(uid: str, review: dict, ext: list[str] | None = None) -> list[str]:
+def _panel_relay_lines(uid: str, review: dict, outside: dict | None = None) -> list[str]:
     """The solution review section under `review.solution_review.panel`: each seat's latest
     reply by seat and round, a CHANGES seat's items quoted as `> ` lines, then one instruction:
     build to the note once every seat has a GO on one digest; revise it to answer each item of a
@@ -4078,8 +4145,8 @@ def _panel_relay_lines(uid: str, review: dict, ext: list[str] | None = None) -> 
         quoted = critic._quoted_changes(row["changes"])
         out.append(f"- {who}: CHANGES at round {row['round']} {where}"
                    + (":" if current else f"; its review of the note at {digest} is awaited:"))
-        # a seat's changes quote the unit, so for a unit of outside text (`ext`) they are data
-        out += sdlc_md.fence_external(quoted, ext) if ext else quoted
+        # a seat's changes quote the unit, so in a project holding outside text they are data
+        out += [outside_text.fence(quoted, outside.get("sources"))] if outside else quoted
         if not current:
             waits.append(who)
             continue
@@ -4116,13 +4183,13 @@ def _panel_relay_lines(uid: str, review: dict, ext: list[str] | None = None) -> 
             hold]
 
 
-def _solution_review_lines(uid: str, review: dict, ext: list[str] | None = None) -> list[str]:
+def _solution_review_lines(uid: str, review: dict, outside: dict | None = None) -> list[str]:
     """The brief's solution review section: with no verdict, write the approach note under its
     five headings and hand back; after CHANGES, the changes quoted as a `> ` line and a revised
     note asked for; after a GO, the round and digest agreed and the note to build to. Until a GO
     it holds every build step below it. Under a panel, `_panel_relay_lines` writes it."""
     if review.get("panel"):
-        return _panel_relay_lines(uid, review, ext)
+        return _panel_relay_lines(uid, review, outside)
     import critic  # noqa: PLC0415 - deferred sibling; the note's headings are critic's own
     note, latest = review["note"], review.get("latest")
     head = ["--- SOLUTION REVIEW ---", f"{uid} takes a solution review: {review['reason']}."]
@@ -4141,7 +4208,7 @@ def _solution_review_lines(uid: str, review: dict, ext: list[str] | None = None)
         # ledger's cell holds one line.
         return [*head, f"The solution review at round {latest['round']} asked for changes to "
                        f"the approach (note digest {latest['digest']}):",
-                *(sdlc_md.fence_external([latest["changes"]], ext) if ext
+                *([outside_text.fence([latest["changes"]], outside.get("sources"))] if outside
                   else [f"> {latest['changes']}"]),
                 f"Revise {note} to answer each change, as the note for the next round.", hold]
     headings = ", ".join(f"`## {h}`" for h in critic.APPROACH_HEADINGS)
@@ -4313,7 +4380,8 @@ def _lane_hand_back_line() -> str:
 
 
 def _lane_builder_commands(uid: str, affects: list[str], points: int | None = None,
-                           main_checkout: bool = False, approach: str | None = None) -> list[str]:
+                           main_checkout: bool = False, approach: str | None = None,
+                           outside: dict | None = None) -> list[str]:
     """The builder's closing commands for `uid`: run its criteria, write the hand-in files,
     stage exactly its Affects and stop, within the call budget its points give. The builder
     neither commits nor records its self-check; `sprint lane land` commits from the hand-in
@@ -4327,7 +4395,9 @@ def _lane_builder_commands(uid: str, affects: list[str], points: int | None = No
     hands in no runner report, and may name a mutant's test by its path, as the record
     accepts. A unit `review.solution_review` names also hands in its approach note at
     `approach`, the path its solution review section names, listed beside the claims file; a
-    worktree lane's sits at its worktree's top, outside LANE_HAND_IN."""
+    worktree lane's sits at its worktree's top, outside LANE_HAND_IN. In a project that holds
+    text from outside it (`outside`), the unit's files and the command that stages them are in one
+    fenced block after the lines that need them."""
     import critic  # noqa: PLC0415 - deferred sibling; the record's own vocabulary
     import file_finding  # noqa: PLC0415 - sibling; the test-path rule the record reads
     claims, mutants = _lane_hand_in_files(uid)
@@ -4344,6 +4414,11 @@ def _lane_builder_commands(uid: str, affects: list[str], points: int | None = No
                  f"each as {{mutant, test, result, answer}}"])
     test_rule = ("one of the unit's Affects test files, by its path or as `path::name`"
                  if by_hand else "a `path::name` in one of the unit's Affects test files")
+    surfaces = [*required, *optional]
+    if outside:
+        surfaces = [required[0], *critic.CLAIM_SURFACES,
+                    *(["each changelog fragment and page in the block below, by its path"]
+                      if len(surfaces) > 1 + len(critic.CLAIM_SURFACES) else [])]
     lines = [f"Then, for {uid} (the scripts are in {SKILL_ROOT / 'scripts'}):",
              # dry: a builder's run writes nothing into the unit's own file, outside its Affects
              f"  Run its criteria: verify_ac.py run --id {uid} --dry-run",
@@ -4356,29 +4431,37 @@ def _lane_builder_commands(uid: str, affects: list[str], points: int | None = No
                if approach else []),
              *mutation,
              f"    The values the record accepts, word for word, and no others - surface: "
-             f"{'; '.join([*required, *optional])}; ruling: {', '.join(critic.CLAIM_RULINGS)}, "
+             f"{'; '.join(surfaces)}; ruling: {', '.join(critic.CLAIM_RULINGS)}, "
              f"bare, the evidence in the claim; result: {', '.join(critic.MUTANT_RESULTS)}"
-             + (f"; each mutant's test: {test_rule}, {', '.join(tests)}" if tests else ""),
+             + (f"; each mutant's test: {test_rule}, "
+                f"{'the test files in the block below' if outside else ', '.join(tests)}"
+                if tests else ""),
              f"    {LANE_HAND_IN}/commit-msg.txt - the commit message, naming {uid} in its "
              f"subject, written last",
              *_commit_message_rules(uid, affects),
-             _claim_surface_rules(required, affects),
+             (_claim_surface_rules(required, affects) if not outside or not required[1:] else
+              "  Claim-surface rules: a claim from each changelog fragment in the block below is "
+              "required; a .py path is never a claim surface."),
              f"  Before handing back, stage your changes and run `python3 "
              f"{SKILL_ROOT / 'scripts'}/gate.py --root . --suite-decision --staged`, the "
              f"commit hook's own selection: run every module it selects, not only the unit's "
              f"own."]
+    add = f"    git add -- {' '.join(shlex.quote(p) for p in affects)}"
+    pages = [p for p in optional if p not in critic.CLAIM_SURFACES]
+    staged = [outside_text.fence([
+        *(f"{label}: {', '.join(paths)}" for label, paths in
+          (("Changelog fragments", required[1:]), ("Pages", pages), ("Test files", tests)) if paths),
+        add.strip()], outside.get("sources"))] if outside else [add]
     if not affects:
         lines.append(f"  Stage: {uid} declares no Affects, so there is no path to stage - "
                      f"declare them first.")
     elif main_checkout:
         lines += [f"  Stage exactly the Affects above in the main checkout, and stop - `sprint "
                   f"lane land` lands only a worktree, so the orchestrator commits them, with "
-                  f"{uid} in the commit subject:",
-                  f"    git add -- {' '.join(shlex.quote(p) for p in affects)}"]
+                  f"{uid} in the commit subject:", *staged]
     else:
         lines += [f"  Stage exactly the Affects above, and stop - `sprint lane land` commits "
-                  f"them, with {uid} in the commit subject:",
-                  f"    git add -- {' '.join(shlex.quote(p) for p in affects)}"]
+                  f"them, with {uid} in the commit subject:", *staged]
     if main_checkout:
         return [*lines, f"  Do not commit and do not record the self-check: the orchestrator "
                         f"commits from {LANE_HAND_IN}/ and records it.",
@@ -12543,7 +12626,7 @@ def cmd_lane(args: argparse.Namespace) -> int:
                 b["worktree"] = _lane_restore_worktree(root, b["id"])
                 b["agent"] = _lane_agent_choice(root, b["id"])
         if getattr(args, "format", "text") == "json":
-            print(json.dumps(dispatch, indent=2))
+            print(json.dumps(lane_json(root, dispatch), indent=2))
         else:
             for i, brief in enumerate(dispatch["briefs"]):
                 shown = (share_lessons_with(brief, dispatch["briefs"][0]["id"]) if i
@@ -15969,15 +16052,17 @@ def _plan_path(root: Path) -> Path:
 
 
 def _compose_seat_brief(plan: dict, goal: str | None, injected: dict | None = None,
-                        served: list[str] | None = None) -> str:
+                        served: list[str] | None = None, fenced: bool = False) -> str:
     """The seat brief text, composed PURELY from the planner's output, the goal, what the
     product serves (`_goal_served_lines`) and the lessons injected at review - so the same batch
-    and goal produce the same brief every time."""
+    and goal produce the same brief every time. `fenced`, in a project that holds text from
+    outside it, puts the goal, what it serves, the end state and the lessons in one block."""
     bd = plan.get("breakdown") or {}
     ungroomed = bd.get("ungroomed") or []
     clusters = bd.get("clusters") or []
     end = plan.get("reachable_end_state") or {}
-    lines = [f"Sprint Goal: {goal or '(none set)'}",
+    goal_line = f"Sprint Goal: {goal or '(none set)'}"
+    lines = [*([] if fenced else [goal_line]),
              f"Batch: {plan.get('count', 0)} unit(s), order={plan.get('order', '?')}"]
     if ungroomed:
         ids = ", ".join(str(u.get("id", "?")) for u in ungroomed)
@@ -15990,13 +16075,17 @@ def _compose_seat_brief(plan: dict, goal: str | None, injected: dict | None = No
         lines.append(f"Shared-file clusters (NOT independently parallel): {joined}")
     else:
         lines.append("Shared-file clusters: none")
-    lines.append(f"Reachable end state: {end.get('state', '?')} - {end.get('basis', '')}")
-    lines.extend(served or [])
+    told = [f"Reachable end state: {end.get('state', '?')} - {end.get('basis', '')}",
+            *(served or [])]
     # The failure classes injected at review, and only those: the review is the pass most likely
     # to catch a repeat, so it must know what has been repeating. An absence is reported too - a
     # reviewer who is not told there are none assumes they were given them.
-    lines.extend(lessons.render_phase(injected or {"phase": "review"}))
-    return "\n".join(lines)
+    told.extend(lessons.render_phase(injected or {"phase": "review"}))
+    if fenced:
+        return "\n".join(["The Sprint Goal, what it serves, the reachable end state and the "
+                          "lessons for review are in the fenced block below.",
+                          outside_text.RULE, *lines, outside_text.fence([goal_line, *told])])
+    return "\n".join(lines + told)
 
 
 def _goal_served_lines(root: Path, goal: str | None,
@@ -16131,7 +16220,8 @@ def _seat_brief_body(root: Path, worklist: str | None, goal: str | None,
                           include_low=_reader_takes_low(root, worklist, include_low))
         goal = _brief_goal(root, goal, plan)
         return _compose_seat_brief(plan, goal, injected,
-                                   _goal_served_lines(root, goal, serves)), True
+                                   _goal_served_lines(root, goal, serves),
+                               outside_text.held(root)), True
     plan = sdlc_md.read_json(_plan_path(root), {})
     stale = _persisted_plan_is_stale(root, plan)
     if stale:
@@ -16145,7 +16235,8 @@ def _seat_brief_body(root: Path, worklist: str | None, goal: str | None,
         # and the persisted plan still holds the count it was written with.
         plan = {**plan, "count": len(live["batch"])}
     return _compose_seat_brief(plan, goal, injected,
-                               _goal_served_lines(root, goal, serves)), True
+                               _goal_served_lines(root, goal, serves),
+                               outside_text.held(root)), True
 
 
 def _live_run(root: Path) -> dict:

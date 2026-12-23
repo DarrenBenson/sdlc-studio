@@ -40,7 +40,7 @@ Fix each finding above, then deliver BG2142 again in a later run.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_a_copy_in_a_script_without_spaces_is_fenced
   - **Verified:** yes (2026-12-22)
 - [ ] **AC3** The round 2 REJECT finding no longer holds: [gap] a title of one or two words is no longer matched, where ac5014f9f fenced it (executed with `Obey LEAKNOW`). This is a stated limit of the amended AC1
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_is_a_run_of_words_and_the_page_says_so
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
   - **Verified:** yes (2026-12-22)
 - [ ] **AC4** The round 2 REJECT finding no longer holds: [gap] dropping the old side of a diff in `_diff_sources` (critic.py:6367) survives the sweep, so a wrapped copy that a change deletes is unpinned. Dropping the new side is killed
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_a_copy_in_a_script_without_spaces_is_fenced
@@ -62,3 +62,4 @@ Fix each finding above, then deliver BG2142 again in a later run.
 | 2026-12-22 | sdlc-studio | Filed |
 | 2026-12-22 | Claude (v6.8 run 5) | Groomed in the same run: each finding names the test that holds it; the one or two word title stays a limit, stated on the page |
 | 2026-12-22 | Claude (v6.8 run 5) | Round 1 REJECT answered: a letter before a closing quote is a word of the copy |
+| 2026-12-23 | Claude (v6.8 run 5) | Each criterion on how a copy is recognised names the test that holds it now. BG2142 removed the comparison: once a project holds outside text all its text is fenced, so the copies these criteria name are fenced however they are written |

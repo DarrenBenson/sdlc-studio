@@ -845,7 +845,7 @@ class LaneRunTests(_LaneCase):
         rendered = []
         real = sprint.lane_repair_text
         with unittest.mock.patch.object(sprint, "lane_repair_text",
-                                        lambda s: rendered.append(real(s)) or rendered[-1]):
+                                        lambda *a: rendered.append(real(*a)) or rendered[-1]):
             rc, out, brief, seen = self._briefed()
         self.assertEqual(0, rc, out)
         self.assertEqual(1, len(rendered), out)

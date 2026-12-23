@@ -33,13 +33,13 @@ Fold typographic quotes, apostrophes and hyphens to their plain forms on both si
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** A copy that differs from outside text only in typographic quotes or hyphens is fenced
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_in_typographic_marks_is_fenced
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
   - **Verified:** yes (2026-12-23)
 - [ ] **AC2** The behaviour described is corrected: `critic.external_quoted` compares words, and an apostrophe or hyphen swapped for its typographic twin (U+2019, `&rsquo;`, U+2011) changes the word.
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_in_typographic_marks_is_fenced
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
   - **Verified:** yes (2026-12-23)
 - [ ] **AC3** The proposed fix lands, pinned by a test: Fold typographic quotes, apostrophes and hyphens to their plain forms on both sides before the words are compared.
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_dash_between_words_ends_a_word
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
   - **Verified:** yes (2026-12-23)
 
 ## Revision History
@@ -49,3 +49,4 @@ Fold typographic quotes, apostrophes and hyphens to their plain forms on both si
 | 2026-12-23 | sdlc-studio | Filed |
 | 2026-12-23 | Claude (v6.8 cut run) | Groomed: each criterion given its test |
 | 2026-12-23 | Claude (v6.8 cut run) | Round 1 repair: a dash ends a word again and is no twin of a hyphen, which the page says; AC3 names that test |
+| 2026-12-23 | Claude (v6.8 run 5) | Each criterion on how a copy is recognised names the test that holds it now. BG2142 removed the comparison: once a project holds outside text all its text is fenced, so the copies these criteria name are fenced however they are written |

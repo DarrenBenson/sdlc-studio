@@ -52,8 +52,26 @@ HEADING_670 = re.compile(r"^## \[6\.7\.0\] - ", re.M)
 NOTES_COUNT = re.compile(r"^\*\*v6\.8\.0 discloses (\d+) open defects: (\d+) Medium, (\d+) "
                          r"Low\.\*\*$", re.M)
 VERSION_FIELD = re.compile(r"^(?:> )?\*\*Version:\*\* (\S+)", re.M)
-#: A phrase from each of the 133 fragments the cut folds, each found once in the 6.8.0 section and
-#: nowhere else in the CHANGELOG.
+#: The entries of the 133 the cut folded that described how a copy of outside text was recognised.
+#: BG2142's second fix, made after the cut, removed that comparison before the release, so one
+#: entry says what 6.8.0 does and none of these may come back.
+REPLACED = {
+    "BG2138": "The review brief's unit diff for a unit of",
+    "BG2139": "The review brief's unit diff fences the workspace files",
+    "BG2160": 'A brief fences copied outside text written in a',
+    "BG2161": "The review brief's unit diff finds a copy of",
+    "BG2169": 'A brief fences a copied title that ends in',
+    "BG2170": "The review brief's unit diff finds a sentence split",
+    "BG2173": 'A copied title whose single letter is in quotes,',
+    "BG2174": "The review brief's unit diff fences a copied title",
+    "BG2176": 'A brief fences a copy of outside text that',
+    "BG2178": 'A brief reads markdown and HTML by their own',
+    "BG2179": 'The page on outside text names one more shape',
+    "BG2180": 'A brief in a project that holds outside text',
+    "BG2185": 'A copy of outside text retyped with curly quotes',
+}
+#: A phrase from each other fragment the cut folds, each found once in the 6.8.0 section and
+#: nowhere else in the CHANGELOG. BG2142's is the entry that stands for `REPLACED`.
 FOLDED = {
     "BG2082": "**BG2082: the close's carve-out reads code the way CommonMark",
     "BG2083": 'A delivery REJECT recorded at the review cap now',
@@ -105,11 +123,9 @@ FOLDED = {
     "BG2135": 'The shipped price table now lists Claude Opus 5.6',
     "BG2136": "An ended run's base now counts for a unit",
     "BG2137": 'story or bug that took the small-change path and',
-    "BG2138": "The review brief's unit diff for a unit of",
-    "BG2139": "The review brief's unit diff fences the workspace files",
     "BG2140": "A unit's base is now the one its latest",
     "BG2141": "`sprint plan` names a request that a unit's `Delivers`",
-    "BG2142": "A brief no longer prints another unit's external text",
+    "BG2142": "A project that holds text from outside it has every brief print",
     "BG2143": 'A small fix now closes only on the code',
     "BG2144": "`critic.py record` now warns when a verdict's reviewer model",
     "BG2145": '`small_change.py check`, and the transition that closes a small',
@@ -124,28 +140,17 @@ FOLDED = {
     "BG2157": 'The warning about a review recorded with an unknown',
     "BG2158": 'Outside a run, `critic.py record` now counts `review.max_rounds` for',
     "BG2159": 'A release gate sent to the gate host with',
-    "BG2160": 'A brief fences copied outside text written in a',
-    "BG2161": "The review brief's unit diff finds a copy of",
     "BG2162": 'No tag passes on a criterion that CI only',
     "BG2163": "A release's evidence pack names every close of a",
     "BG2164": 'A unit on the small-change path that a run',
     "BG2165": 'Two runs opened within the same second are read',
     "BG2168": 'Outside a run, an approval by a reviewer who',
-    "BG2169": 'A brief fences a copied title that ends in',
-    "BG2170": "The review brief's unit diff finds a sentence split",
     "BG2171": 'A unit that a run delivered still owes that',
     "BG2172": "`tools/remote-gate.sh push --release` records the gate host's green whatever",
-    "BG2173": 'A copied title whose single letter is in quotes,',
-    "BG2174": "The review brief's unit diff fences a copied title",
-    "BG2176": 'A brief fences a copy of outside text that',
     "BG2177": 'The small-change section of the sprint reference says which',
-    "BG2178": 'A brief reads markdown and HTML by their own',
-    "BG2179": 'The page on outside text names one more shape',
-    "BG2180": 'A brief in a project that holds outside text',
     "BG2181": '`review.reviewer_family: off` is refused, as the page says a',
     "BG2182": 'Every command that records a review takes `--reviewer-model`: `sprint.py',
     "BG2184": '`sprint.py lane review` no longer says that no review',
-    "BG2185": 'A copy of outside text retyped with curly quotes',
     "BG2186": '`transition.py set --verdict` warns of an unknown reviewer model',
     "BG2187": '`sprint.py lane review` no longer prints a brief command',
     "BG2188": '`critic.py record` and `artifact.py close` warn of an unknown',
@@ -207,7 +212,8 @@ BOTH_SAY = ("Tag on `gate.py --release --full`", "External units need confirming
 NOTES_SAY = (LEAD, "## Upgrading from 6.7.0", *BOTH_SAY, "No config key is retired.",
              "**The Agent Plugins and Gemini CLI install routes are untested.**",
              "**The rendered agents have not been run in their harnesses.**",
-             "**The JSON lane brief is not fenced.**",
+             "The JSON lane brief keeps those fields under one `project_text` key",
+             "text pasted in with no stamp is read as the project's own words",
              *(f"`{key}`" for key in NEW_KEYS),
              "RPT0068", "RPT0069", "RPT0070", "RPT0071", "RPT0072", "RPT0073")
 UPGRADE_SAYS = BOTH_SAY
@@ -247,6 +253,8 @@ def section_problems(changelog: str, releases: str, pending: set[str]) -> list[s
             problems.append(f"the 6.8.0 section does not carry {unit}'s fragment")
         if unit in pending:
             problems.append(f"changelog.d/{unit}.md is still pending")
+    problems += [f"the 6.8.0 section still carries {unit}'s replaced entry"
+                 for unit, phrase in REPLACED.items() if _flat(phrase) in body]
     cut = [ln for ln in releases.splitlines() if ln.strip()
            and json.loads(ln).get("version") == "6.8.0"]
     if len(cut) != 1:
@@ -338,8 +346,8 @@ class ReleaseCutTests(unittest.TestCase):
 
     def test_every_version_home_and_the_section_name_680(self) -> None:
         """AC1. Mutants: package.json, the lock's root and the stamp at 6.7.0; the section
-        unbounded; an entry in `[Unreleased]`; a folded phrase gone or pending; the record
-        doubled."""
+        unbounded; an entry in `[Unreleased]`; a folded phrase gone or pending; a replaced
+        entry back; the record doubled."""
         package, lock = json.loads(_read("package.json")), json.loads(_read("package-lock.json"))
         stamp, releases = _read(STAMP), _read(RELEASES)
         changelog, pending = _read("CHANGELOG.md"), v651.pending_fragments()
@@ -375,6 +383,11 @@ class ReleaseCutTests(unittest.TestCase):
                                  section_problems(gone, releases, pending))
                 self.assertEqual([f"changelog.d/{unit}.md is still pending"],
                                  section_problems(changelog, releases, pending | {unit}))
+        for unit, phrase in REPLACED.items():
+            with self.subTest(replaced=unit):
+                self.assertEqual([f"the 6.8.0 section still carries {unit}'s replaced entry"],
+                                 section_problems(f"{changelog[:end]}- {phrase}\n\n{changelog[end:]}",
+                                                  releases, pending))
         record = next(ln for ln in releases.splitlines() if '"version": "6.8.0"' in ln)
         self.assertEqual([f"{RELEASES} holds 2 6.8.0 records, not one"],
                          section_problems(changelog, f"{releases}{record}\n", pending))

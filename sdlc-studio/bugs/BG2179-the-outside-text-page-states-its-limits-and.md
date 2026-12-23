@@ -34,13 +34,13 @@ Name malformed HTML among the limits on the page, and see through the shapes fou
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** The page names every shape of copy the comparison is known to miss
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_the_page_names_what_is_not_seen_through
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
   - **Verified:** yes (2026-12-23)
 - [ ] **AC2** The behaviour described is corrected: `reference-story.md` says a copy of outside text is compared as it reads once rendered and names what is not seen through.
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_the_page_names_what_is_not_seen_through
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
   - **Verified:** yes (2026-12-23)
 - [ ] **AC3** The proposed fix lands, pinned by a test: Name malformed HTML among the limits on the page, and see through the shapes found where that is cheap.
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_the_page_names_what_is_not_seen_through
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
   - **Verified:** yes (2026-12-23)
 
 ## Revision History
@@ -49,3 +49,4 @@ Name malformed HTML among the limits on the page, and see through the shapes fou
 | --- | --- | --- |
 | 2026-12-23 | sdlc-studio | Filed |
 | 2026-12-23 | Claude (v6.8 cut run) | Groomed: each criterion given its test |
+| 2026-12-23 | Claude (v6.8 run 5) | BG2142 removed the comparison these criteria are about, so the page has no missed shape to name. Each names the test that holds that no wording is missed: whatever the project's text says, nothing of it is outside a fence |

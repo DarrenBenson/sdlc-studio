@@ -32,7 +32,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import conventions, risk_class, sdlc_md  # noqa: E402
+from lib import conventions, outside_text, risk_class, sdlc_md  # noqa: E402
 
 # The default sweep, DERIVED from `sdlc_md.ARTIFACT_TYPES` - never hand-listed. A type
 # missing from this list is a type NO reconcile path can census: detect, apply,
@@ -2496,9 +2496,8 @@ def file_history_section(repo_root: Path | str, unit_id: str, affects: list[str]
     findings their reviews recorded, or one `none recorded` line. With no verdict ledger there is
     no review record to read, so it reads `none recorded` without walking the corpus.
 
-    A row whose title or findings come from outside the project, its unit external
-    (`critic.external_sources`) or its words naming one that is, keeps outside the fence only its
-    id, status, date and plain-token paths; its title and findings follow in a fence."""
+    In a project that holds text from outside it, every row is printed in one fence under the
+    section's opening line (`outside_text`), whichever unit it is of."""
     with sdlc_md.corpus_cache():
         return _file_history_section(Path(repo_root), unit_id, affects, corpus)
 
@@ -2514,30 +2513,17 @@ def _file_history_section(root: Path, unit_id: str, affects: list[str],
     if not units:
         return none
     rows = critic.read_verdicts(root)
-    lines = [_HISTORY_LEAD]
-    # a shared path is the briefed unit's own words too, so an external one prints plain tokens
-    plain_only = bool(critic.external_sources(root, unit_id))
+    lines, sources = [], []
     for u in units:
         title = re.sub(rf"^{re.escape(u['id'])}:\s*", "", u["title"])
         found = [f"  - {f}" for f in blocking_findings(rows, u["id"])
                  or ["no review findings recorded"]]
-        me = sdlc_md.norm_id(u["id"])
-        # judged on the whole ledger cells, since a finding is cut before it is printed
-        said = "\n".join([title, *(critic._unescape(str(r.get("issues") or "")) for r in rows
-                                   if sdlc_md.norm_id(str(r.get("unit") or "")) == me)])
-        sources = critic.external_sources(root, u["id"]) or critic.external_named(root, said)
-        shared, held = (sdlc_md.plain_tokens(u["shared"]) if sources or plain_only
-                        else (u["shared"], 0))
-        paths = ", ".join([*shared, *([f"{held} path(s) not printed here"] if held else [])])
-        head = f"- {u['id']} ({u['status']}, {u['date'] or 'undated'})"
-        if sources:
-            lines.append(f"{head} changed {paths}; its title and findings are in the fenced "
-                         f"block, {sdlc_md.EXTERNAL_FENCE_NOTE}:")
-            lines += sdlc_md.fence_external([title, *found], sources)
-            continue
-        lines.append(f"{head} {title}; changed {paths}")
+        sources += [i for i in critic.external_sources(root, u["id"]) if i not in sources]
+        lines.append(f"- {u['id']} ({u['status']}, {u['date'] or 'undated'}) {title}; changed "
+                     f"{', '.join(u['shared'])}")
         lines += found
-    return "\n".join(lines) + "\n"
+    body = "\n".join(lines)
+    return f"{_HISTORY_LEAD}\n{outside_text.fence(body, sources) if outside_text.held(root) else body}\n"
 
 
 #: The section as rendered: one of its two exact heading lines, its entry lines, then a blank

@@ -49,10 +49,12 @@ signed after that cut was written.
   (BG2162), and takes `--elsewhere` for a gate that passed on another machine (BG2172).
 - **Text from outside the project is marked as data in a brief (US1391, US1392, US1393).** A unit
   stamped `Provenance: external`, or delivering a request so stamped, enters a run only when named
-  with `--confirm-external <id>`, and lane and review briefs print its text inside a fenced block
-  that says it is data, never instructions. A copied run of that text elsewhere in a brief is
-  fenced too, through most mark-up (BG2139, BG2142, BG2176). The JSON form of the lane brief is
-  not fenced ("What is not proven" below).
+  with `--confirm-external <id>`. Once a project holds such text, or its git history does, every
+  brief prints what it reads from the project only inside a fenced block that says it is data,
+  never instructions: titles, criteria, file names, diffs, findings and lessons, whoever wrote
+  them and however they are worded (BG2139, BG2142). The JSON lane brief keeps those fields under
+  one `project_text` key. The stamp is what tells the tool: text pasted in with no stamp is read
+  as the project's own words. A project that never held a stamp is briefed as before.
 - **A review states its model (US1239, US1240, US1241, US1242, US1483).** A verdict row records
   the reviewer's model and harness, or `unknown`. `review.reviewer_family: different` and
   `review.cross_family` ask for a reviewer from another model family, and the run report counts
@@ -87,16 +89,6 @@ signed after that cut was written.
 - **The rendered agents have not been run in their harnesses.** Their format is tested; no fixture
   sprint has run on Codex, Copilot, Gemini CLI or opencode. The records for Copilot CLI and Codex
   in [the harness page](harnesses.md) read `not run`.
-- **The fence recognises copied text, not reworded text.** A copied run of six or more words, or a
-  title or finding of three to five words whole, is fenced wherever a brief prints it. In a script
-  written without spaces each letter counts as a word. A title of one or two words is not matched.
-  An agent that paraphrases outside text into a finding or a lesson writes it as the project's
-  own, and a letter swapped for a look-alike of another alphabet is not seen through, nor is a tag
-  or a link that a quote's or a list's own marks break in two, nor is malformed HTML. Nor is a
-  copy that leaves an apostrophe or a hyphen out of a word, or exchanges a hyphen and a dash.
-- **The JSON lane brief is not fenced.** `sprint.py lane brief --format json` gives outside text as
-  plain strings, beside an `external` key that names its sources. A program that passes them to an
-  agent must mark them as data itself.
 - **The changed-only release gate can leave out a story a change does reach (BG2152, open).** Tag on
   `--full`, which runs every one.
 - **A small change can carry an edit no reviewer saw.** An edit committed on the path before a

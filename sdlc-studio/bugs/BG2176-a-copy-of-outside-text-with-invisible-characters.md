@@ -32,13 +32,13 @@ Drop the characters that print as nothing from both sides, and store accented le
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** A copy that differs from its source only in characters that print as nothing, or in how an accented letter is stored, is fenced as its source is. A letter swapped for a look-alike of another alphabet is outside this
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_with_characters_nobody_sees_is_fenced
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
   - **Verified:** yes (2026-12-23)
 - [ ] **AC2** A copy or its source marked up another way is fenced too: a markdown mark, an HTML tag or a comment inside a word, or a link on some or part of its words. What a link's title says is still compared. Markup that a quote's or a list's own marks break in two is outside this
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
   - **Verified:** yes (2026-12-23)
 - [ ] **AC3** The proposed fix lands, pinned by a test: Drop the characters that print as nothing from both sides, and store accented letters one way, before the words are compared.
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_with_characters_nobody_sees_is_fenced
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
   - **Verified:** yes (2026-12-23)
 
 ## Revision History
@@ -50,3 +50,4 @@ Drop the characters that print as nothing from both sides, and store accented le
 | 2026-12-22 | Claude (v6.8 run 5) | AC2 widened to the markdown cases the qa goal seat drove: marks inside a word, and links |
 | 2026-12-22 | Claude (v6.8 run 5) | Round 1 REJECT answered: the list of cases became one rule. Each text is compared as written, so nothing fenced before is lost, and as rendered, so tags with attributes, comments and links on part of a word are seen through. The test holds each case the seat named |
 | 2026-12-22 | Claude (v6.8 run 5) | Carried at the review cap as BG2178, repaired with it. AC2 states its one limit |
+| 2026-12-23 | Claude (v6.8 run 5) | Each criterion on how a copy is recognised names the test that holds it now. BG2142 removed the comparison: once a project holds outside text all its text is fenced, so the copies these criteria name are fenced however they are written |

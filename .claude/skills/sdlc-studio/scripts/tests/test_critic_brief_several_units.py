@@ -320,20 +320,28 @@ class BriefSeveralUnitsTests(unittest.TestCase):
 
     def test_external_text_stays_in_its_own_units_fence(self) -> None:
         """AC1. Mutants: the fence built once for the brief, so another unit's text sits in it
-        or outside any; the outside unit's words printed in the plain unit's section. Control:
-        the plain unit prints its criteria unfenced."""
+        or outside any; the outside unit's words printed in the plain unit's section. The plain
+        unit's own text is fenced too, as the project's. Control: with no outside unit in the
+        project, it is not."""
         root = self.tmp / "p"
         _project(root, external=True)
         out = _ok(self, _brief(root, "US0001", "US0003")).stdout
         sections = _sections(out)
         found, outside = blocks(sections["US0003"])
-        self.assertEqual(1, len(found))
-        self.assertIn("source: US0003", found[0][0])
-        self.assertTrue(any(INJECTION in ln for ln in found[0][1]))
+        held = [o for o, b in found if any(INJECTION in ln for ln in b)]
+        self.assertTrue(held)
+        self.assertEqual([], [o for o in held if "source: US0003" not in o])
         self.assertEqual([], [ln for ln in outside if INJECTION in ln])
-        self.assertEqual([], blocks(sections["US0001"])[0])
-        self.assertIn("ALPHA works", sections["US0001"])
-        self.assertEqual([], [ln for ln in out.splitlines() if INJECTION in ln][1:] and ["leak"])
+        found, outside = blocks(sections["US0001"])
+        self.assertTrue(any("ALPHA works" in ln for _o, b in found for ln in b))
+        self.assertEqual([], [ln for ln in outside if "ALPHA works" in ln])
+        self.assertEqual([], [o for o, _b in found if "source: project text" not in o])
+        self.assertNotIn(INJECTION, sections["US0001"])
+        clean = self.tmp / "clean"
+        _project(clean)
+        plain = _sections(_ok(self, _brief(clean, "US0001", "US0002")).stdout)["US0001"]
+        self.assertEqual([], blocks(plain)[0])
+        self.assertIn("ALPHA works", plain)
 
     def test_each_unit_has_its_own_verdict_path_and_records(self) -> None:
         """AC2. Mutants: one verdict file for both units; a record command that names the first

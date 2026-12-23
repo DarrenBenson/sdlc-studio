@@ -65,7 +65,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import sdlc_md  # noqa: E402
+from lib import outside_text, sdlc_md  # noqa: E402
 
 BLOCKS = "blocks"
 REPORTED = "reported"
@@ -432,18 +432,24 @@ def brief(root: Path | str, card: Path | str, seat: str) -> str:
     adopt = persona_resolve.review_card(root, seat)
     reviewer = f"{persona_resolve.seat_name(adopt, seat)} ({seat})"
     rel = _rel(str(path), root)
-    lines = [f"Persona review: the {seat} seat reviews {rel} against the persona standard.", "",
+    named = "CARD, the path in the block below," if outside_text.held(root) else rel
+    lines = [f"Persona review: the {seat} seat reviews {named} against the persona standard.", "",
+             *([outside_text.RULE, ""] if outside_text.held(root) else []),
              f"Adopt the {seat} seat card, its review render: {_rel(str(adopt), root)}",
              f"The standard: {STANDARD} - judge the card under each heading, answering the "
              "questions each one asks that no rule can.",
-             f"Card under review: {rel}", "",
+             f"Card under review: {named}", "",
              "Its findings from `persona_review.py check`, the floor your judgement starts from:"]
-    lines += [f"  {f['severity']:<8} {f['rule']} ({f['heading']}): {f['message']}"
-              for f in check(root, path, owed=True)] or ["  none"]
+    found = "\n".join(f"  {f['severity']:<8} {f['rule']} ({f['heading']}): {f['message']}"
+                      for f in check(root, path, owed=True)) or "  none"
+    if fenced := outside_text.held(root):
+        # the card under review is what is judged, so its name and what is said of it are data
+        found = outside_text.fence(f"CARD: {rel}\n{found}")
+    lines.append(found)
     lines += ["", "A PASS is refused while a finding that blocks stands; a FAIL names each rule "
               "it failed with --rule. Record the verdict:",
-              f"  python3 {_rel(str(Path(__file__).resolve()), root)} record --card {rel} "
-              f"--outcome pass|fail --reviewer \"{reviewer}\" [--rule <rule> ...] "
+              f"  python3 {_rel(str(Path(__file__).resolve()), root)} record "
+              f"--card {'CARD' if fenced else rel} --outcome pass|fail --reviewer \"{reviewer}\" [--rule <rule> ...] "
               "[--run-by \"<who ran the review>\"]"]
     return "\n".join(lines)
 

@@ -31,13 +31,13 @@ Work out the outside text once per project in the test, and look up only the shi
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** The file's time is back near what it was, with every case it holds still run
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_only_a_shipped_run_that_can_match_is_cut_out
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
   - **Verified:** yes (2026-12-23)
 - [ ] **AC2** The behaviour described is corrected: `test_external_text_fence.py` took 118 s for 27 tests at e19d89385, 258 s at c6627f5c0 and 441 s at 4ad9202cf, single runs on a busy host.
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
   - **Verified:** yes (2026-12-23)
 - [ ] **AC3** The proposed fix lands, pinned by a test: Work out the outside text once per project in the test, and look up only the shipped runs that can match.
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_held_run_of_one_shipped_word_is_cut_out
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
   - **Verified:** yes (2026-12-23)
 
 ## Revision History
@@ -47,3 +47,4 @@ Work out the outside text once per project in the test, and look up only the shi
 | 2026-12-23 | sdlc-studio | Filed |
 | 2026-12-23 | Claude (v6.8 cut run) | Groomed: each criterion given its test |
 | 2026-12-23 | Claude (v6.8 cut run) | Round 1 repair: a held run of one word is cut out again, and AC3 names that test |
+| 2026-12-23 | Claude (v6.8 run 5) | Each criterion on how a copy is recognised names the test that holds it now. BG2142 removed the comparison: once a project holds outside text all its text is fenced, so the copies these criteria name are fenced however they are written |

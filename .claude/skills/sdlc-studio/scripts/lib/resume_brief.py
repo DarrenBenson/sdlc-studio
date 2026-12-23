@@ -40,7 +40,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from lib import lanes, run_state, sdlc_md
+from lib import lanes, outside_text, run_state, sdlc_md
 
 #: The most a resume brief may cost a fresh session, in estimated tokens.
 BUDGET_TOKENS = 8000
@@ -324,23 +324,30 @@ def build(root: Path | str, agents: dict | None = None, issues: list | None = No
     """The open run's resume brief as markdown, or `BriefTooLong` when over `BUDGET_TOKENS`.
 
     `agents` maps a unit (any spelling) to the agent id of its lane; `issues` are the caller's
-    known issues, listed before the open findings raised in the run."""
+    known issues, listed before the open findings raised in the run.
+
+    In a project that holds text from outside it, the goal, the units' titles, the rulings and the
+    known issues are in one fenced block at the end, and nothing else of the brief quotes them."""
     root = Path(root)
+    fenced = outside_text.held(root)
     state = _open_state(root)
     run_id = str(state["run_id"])
     rows = _lanes(root, state)
     step, boundary = _ladder(rows), _boundary(rows)
     agent = {sdlc_md.norm_id(str(k)): str(v) for k, v in (agents or {}).items() if str(v).strip()}
     lines = [f"# Resume brief: {run_id}", "",
-             f"- Sprint Goal: {state.get('sprint_goal') or 'none recorded'}",
+             (f"- Sprint Goal, titles, rulings and known issues: in the block at the end. "
+              f"{outside_text.RULE}" if fenced else
+              f"- Sprint Goal: {state.get('sprint_goal') or 'none recorded'}"),
              f"- Wave boundary: {'yes' if boundary else 'no'} ({boundary.reason})",
              f"- Next action (rung {step.rung}, {step.kind}): {step.text}", "",
-             "## Units", "", "| Unit | Wave | Lane state | Agent | QA brief | Title |",
-             "| --- | --- | --- | --- | --- | --- |"]
+             "## Units", "",
+             "| Unit | Wave | Lane state | Agent | QA brief |" + ("" if fenced else " Title |"),
+             "| --- | --- | --- | --- | --- |" + ("" if fenced else " --- |")]
     for r in rows:
         lines.append(f"| {_cell(r.unit)} | {r.wave} | {r.state} | "
                      f"{_cell(agent.get(sdlc_md.norm_id(r.unit), ''))} | {_cell(r.brief or '')} "
-                     f"| {_cell(r.title)} |")
+                     f"|" + ("" if fenced else f" {_cell(r.title)} |"))
     pending = []
     for r in rows:
         if r.state == LANDED:
@@ -351,9 +358,15 @@ def build(root: Path | str, agents: dict | None = None, issues: list | None = No
             pending.append(f"- Repair owed on {r.unit} after its REJECT")
     lines += ["", "## Pending", "", *(pending or ["- none"])]
     rulings = [f"- {_ruling(v)}" for v in state.get("rulings") or []]
-    lines += ["", "## Rulings", "", *(rulings or ["- none"])]
     known = [f"- {i}" for i in issues or []] + [f"- {f}" for f in _findings(root, state)]
-    lines += ["", "## Known issues", "", *(known or ["- none"])]
+    listed = ["", "## Rulings", "", *(rulings or ["- none"]),
+              "", "## Known issues", "", *(known or ["- none"])]
+    if fenced:
+        goal = sdlc_md.one_line(state.get("sprint_goal") or "none recorded")
+        listed = ["", "## Project text", "", outside_text.fence("\n".join(
+            [f"- Sprint Goal: {goal}", "", "## Titles", "",
+             *(f"- {r.unit}: {_cell(r.title)}" for r in rows), *listed]))]
+    lines += listed
     text = "\n".join(lines) + "\n"
     estimate = estimate_tokens(text)
     if estimate > BUDGET_TOKENS:
@@ -374,7 +387,12 @@ def parse(text: str) -> dict:
     if not run or not nxt:
         raise ResumeError("not a resume brief: no `# Resume brief:` heading or no next action")
     units, agents = {}, {}
+    fence = None
     for line in text.splitlines():
+        # a row inside a fenced block is the project's text, never a row of this table
+        fence, marks = sdlc_md.fence_step(line.strip(), fence)
+        if marks or fence is not None:
+            continue
         cells = sdlc_md.table_cells(line)
         hit = sdlc_md.ID_RE.match(cells[0]) if cells and len(cells) >= 4 else None
         if not hit or hit.group(1) != cells[0]:

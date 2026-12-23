@@ -35,7 +35,7 @@ One test for each branch, with a positive control.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_an_unreadable_run_record_holds_no_unit
   - **Verified:** yes (2026-12-22)
 - [ ] **AC2** The behaviour described is corrected: `critic._holds_outside_text` when git cannot answer, `transition._open_run_holds` when the run record is unreadable, and `transition.small_change_standing`...
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::UnitDiffWorkspaceTests::test_a_path_git_cannot_answer_for_is_read_as_outside_text
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_history_git_cannot_search_is_read_as_holding_outside_text
   - **Verified:** yes (2026-12-22)
 - [ ] **AC3** The proposed fix lands, pinned by a test: One test for each branch, with a positive control.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_review_that_cannot_be_read_is_a_refusal
@@ -47,3 +47,4 @@ One test for each branch, with a positive control.
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
 | 2026-12-22 | Claude (v6.8 run 5) | Taken into run 5 to hold the release bar, each criterion given its test. The gaps the review of BG2171 named are pinned beside them |
+| 2026-12-23 | Claude (v6.8 run 5) | AC2 names the test that holds it now: BG2142 replaced the reader it was about with `lib/outside_text.py`, which reads a history git cannot search as holding outside text |

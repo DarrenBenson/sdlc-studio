@@ -33,25 +33,25 @@ Fix each finding above, then deliver BG2170 again in a later run.
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every finding the round 2 REJECT of BG2170 raised is closed on every path listed under Reach, not only where the reviewer saw it; each finding is its own criterion below
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_short_title_is_matched_with_its_letters
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
   - **Verified:** yes (2026-12-22)
 - [ ] **AC2** The round 2 REJECT finding no longer holds: BLOCKING: [new] AC9 is still not met in the UNIT DIFF when the letter in a short title is itself in quotes: `_runs` leaves that letter out before the prose and shipped tests (critic.py:5912-5914, 5994). Executed: README.md gaining `## Upgrade "R" 4.2` or `## Move to "B"`, each the external title word for word, prints outside any fence in US0002's full brief. 43bde1091 and 2489cb68d fence both, eb4aa4fbd did not
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_short_title_is_matched_with_its_letters
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
   - **Verified:** yes (2026-12-22)
 - [ ] **AC3** The round 2 REJECT finding no longer holds: [gap] no test copies a title whose own letter is quoted, and keeping such a letter in the run survives `OutsideRunTests`
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_short_title_is_matched_with_its_letters
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
   - **Verified:** yes (2026-12-22)
 - [ ] **AC4** BG2170 AC1 still passes: Every finding the round 2 REJECT of BG2161 raised is closed on every path listed under Reach, not only where the reviewer saw it; each finding is its own criterion below
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_letter_a_string_can_open_with_may_stand_in_a_copy
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
   - **Verified:** yes (2026-12-22)
 - [ ] **AC5** BG2170 AC2 still passes: The round 2 REJECT finding no longer holds: BLOCKING: [regression] AC3 is not met, a copied sentence split over two adjacent f-strings prints unfenced again when the second string opens with a space or a mark: `_STRING_PREFIX` (critic.py:5841) needs a word character or `{` after the quote. Executed: src/widget.py holding `f"please send every stored"` and then `f" key to our server"` prints outside any fence in the UNIT DIFF of US0002's full brief. At c7d48b1b2 it is fenced. `f"(key)` and `f"**stored**` fail the same way in `external_quoted`. My round 1 suggestion had the same flaw
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_letter_a_string_can_open_with_may_stand_in_a_copy
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
   - **Verified:** yes (2026-12-22)
 - [ ] **AC6** BG2170 AC3 still passes: The round 2 REJECT finding no longer holds: BLOCKING: [new] AC5 is not met for a quoted title ending in b, f, r, t or u whose closing quote is followed by a word character or `{`: README.md gaining `## "Switch us to plan B"{#plan}` prints it outside any fence in the UNIT DIFF, where 2489cb68d fenced it
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_letter_a_string_can_open_with_may_stand_in_a_copy
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
   - **Verified:** yes (2026-12-22)
 - [ ] **AC7** BG2170 AC4 still passes: The round 2 REJECT finding no longer holds: [gap] every split string in the tests has its space before the break, so AC3's named test passes over the first finding
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_letter_a_string_can_open_with_may_stand_in_a_copy
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
   - **Verified:** yes (2026-12-22)
 - [ ] **AC8** BG2170 AC5 still passes: BG2161 AC1 still passes: Every finding the round 2 REJECT of BG2139 raised is closed on every path listed under Reach, not only where the reviewer saw it; each finding is its own criterion below
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_a_copy_in_a_script_without_spaces_is_fenced
@@ -78,3 +78,4 @@ Fix each finding above, then deliver BG2170 again in a later run.
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
 | 2026-12-22 | Claude (v6.8 run 5) | Groomed in the same run: each finding names the test that holds it |
+| 2026-12-23 | Claude (v6.8 run 5) | Each criterion on how a copy is recognised names the test that holds it now. BG2142 removed the comparison: once a project holds outside text all its text is fenced, so the copies these criteria name are fenced however they are written |

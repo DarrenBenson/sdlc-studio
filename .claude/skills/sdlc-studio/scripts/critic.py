@@ -18,21 +18,16 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-import functools
-import html
-import itertools
 import json
 import os
 import re
 import shlex
 import sys
 import tempfile
-import unicodedata
 from pathlib import Path, PurePosixPath
-from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import model_family, run_state, sdlc_md, verdict_provenance  # noqa: E402
+from lib import model_family, outside_text, run_state, sdlc_md, verdict_provenance  # noqa: E402
 
 APPROVE, REJECT = "APPROVE", "REJECT"
 #: The only words a verdict row may carry. Every writer checks this one tuple.
@@ -3692,7 +3687,7 @@ def neutral_brief(repo_root: Path | str, unit: str, seat: str, tier: str = "full
     if prior is None:
         return base
     probes = extract_probes(prior)          # raises rather than dropping the demand
-    listed = "\n".join(f"  - {p}" for p in probes)
+    listed = outside_text.mark(repo_root, "\n".join(f"  - {p}" for p in probes))
     return (f"{base}\n\n--- CHECKS TO RE-EXECUTE ---\n\n"
             f"Before concluding, re-execute each of the following and record what you observed. "
             f"Re-apply each named mutant and confirm its killing test fails; re-run each named "
@@ -4310,15 +4305,32 @@ def author_self_check(repo_root: Path | str, unit: str) -> str:
     files the runner can run is sent to the hand-run MUTANTS.json route alone and asked for no
     pytest selector."""
     affects, fragments, tests = _self_check_scope(repo_root, unit)
-    # The paths and selectors named here sit in plain lines: a unit's own text from outside the
-    # project may name one only as a plain token; the fenced block of the brief lists the rest.
-    outside = bool(external_sources(repo_root, unit))
-    if outside:
-        affects, tests, fragments = (sdlc_md.plain_tokens(x)[0] for x in (affects, tests, fragments))
+    # Where the project holds outside text, the paths and selectors go in a fenced block after
+    # the section, and each line that would name one says so.
+    fenced = outside_text.held(repo_root)
+    selectors, expressions = _verify_selectors(repo_root, unit)
+    by_hand = [t for t in tests if not runner_can_run(t)]
+    listed = [f"{label}: {', '.join(paths)}" for label, paths in (
+        ("Changelog fragments", fragments), ("Test files", tests),
+        (f"Test files that are not {_RUNNABLE_SHAPE}", by_hand if len(by_hand) < len(tests) else []),
+        ("Pages", [p for p in claim_surfaces(affects)[1] if p not in CLAIM_SURFACES]),
+        ("Verify selectors", selectors), ("Verify expressions", expressions)) if paths]
+    block = (["", "The files and selectors named above:",
+              outside_text.fence(listed, external_sources(repo_root, unit))]
+             if fenced and listed else [])
+
+    def shown(names: list[str], what: str, sep: str = ", ") -> str:
+        """The names, or, where they are project text, the words that point at the block."""
+        return f"the {what} in the block below" if fenced else sep.join(names)
     claims = " ".join("\n".join(_CLAIM_INVENTORY_BLOCK.splitlines()[1:]).split())
     mutate = _paragraph(_REVIEW_PRACTICES_BLOCK, _MUTATE_PRACTICE_LEAD)
     required, optional = claim_surfaces(affects)
     surfaces = [f"the {required[0]}", *optional, *required[1:]]
+    if fenced:
+        surfaces = [f"the {required[0]}", *CLAIM_SURFACES,
+                    *(["each page in the block below"] if len(optional) > len(CLAIM_SURFACES)
+                      else []),
+                    *(["each changelog fragment in the block below"] if required[1:] else [])]
     # The brief's instruction counts its own surfaces ("all four"), so it is printed under the
     # prose surfaces it counts, and the commit message, the fragments and the declared pages
     # (the optional surfaces past the prose ones) are held to it after.
@@ -4334,12 +4346,12 @@ def author_self_check(repo_root: Path | str, unit: str) -> str:
              "reviewer's brief asks for both passes too.",
              "",
              f"1. Claim inventory, over: {'; '.join(surfaces)}.",
-             (f"   The unit's changelog fragments: {', '.join(fragments)}." if fragments else
+             (f"   The unit's changelog fragments: {shown(fragments, 'fragments')}." if fragments else
               "   The unit's Affects declares no changelog fragment."),
              f"   For {prose}, the brief's own instruction: {claims}",
              f"   Rule each claim {rule} the same way.",
              "",
-             (f"2. Mutation pass, over: {', '.join(tests)}." if tests else
+             (f"2. Mutation pass, over: {shown(tests, 'test files')}." if tests else
               "2. Mutation pass: the unit's Affects declares no test file, so there is no test "
               "of its own to mutate."),
              f"   {mutate}"]
@@ -4351,10 +4363,9 @@ def author_self_check(repo_root: Path | str, unit: str) -> str:
             f"   critic.py self-check record --unit {uid} --author <you> "
             f"--claims CLAIMS.json --mutants MUTANTS.json",
             "   CLAIMS.json lists each claim as {surface, claim, ruling}; MUTANTS.json is [], "
-            "the unit declaring no test file."])
+            "the unit declaring no test file.", *block])
     # The runner route is offered only for a unit with a test file the runner can run
     # (`runner_can_run`); a mutant only the others can catch is run by hand.
-    by_hand = [t for t in tests if not runner_can_run(t)]
     if len(by_hand) == len(tests):
         return "\n".join([
             *lines,
@@ -4371,20 +4382,17 @@ def author_self_check(repo_root: Path | str, unit: str) -> str:
             f"   critic.py self-check record --unit {uid} --author <you> "
             f"--claims CLAIMS.json --mutants MUTANTS.json",
             "   CLAIMS.json lists each claim as {surface, claim, ruling}; MUTANTS.json is the "
-            "list the hand-run pass above wrote."])
-    selectors, expressions = _verify_selectors(repo_root, unit)
-    if outside:
-        selectors, expressions = (sdlc_md.plain_tokens(x)[0] for x in (selectors, expressions))
-    named = (f"such as the unit's Verify selectors: {'; '.join(selectors)}" if selectors else
+            "list the hand-run pass above wrote.", *block])
+    named = (f"such as the unit's Verify selectors: {shown(selectors, 'selectors', '; ')}" if selectors else
              "the unit's criteria naming no pytest Verify selector to start from")
     if expressions:
-        named += (f" ({', '.join(expressions)} filters by expression and names no test: give "
+        named += (f" ({shown(expressions, 'expressions')} filters by expression and names no test: give "
                   f"each mutant the node id of a test it selects)")
     lines += [f"   Let the mutation runner apply and run them: list each mutant in EDITS.json as "
               f"{{mutant, file, old, new, test}}, its test a pytest selector, {named}. Give "
               f"each survivor an answer there, then run:",
               f"   {RUNNER_COMMAND.format(unit=uid)}",
-              *([f"   The test files that are not {_RUNNABLE_SHAPE}: {', '.join(by_hand)}. A "
+              *([f"   The test files that are not {_RUNNABLE_SHAPE}: {shown(by_hand, 'files so named')}. A "
                  f"mutant that only a test there can catch goes in MUTANTS.json, run by hand as "
                  f"step 3 says."] if by_hand else []),
               "",
@@ -4399,7 +4407,7 @@ def author_self_check(repo_root: Path | str, unit: str) -> str:
               "the lane's own worktree or a detached worktree of the repository (`git worktree "
               "add --detach`), never in a copy of the tests alone, which runs without the "
               "project's own test configuration (a root conftest.py)."]
-    return "\n".join(lines)
+    return "\n".join([*lines, *block])
 
 
 #: The pytest options whose value is an expression over test names, not a test.
@@ -5217,10 +5225,11 @@ def author_mutants_section(repo_root: Path | str, unit: str, tier: str) -> str:
     replayed, why = _replay_author_mutants(repo_root, unit, kept)
     own = (" Your own pass still mutates the author's tests, as the STANDING REVIEW PRACTICES "
            "ask." if "CLAIM INVENTORY" in TIER_SECTIONS.get(tier, ()) else "")
-    lines = [AUTHOR_MUTANTS_HEADING, "",
+    lead = [AUTHOR_MUTANTS_HEADING, "",
              f"These are the author's mutants for {uid}, each replayed now by the mutation "
              f"runner over the tree as it stands; the replayed list does not count as your own "
              f"mutation pass.{own}", ""]
+    lines = []
     for n, m in enumerate(kept):
         now = replayed[n] if replayed else f"not run ({why})"
         mark = f"  {REPLAY_DISAGREES}" if replayed and now != m.get("result") else ""
@@ -5228,10 +5237,12 @@ def author_mutants_section(repo_root: Path | str, unit: str, tier: str) -> str:
                      f"{m.get('result')}, replayed {now}{mark}")
         if str(m.get("answer") or "").strip():
             lines.append(f"  the author's answer: {' '.join(str(m['answer']).split())}")
+    tail = []
     if replayed and (off := sum(1 for n, m in enumerate(kept) if replayed[n] != m.get("result"))):
-        lines += ["", f"{off} of {len(kept)} replayed verdict(s) disagree with the record: judge "
+        tail += ["", f"{off} of {len(kept)} replayed verdict(s) disagree with the record: judge "
                       f"each by its replay, not by what was recorded."]
-    return "\n".join([fence_quoted(repo_root, "\n".join(lines)), AUTHOR_MUTANTS_END])
+    return "\n".join([*lead, outside_text.mark(repo_root, "\n".join(lines)), *tail,
+                      AUTHOR_MUTANTS_END])
 
 
 # A brief replays the author's kept list only when the project asks: `review.mutant_replay`
@@ -5505,11 +5516,14 @@ def _lessons_block(root: Path) -> str:
     import lessons  # noqa: PLC0415 - sibling; deferred so only a brief pays for it
     digest = lessons.phase_digest(root, "review")
     lines = lessons.render_phase(digest)
+    if outside_text.held(root):
+        lines = ["Lessons for review, from the project's register, are in the fenced block: "
+                 "look for a repeat of each.", outside_text.fence(lines)]
     if digest.get("lessons"):
         lines.append("A finding that repeats one of these cites its class code after the origin "
                      "tag, e.g. `[new] the mutant was never applied (x.py:12) [LC-NNN]`, so the "
                      "repeat is counted on the class rather than written up again.")
-    return fence_quoted(root, "\n".join(lines))
+    return "\n".join(lines)
 
 
 def _shared_selector_block(path: Path) -> str:
@@ -5596,7 +5610,8 @@ def bug_reach(text: str) -> str | None:
     return body.strip("\n").rstrip()
 
 
-def builder_reach_lines(type_: str, text: str, sources: list[str] | None = None) -> list[str]:
+def builder_reach_lines(type_: str, text: str, sources: list[str] | None = None,
+                        fenced: bool = False) -> list[str]:
     """What a bug's builder brief says of its reach: the Reach quoted verbatim and every path in
     it put in scope, or, with none named, the demand that the hand-back name each path. Empty
     for a unit that is not a bug."""
@@ -5607,7 +5622,7 @@ def builder_reach_lines(type_: str, text: str, sources: list[str] | None = None)
         return ["Reach: this bug names no reach (no filled `## Reach` section). Name every code "
                 "path and entry point the defect reaches in your hand-back, and fix and test "
                 "each one, not only the path the report shows."]
-    quoted = (sdlc_md.fence_external(reach.splitlines(), sources) if sources
+    quoted = ([outside_text.fence(reach, sources)] if fenced
               else [f"  {ln}" for ln in reach.splitlines()])
     return ["Reach - every code path and entry point the defect reaches, quoted verbatim from "
             "the bug:", *quoted,
@@ -5637,12 +5652,12 @@ def sprint_goal_line(repo_root: Path | str) -> str:
 
 
 def brief_goal_line(repo_root: Path | str) -> str:
-    """`sprint_goal_line` as a brief prints it: a goal that repeats an external artefact's words
-    is in a fence under a line that says so."""
+    """`sprint_goal_line` as a brief prints it: in a project that holds outside text, the goal is
+    in a fence under a line that says so, followed by the one rule every such brief carries."""
     goal = sprint_goal_line(repo_root)
-    fenced = fence_quoted(repo_root, goal)
-    return goal if fenced == goal else (f"Sprint goal: in the fenced block, "
-                                        f"{sdlc_md.EXTERNAL_FENCE_NOTE}:\n{fenced}")
+    if not outside_text.held(repo_root):
+        return goal
+    return f"Sprint goal: in the fenced block below.\n{outside_text.fence(goal)}\n{outside_text.RULE}"
 
 
 def blast_section(repo_root: Path | str, unit: str) -> str:
@@ -5656,18 +5671,19 @@ def blast_section(repo_root: Path | str, unit: str) -> str:
         note = repo_map.blast_note(repo_root, unit).rstrip()
     except repo_map.BlastRefused as exc:
         note = f"No blast radius note: {' '.join(str(exc).split())}"
-    return f"Blast radius\n{fence_quoted(repo_root, note)}"
+    return f"Blast radius\n{outside_text.mark(repo_root, note)}"
 
 
-def _reach_block(type_: str, text: str, sources: list[str] | None = None) -> str:
+def _reach_block(type_: str, text: str, sources: list[str] | None = None,
+                 fenced: bool = False) -> str:
     """The review brief's reach section for a bug: its Reach quoted, then the rule a seat judges
     by - a listed path the fix does not cover is a finding on this unit, and an older defect on
     a path outside the Reach is filed and does not block. Empty for a unit that is not a bug."""
     if type_ != "bug":
         return ""
     reach = bug_reach(text)
-    if sources and reach is not None:
-        reach = "\n".join(sdlc_md.fence_external([reach], sources))
+    if fenced and reach is not None:
+        reach = outside_text.fence(reach, sources)
     quoted = (f"Reach, quoted verbatim from the bug:\n{reach}" if reach is not None else
               "This bug names no reach (no filled `## Reach` section): judge it against every "
               "path the defect reaches that you can find, and name each one.")
@@ -5703,10 +5719,18 @@ def _risk_class_block(root: Path, text: str, unit: str, seat: str) -> str:
     from lib import risk_class  # noqa: PLC0415
     if unit_risk_class(root, text) != risk_class.CLASSES[-1]:
         return ""
-    first = first_review_seat(root, unit)
+    def named(who: str) -> str:
+        """A seat as this section prints it. A reviewer the project seats nowhere is known by the
+        words of a ledger row, which a brief of a project holding outside text does not print."""
+        import persona_resolve  # noqa: PLC0415 - sibling; the seat vocabulary
+        known = {*persona_resolve.SEATS, *persona_resolve.seat_roster(root)}
+        return who if not outside_text.held(root) or who in known else "unlisted"
+
+    first = named(first_review_seat(root, unit))
     rejecting, others = repair_seat(root, unit)
-    again = {verdict_seat(root, row.get("reviewer") or ""): str(row.get("verdict") or "").upper()
-             for row in others}
+    rejecting = named(rejecting) if rejecting else rejecting
+    again = {named(verdict_seat(root, row.get("reviewer") or "")):
+             str(row.get("verdict") or "").upper() for row in others}
     mine = ("its REJECT stands until you answer it" if again.get(seat) == REJECT else
             "its APPROVE no longer counts")
     role = (f"The {' and '.join(again)} seat judged the diff before the repair and is briefed "
@@ -5821,26 +5845,10 @@ def external_provenance(repo_root: Path | str, unit: str) -> tuple[list[str], li
 
 def external_sources(repo_root: Path | str, unit: str) -> list[str]:
     """The ids of the source a unit's text comes from outside the project; [] for a unit of the
-    project's own text: its provenance (`_recorded_sources`), or, for a unit of the project's
-    own, each external artefact whose words its title, criteria, Reach or Affects repeat
-    (`external_quoted`), whether or not it names that artefact."""
-    root = Path(repo_root)
-    if found := _recorded_sources(root, unit):
-        return found
-    with sdlc_md.corpus_cache():
-        hit = sdlc_md.find_by_id(root, unit)
-        if not hit or not _outside(root).runs:
-            return []
-        text = sdlc_md.read_text_safe(hit[0])
-        printed = "\n".join([sdlc_md.extract_h1_title(text) or "", _brief_criteria(text),
-                             (bug_reach(text) or "") if hit[1] == "bug" else "",
-                             *sdlc_md.affects_files(text)])
-        return external_quoted(root, printed)
-
-
-def _recorded_sources(repo_root: Path | str, unit: str) -> list[str]:
-    """The sources a unit's own record names: see `external_provenance`. The bug that carries a
-    unit at the review cap quotes that unit's REJECT, so its sources are the carried unit's."""
+    project's own text. Read from the unit's record alone (`external_provenance`): what a brief
+    fences is decided for the whole project (`outside_text.held`), never by comparing words. The
+    bug that carries a unit at the review cap quotes that unit's REJECT, so its sources are the
+    carried unit's."""
     seen: set[str] = set()
     while (uid := sdlc_md.norm_id(unit)) not in seen:
         seen.add(uid)
@@ -5855,364 +5863,6 @@ def _recorded_sources(repo_root: Path | str, unit: str) -> list[str]:
 
 #: The title `carry_at_cap` files its bug under, after the bug's own id.
 _CARRY_TITLE = re.compile(r"(?:\S+:\s*)?(\S+) did not converge in review: round ")
-
-
-#: The one rule for a copy of outside text: this many consecutive words of it. Measured on this
-#: repository, sixty artefacts each taken as external: at 6, 0.17% of the pairs with another story
-#: or bug matched, a median of 2 units each; at 5, 1.08% did; 7 would let a six-word sentence by.
-OUTSIDE_RUN_WORDS = 6
-#: The shortest title or finding compared whole when it is under a run's length.
-_OUTSIDE_WHOLE_WORDS = 3
-#: What ends a word: white space, and the punctuation that never sits inside a path or an id.
-_WORD_BREAK = re.compile(r"[\s,;()\[\]{}|\"\u201c\u201d\u2014\u2013=<>*`]+")
-_WORD_EDGE = re.compile(r"^[\W_]+|[\W_]+$")
-_PROSE_WORD = re.compile(r"[^\W\d_]+(?:[-'\u2019][^\W\d_]+)*")
-#: One letter, with the marks on it, of a script written with no spaces between words: Thai, Lao,
-#: Tibetan, Myanmar, Khmer, kana and the CJK ideographs. Each counts as a word.
-_UNSPACED = (r"[\u0e01-\u0e30\u0e32\u0e33\u0e40-\u0e46\u0e81-\u0eb0\u0eb2\u0eb3\u0ebd-\u0ec6\u0edc-\u0edf"
-             r"\u0f40-\u0f6c\u1000-\u102a\u103f\u1050-\u1055\u1780-\u17b3\u3005-\u3007\u3041-\u3096"
-             r"\u309d\u309e\u30a1-\u30fa\u30fc-\u30fe\u31f0-\u31ff\u3400-\u4dbf\u4e00-\u9fff"
-             r"\uf900-\ufaff\uff66-\uff9d\U00020000-\U0003ffff]")
-_UNSPACED_WORD = re.compile(_UNSPACED)
-_WORD_PIECE = re.compile(rf"{_UNSPACED}|(?:(?!{_UNSPACED}).)+", re.S)
-#: What can open a Python string, and so stand between the halves of a split sentence. No quote
-#: beside it says whether it opens a string or ends one, as in `plan B"`, so a copy may hold one
-#: its source does not, and one right before a quote in the source may be missing from a copy.
-_PREFIX = r"(?:[bfrtu]|[bft]r|r[bft])"
-_PREFIX_WORD = re.compile(_PREFIX)
-#: Not the end of a path or an id, nor the `t` of `don't`.
-_PREFIX_QUOTE = re.compile(rf"(?<!\w)(?<!\w[/.\-:@#~])(?!(?<=\w['\u2019])t[\"'])({_PREFIX})(?=[\"'])")
-#: The typographic twins of an apostrophe, a hyphen and a double quote, which a word processor or an
-#: agent puts in a copy, by the plain mark each is compared as. A dash ends a word and is no twin.
-_PLAIN_MARKS = {**dict.fromkeys(map(ord, "\u00b4\u02b9\u02bb\u02bc\u02cb\u2018\u2019\u201a\u201b\u2032"
-                                         "\u2035\uff07"), "'"),
-                **dict.fromkeys(map(ord, "\u058a\u2010\u2011\u2012\u2043\u207b\u2212\ufe63\uff0d"), "-"),
-                **dict.fromkeys(map(ord, "\u00ab\u00bb\u201e\u201f\u2033\uff02"), '"')}
-#: What prints as nothing: Unicode's default-ignorable characters, the annotation marks and the
-#: controls that are no white space. A copy may hold one its source does not.
-_UNSEEN = re.compile("[\x00-\x08\x0e-\x1b\x7f-\x84\x86-\x9f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5"
-                     "\u180b-\u180f\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff"
-                     "\uffa0\ufff0-\ufffb\U0001bca0-\U0001bca3\U0001d173-\U0001d17a"
-                     "\U000e0000-\U000e0fff]")
-#: The marks of markdown, less the underscore, which `_joined` takes out, and the controls that are white space
-#: only to a program.
-_MARKS = r"[*`~\[\]\x0b\x0c\x1c-\x1f]"
-#: What markdown and HTML do not show, by how each opens: a comment and its kind (`_MARK_ENDS`), a
-#: tag, what follows a link's text, a footnote's mark, and the marks themselves.
-_MARKUP = re.compile(r"""<!--|<\?|<!\[cdata\[|<![a-z]|</[a-z][a-z0-9-]*\s*>|<[a-z][a-z0-9-]*"""
-                     r"""(?:\s+[a-z_:][\w.:-]*(?:\s*=\s*(?:[^\s"'=<>`]+|'[^']*'|"[^"]*"))?)*\s*/?>"""
-                     rf"|\]\(|\]\[[^\[\]]*\]|\[\^[^\[\]\s]+\]|{_MARKS}", re.I)
-_MARK_ENDS = {"<!--": "-->", "<?": "?>", "<![cdata[": "]]>", "<!": ">"}
-#: The parts of what a link's `](` opens: an address in `<>`, the parts of a bare one, and what
-#: ends it, a title before it or not.
-_LINK_ANGLE = re.compile(r"\s*(?:<(?:\\.|[^<>\\\n])*>)?")
-_LINK_ADDRESS = re.compile(r"\\.?|[^\s()\\]+|[()]|\s")
-_LINK_CLOSE = re.compile(r"""(?:\s+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\)))?\s*\)""", re.S)
-#: What looks like a tag or what follows a link's text, on one line, and may be neither.
-_LIKE_MARKUP = re.compile(rf"</?[a-z][^<>\n]*>|\]\((?:[^()\n]|\([^()\n]*\))*\)|\]\[[^\[\]\n]*\]|{_MARKS}", re.I)
-_BLANK_LINE = re.compile(r"\n[ \t]*\n")
-#: Follows such a letter that a quote follows, so `_words` can tell it.
-_QUOTED = "\x01"
-#: A field's name, on a metadata line or on the `Verified` line a run of the criteria writes.
-_FIELD_NAME = re.compile(r">?\s*(?:\*\*[A-Za-z][A-Za-z -]*|- \*\*Verified):\*\*")
-_HEADING_MARK = re.compile(r"#+\s*(?:\S+:\s)?")
-#: The shipped scripts whose text is written into artefacts.
-_ARTEFACT_WRITERS = ("artifact.py", "refine.py", "file_finding.py", "triage.py", "critic.py")
-
-
-class _Outside(NamedTuple):
-    """The workspace's text from outside the project: the external artefacts' `ids`, `{norm_id:
-    the id as its file spells it}`, and each word run that marks a copy with the ids it is from,
-    under its words less those a string can open with (`_PREFIX`)."""
-
-    ids: dict[str, str]
-    runs: dict[tuple[str, ...], dict[tuple[str, ...], set[str]]]
-
-
-def _link_end(text: str, at: int) -> int:
-    """Where the link whose `](` ends at `at` ends, or -1 when it is no link, as markdown reads one:
-    an address without white space, its brackets paired and at most 32 deep, then a title or none."""
-    start, depth = at, 0
-    at = _LINK_ANGLE.match(text, at).end()
-    if text[at - 1] != ">":
-        for part in _LINK_ADDRESS.finditer(text, at):
-            depth += {"(": 1, ")": -1}.get(part[0], 0)
-            if depth < 0 or depth > 32 or part[0].isspace():
-                break
-            at = part.end()
-    close = _LINK_CLOSE.match(text, at) if depth < 1 else None
-    return close.end() if close and not _BLANK_LINE.search(text, start, close.end()) else -1
-
-
-def _rendered(text: str) -> str:
-    """`text` less its markup (`_MARKUP`), with nothing in its place, so a mark inside a word leaves
-    the word whole, and a line break that went with it put after the word."""
-    out, at, unclosed = [], 0, set()
-    while mark := _MARKUP.search(text, at):
-        out.append(text[at:mark.start()])
-        at, name = mark.end(), mark[0].lower()
-        if name == "](":
-            found = _link_end(text, at)
-            at = found if found > 0 else at - 1
-        elif end := _MARK_ENDS.get(name if name in _MARK_ENDS else name[:2] if name[:2] == "<!" else ""):
-            # one never closed is text, and so is each after it
-            found = -1 if end in unclosed else text.find(end, mark.start() + 2)
-            if found < 0:
-                unclosed.add(end)
-                out.append(mark[0])
-            else:
-                at = found + len(end)
-        elif _BLANK_LINE.search(mark[0]):
-            at = mark.start() + 1  # no tag or label crosses a blank line
-            out.append(mark[0][0])
-        out.append("\0" * text.count("\n", mark.start(), at))
-    out.append(text[at:])
-    return re.sub(r"\0\S*", lambda m: m[0].replace("\0", "") + "\n" * m[0].count("\0"), "".join(out))
-
-
-def _readings(text: str) -> list[str]:
-    """`text` in each way a reader may take it, its lines kept, and a copy is looked for in each,
-    from each reading of its source: as it is written, which keeps what the others take for markup,
-    as they do two labels in brackets side by side or a link's title; less its marks alone
-    (`_MARKS`), for such text marked up itself, as in a comment; less what looks like markup
-    (`_LIKE_MARKUP`), for a tag or link written wrong; and as it reads once rendered."""
-    text = "\n".join(html.unescape(line).replace("\n", " ") for line in text.split("\n"))
-    text = text.replace("\0", "")
-    return list(dict.fromkeys((text, re.sub(_MARKS, "", text),
-                               _LIKE_MARKUP.sub("", text), _rendered(text))))
-
-
-@functools.lru_cache(maxsize=2 ** 16)
-def _part_words(part: str) -> tuple[tuple[str, bool], ...]:
-    """The words of one stretch of text without a break, as `_words` gives them. Kept, since the
-    shipped text says the same few thousand words a million times over."""
-    out = []
-    for piece in (part,) if part.isascii() else _WORD_PIECE.findall(part):
-        word = re.sub(r":\d+(?:-\d+)?$", "", _WORD_EDGE.sub("", piece))
-        if word and not re.fullmatch(r"ac\d+", word):
-            out.append(("0" if re.fullmatch(r"[\d.-]+", word) else word, piece.endswith(_QUOTED)))
-    return tuple(out)
-
-
-def _words(text: str) -> list[tuple[str, int, bool]]:
-    """The words of `text`, one of a text's `_readings`, as copies of it are compared, each with
-    the number of its line and whether it is a letter a string can open with and a quote follows:
-    lower case, less what prints as nothing (`_UNSEEN`), an accented letter spelt one way (NFKC)
-    and an apostrophe, hyphen or double quote in its plain form (`_PLAIN_MARKS`),
-    less punctuation, and diff and comment markers, a path or an id one word, a number `0`, an
-    `AC1` label or a `:12` line reference left out, and each letter of a script written with no
-    spaces a word of its own."""
-    out: list[tuple[str, int, bool]] = []
-    for n, line in enumerate(text.split("\n")):
-        plain = line.replace("\\n", " ").replace("\\", "")
-        if not (plain.isascii() and plain.isprintable()):
-            plain = _UNSEEN.sub("", plain).translate(_PLAIN_MARKS)
-            plain = unicodedata.normalize("NFKC", plain)
-        for part in _WORD_BREAK.split(_PREFIX_QUOTE.sub(rf" \1{_QUOTED} ", plain.casefold())):
-            out += [(word, n, quoted) for word, quoted in _part_words(part)]
-    return out
-
-
-def _joined(word: str) -> str:
-    """`word` as it is compared: less its underscores, which are marks at some places in markdown
-    and the name's own at others, as in `api_key`, so they tell no copy from its source."""
-    return word.replace("_", "")
-
-
-def _bare(words: tuple[str, ...]) -> tuple[str, ...]:
-    """`words` less those a string can open with."""
-    return tuple(w for w in words if not _PREFIX_WORD.fullmatch(w))
-
-
-def _runs(text: str, whole: bool = False) -> set[tuple[str, ...]]:
-    """Each run of `OUTSIDE_RUN_WORDS` words of `text`, less one that is half or more paths, ids
-    and numbers, which carries no sentence. `whole` adds a shorter text of three words or more.
-    A letter a quote follows may open a string or be the text's own, as a plan's name is, so a run
-    that holds one is given with it and without it, each judged on its own (`_PREFIX`)."""
-    runs: set[tuple[str, ...]] = set()
-    for words in map(_words, _readings(text)):
-        size = OUTSIDE_RUN_WORDS
-        if whole and _OUTSIDE_WHOLE_WORDS <= len(words) < size:
-            size = len(words)
-        runs |= {tuple(w for w, _n, quoted in words[i:i + size] if own or not quoted)
-                 for i in range(len(words) - size + 1) for own in (True, False)}
-    return {tuple(map(_joined, run)) for run in runs if sum(bool(_PROSE_WORD.fullmatch(w)) for w in run) * 2 > len(run)}
-
-
-def _passages(text: str) -> list[str]:
-    """An artefact's body in the passages a copy is taken from: each heading, table row and field
-    alone, and the lines between them joined up to a blank one."""
-    out: list[list[str]] = [[]]
-    for line in text.split("\n"):
-        field = _FIELD_NAME.match(line)
-        if field or line.startswith("#") or line.lstrip().startswith("|"):
-            out += [[line[field.end():] if field else _HEADING_MARK.sub("", line, count=1)], []]
-        elif line.strip():
-            out[-1].append(line)
-        else:
-            out.append([])
-    return ["\n".join(p) for p in out if p]
-
-
-@functools.lru_cache(maxsize=1)
-def _shipped_words() -> tuple[tuple[str, ...], ...]:
-    """The words of the shipped templates and of the scripts that write artefacts, each file ended
-    by a break, so a run every artefact holds is known for the tools' own: in each of its
-    `_readings`, with the letters a quote follows and without them, as `_runs` gives a run."""
-    here = Path(__file__).resolve().parent
-    texts = [sdlc_md.UNGROOMED_AC_MARKER]
-    texts += [sdlc_md.read_text_safe(p) for p in sorted((here.parent / "templates").rglob("*"))
-              if p.is_file()]
-    # what an f-string fills in is compared as a number is
-    texts += [re.sub(r"\{[^{}\n]*\}", "0", sdlc_md.read_text_safe(here / name))
-              for name in _ARTEFACT_WRITERS]
-    words = [w for text in texts for shown in _readings(text) for w in [*_words(shown), ("", 0, False)]]
-    # joined as one text, since a word holds no line break and there are some 650,000 of them
-    return tuple(tuple(_joined("\n".join(kept)).split("\n")) for kept in (
-        [w for w, _n, _q in words], [w for w, _n, quoted in words if not quoted]))
-
-
-def _outside(root: Path | str) -> _Outside:
-    """The workspace's text from outside the project: the whole body of every artefact stamped
-    external or delivering one that is (`external_provenance`), and the findings recorded against
-    it, as word runs, less the runs the tools ship or write. A bug that carries such a unit adds
-    its id alone, its findings being that unit's. Read once per open `corpus_cache`, from the
-    texts the cache holds; empty when no artefact is stamped, which one pass settles."""
-    import verify_ac  # noqa: PLC0415 - sibling; the one reader of the stamp
-    root = Path(root)
-    with sdlc_md.corpus_cache() as cache:
-        key = ("critic.outside", str(root.resolve()))
-        if key in cache:
-            return cache[key]
-        rows = verify_ac.artefact_texts(root)
-        held, found = _Outside({}, {}), {}
-        # the ids stamped, less their prefix: only a text holding one can deliver a stamped request,
-        # unless a migration's alias spells it another way
-        stamped = [sdlc_md.norm_id(sdlc_md.extract_record_id(p.stem)).lstrip("CEPRFUSBGTWLI")
-                   for p, text in rows if "Provenance" in text and verify_ac.is_external(text)]
-        if stamped:
-            aliased = bool(sdlc_md.alias_map(root))
-            said: dict[str, list[str]] = {}
-            for row in read_verdicts(root):
-                said.setdefault(sdlc_md.norm_id(str(row.get("unit") or "")), []).append(
-                    str(row.get("issues") or ""))
-            for p, text in rows:
-                if not (aliased or "Provenance" in text or "did not converge in review" in text
-                        or any(core in text.upper() for core in stamped)):
-                    continue
-                rid = sdlc_md.extract_record_id(p.stem)
-                if not _recorded_sources(root, rid):
-                    continue
-                uid = sdlc_md.norm_id(rid)
-                held.ids[uid] = rid
-                if not external_provenance(root, rid)[0]:
-                    continue
-                items = [i for cell in said.get(uid, []) for i in split_items(_unescape(cell))
-                         if not _RULINGS_ITEM.match(i)]
-                # less its origin tag and the citation it ends with, which a copy need not keep
-                findings = [_CITED_END.sub("", m.group(2) if (m := _ORIGIN_TAG.match(i)) else i)
-                            for i in items]
-                title = _HEADING_MARK.sub("", f"# {sdlc_md.extract_h1_title(text) or ''}", count=1)
-                runs = set().union(*(_runs(t, whole=True) for t in [title, *findings]),
-                                   *(_runs(t) for t in _passages(text)))
-                for run in runs:
-                    found.setdefault(run, set()).add(rid)
-            # only a run that opens as a held one does can be one, so no other is cut out
-            sizes, pairs = {len(run) for run in found}, {run[:2] for run in found}
-            singles = {run[0] for run in found if len(run) == 1}  # a run of one word has no pair
-            for shipped in _shipped_words() if found else ():
-                for word in singles.intersection(shipped):
-                    found.pop((word,), None)
-                for i, pair in enumerate(zip(shipped, shipped[1:])):
-                    for size in sizes if pair in pairs else ():
-                        found.pop(shipped[i:i + size], None)
-            for run, ids in found.items():
-                held.runs.setdefault(_bare(run), {})[run] = ids
-        cache[key] = held
-        return held
-
-
-#: The `(file:line)` and `[LC-nnn]` a finding can end with.
-_CITED_END = re.compile(r"(?:\s*(?:\([^()]*\)|\[LC-\d+\])\.?)+\s*$")
-
-
-def _outside_lines(root: Path | str, text: str) -> dict[int, set[str]]:
-    """The one judge of a copy: each line of `text` a run of outside words is on, by number, with
-    the ids it is from. A run is `OUTSIDE_RUN_WORDS` consecutive words, over line breaks, or a
-    short title or finding whole. Words said another way cannot be detected, so a paraphrase of
-    outside text, or a shorter copy of its body, is printed as the project's own."""
-    held = _outside(root)
-    found: dict[int, set[str]] = {}
-    for shown in _readings(text) if held.runs else ():
-        _mark_copies(held, [(_joined(w), n, q) for w, n, q in _words(shown)], found)
-    return found
-
-
-def _mark_copies(held: _Outside, words: list[tuple[str, int, bool]], found: dict[int, set[str]]) -> None:
-    """Add to `found` the lines of `words`, one reading of a text, that a run in `held` is on."""
-    kept = [i for i, (w, _n, _q) in enumerate(words) if not _PREFIX_WORD.fullmatch(w)]
-    for size in {len(run) for run in held.runs}:
-        for k in range(len(kept) - size + 1):
-            hits = held.runs.get(tuple(words[i][0] for i in kept[k:k + size]))
-            if not hits:
-                continue
-            # the run's words, with every letter between this text's words before and after them
-            first = kept[k - 1] + 1 if k else 0
-            last = kept[k + size] if k + size < len(kept) else len(words)
-            for run, ids in hits.items():
-                if at := _in_order(run, [w for w, _n, _q in words[first:last]]):
-                    for n in range(words[first + at[0]][1], words[first + at[-1]][1] + 1):
-                        found.setdefault(n, set()).update(ids)
-
-
-def _in_order(run: tuple[str, ...], words: list[str]) -> list[int]:
-    """Where each word of `run` is in `words`, in order with others between; [] when one is not."""
-    at: list[int] = []
-    for word in run:
-        try:
-            at.append(words.index(word, at[-1] + 1 if at else 0))
-        except ValueError:
-            return []
-    return at
-
-
-def external_quoted(root: Path | str, text: str) -> list[str]:
-    """The ids of the external artefacts whose words `text` repeats (`_outside_lines`)."""
-    return sorted(set().union(*_outside_lines(root, text).values()))
-
-
-def external_named(root: Path | str, text: str) -> list[str]:
-    """The ids of the external artefacts `text` names, by id or by repeating their words."""
-    held = _outside(root)
-    if not held.ids:
-        return []
-    ids = {sdlc_md.norm_id(m.group(0)) for m in sdlc_md.LINK_ID_SEARCH_RE.finditer(text)}
-    return sorted({rid for uid, rid in held.ids.items() if uid in ids}
-                  | set(external_quoted(root, text)))
-
-
-def fence_quoted(root: Path | str, text: str, whole: bool = False) -> str:
-    """`text`, the project's own words, with the lines that repeat outside text in a fence, lines
-    that adjoin in one; all of it in one fence under `whole`, for a text that can hold fences of
-    its own; `text` itself when no line does."""
-    found = _outside_lines(root, text)
-    if not found:
-        return text
-    lines = text.split("\n")
-    if whole:
-        return "\n".join(sdlc_md.fence_external(lines, sorted(set().union(*found.values()))))
-    out: list[str] = []
-    for marked, group in itertools.groupby(range(len(lines)), key=lambda n: n in found):
-        ns = list(group)
-        block = [lines[n] for n in ns]
-        out += (sdlc_md.fence_external(block, sorted(set().union(*(found[n] for n in ns))))
-                if marked else block)
-    return "\n".join(out)
-
-
-def external_source_of(repo_root: Path | str, unit: str) -> str | None:
-    """`external_sources` as one string, ids joined by `, `; None for a unit of the project's own."""
-    return ", ".join(found) if (found := external_sources(repo_root, unit)) else None
 
 
 def _brief_criteria(text: str) -> str:
@@ -6641,30 +6291,6 @@ def _git_text(root: Path, *args: str, index: str | None = None) -> bytes:
     return cp.stdout
 
 
-def _diff_sources(root: Path, name: str, diff: str, named: bool = False) -> list[str]:
-    """The external artefacts whose words the diff of `name` repeats, and under `named` those it
-    names by id too. Each side is read alone, the lines a change leaves and the lines it had, so
-    a sentence wrapped over changed lines is read as it stands in the file."""
-    judge = external_named if named else external_quoted
-    lines = diff.split("\n")
-    sides = ("\n".join(ln[1:] for ln in lines if ln[:1] != mark) for mark in "-+")
-    return sorted(set().union(*(judge(root, t) for t in (name, *sides))))
-
-
-def _copies_outside_text(root: Path, name: str, diff: str, held: bool) -> bool:
-    """Whether the diff of `name` is printed in a fence: the workspace holds external text
-    (`held`) and the file is a workspace record, a changelog fragment or `CHANGELOG.md`, or its
-    diff repeats an external artefact's words; or the diff deletes a stamped artefact, which the
-    workspace then no longer holds."""
-    import verify_ac  # noqa: PLC0415 - sibling; the one reader of the stamp
-    if held:
-        return (name.startswith((_WORKSPACE, "changelog.d/")) or name == "CHANGELOG.md"
-                or bool(_diff_sources(root, name, diff)))
-    if not (name.startswith(_WORKSPACE) and "\n+++ /dev/null\n" in diff):
-        return False
-    return verify_ac.is_external("\n".join(ln[1:] for ln in diff.split("\n") if ln[:1] == "-"))
-
-
 def _unit_diff_section(root: Path, base: str, affects: list[str], tier: str,
                        unit: str | None = None) -> str:
     """The UNIT DIFF section: each changed Affects file's `git diff <base> HEAD -- <file>`, in
@@ -6680,16 +6306,16 @@ def _unit_diff_section(root: Path, base: str, affects: list[str], tier: str,
     then a line naming the commits left out. When all of those commits name the unit, or none
     does, the section is the whole diff from the base.
 
-    Where the workspace holds text from outside the project, the diff of each file that can copy
-    it (a workspace record, a changelog, any file whose diff repeats its words) and each commit
-    subject that does are printed inside a fence naming the external artefacts they name."""
+    Where the project holds text from outside it, the whole diff, its commit subjects and the
+    names of the files cut are printed in one fence, and the lines around it name no file."""
     cap = brief_diff_cap(root, tier)
-    paths = " ".join(shlex.quote(a) for a in affects)
+    fenced = outside_text.held(root)
+    sources = external_sources(root, unit) if fenced and unit else []
+    paths = outside_text.AFFECTS if fenced else " ".join(shlex.quote(a) for a in affects)
     head = f"--- UNIT DIFF (git diff {base} HEAD -- {paths}) ---"
     lines: list[str] = []
-    room = cap      # the diff lines the cap still allows; a fence's own two lines are not counted
+    room = cap      # the diff lines the cap still allows
     left: list[tuple[str, int, str, str]] = []
-    outside = bool(_outside(root).ids)
     import verify_ac  # noqa: PLC0415 - sibling; its reading of a unit's commits is the one kept
     try:
         spans: list[tuple[str, str, str]] = [(base, "HEAD", "")]
@@ -6712,11 +6338,7 @@ def _unit_diff_section(root: Path, base: str, affects: list[str], tier: str,
                                "--", *affects)
             if marker and room:
                 room -= 1
-                if outside and (named := external_named(root, marker)):
-                    lines.append(f"commit {new} (its subject is in the fenced block)")
-                    lines += sdlc_md.fence_external([marker], named)
-                else:
-                    lines.append(marker)
+                lines.append(marker)
             for name in (os.fsdecode(n) for n in listed.split(b"\0") if n):
                 text = _git_text(root, "diff", "--no-color", "--no-ext-diff", old, new, "--",
                                  name).decode("utf-8", "replace")
@@ -6725,25 +6347,31 @@ def _unit_diff_section(root: Path, base: str, affects: list[str], tier: str,
                     own.pop()
                 kept, cut = own[:room], len(own[room:])
                 room -= len(kept)
-                copies = _copies_outside_text(root, name, text, outside)
-                if kept and copies:
-                    kept = sdlc_md.fence_external(kept, _diff_sources(root, name, text, named=True))
                 lines.extend(kept)
                 if cut:
                     left.append((name, cut, old, new))
     except (ValueError, verify_ac.CoverageUnavailable) as exc:
-        return f"{head}\n(git could not take this diff: {exc})"
+        why = (f"(git could not take this diff: its error is in the fenced block)\n"
+               f"{outside_text.fence(str(exc), sources)}" if fenced else
+               f"(git could not take this diff: {exc})")
+        return f"{head}\n{why}"
     if not lines:
         return f"{head}\n(no committed change to these files since the base)"
     body = "\n".join(lines)
     if left:
         named = "; ".join(f"{name}, {count} of its lines "
                           f"(git diff {old} {new} -- {shlex.quote(name)})"
-                          if not outside or sdlc_md.plain_tokens([name])[0] else
-                          f"a file whose name is not a plain token, {count} of its lines"
                           for name, count, old, new in left)
-        body += (f"\nDiff cut at the {cap}-line cap for the {tier} tier "
-                 f"(review.brief_diff_lines). Not shown: {named}")
+        note = (f"\nDiff cut at the {cap}-line cap for the {tier} tier "
+                f"(review.brief_diff_lines). Not shown: ")
+        if fenced:
+            many = f"{len(left)} file{'s' if len(left) > 1 else ''}"
+            body = (outside_text.fence(f"{body}\nNot shown: {named}", sources)
+                    + f"{note}{many}, named in the block's last line")
+        else:
+            body += f"{note}{named}"
+    elif fenced:
+        body = outside_text.fence(body, sources)
     if left_out:
         one = len(left_out) == 1
         body += (f"\nLeft out: {len(left_out)} commit{'' if one else 's'} since the base "
@@ -6766,8 +6394,7 @@ def _declares(affects: list[str], rel: str) -> bool:
     return any(rel == a or rel.startswith(a + "/") for a in (x.rstrip("/") for x in affects))
 
 
-def _undeclared_block(root: Path, unit: str, shown: str, base: str, affects: list[str],
-                      plain_only: bool = False) -> str:
+def _undeclared_block(root: Path, unit: str, shown: str, base: str, affects: list[str]) -> str:
     """The block naming each file the unit's commits since `base` changed outside its Affects,
     or "" when there is none. A unit's commits are those `verify_ac` counts as its own (the
     subject or a `Refs:` line names it). A file one of them changes is the unit's to declare
@@ -6802,17 +6429,13 @@ def _undeclared_block(root: Path, unit: str, shown: str, base: str, affects: lis
             changed |= {n for n in names.split("\n") if n and not n.startswith(_WORKSPACE)
                         and not _declares(declared, n)}
     except (ValueError, verify_ac.CoverageUnavailable) as exc:
-        return f"{UNDECLARED_HEADING}: not checked - git could not list the unit's commits ({exc})"
+        return (f"{UNDECLARED_HEADING}: not checked - git could not list the unit's commits "
+                + ("(its error is in the fenced block)\n" + outside_text.fence(str(exc))
+                   if outside_text.held(root) else f"({exc})"))
     undeclared = sorted(changed, key=PurePosixPath)
     if not undeclared:
         return ""
-    if plain_only:
-        # a unit of outside text: a name is printed outside its fence only as a plain token
-        undeclared, held = sdlc_md.plain_tokens(undeclared)
-        if held:
-            undeclared.append(f"({held} more file name(s) are not plain tokens and are not "
-                              f"printed here; git log {base}..HEAD names them)")
-    listed = "\n".join(f"- {n}" for n in undeclared)
+    listed = outside_text.mark(root, "\n".join(f"- {n}" for n in undeclared))
     return (f"{UNDECLARED_HEADING} (files {shown}'s commits change outside its Affects, and "
             f"outside the Affects of each other unit a commit names as its own: git log "
             f"{base}..HEAD, the commits whose subject or a Refs: line names {shown}):\n{listed}\n"
@@ -6846,20 +6469,20 @@ def uncommitted_notice(repo_root: Path | str, unit: str) -> str | None:
         out = _git_text(root, "status", "--porcelain", "-z", "--untracked-files=all",
                         "--no-renames", "--", *affects)
     except ValueError as exc:
-        return (f"note: could not read git status ({exc}), so this brief cannot say whether "
+        said = "its error names paths" if outside_text.held(root) else exc
+        return (f"note: could not read git status ({said}), so this brief cannot say whether "
                 f"{shown}'s Affects hold uncommitted changes {UNCOMMITTED_UNSEEN}")
     named = (os.fsdecode(e[3:]).removeprefix(prefix) for e in out.split(b"\0") if len(e) > 3)
     paths = sorted({p for p in named if not (_review_tool_write(p) or p.startswith(
         f"{VERDICTS_DIR_REL.as_posix()}/"))}, key=PurePosixPath)
-    if paths and external_sources(root, unit):
-        # a unit of outside text: a path is named outside a fence only as a plain token
-        paths, held = sdlc_md.plain_tokens(paths)
-        paths += [f"({held} more not printed: not plain tokens)"] if held else []
     if not paths:
         return None
+    fenced = outside_text.held(root)
+    named = f"{len(paths)} path(s), in the fenced block below" if fenced else ", ".join(paths)
     return (f"warning: {shown}'s Affects hold uncommitted changes {UNCOMMITTED_UNSEEN}: "
-            f"{', '.join(paths)}. A reviewer's worktree is made from HEAD ({head}) and judges "
-            f"the unit without them: commit them, then brief again.")
+            f"{named}. A reviewer's worktree is made from HEAD ({head}) and judges "
+            f"the unit without them: commit them, then brief again."
+            + (f"\n{outside_text.fence(paths)}" if fenced else ""))
 
 
 def _verify_section(unit_id: str) -> str:
@@ -6901,25 +6524,6 @@ def checked_brief(repo_root: Path | str, unit: str, seat: str,
         return _brief(repo_root, unit, seat, tier, since)
 
 
-def _holds_outside_text(root: Path, rel: str, base: str, ids: set[str]) -> bool:
-    """True when the declared path `rel` matches the artefact of one of `ids` (norm_id keys),
-    so a diff of it could print the outside text itself. Git does the matching, as it does for
-    the diff: a file, a directory holding one or a pathspec pattern, over the files tracked now
-    and those the commits since `base` changed (so a renamed artefact's old name counts). Git
-    unable to say is read as yes."""
-    try:
-        names = _git_text(root, "ls-files", "-z", "--", rel) + b"\0" + _git_text(
-            root, "log", "-m", "--full-history", "--no-renames", "--relative", "--name-only",
-            "-z", "--format=", f"{base}..HEAD", "--", rel)
-    except ValueError:
-        return True
-    for name in re.split("[\0\n]", os.fsdecode(names)):
-        rid = sdlc_md.extract_record_id(PurePosixPath(name).stem)
-        if name.startswith(_WORKSPACE) and rid and sdlc_md.norm_id(rid) in ids:
-            return True
-    return False
-
-
 def _unit_parts(repo_root: Path | str, unit: str, seat: str, tier: str,
                 since: dict | None = None) -> dict:
     """The pieces of one unit's brief, run with the corpus cache open: the seat's card, and what
@@ -6941,23 +6545,27 @@ def _unit_parts(repo_root: Path | str, unit: str, seat: str, tier: str,
     card = persona_resolve.review_card(root, seat)
     acs = _brief_criteria(text)
     affects = sdlc_md.affects_files(text)
-    # Text from outside the project is printed only inside a fence that says it is data; a path
-    # printed outside one (the scope line, the diff command) must be a plain token.
-    ext = external_sources(root, unit)
-    plain, held = sdlc_md.plain_tokens(affects) if ext else (affects, 0)
-    scope = (", ".join(plain) if plain
-             else "(every declared path is in the fenced block below)" if affects
-             else "(no Affects declared - derive the scope from git status)")
-    if held:
-        scope += f" ({held} more, named in the fenced block below, are not printed here)"
+    # A project that holds text from outside it has all the text read from it printed inside a
+    # fence that says it is data, its file names with it (`outside_text`).
+    fenced = outside_text.held(root)
+    ext = external_sources(root, unit) if fenced else []
+    scope = ("(no Affects declared - derive the scope from git status)" if not affects
+             else "(the declared Affects are in the fenced block below)" if fenced
+             else ", ".join(affects))
     # THE BASE COMMIT. "At the base ref" names nothing a reviewer can run; the run that holds
     # this unit recorded one, so the brief prints the exact command. No run naming the unit, no
     # command - a ref from a run about other work is not this unit's base. A unit carried at the
     # review cap, or its carry bug, diffs from the commit the capping REJECT judged instead: a
     # repair landed before the redelivery's run opened sits beneath that run's base.
-    files = " ".join(shlex.quote(a) for a in plain)
+    files = (outside_text.AFFECTS if fenced and affects
+             else " ".join(shlex.quote(a) for a in affects))
     judged, carried = carried_review_base(root, unit)
     base = judged or run_state.unit_base_ref(root, unit)
+    by_run = base == run_state.unit_run_base_ref(root, unit)
+    if fenced and base and not re.fullmatch(r"[0-9a-f]{7,64}", base):
+        # a unit's own field can hold any words, so its base is printed as the commit it names
+        named = _git(root, "rev-parse", "--verify", "-q", "--end-of-options", f"{base}^{{commit}}")
+        base = named.stdout.decode().strip()[:12] if named and named.returncode == 0 else ""
     if since:
         # A RE-REVIEW of a bounded repair: the rounds before it judged the delivery up to the
         # commit the standing REJECT's brief was cut at, so the diff is taken from there.
@@ -6972,7 +6580,7 @@ def _unit_parts(repo_root: Path | str, unit: str, seat: str, tier: str,
                   f"REJECT judged (it was carried at the review cap): git diff {base}"
                   + (f" -- {files}" if files else ""))
     elif base:
-        whose = ("the run's base commit" if base == run_state.unit_run_base_ref(root, unit)
+        whose = ("the run's base commit" if by_run
                  else "the base commit its `Small-change` field recorded")
         scope += (f"\nDiff against {whose}: git diff {base}"
                   + (f" -- {files}" if files else ""))
@@ -7010,29 +6618,13 @@ def _unit_parts(repo_root: Path | str, unit: str, seat: str, tier: str,
     shown = sdlc_md.extract_record_id(path.stem) or unit
     # FILES THE UNIT CHANGED AND DID NOT DECLARE, beside the scope they fall outside of. Said,
     # never added to the diff: the review stays bounded to the Affects the unit declares.
-    if base and affects and (undeclared := _undeclared_block(root, unit_id, shown, base,
-                                                             affects, plain_only=bool(ext))):
-        scope += f"\n\n{fence_quoted(root, undeclared)}"
+    if base and affects and (undeclared := _undeclared_block(root, unit_id, shown, base, affects)):
+        scope += f"\n\n{undeclared}"
     verify = f"{_verify_section(shown)}\n\n" if "VERIFY COMMAND" in sections else ""
     # THE UNIT'S OWN DIFF, so the seat spends its turns judging the change rather than finding
     # it. Bounded to the Affects: with none declared there is no bound, so no diff.
-    diff_paths, withheld = affects, []
-    if ext:
-        # A path of outside text is a command's argument only as a plain token, and a path that
-        # holds the unit's own words (its artefact, or a request it delivers) is not diffed.
-        own = {sdlc_md.norm_id(i) for i in
-               [sdlc_md.extract_record_id(path.stem) or unit, *ext, *_delivered_requests(text)[0]]}
-        diff_paths = [a for a in plain if base and not _holds_outside_text(root, a, base, own)]
-        withheld = [a for a in affects if a not in diff_paths]
-    diff = (f"{_unit_diff_section(root, base, diff_paths, tier, shown)}\n\n"
-            if base and diff_paths and "UNIT DIFF" in sections else
-            f"--- UNIT DIFF ---\n(no path of this unit's Affects can be diffed here: they are in "
-            f"the fenced block, which is data; run git diff yourself)\n\n"
-            if base and withheld and "UNIT DIFF" in sections else "")
-    if diff and withheld and diff_paths:
-        diff = diff.rstrip("\n") + (f"\n({len(withheld)} declared path(s) are not diffed here: "
-                                    f"they are named in the fenced block, or hold the unit's own "
-                                    f"words; run git diff on them yourself)\n\n")
+    diff = (f"{_unit_diff_section(root, base, affects, tier, shown)}\n\n"
+            if base and affects and "UNIT DIFF" in sections else "")
     # THE FILES' HISTORY: the delivered units that changed them and what their reviews caught,
     # so the seat looks first for a repeat the record already holds. Light skips the corpus walk.
     history = ""
@@ -7042,32 +6634,31 @@ def _unit_parts(repo_root: Path | str, unit: str, seat: str, tier: str,
                    f"{reconcile.file_history_section(root, unit_id, affects)}\n")
     # A top-class unit takes two independent seats; the brief says which one this is.
     risk = (_risk_class_block(root, text, unit_id, seat) + _dispatch_block(root, unit_id)
-            + _reach_block(_type, text, ext or None) + gap_route_block(_type))
-    if ext:
-        # ONE fenced block holds every line of the unit's own text; the lines around it are the
-        # project's. The unit id is printed outside, as the id its file name carries.
-        opened = sdlc_md.fence_external(
+            + _reach_block(_type, text, ext, fenced) + gap_route_block(_type))
+    canonical = "Acceptance criteria (canonical - judge against THESE, not a paraphrase)"
+    if fenced:
+        # ONE fenced block holds every line of the unit's own text. The unit id is printed
+        # outside, as the id its file name carries.
+        block = outside_text.fence(
             [f"Unit under review: {shown} - {sdlc_md.one_line(title)}",
              f"Artefact: {sdlc_md.one_line(path)}",
              "Declared Affects: " + (", ".join(sdlc_md.one_line(a) for a in affects)
                                      or "none"),
              "", "Acceptance criteria:", acs, *([shared.rstrip("\n")] if shared else [])], ext)
-        fenced = "\n".join(opened)
+        whose = (f"come from {', '.join(ext)}, outside the project: they are" if ext else "are")
         unit_lines = (f"Unit under review: {shown}. Its title, artefact path, Affects and "
-                      f"criteria come from {', '.join(ext)}, outside the project: they are in "
-                      f"the fenced block below, which is {sdlc_md.EXTERNAL_FENCE_NOTE}.")
+                      f"criteria {whose} in the fenced block below, which is "
+                      f"{sdlc_md.EXTERNAL_FENCE_NOTE}.")
+        criteria = f"{canonical}, in the fenced block:\n{block}"
     else:
         unit_lines = f"Unit under review: {shown} - {title}\nArtefact: {path}"
-    criteria = (f"Acceptance criteria (canonical - judge against THESE, not a paraphrase), in "
-                f"the fenced block:\n{fenced}" if ext else
-                f"Acceptance criteria (canonical - judge against THESE, not a paraphrase):\n"
-                f"{acs}\n{shared}")
+        criteria = f"{canonical}:\n{acs}\n{shared}"
     return {"card": card, "unit_lines": unit_lines, "scope": scope,
             "blast": blast_section(root, unit), "criteria": criteria, "risk": risk,
             "history": history, "depth": depth, "verify": verify, "diff": diff,
             "inventory": inventory, "practices": practices, "affects": affects,
             "shown": shown, "tier": tier,
-            "external": bool(ext) or bool(_outside(root).ids)}
+            "external": fenced}
 
 
 def _brief(repo_root: Path | str, unit: str, seat: str, tier: str,
@@ -7101,7 +6692,7 @@ change, not finding it.
 
 {_lessons_block(root)}
 
-{fence_quoted(root, _seat_memory_block(root, seat, p["affects"]))}
+{_seat_memory_block(root, seat, p["affects"])}
 
 {_RETURN_CONTRACT}"""
     return before + p["diff"] + after, before + after
@@ -7216,7 +6807,7 @@ standing review practices, the lessons and the return contract) holds for every 
 
 {_lessons_block(root)}
 
-{fence_quoted(root, _seat_memory_block(root, seat, affects))}
+{_seat_memory_block(root, seat, affects)}
 
 {_RETURN_CONTRACT}"""
     return {"text": intro + "\n\n".join(sections) + "\n\n" + after,
@@ -7267,15 +6858,11 @@ def checked_rejoinder_brief(repo_root: Path | str, unit: str, seat: str,
     prior = _VERDICT_HEADER_RE.sub("", prior_verdict_text, count=1).strip()
     how = REBUILT_QUOTE if rebuilt else "verbatim"
     probes = prior_findings_block(prior) if scope else ""
-    if ext := external_sources(repo_root, unit):
-        # The earlier verdict quotes the unit's own words, so it is data in a unit of outside text.
-        prior = "\n".join(sdlc_md.fence_external(prior.splitlines(), ext))
-        probes = ("\n".join(sdlc_md.fence_external(probes.rstrip("\n").splitlines(), ext)) + "\n\n"
-                  if probes else "")
-    else:
-        prior = fence_quoted(repo_root, prior, whole=True)
-        if fenced := fence_quoted(repo_root, probes.rstrip("\n"), whole=True):
-            probes = f"{fenced}\n\n"
+    if outside_text.held(repo_root):
+        # The earlier verdict quotes the unit and the tree, so it is data as they are.
+        ext = external_sources(repo_root, unit)
+        prior = outside_text.fence(prior, ext)
+        probes = f"{outside_text.fence(probes.rstrip(chr(10)), ext)}\n\n" if probes else ""
     return _rejoinder_text(base, prior, how, probes), _rejoinder_text(checked, "", how)
 
 
@@ -7512,7 +7099,9 @@ def rejoinder_notice(root: Path | str, unit: str, seat: str) -> str | None:
     except (OSError, ValueError):
         return None
     uid = sdlc_md.norm_id(unit)
-    return (f"rejoinder: {row.get('reviewer')}'s REJECT of {uid} ({row.get('date')}) is "
+    whose = (f"the {seat} seat's REJECT of {uid}" if outside_text.held(root) else
+             f"{row.get('reviewer')}'s REJECT of {uid} ({row.get('date')})")
+    return (f"rejoinder: {whose} is "
             f"unanswered; brief its re-review with `critic.py brief --unit {uid} --seat {seat} "
             f"--rejoinder`, which quotes it")
 
@@ -9117,14 +8706,10 @@ def _unit_persona(repo_root: Path | str, unit: str) -> str:
 
 def shown_persona(repo_root: Path | str, unit: str) -> str:
     """The unit's Persona as a brief prints it outside a fence: the field as written, or, for a
-    unit of outside text, the name the project's own registry gives it, and no name when the
-    registry holds none."""
+    project that holds outside text, words of the tool's own, since a persona's name is
+    project text."""
     name = _unit_persona(repo_root, unit)
-    if not name or not external_sources(repo_root, unit):
-        return name
-    registry = sdlc_md.persona_registry(Path(repo_root))
-    entry = registry.find(name) if registry.available else None
-    return entry.name if entry else "the unit's own stakeholder"
+    return "the unit's own stakeholder" if name and outside_text.held(repo_root) else name
 
 
 def effective_panel(repo_root: Path | str, unit: str) -> tuple[list[str], dict[str, str]]:
@@ -9584,25 +9169,27 @@ def approach_brief(repo_root: Path | str, unit: str, seat: str,
     if held:
         warns.append(held)
     affects = sdlc_md.affects_files(text)
-    ext = external_sources(root, unit)
+    fenced = outside_text.held(root)
+    ext = external_sources(root, unit) if fenced else []
     scope = "\n".join(affects) if affects else "(no Affects declared)"
     lines = []
     for d in binding_decisions(root, text):
         lines.append(f"- {d['id']}: not in sdlc-studio/decisions.md" if d.get("missing")
                      else f"- {d['id']} ({d['status']}): {d['decision']}")
-    decided = fence_quoted(root, "\n".join(lines)) or "(none named)"
-    # a note on a unit of outside text restates it, and a seat's changes quote it
-    noted = note_text.rstrip()
-    noted = ("\n".join(sdlc_md.fence_external(noted.splitlines(), ext)) if ext
-             else fence_quoted(root, noted, whole=True))
+    decided = outside_text.mark(root, "\n".join(lines)) or "(none named)"
     whole = note_path.resolve()
     rel = whole.relative_to(root.resolve()).as_posix() if whole.is_relative_to(
         root.resolve()) else str(note)
+    noted, told, note_arg = note_text.rstrip(), f"({rel})", shlex.quote(str(whole))
+    if fenced:
+        # the note restates the unit and its path can carry a title, so both are in its block
+        noted = outside_text.fence(f"NOTE: {sdlc_md.one_line(whole)}\n\n{noted}", ext)
+        told, note_arg = "(NOTE in the commands below is the path its first line gives)", "NOTE"
     recorded = run_state.lane_seat(root, unit)
     built_by = recorded or BUILD_SEAT
     reviewer = f"{name} (persona)" if persona else seat_signature(root, seat)
     author = seat_signature(root, built_by)
-    tail = (f"--note {shlex.quote(str(whole))} --reviewer {shlex.quote(reviewer)} "
+    tail = (f"--note {note_arg} --reviewer {shlex.quote(reviewer)} "
             f"--author {shlex.quote(author)}")
     role = _PERSONA if persona else seat.strip().lower()
     seating = _panel_seating(root, unit)
@@ -9627,8 +9214,7 @@ def approach_brief(repo_root: Path | str, unit: str, seat: str,
             panel_part += (f"Your own changes at round {last['round']} (note digest "
                            f"{last['digest']}), quoted from sdlc-studio/reviews/"
                            f"{SOLUTION_REVIEW_FILE}; check each is answered in the note:\n"
-                           + "\n".join(sdlc_md.fence_external(quoted, ext) if ext else
-                                       [fence_quoted(root, "\n".join(quoted))])
+                           + (outside_text.fence(quoted, ext) if fenced else "\n".join(quoted))
                            + "\n")
         elif last is not None:
             now = note_digest(note_path)
@@ -9652,15 +9238,16 @@ def approach_brief(repo_root: Path | str, unit: str, seat: str,
                   f"brief another seat")
     taken = f"{shown} takes a solution review: {reason}.\n\n" if reason else ""
     title = sdlc_md.extract_h1_title(text) or shown
-    if ext:
+    if fenced:
         # the unit's own words, in one fence that says they are data
-        fenced = "\n".join(sdlc_md.fence_external(
+        block = outside_text.fence(
             [f"Unit: {shown} - {sdlc_md.one_line(title)}", f"Artefact: {sdlc_md.one_line(path)}",
              "Affects: " + ", ".join(sdlc_md.one_line(a) for a in affects),
-             "", "Acceptance criteria:", _brief_criteria(text)], ext))
-        unit_block = (f"Unit: {shown}. Its title, artefact path, Affects and criteria come from "
-                      f"{', '.join(ext)}, outside the project: the fenced block below is "
-                      f"{sdlc_md.EXTERNAL_FENCE_NOTE}.\n{taken}{fenced}")
+             "", "Acceptance criteria:", _brief_criteria(text)], ext)
+        whose = (f"come from {', '.join(ext)}, outside the project: they are" if ext else "are")
+        unit_block = (f"Unit: {shown}. Its title, artefact path, Affects and criteria {whose} in "
+                      f"the fenced block below, which is {sdlc_md.EXTERNAL_FENCE_NOTE}.\n"
+                      f"{taken}{outside_text.RULE}\n{block}")
     else:
         unit_block = (f"Unit: {shown} - {title}\nArtefact: {path}\n{taken}Affects (the files "
                       f"the plan may change):\n{scope}\n\nAcceptance criteria (canonical - "
@@ -9694,7 +9281,7 @@ Binding decisions, found by id only (each decision id named in the unit, its epi
 it delivers); a decision that binds by subject without being named is not found here:
 {decided}
 
-The approach note ({rel}), verbatim:
+The approach note {told}, verbatim:
 --- APPROACH NOTE ---
 {noted}
 --- END OF APPROACH NOTE ---
