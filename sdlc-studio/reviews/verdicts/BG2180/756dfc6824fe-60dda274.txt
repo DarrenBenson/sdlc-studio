@@ -1,0 +1,7 @@
+UNIT: BG2180
+BRIEF: 756dfc6824fe-60dda274
+VERDICT: APPROVE
+ISSUES: [gap] the word cache on `_part_words` is still pinned by no test, as round 1 found, and the repair does not touch it (critic.py:5973);
+[gap] the once-per-source reading in the marked-up test is still held by no test (test_external_text_fence.py:886), though AC3 now names a test of the lookup that does fail without the repair
+BLOCKING: none
+RULINGS: CLOSED: "a held run of one word is never cut out as the tools' own". Re-executed: an external title `'b' or 'f'` gives an unrelated project story no external source again. 66 titles, mostly random mixes of shipped words, unshipped words and letters before quotes, gave identical held runs, fenced text and sources at 6fe8952ab and at the repair, both reading the same shipped files. A one-word run the tools do not ship is still held, as it was. With the new lookup disabled the new test goes red. The `OutsideRunTests` class passes, 10 tests, and the whole file was not run again. The two round 1 gaps stand as listed.

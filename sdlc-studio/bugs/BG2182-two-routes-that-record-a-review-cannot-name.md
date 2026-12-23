@@ -1,6 +1,6 @@
 # BG2182: Three routes that record a review cannot name its model, and two do not say so
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/artifact.py, .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/help/arguments.md, .claude/skills/sdlc-studio/reference-scripts-surface.md, .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py, changelog.d/BG2182.md
@@ -35,10 +35,13 @@ Give all three commands `--reviewer-model`, passed to the record, and print the 
 
 - [ ] **AC1 (invariant)** Every command that records a review can name its model, and warns when it cannot tell
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_every_recording_command_can_name_the_model
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC2** The behaviour described is corrected: `critic.py record` takes `--reviewer-model` and warns when a row's model reads `unknown`.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_every_recording_command_can_name_the_model
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC3** The proposed fix lands, pinned by a test: Give all three commands `--reviewer-model`, passed to the record, and print the same warning from both closes.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_a_close_holds_the_model_to_a_plain_id
+  - **Verified:** yes (2026-12-23)
 
 ## Revision History
 

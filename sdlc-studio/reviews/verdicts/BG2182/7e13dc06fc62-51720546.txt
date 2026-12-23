@@ -1,0 +1,7 @@
+UNIT: BG2182
+BRIEF: 7e13dc06fc62-51720546
+VERDICT: APPROVE
+ISSUES: [new] a `transition.py set` that fails after its status write keeps the verdict row and no longer warns that its model is unknown, since the warning now prints only on success or a failed carry (transition.py:2178, 2183). Executed with a story `_index.md` that is not UTF-8: exit 1, one row left reading `unknown`, no warning. The round 1 commit printed it before the write, and the run's base never did. Not blocking: it needs a damaged index, and the command already exits 1 with the error;
+[gap] the warning after a failed carry is pinned by no test: with that call removed the file stays green (transition.py:2183)
+BLOCKING: none
+RULINGS: CLOSED: "`artifact.py close` and `transition.py set` write `--reviewer-model` into the row unchecked". Re-executed on both closes and on `critic.py record`: `claude opus 5`, `gpt-5 family-waiver:D9`, `gpt-5.4 author-model:claude-x` under `reviewer_family: different`, `a|b` and an id ending in a line break all exit 2 with no row, the placeholder is recorded as unknown with the warning, and a plain id is recorded. CLOSED: "`transition.py set` warns before the gated move", a refused close leaves no row and gives no warning, and a batch warns once for each row that stands. CLOSED: "the test does not assert the warning on the `lane accept` route", that mutant is now red. Taking the check off either close, or keeping the placeholder, turns the tests red.

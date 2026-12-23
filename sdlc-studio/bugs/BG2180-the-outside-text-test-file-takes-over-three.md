@@ -1,6 +1,6 @@
 # BG2180: The outside-text test file takes over three times as long as it did before run 5's last fixes
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py, changelog.d/BG2180.md
@@ -32,10 +32,13 @@ Work out the outside text once per project in the test, and look up only the shi
 
 - [ ] **AC1 (invariant)** The file's time is back near what it was, with every case it holds still run
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_only_a_shipped_run_that_can_match_is_cut_out
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC2** The behaviour described is corrected: `test_external_text_fence.py` took 118 s for 27 tests at e19d89385, 258 s at c6627f5c0 and 441 s at 4ad9202cf, single runs on a busy host.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC3** The proposed fix lands, pinned by a test: Work out the outside text once per project in the test, and look up only the shipped runs that can match.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_held_run_of_one_shipped_word_is_cut_out
+  - **Verified:** yes (2026-12-23)
 
 ## Revision History
 

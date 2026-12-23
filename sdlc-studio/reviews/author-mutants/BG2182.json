@@ -1,7 +1,7 @@
 {
   "unit": "BG2182",
-  "digest": "93e24d1c1b29744f at cacdedbe7b87",
-  "report": "sdlc-studio/.local/lane/landed/lane-r5low/BG2182-mutation-edits.json",
+  "digest": "d7a8fd7f98286fc0 at 7f961436cec6",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5low2/BG2182-mutation-edits.json",
   "mutants": [
     {
       "mutant": "lane accept drops the flag",
@@ -42,9 +42,45 @@
     {
       "mutant": "the transition does not warn",
       "file": ".claude/skills/sdlc-studio/scripts/transition.py",
-      "old": "if warning := verdict_provenance.unknown_model_warning(aid, source):",
-      "new": "if warning := None:",
+      "old": "warning := verdict_provenance.unknown_model_warning(aid, source)):",
+      "new": "warning := None):",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_every_recording_command_can_name_the_model",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the artifact close takes any value",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "if why := critic.model_flags_refusal(args):",
+      "new": "if why := None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_a_close_holds_the_model_to_a_plain_id",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the transition takes any value",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "if why := critic.model_flags_refusal(args):",
+      "new": "if why := None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_a_close_holds_the_model_to_a_plain_id",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the placeholder is refused, not read as no model",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        args.reviewer_model = None\n",
+      "new": "        pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_a_close_holds_the_model_to_a_plain_id",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a withdrawn row is warned of",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "            start = _status_on_disk(args.root, aid)\n",
+      "new": "            start = _status_on_disk(args.root, aid)\n            warn_unknown_model(aid)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_a_refused_close_warns_of_no_row",
       "result": "killed",
       "answer": ""
     }

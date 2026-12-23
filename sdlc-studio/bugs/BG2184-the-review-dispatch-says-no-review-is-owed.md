@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, changelog.d/BG2184.md
 > **Origin:** pre-existing (2026-12, US1219)
 > **Evidence:** BG2146's APPROVE (bec3d2be6293), found by its qa reviewer; 8d7aedbbf prints the same
 > **Created:** 2026-12-23
@@ -32,11 +32,15 @@ Offer the builder's seat back, to a reviewer who did not build the unit, when it
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** The dispatch says no review is owed only when the closing gate would say the same
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_the_seats_owed_are_those_the_closing_gate_still_needs
 - [ ] **AC2** The behaviour described is corrected: `sprint.py lane review` never names the seat that built a unit.
-- [ ] **AC3** The proposed fix lands, pinned by a test: Offer the builder's seat back, to a reviewer who did not build the unit, when its own REJECT stands, or print the standing REJECT in place of `no review is...
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_the_seats_owed_are_those_the_closing_gate_still_needs
+- [ ] **AC3** The proposed fix lands, pinned by a test: Offer the builder's seat back, to a reviewer who did not build the unit, when its own REJECT stands, or print the standing REJECT in place of `no review is owed`.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_the_seats_owed_are_those_the_closing_gate_still_needs
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-23 | sdlc-studio | Filed |
+| 2026-12-23 | Claude (v6.8 cut run) | Groomed: each criterion given its test |

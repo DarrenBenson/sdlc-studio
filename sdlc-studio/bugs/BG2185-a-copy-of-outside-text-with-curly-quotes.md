@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/reference-story.md, .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py, changelog.d/BG2185.md
 > **Origin:** pre-existing (2026-12, US1392)
 > **Evidence:** BG2179's APPROVE (0b67158aeb1f), found by its qa reviewer; 8d7aedbbf misses the same
 > **Created:** 2026-12-23
@@ -33,11 +33,15 @@ Fold typographic quotes, apostrophes and hyphens to their plain forms on both si
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** A copy that differs from outside text only in typographic quotes or hyphens is fenced
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_in_typographic_marks_is_fenced
 - [ ] **AC2** The behaviour described is corrected: `critic.external_quoted` compares words, and an apostrophe or hyphen swapped for its typographic twin (U+2019, `&rsquo;`, U+2011) changes the word.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_in_typographic_marks_is_fenced
 - [ ] **AC3** The proposed fix lands, pinned by a test: Fold typographic quotes, apostrophes and hyphens to their plain forms on both sides before the words are compared.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_in_typographic_marks_is_fenced
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-23 | sdlc-studio | Filed |
+| 2026-12-23 | Claude (v6.8 cut run) | Groomed: each criterion given its test |

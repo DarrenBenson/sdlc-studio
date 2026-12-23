@@ -1,7 +1,7 @@
 {
   "unit": "BG2180",
-  "digest": "7d656c383e63017e at cacdedbe7b87",
-  "report": "sdlc-studio/.local/lane/landed/lane-r5low/BG2180-mutation-edits.json",
+  "digest": "e8fe8f6369b634d8 at 7f961436cec6",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5low2/BG2180-mutation-edits.json",
   "mutants": [
     {
       "mutant": "every shipped run is cut out",
@@ -18,6 +18,15 @@
       "old": "for size in sizes if pair in pairs else ():",
       "new": "for size in ():",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_only_a_shipped_run_that_can_match_is_cut_out",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a run of one word is looked for among pairs",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "for word in singles.intersection(shipped):",
+      "new": "for word in ():",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_held_run_of_one_shipped_word_is_cut_out",
       "result": "killed",
       "answer": ""
     }

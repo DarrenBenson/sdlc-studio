@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 12 |
+| Open | 10 |
 | In Progress | 0 |
-| Fixed | 1691 |
+| Fixed | 1693 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -432,9 +432,9 @@
 | [BG2177](BG2177-the-small-change-page-says-any-undeclared-file.md) | The small-change page says any undeclared file rules a change out, and the check counts production files only | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2178](BG2178-bg2176-did-not-converge-in-review-round-2.md) | BG2176 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2179](BG2179-the-outside-text-page-states-its-limits-and.md) | The outside-text page states its limits and leaves out malformed HTML | Fixed | Low | 2026-12-23 | 2026-12-23 |
-| [BG2180](BG2180-the-outside-text-test-file-takes-over-three.md) | The outside-text test file takes over three times as long as it did before run 5's last fixes | Open | Low | 2026-12-23 | 2026-12-23 |
+| [BG2180](BG2180-the-outside-text-test-file-takes-over-three.md) | The outside-text test file takes over three times as long as it did before run 5's last fixes | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2181](BG2181-the-reviewer-family-setting-reads-off-as-any.md) | The reviewer family setting reads off as any, though the page says such a value is refused | Fixed | Low | 2026-12-23 | 2026-12-23 |
-| [BG2182](BG2182-two-routes-that-record-a-review-cannot-name.md) | Three routes that record a review cannot name its model, and two do not say so | Open | Low | 2026-12-23 | 2026-12-23 |
+| [BG2182](BG2182-two-routes-that-record-a-review-cannot-name.md) | Three routes that record a review cannot name its model, and two do not say so | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2183](BG2183-a-small-change-closes-on-criteria-that-were.md) | A small change closes on criteria that were changed after its review approved it | Open | Low | 2026-12-23 | 2026-12-23 |
 | [BG2184](BG2184-the-review-dispatch-says-no-review-is-owed.md) | The review dispatch says no review is owed while a REJECT from the builder's own seat stands | Open | Low | 2026-12-23 | 2026-12-23 |
 | [BG2185](BG2185-a-copy-of-outside-text-with-curly-quotes.md) | A copy of outside text with curly quotes or non-breaking hyphens is not fenced, and the page does not say so | Open | Low | 2026-12-23 | 2026-12-23 |
