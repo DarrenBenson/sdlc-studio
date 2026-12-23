@@ -1,6 +1,6 @@
 # BG2187: The review dispatch prints a brief command that is refused when the rejecting reviewer names no seat
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, changelog.d/BG2187.md
@@ -34,10 +34,13 @@ For a reviewer with no seat, say that their REJECT stands and name them, and pri
 
 - [ ] **AC1 (invariant)** Every brief command the dispatch prints is one `critic.py brief` accepts
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_a_reject_from_no_seat_prints_no_brief_command
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC2** The behaviour described is corrected: When a high-risk unit's standing REJECT came from a reviewer who names no seat, such as `Sam`, `sprint.py lane review` offers that reviewer's name as a seat...
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_a_reject_from_no_seat_prints_no_brief_command
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC3** The proposed fix lands, pinned by a test: For a reviewer with no seat, say that their REJECT stands and name them, and print a brief command only for a seat `critic.py brief` takes.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_a_reject_from_no_seat_prints_no_brief_command
+  - **Verified:** yes (2026-12-23)
 
 ## Revision History
 

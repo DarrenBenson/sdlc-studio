@@ -1,0 +1,6 @@
+UNIT: BG2188
+BRIEF: 3a5164fea095-d6ee4bd3
+VERDICT: APPROVE
+ISSUES: [gap] AC3 words the fix as a warning printed before each route reports the failed carry, and `critic.py record` prints it on the line after (critic.py:8655-8656), while `artifact.py close` and `transition.py set` print it before. Both lines reach stderr together, so the reader loses nothing and it is no behaviour defect: swap the two lines or reword the criterion. The test pins no order (test_verdict_reviewer_model.py:289)
+BLOCKING: none
+RULINGS: Executed with a real cap of one round, an open run holding the unit and the bug filer failing: `critic.py record`, `artifact.py close` and `transition.py set` each keep the row and warn exactly once, also when the model given is the brief's placeholder, and none warns when a model is named. A carry that succeeds still warns once. These three are the only callers that write a verdict row, by a search of the scripts. Taking the new warning out of either route turns the new test red. The class passes unmutated, 9 tests.

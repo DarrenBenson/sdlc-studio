@@ -1,6 +1,6 @@
 # BG2188: A review kept after its carry fails does not warn that its model is unknown on two routes
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/artifact.py, .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py, changelog.d/BG2188.md
@@ -35,10 +35,13 @@ Print the warning for the kept row before each route reports the failed carry.
 
 - [ ] **AC1 (invariant)** A verdict row kept with an unknown model is warned of on every route that writes one
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_a_failed_carry_warns_of_the_row_it_keeps
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC2** The behaviour described is corrected: A REJECT at the review cap is written before the unit is carried.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_a_failed_carry_warns_of_the_row_it_keeps
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC3** The proposed fix lands, pinned by a test: Print the warning for the kept row before each route reports the failed carry.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_a_failed_carry_warns_of_the_row_it_keeps
+  - **Verified:** yes (2026-12-23)
 
 ## Revision History
 

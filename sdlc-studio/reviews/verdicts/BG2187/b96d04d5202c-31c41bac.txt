@@ -1,0 +1,7 @@
+UNIT: BG2187
+BRIEF: b96d04d5202c-31c41bac
+VERDICT: APPROVE
+ISSUES: [regression] a standing REJECT from a seatless reviewer whose id is 300 characters long ends `sprint.py lane review` with a traceback, "File name too long", where 3e108ca51 printed the dispatch (sprint.py:12184): the resolver looks for a file of that name and `briefable` catches no OSError. It does not hold the unit: an id must pass the file system's name limit, about 250 characters, and the longest reviewer cell in this repository's ledger is under 120;
+[pre-existing] a seat whose own card breaks the persona standard, or is not valid UTF-8, still gets a command that exits 2, as at 3e108ca51. The seat is real and the refusal names the card, and the code now says it does this on purpose (sprint.py:12189)
+BLOCKING: none
+RULINGS: CLOSED: "AC1 is not met, the dispatch still prints a brief command that is refused for want of a seat card". Re-executed with each printed command run through `critic.py brief`: with `amigos/kim.md` declaring `security` no command is printed and the REJECT is said to stand, and with `amigos/security.md`, a sound `seats/kim.md`, two cards for one role, and a `seats/product.md` that declares no role the printed command exits 0. An id holding a space or a path prints no command. CLOSED: "no test holds a project's own seat". Six mutants each turn the class red: always a seat, the shipped seats alone, the old `_seat_cards` reading, `seat_roster` alone, the filter on offered seats removed, and a broken card read as no seat. The class passes unmutated, 11 tests.

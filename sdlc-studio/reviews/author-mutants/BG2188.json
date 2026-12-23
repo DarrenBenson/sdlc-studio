@@ -1,0 +1,25 @@
+{
+  "unit": "BG2188",
+  "digest": "2fb4fcfaf0f78dba at aefa08f4b49d",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5low5/BG2188-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the record passes over a failed carry",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "            warn_unknown_model(unit, source)\n            return\n",
+      "new": "            return\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_a_failed_carry_warns_of_the_row_it_keeps",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the close passes over a failed carry",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "            critic.warn_unknown_model(args.id, source)\n            raise\n",
+      "new": "            raise\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_a_failed_carry_warns_of_the_row_it_keeps",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

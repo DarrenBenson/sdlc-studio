@@ -1,13 +1,40 @@
 {
   "unit": "BG2187",
-  "digest": "42b1d9f92dd0104d at 3e108ca51191",
-  "report": "sdlc-studio/.local/lane/landed/lane-r5low4/BG2187-mutation-edits.json",
+  "digest": "8fdb2ec8457374a2 at aefa08f4b49d",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5low5/BG2187-mutation-edits.json",
   "mutants": [
     {
       "mutant": "the reviewer's id is printed as a seat",
       "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "\"named\": seat in known",
+      "old": "\"named\": briefable(seat)",
       "new": "\"named\": True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_a_reject_from_no_seat_prints_no_brief_command",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a role only a legacy card's text declares is a seat",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "            return bool(persona_resolve.review_card(root, seat))",
+      "new": "            return seat in critic._seat_cards(root) or bool(persona_resolve.review_card(root, seat))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_a_reject_from_no_seat_prints_no_brief_command",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a project's own seat is said to have no card",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "            return bool(persona_resolve.review_card(root, seat))",
+      "new": "            return seat in persona_resolve.SEATS",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_a_reject_from_no_seat_prints_no_brief_command",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a stale approval under no seat is asked again",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "x != build_role and briefable(x)",
+      "new": "x != build_role",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_a_reject_from_no_seat_prints_no_brief_command",
       "result": "killed",
       "answer": ""
