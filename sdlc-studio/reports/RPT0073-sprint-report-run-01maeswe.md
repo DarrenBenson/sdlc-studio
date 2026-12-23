@@ -1,8 +1,6 @@
 # Sprint Report: RUN-01MAESWE
 
-NOT READY TO SIGN: 1 item(s): tick-verification
-
-Answer each, or waive it on the record: `decisions.py waive --subject rule:sprint-checklist:<item> --rationale '<why>' --authorised-by '<the operator>'`.
+READY TO SIGN
 
 ## Goal
 
@@ -13,7 +11,7 @@ No outside text or unread code slips past a review, and the four held approvals 
 **Cost:** $152.02, $2.30 per point (price-table dollars, complete); previous signed run RUN-01MAE0K0: $90.87, $1.38 per point (price-table dollars, complete)
 
 > **Run:** 2026-12-22T11:53:50Z to 2026-12-23T02:04:37Z (14.2h)
-> **Verified on:** 4ad9202cf629e23c82ec218120587d7fb3b26815   **Fingerprint:** 8119306cfd4d7db3
+> **Verified on:** 8d7aedbbf69811b8055fac2f5c7302271b7ed500   **Fingerprint:** c6d2281532c0e014
 
 ## Estimates
 
@@ -139,7 +137,7 @@ size, plan and added together: 66.
 
 ## Known issues handed over
 
-10 open finding(s) raised in the run, 45 close gap(s), 0 carried unit(s); 47 handed to the next run, 8 Low left in the backlog for the next planned sweep. Filed bugs by origin: regression 8, gap 22, pre-existing 3, unrecorded 0.
+10 open finding(s) raised in the run, 44 close gap(s), 0 carried unit(s); 46 handed to the next run, 8 Low left in the backlog for the next planned sweep. Filed bugs by origin: regression 8, gap 22, pre-existing 3, unrecorded 0.
 
 ### For the next run
 
@@ -151,7 +149,6 @@ size, plan and added together: 66.
 | cache-read | close gap | RETRO0187: other's cache-read share 28.1% is 10.1 points below its mean 38.2% over 5 signed page(s) (RPT0068, RPT0069, RPT0070, RPT0071, RPT0072), more than 10. The retro names other under `## Cost` |
 | retro-validate | close gap | - missing cache-read cause - the close recorded orchestrator's cache-read share 60.7%, -10.9 points against its mean 71.6% over 5 signed page(s), more than 10 down: add a `## Cost` bullet naming orchestrator that says why |
 | retro-validate | close gap | - missing cache-read cause - the close recorded other's cache-read share 28.1%, -10.1 points against its mean 38.2% over 5 signed page(s), more than 10 down: add a `## Cost` bullet naming other that says why |
-| checklist | close gap | tick-verification: Ticked criteria the tree supports - 4 ticked criterion/criteria unsupported |
 | gate | close gap | retro: batch retro RETRO0187 incomplete - missing cache-read cause - the close recorded orchestrator's cache-read share 60.7%, -10.9 points against its mean 71.6% over 5 signed page(s), more than 10 down: add a `## Cost` bullet naming orchestrator that says why; missing cache-read cause - the close recorded other's cache-read share 28.1%, -10.1 points against its mean 38.2% over 5 signed page(s), more than 10 down: add a `## Cost` bullet naming other that says why |
 | unpriced | close gap | BG2142: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2142 --agent A` |
 | unpriced | close gap | BG2139: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2139 --agent A` |
@@ -210,7 +207,7 @@ size, plan and added together: 66.
 
 | Signed by | Date | Fingerprint signed |
 | --- | --- | --- |
-| not yet signed | not yet signed | not yet signed |
+| Darren Benson (entered under delegation, authorised by decision D0743) | 2026-12-23T02:30:59Z | c6d2281532c0e014 |
 
 Signing records the principal, the date and this report's fingerprint against RUN-01MAESWE.
 
@@ -224,7 +221,7 @@ close refuses on none of them; they are here for the signer to weigh.
 
 | Item | Ruling | Detail |
 | --- | --- | --- |
-| sprint goal | goal panel | partial over 2 clause(s), 2 seat(s), no seat matched the author; UNANSWERED (2 seat(s) silent): No outside text or unread code slips past a review; achieved: the four held approvals are complete |
+| sprint goal | goal panel | partial over 2 clause(s), 2 seat(s), no seat matched the author; partial: No outside text or unread code slips past a review; achieved: the four held approvals are complete |
 | open defects | defects vs goal | 0 BLOCKING, 9 leavable |
 | batch | caller-check | 38 unit(s) of 39 ship a mechanism with no named caller |
 
@@ -293,8 +290,8 @@ wrote no cache reads not available, never 0.
 
 | Key | This run | Mapping | Elite band | Derived from |
 | --- | --- | --- | --- | --- |
-| Deployment frequency | 25 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; with no forge run data a deployment is counted as a commit on main inside the run window | on demand | git history - 25 commit(s) on main inside the run window |
-| Lead time for changes | 13h 9m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 25 commit(s) |
+| Deployment frequency | 26 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; with no forge run data a deployment is counted as a commit on main inside the run window | on demand | git history - 26 commit(s) on main inside the run window |
+| Lead time for changes | 14h 15m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 26 commit(s) |
 | Change failure rate | NOT MEASURED - no forge run data | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; the rate is the share of push-triggered CI runs on main that concluded failure or timed out - a cancelled or skipped run is not a failed deployment | 0-15% | no push-triggered CI run is readable for this run window |
 | Time to restore | NOT MEASURED - no forge run data | per red streak on main, in creation order, the span from its first failure's conclusion to the conclusion of the first push-triggered run created after it that concluded success, floored at zero; the median over the window's restored streaks, or not restored while the window's last streak is still red | under an hour | no push-triggered CI run is readable for this run window |
 

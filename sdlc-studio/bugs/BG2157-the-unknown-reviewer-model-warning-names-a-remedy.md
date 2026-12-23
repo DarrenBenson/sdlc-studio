@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/verdict_provenance.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/verdict_provenance.py, .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py, changelog.d/BG2157.md
 > **Origin:** gap (BG2144)
 > **Evidence:** review of BG2144 at ac5014f9f
 > **Created:** 2026-12-22
@@ -33,11 +33,15 @@ Say that the flag belongs on the next record, or give a route that corrects the 
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** A warning never names a remedy that is refused or that spends a review round
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_the_warning_names_no_step_the_ledger_refuses
 - [ ] **AC2** The behaviour described is corrected: The warning prints after the verdict row is written and says to name the model with `critic.py record --reviewer-model <id>`.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_the_warning_names_no_step_the_ledger_refuses
 - [ ] **AC3** The proposed fix lands, pinned by a test: Say that the flag belongs on the next record, or give a route that corrects the row without a new round.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_the_warning_names_no_step_the_ledger_refuses
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
+| 2026-12-23 | Claude (v6.8 cut run) | Groomed: each criterion given its test |

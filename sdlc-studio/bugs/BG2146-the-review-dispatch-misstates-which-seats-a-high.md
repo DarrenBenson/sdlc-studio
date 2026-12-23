@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, changelog.d/BG2146.md
 > **Origin:** gap (US1219)
 > **Evidence:** qa review of US1219, sdlc-studio/reviews/verdicts/US1219/905f7903d722-52280a4d.txt
 > **Created:** 2026-12-22
@@ -32,11 +32,15 @@ Take the owed seats from `critic.second_seat_owed`, and offer a seat other than 
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** The dispatch names exactly the seats the closing gate still needs
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_the_seats_owed_are_those_the_closing_gate_still_needs
 - [ ] **AC2** The behaviour described is corrected: `sprint.py lane review` lists the seats a high-risk unit owes through `_owed_seats`.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_the_seats_owed_are_those_the_closing_gate_still_needs
 - [ ] **AC3** The proposed fix lands, pinned by a test: Take the owed seats from `critic.second_seat_owed`, and offer a seat other than the builder's until two approvals count, never more.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_the_seats_owed_are_those_the_closing_gate_still_needs
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
+| 2026-12-23 | Claude (v6.8 cut run) | Groomed: each criterion given its test |

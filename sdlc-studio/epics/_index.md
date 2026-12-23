@@ -1,18 +1,18 @@
 # Epic Index
 
-**Last Updated:** 2026-12-21
+**Last Updated:** 2026-12-23
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Draft | 53 |
+| Draft | 54 |
 | Ready | 0 |
 | Approved | 0 |
 | In Progress | 6 |
 | Done | 321 |
 | Superseded | 40 |
-| **Total** | **420** |
+| **Total** | **421** |
 
 > History: these epics were extracted in Generate mode as **Ready** (spec
 > reverse-engineered from the shipped implementation), then transitioned to **Done**
@@ -117,6 +117,7 @@
 | [EP0418](EP0418-the-skill-installs-from-each-harness-s-own.md) | The skill installs from each harness's own plugin system, with one source and a drift check | Done | 3 | -- | 2026-12-21 | 2026-12-21 |
 | [EP0419](EP0419-init-writes-the-sdlc-builder-and-sdlc-reviewer.md) | init writes the sdlc-builder and sdlc-reviewer agents in each harness's native format from one source | Done | 2 | -- | 2026-12-21 | 2026-12-21 |
 | [EP0420](EP0420-dated-evidence-runs-in-copilot-cli-and-codex.md) | Dated evidence runs in Copilot CLI and Codex replace Untested cells on docs/harnesses.md | Done | 4 | -- | 2026-12-21 | 2026-12-21 |
+| [EP0421](EP0421-v6-8-0-ship-the-small-change-path.md) | v6.8.0: ship the small-change path, the changed-only release gate, the outside-text fence and review model records to every project | Draft | 1 | -- | 2026-12-23 | 2026-12-23 |
 
 ## Archived Releases
 

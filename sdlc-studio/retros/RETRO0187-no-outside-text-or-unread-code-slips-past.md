@@ -89,15 +89,7 @@
 
 **0 of 39 unit(s) measured; 13 of 39 forecast at plan time.**
 
-**Cost per point: $2.30** ($151.90 estimated US dollars over the delivered points, each model's own components priced from the price table effective 2026-12-22); the weighted figure below is a fixed-weight comparison unit, not the run's cost.
-
-**Priced cost: 47,063,712 priced input-equivalent tokens**, 713,087 per point over 66 delivered points. Read once per message from the main thread and every subagent transcript. Estimated US dollars: $151.90, $2.30 per point, covering 100.0% of the priced tokens; price table effective 2026-12-22. Each component is its count times its weight, a fixed-weight comparison unit, not the run's cost.
-
-- input: 2,112 x1
-- output: 1,425,686 x5
-- cache write 5m: 14,616,793 x1.25
-- cache write 1h: 1,743,202 x2
-- cache read: 181,757,749 x0.1
+**Priced cost: not stated.** the token actual already recorded was reused, not re-captured, so no component was read again; the row keeps the Priced/pt it was recorded with
 
 **Sprint tokens/point: 269,512** (17,787,793 tokens over 66 delivered points, harness-tracked). The token count is deterministic (supply it with `accuracy --tokens N`) - not UNMEASURED. A descriptive velocity, never a target.
 
