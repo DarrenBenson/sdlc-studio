@@ -132,6 +132,30 @@ class SeatCastTests(unittest.TestCase):
             self.assertIn(str(card), row)
             self.assertIn(f"line {found[0]['line']}", row)
 
+    def test_a_role_beside_a_full_name_needs_no_word_persona(self) -> None:
+        """BG2196. The product seat's own sentence is read, wrapped or not, and so is each
+        example of the reference row. MUTANTS: the word `persona` is required again; a first name
+        alone, a longer name or an unknown one is read as a claim; the role is not compared."""
+        row = next(ln for ln in REFERENCE.read_text(encoding="utf-8").splitlines()
+                   if ln.startswith("| `seat-persona-role` |"))
+        examples = {"the shipped skill's Primary, Maya Okafor": True,
+                    "the Primary is Maya Okafor": True, "the Primary, Maya": False}
+        for example in examples:
+            self.assertIn(f"`{example}`", row)
+        examples |= {"the shipped\n  skill's Primary, Maya\n  Okafor - quoting": True,
+                     "the Primary: Maya Okafor": True, "the Primary (Maya Okafor)": True,
+                     "the Secondary, Maya Okafor": False, "the Primary, Zed Quill": False,
+                     "the Primary, Maya Okafor Smith": False, "the Primary for Maya Okafor": False,
+                     "the Primary. Maya Okafor": False}
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _personas(root, {"Maya Okafor": "Secondary"}, {"Secondary": ["Maya Okafor"]})
+            for example, fires in examples.items():
+                with self.subTest(example=example):
+                    _seat(root, "product", "Lena Park", lens=f"- {example}")
+                    self.assertEqual([f["rule"] for f in _seats(root)[1]],
+                                     ["seat-persona-role"] if fires else [])
+
     def test_role_the_registry_does_not_declare_warns(self) -> None:
         """Mutants: never compare the claimed role; compare it with the card's Cast role while
         the registry is there to read."""

@@ -2016,13 +2016,15 @@ _PROVENANCE_LINE_RE = re.compile(r"<!--\s*provenance\s*:", re.I)
 
 
 #: A seat card's claim about the cast: `the Primary (design) persona` then `is`, a comma, a colon
-#: or an opening bracket and a name; or a name then `(Primary)`. Matched over the card's text with
-#: newlines as whitespace, so a claim wrapped across a line break still reads.
+#: or an opening bracket and a name; or a name then `(Primary)`. With no `persona` after the role
+#: (`the skill's Primary, Maya Okafor`) the same marks count only before a cast member's full name:
+#: a shorter run there may open a clause. Matched over the card's text with newlines as
+#: whitespace, so a claim wrapped across a line break still reads.
 _CLAIM_ROLES = r"(?P<role>(?i:primary|secondary|negative))"
 _CLAIM_WORD = r"[^\W\d_][\w'’-]*"
 _CLAIM_GAP = r"(?:[ \t]+|[ \t]*\n[ \t]*)"
 _SEAT_CLAIM_RE = re.compile(
-    rf"\b{_CLAIM_ROLES}\s+(?i:design\s+)?(?i:persona)(?P<sep>\s+is\s+|\s*[,:(]\s*)"
+    rf"\b{_CLAIM_ROLES}(?P<persona>\s+(?i:design\s+)?(?i:persona))?(?P<sep>\s+is\s+|\s*[,:(]\s*)"
     rf"(?P<name>{_CLAIM_WORD}(?:{_CLAIM_GAP}{_CLAIM_WORD}){{0,3}})")
 _SEAT_NAMED_ROLE_RE = re.compile(
     rf"(?P<name>(?:{_CLAIM_WORD}{_CLAIM_GAP}){{0,3}}{_CLAIM_WORD})[ \t]*\({_CLAIM_ROLES}\)")
@@ -2138,6 +2140,8 @@ def _seat_persona_findings(path: Path, text: str, cast: tuple[dict, dict | None]
         lineno = body.count("\n", 0, at) + 1
         where = f"line {lineno} (`{lines[lineno - 1].strip()}`)"
         who = _resolve_claim(words, names)
+        if leading and not m.group("persona") and who != " ".join(words):
+            continue
         if who is None and not _reads_as_name(words, m, leading):
             continue
         if who is None:
