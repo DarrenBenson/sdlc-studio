@@ -1,0 +1,61 @@
+{
+  "unit": "BG2175",
+  "digest": "7b9b747a426fa391 at 0c1beeee4d1c",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5small2/BG2175-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the run's base always answers",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "if held and not (on_path and _strictly_precedes(Path(repo_root), own, held))",
+      "new": "if held",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::SmallChangeBaseRefTests::test_an_edit_made_on_the_path_before_the_run_is_in_its_brief",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a unit off the path takes an older run's base",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "not (on_path and _strictly_precedes(Path(repo_root), own, held))",
+      "new": "not _strictly_precedes(Path(repo_root), own, held)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::LatestDeliveryBaseTests::test_the_newest_archived_run_that_held_the_unit_answers",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the field beats the run wherever it lies",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "not (on_path and _strictly_precedes(Path(repo_root), own, held))",
+      "new": "not on_path",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::SmallChangeBaseRefTests::test_a_run_that_holds_the_unit_keeps_its_base",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a delivered unit still reads as on the path",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "on_path = bool(field) and not delivered",
+      "new": "on_path = bool(field)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::SmallChangeBaseRefTests::test_an_edit_made_on_the_path_before_the_run_is_in_its_brief",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the delivering run's base is put down to the field",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "if delivering and delivering == unit_base_ref(repo_root, unit):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::LatestDeliveryBaseTests::test_a_reopened_unit_a_new_run_holds_is_measured_from_the_run_that_delivered_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a delivered unit takes the delivering run's base",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "on_path = bool(field) and not delivered",
+      "new": "on_path = bool(field or runs)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::LatestDeliveryBaseTests::test_the_newest_archived_run_that_held_the_unit_answers",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

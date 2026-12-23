@@ -1,0 +1,115 @@
+{
+  "unit": "BG2133",
+  "digest": "e3da49166f34f1b6 at 0c1beeee4d1c",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5small2/BG2133-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "no child need have taken the path",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "return bool(by_path) and all",
+      "new": "return all",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_an_epic_closed_by_a_small_change_owes_no_close",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "one child on the path excuses the rest",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "return bool(by_path) and all(ruled_out(c) for c in children - accounted - by_path)",
+      "new": "return bool(by_path)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_an_epic_closed_by_a_small_change_owes_no_close",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an accounted child is not asked whether it is open",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "accounted = terminal & (covered | forgiven)",
+      "new": "accounted = covered | forgiven",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_reopened_child_leaves_its_epic_owed_whatever_accounted_for_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a covered child open again is passed over",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "accounted = terminal & (covered | forgiven)",
+      "new": "accounted = covered | (terminal & forgiven)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_reopened_child_leaves_its_epic_owed_whatever_accounted_for_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a forgiven child open again is passed over",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "accounted = terminal & (covered | forgiven)",
+      "new": "accounted = (terminal & covered) | forgiven",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_reopened_child_leaves_its_epic_owed_whatever_accounted_for_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a covered child counts as owed",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "accounted = terminal & (covered | forgiven)",
+      "new": "accounted = terminal & forgiven",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_reopened_child_leaves_its_epic_owed_whatever_accounted_for_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a forgiven child counts as owed",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "accounted = terminal & (covered | forgiven)",
+      "new": "accounted = terminal & covered",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_an_epic_closed_by_a_small_change_owes_no_close",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an approved child still open is passed over",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "for c in (children & terminal) - accounted if",
+      "new": "for c in children - accounted if",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_an_epic_closed_by_a_small_change_owes_no_close",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a completed request is read as ruled out",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "sdlc_md.is_terminal_status(found[1], status)\n                                and sdlc_md.is_decision_terminal(status)",
+      "new": "sdlc_md.is_terminal_status(found[1], status)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_reopened_child_leaves_its_epic_owed_whatever_accounted_for_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "nothing is ruled out",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "return bool(found) and (sdlc_md",
+      "new": "return False and (sdlc_md",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_an_epic_closed_by_a_small_change_owes_no_close",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the path's own checks are not asked",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "- accounted if _small_change_accounted(root, c)}",
+      "new": "- accounted}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_an_epic_closed_by_a_small_change_owes_no_close",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the epic is still owed",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": " or _closed_by_the_path(\n                root, child_ids, delivered, covered, forgiven)",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_an_epic_closed_by_a_small_change_owes_no_close",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

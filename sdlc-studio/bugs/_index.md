@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 15 |
+| Open | 14 |
 | In Progress | 0 |
-| Fixed | 1699 |
+| Fixed | 1702 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2195** |
+| **Total** | **2197** |
 
 ## All Bugs
 
@@ -385,7 +385,7 @@
 | [BG2130](BG2130-us1240-did-not-converge-in-review-round-2.md) | US1240 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2131](BG2131-us1241-did-not-converge-in-review-round-2.md) | US1241 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2132](BG2132-test-carried-reviewer-id-fails-when-test-sprint.md) | `test_carried_reviewer_id` fails when `test_sprint` runs before it in the same worker | Fixed | Low | 2026-12-22 | 2026-12-22 |
-| [BG2133](BG2133-an-epic-closed-after-its-story-took-the.md) | An epic closed after its story took the small-change path is reported as owing a sprint close | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2133](BG2133-an-epic-closed-after-its-story-took-the.md) | An epic closed after its story took the small-change path is reported as owing a sprint close | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2134](BG2134-a-decorated-external-stamp-such-as-external-github.md) | A decorated external stamp such as external (github #12) reads as not external | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2135](BG2135-the-shipped-price-table-lacks-claude-opus-5.md) | The shipped price table lacks Claude Opus 5.6 and Claude Sonnet 5.6, so a run on either has no dollar cost | Fixed | Low | 2026-12-22 | -- |
 | [BG2136](BG2136-us1049-did-not-converge-in-review-round-2.md) | US1049 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
@@ -427,7 +427,7 @@
 | [BG2172](BG2172-bg2162-did-not-converge-in-review-round-2.md) | BG2162 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2173](BG2173-bg2169-did-not-converge-in-review-round-2.md) | BG2169 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2174](BG2174-bg2170-did-not-converge-in-review-round-2.md) | BG2170 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
-| [BG2175](BG2175-an-edit-committed-on-the-small-change-path.md) | An edit committed on the small-change path before a run takes the unit is not in that run's review brief | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2175](BG2175-an-edit-committed-on-the-small-change-path.md) | An edit committed on the small-change path before a run takes the unit is not in that run's review brief | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2176](BG2176-a-copy-of-outside-text-with-invisible-characters.md) | A copy of outside text with invisible characters inside its words prints outside the fence | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2177](BG2177-the-small-change-page-says-any-undeclared-file.md) | The small-change page says any undeclared file rules a change out, and the check counts production files only | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2178](BG2178-bg2176-did-not-converge-in-review-round-2.md) | BG2176 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
@@ -448,7 +448,9 @@
 | [BG2193](BG2193-the-review-brief-prints-its-revert-check-command.md) | The review brief prints its revert-check command with a path most projects do not have | Open | Low | 2026-12-23 | 2026-12-23 |
 | [BG2194](BG2194-the-review-brief-asks-for-the-verdict-block.md) | The review brief asks for the verdict block back and later says not to return it | Open | Low | 2026-12-23 | 2026-12-23 |
 | [BG2195](BG2195-the-first-brief-in-a-new-checkout-waits.md) | The first brief in a new checkout waits about 13 seconds for the history search | Open | Low | 2026-12-23 | 2026-12-23 |
-| [BG2196](BG2196-the-persona-check-passes-a-seat-card-that.md) | The persona check passes a seat card that calls a cast member by the wrong role without the word persona | Open | Low | 2026-12-23 | 2026-12-23 |
+| [BG2196](BG2196-the-persona-check-passes-a-seat-card-that.md) | The persona check passes a seat card that calls a cast member by the wrong role without the word persona | Fixed | Low | 2026-12-23 | 2026-12-23 |
+| [BG2197](BG2197-an-epic-that-a-plan-test-spec-or.md) | An epic that a plan, test spec or change request names as its Epic is owed a close for good | Open | Low | 2026-12-23 | 2026-12-23 |
+| [BG2198](BG2198-a-review-brief-gives-the-wrong-source-or.md) | A review brief gives the wrong source, or an unclear one, for a small change's base commit | Open | Low | 2026-12-23 | 2026-12-23 |
 
 ## Archived Releases
 

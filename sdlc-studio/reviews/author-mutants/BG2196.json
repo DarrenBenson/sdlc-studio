@@ -1,0 +1,115 @@
+{
+  "unit": "BG2196",
+  "digest": "da83b6724f53bc0a at 93807ad37737",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5seatname2/BG2196-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "bare roles are never read",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    claims += [(m, None) for m in _bare_role_claims(body, names)]\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_seats_cast.py::SeatCastTests::test_a_role_beside_a_full_name_needs_no_word_persona",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "one pattern reads both forms, so a bare role consumes the claim after it",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "\\s+(?i:design\\s+)?(?i:persona)(?P<sep>",
+      "new": "(?:\\s+(?i:design\\s+)?(?i:persona))?(?P<sep>",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_seats_cast.py::SeatCastTests::test_a_bare_role_does_not_hide_the_claim_after_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a role in lower case counts",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "\\b(?P<role>Primary|Secondary|Negative)(?:",
+      "new": "\\b(?P<role>(?i:Primary|Secondary|Negative))(?:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_seats_cast.py::SeatCastTests::test_a_role_beside_a_full_name_needs_no_word_persona",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a clause opening on the name counts",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "(?!\\w){closed})\"",
+      "new": "(?!\\w))\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_seats_cast.py::SeatCastTests::test_a_role_beside_a_full_name_needs_no_word_persona",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a list with and or or counts",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "(?:(?:and|or)\\b|{cast})",
+      "new": "(?:{cast})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_seats_cast.py::SeatCastTests::test_a_role_beside_a_full_name_needs_no_word_persona",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a list of bare names counts",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "(?:(?:and|or)\\b|{cast})",
+      "new": "(?:(?:and|or)\\b)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_seats_cast.py::SeatCastTests::test_a_role_beside_a_full_name_needs_no_word_persona",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a possessive after a comma counts",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "['\u2019](?!\\w)|\\s*[\u2013\u2014]",
+      "new": "['\u2019]|\\s*[\u2013\u2014]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_seats_cast.py::SeatCastTests::test_a_role_beside_a_full_name_needs_no_word_persona",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a possessive after is counts",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "(?!\\w|['\u2019]\\w|\\s+[A-Z])",
+      "new": "(?!\\w|\\s+[A-Z])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_seats_cast.py::SeatCastTests::test_a_role_beside_a_full_name_needs_no_word_persona",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a longer name after is counts",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "(?!\\w|['\u2019]\\w|\\s+[A-Z])",
+      "new": "(?!\\w|['\u2019]\\w)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_seats_cast.py::SeatCastTests::test_a_role_beside_a_full_name_needs_no_word_persona",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a name closed by a blank line is missed",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "|[ \\t]*\\n[ \\t]*\\n)\"",
+      "new": ")\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_seats_cast.py::SeatCastTests::test_a_role_beside_a_full_name_needs_no_word_persona",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a wrap inside the name is missed",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "r\"\\s+\".join(map(",
+      "new": "r\" \".join(map(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_seats_cast.py::SeatCastTests::test_a_role_beside_a_full_name_needs_no_word_persona",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the role is not compared",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "if declared and declared != claimed:",
+      "new": "if declared:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_seats_cast.py::SeatCastTests::test_a_role_beside_a_full_name_needs_no_word_persona",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # BG2175: An edit committed on the small-change path before a run takes the unit is not in that run's review brief
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py, .claude/skills/sdlc-studio/scripts/tests/test_run_state.py, sdlc-studio/stories/US1049-the-review-brief-and-revert-check-diff-against.md
