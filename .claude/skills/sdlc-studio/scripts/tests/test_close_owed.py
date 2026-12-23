@@ -223,7 +223,7 @@ class DeadBreakdownIdTests(CloseOwedBase):
     def test_an_artefact_no_retro_can_cover_does_not_hold_its_epic(self) -> None:
         """BG2197: a plan, a test spec or a CR may name the epic in its `Epic:` field, as the
         shipped plan and test spec templates do. MUTANTS: every artefact naming the epic is
-        demanded; a delivery unit is set aside with them; the set-aside one is reported as a
+        demanded; a story, a bug or a child epic is set aside with them; the set-aside one is reported as a
         fault in the breakdown; an epic with no delivery unit left is forgiven."""
         others = {"plans/PL0001": "Complete", "test-specs/TS0001": "Complete",
                   "change-requests/CR0001": "Complete", "plans/PL0002": "Draft"}
@@ -238,6 +238,12 @@ class DeadBreakdownIdTests(CloseOwedBase):
         _retro(self.root, "RETRO0001", "US0001")
         self.assertEqual(self._owed(), [])
         self.assertEqual(close_owed.owed(self.root)["dead_breakdown_ids"], [])
+        for folder, rid, status in (("bugs", "BG0001", "Fixed"), ("epics", "EP0101", "Done")):
+            with self.subTest(child=rid):
+                child = self.root / "sdlc-studio" / folder / f"{rid}-x.md"
+                _write(child, f"# {rid}: x\n\n> **Status:** {status}\n> **Epic:** EP0100\n")
+                self.assertIn(["EP0100", "epic"], self._owed(), "a delivery unit had no close")
+                child.unlink()
 
     def _owed(self) -> list[list[str]]:
         return [list(u) for u in close_owed.owed(self.root)["owed"]]
@@ -1383,8 +1389,12 @@ class AdvisoryCostTests(unittest.TestCase):
         import importlib.util, collections  # noqa: PLC0415
         from unittest import mock  # noqa: PLC0415
         SCRIPT = Path(__file__).resolve().parent.parent / "close_owed.py"
-        sys.path.insert(0, str(SCRIPT.parent)); self.addCleanup(sys.path.remove, str(SCRIPT.parent))
-        from tests.test_status import _corpus_shaped_fixture  # noqa: PLC0415
+        # By file, not as `tests.test_status`: tools/ has a `tests` package too, and whichever is
+        # loaded first in a worker owns that name.
+        here = str(Path(__file__).resolve().parent)
+        for folder in (str(SCRIPT.parent), here):
+            sys.path.insert(0, folder); self.addCleanup(sys.path.remove, folder)
+        from test_status import _corpus_shaped_fixture  # noqa: PLC0415
         root = Path(tempfile.mkdtemp(prefix="advisory_cost_")); self.addCleanup(shutil.rmtree, root, True)
         _corpus_shaped_fixture(root)          # THE SAME fixture AC1 defines, at full scale
         spec = importlib.util.spec_from_file_location("status", SCRIPT.parent / "status.py")

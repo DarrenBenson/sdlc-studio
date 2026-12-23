@@ -228,7 +228,8 @@ class SmallChangeTerminalTests(_Fixture):
         """BG2133 AC2. Beside a child the path excuses, one a retro covers and one the baseline
         forgives leave the epic excused while they are delivered, and owed once either is open
         again. MUTANTS: a covered or a forgiven child is not asked whether it is open; a covered
-        one is not counted as accounted for; a CR that is Complete is read as ruled out."""
+        one is not counted as accounted for. A CR that names the epic holds nothing, whatever its
+        status (BG2197). MUTANT: it is asked for a close."""
         self._child("BG0002", "Fixed")
         self.assertEqual(0, self._run("close_owed.py", "baseline").returncode)
         retro = self.root / "sdlc-studio" / "retros" / "RETRO0001-a-run.md"
@@ -249,11 +250,11 @@ class SmallChangeTerminalTests(_Fixture):
         self.assertEqual([], self._owed())
         request = self.root / "sdlc-studio" / "change-requests" / "CR0001-x.md"
         request.parent.mkdir()
-        for status, owed in (("Rejected", []), ("Complete", ["EP0100"])):
+        for status in ("Rejected", "Complete", "Proposed"):
             with self.subTest(request=status):
                 request.write_text(f"# CR0001: x\n\n> **Status:** {status}\n> **Epic:** EP0100\n",
                                    encoding="utf-8")
-                self.assertEqual(owed, self._owed())
+                self.assertEqual([], self._owed())
 
     def test_a_runless_fix_off_the_path_still_owes_a_close(self) -> None:
         """AC5. MUTANT: close_owed excuses every unit no run held, forgiving the skipped close it

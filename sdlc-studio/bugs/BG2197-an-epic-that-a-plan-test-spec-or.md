@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/close_owed.py, .claude/skills/sdlc-studio/scripts/tests/test_close_owed.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/close_owed.py, .claude/skills/sdlc-studio/scripts/tests/test_close_owed.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py
 > **Origin:** gap (BG2133)
 > **Evidence:** QA's second review of BG2133, sdlc-studio/reviews/verdicts/BG2133/0db2c57be43e-dc0dde71.txt; `close_owed.py`:508
 > **Created:** 2026-12-23
@@ -31,10 +31,10 @@ In `_breakdown_child_ids`, set aside a child of a type that no retro batch can n
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** A plan, test spec or change request that names an epic as its `Epic:`, whatever its status, neither leaves the epic owed a close nor is reported as a fault in its breakdown
+- [ ] **AC1 (invariant)** A plan, test spec or change request that names an epic as its `Epic:`, whatever its status, does not leave the epic owed a close, and is reported as a fault only where the epic's Story Breakdown also lists it
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::DeadBreakdownIdTests::test_an_artefact_no_retro_can_cover_does_not_hold_its_epic
   - **Verified:** yes (2026-12-23)
-- [ ] **AC2** An epic stays owed while a story or bug under it has had no close, and where no delivery unit names it
+- [ ] **AC2** An epic stays owed while a story, a bug or a child epic under it has had no close, and where no delivery unit names it
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::DeadBreakdownIdTests::test_an_artefact_no_retro_can_cover_does_not_hold_its_epic
   - **Verified:** yes (2026-12-23)
 
@@ -44,3 +44,4 @@ In `_breakdown_child_ids`, set aside a child of a type that no retro batch can n
 | --- | --- | --- |
 | 2026-12-23 | sdlc-studio | Filed |
 | 2026-12-23 | Claude (v6.8 run 5) | Criteria written against the fix |
+| 2026-12-23 | Claude (v6.8 run 5) | Repaired after review: a test of BG2133 still expected the old answer; AC1 excepts what the breakdown lists, and AC2 names a child epic |
