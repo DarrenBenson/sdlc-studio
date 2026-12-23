@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py, .claude/skills/sdlc-studio/scripts/tests/test_transition.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py, changelog.d/BG2186.md
 > **Origin:** regression (BG2182)
 > **Evidence:** BG2182's round 2 APPROVE (7e13dc06fc62), found by its qa reviewer
 > **Created:** 2026-12-23
@@ -32,11 +32,15 @@ Warn wherever the row is kept: after the attempt, for each id whose verdict row 
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** A verdict row left with an unknown model is always warned of by the command that wrote it
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_a_close_that_fails_with_its_row_kept_warns
 - [ ] **AC2** The behaviour described is corrected: `transition.py set --verdict` warns of an unknown reviewer model when the move succeeds or only its carry fails.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_a_close_that_fails_with_its_row_kept_warns
 - [ ] **AC3** The proposed fix lands, pinned by a test: Warn wherever the row is kept: after the attempt, for each id whose verdict row still stands.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_a_close_that_fails_with_its_row_kept_warns
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-23 | sdlc-studio | Filed |
+| 2026-12-23 | Claude (v6.8 cut run) | Groomed: each criterion given its test |

@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 10 |
+| Open | 11 |
 | In Progress | 0 |
 | Fixed | 1694 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2185** |
+| **Total** | **2186** |
 
 ## All Bugs
 
@@ -439,6 +439,7 @@
 | [BG2184](BG2184-the-review-dispatch-says-no-review-is-owed.md) | The review dispatch says no review is owed while a REJECT from the builder's own seat stands | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2185](BG2185-a-copy-of-outside-text-with-curly-quotes.md) | A copy of outside text with curly quotes or non-breaking hyphens is not fenced, and the page does not say so | Open | Low | 2026-12-23 | 2026-12-23 |
 | [BG2186](BG2186-a-close-that-fails-after-its-status-write.md) | A close that fails after its status write keeps an unknown reviewer model and does not warn | Open | Low | 2026-12-23 | 2026-12-23 |
+| [BG2187](BG2187-the-review-dispatch-prints-a-brief-command-that.md) | The review dispatch prints a brief command that is refused when the rejecting reviewer names no seat | Open | Low | 2026-12-23 | 2026-12-23 |
 
 ## Archived Releases
 
