@@ -5,11 +5,13 @@ Run from the repo root:
 """
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 _SCRIPTS = Path(__file__).resolve().parent.parent
 
@@ -206,6 +208,97 @@ class MigrateTests(unittest.TestCase):
             self.assertIn("Deterministic", text)
             self.assertIn("Needs a human", text)
             self.assertIn("refine apply --request", text)
+
+
+class AgentCardTests(unittest.TestCase):
+    """BG2153: an upgraded project is told which of its subagent cards are not the shipped ones."""
+
+    BUILDER, REVIEWER = ".claude/agents/sdlc-builder.md", ".claude/agents/sdlc-reviewer.md"
+    OLD = "---\nname: sdlc-reviewer\n---\n\nYou review one unit.\n"
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        (self.root / "sdlc-studio").mkdir()
+        old = hashlib.sha256(self.OLD.encode()).hexdigest()
+        shipped = {k: (old, *v) for k, v in migrate.init.SHIPPED_DEFINITIONS.items()}
+        patch = mock.patch.object(migrate.init, "SHIPPED_DEFINITIONS", shipped)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    @staticmethod
+    def _shipped(rel: str) -> str:
+        return (_SCRIPTS.parent / "templates/agents" / Path(rel).name).read_text(encoding="utf-8")
+
+    def _put(self, rel: str, text: str) -> Path:
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def _run(self, apply: bool) -> tuple[list[dict], list[dict]]:
+        res = migrate.migrate(self.root, apply=apply)
+        self.assertNotIn("step-failed", [h["kind"] for h in res["needs_human"]])
+        return ([d for d in res["deterministic"] if d["source"] == "agent-cards"],
+                [h for h in res["needs_human"] if h["kind"] == "agent-card"])
+
+    def test_a_card_nobody_edited_is_refreshed_and_an_edited_one_is_named(self) -> None:
+        """MUTANTS: an edited card is rewritten; a dry run writes; the old card is only named; the
+        current one is reported; the edited one is not named, or without its diff."""
+        old = self._put(self.REVIEWER, self.OLD)
+        edited = self._put(self.BUILDER, self._shipped(self.BUILDER) + "\nOur own rule.\n")
+        kept = edited.read_text(encoding="utf-8")
+        for apply in (False, True):
+            with self.subTest(apply=apply):
+                auto, human = self._run(apply)
+                self.assertEqual([(d["path"], d["applied"]) for d in auto],
+                                 [(self.REVIEWER, apply)])
+                self.assertEqual([h["path"] for h in human], [self.BUILDER])
+                self.assertTrue(human[0]["command"].startswith(f"diff -u {edited} "))
+                self.assertEqual(old.read_text(encoding="utf-8"),
+                                 self._shipped(self.REVIEWER) if apply else self.OLD)
+                self.assertEqual(edited.read_text(encoding="utf-8"), kept)
+        self.assertEqual(self._run(False)[0], [], "a second run finds nothing to refresh")
+
+    def test_a_current_or_missing_card_is_not_reported(self) -> None:
+        self._put(self.BUILDER, self._shipped(self.BUILDER))
+        self.assertEqual(self._run(True), ([], []))
+        self.assertFalse((self.root / self.REVIEWER).exists())
+
+    def test_an_unreadable_or_unwritable_card_is_named(self) -> None:
+        """MUTANTS: a card that cannot be read stops the step; a failed write reads as applied."""
+        self._put(self.BUILDER, "").write_bytes(b"\xff\xfe")
+        self._put(self.REVIEWER, self.OLD)
+        with mock.patch.object(migrate.init, "_write_definition", return_value="OSError: full"):
+            auto, human = self._run(True)
+        self.assertEqual(auto, [])
+        self.assertEqual([h["path"] for h in human], [self.BUILDER, self.REVIEWER])
+        self.assertIn("UnicodeDecodeError", human[0]["detail"])
+        self.assertIn("OSError: full", human[1]["detail"])
+
+    def test_the_cards_of_a_selected_harness_are_brought_up_to_date(self) -> None:
+        """MUTANTS: the rendered cards are not looked at; a dry run writes one; an edited one is
+        not named; one that cannot be written is passed over."""
+        _w(self.root, ".config.yaml", "agents:\n  harnesses: [codex]\n")
+        auto, _human = self._run(False)
+        self.assertEqual(len(auto), 2)
+        paths = [self.root / d["path"] for d in auto]
+        self.assertFalse(any(p.exists() for p in paths))
+        self._run(True)
+        with paths[0].open("a", encoding="utf-8") as handle:
+            handle.write("# ours\n")
+        body = "name = 'old'\n"
+        paths[1].write_text(migrate.init._stamp(body, "codex"), encoding="utf-8")
+        auto, human = self._run(True)
+        self.assertEqual([d["path"] for d in auto], [str(paths[1].relative_to(self.root))])
+        self.assertNotIn(body, paths[1].read_text(encoding="utf-8"))
+        self.assertEqual([h["path"] for h in human], [str(paths[0].relative_to(self.root))])
+        paths[1].unlink()
+        with mock.patch.object(migrate.init, "_write_definition", return_value="OSError: full"):
+            auto, human = self._run(True)
+        self.assertEqual(auto, [])
+        self.assertIn("OSError: full", human[1]["detail"])
 
 
 def _v4_era(root: Path, config_tail: str = "") -> None:

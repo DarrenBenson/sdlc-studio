@@ -82,6 +82,53 @@ AGENT_FILES = INSTRUCTION_FILES + AGENT_DEFINITIONS
 DEFINITION_PATHS = frozenset(dst for _src, dst in AGENT_DEFINITIONS)
 
 
+#: sha256 of every text each definition has shipped with, oldest first and today's last. A project's
+#: copy that matches one is a copy nobody edited. Add the new hash when a template changes.
+SHIPPED_DEFINITIONS = {
+    "agents/sdlc-builder.md": (
+        "4d028a8139fb11aa49b673667cf7c85c44ab176c56e1473f0d3a3be6ef78b451",
+        "101e91537e67e50e2b19030e9eedf2e98f6c5ffb6df88cf43d337eac17f9b7e2",
+        "be515947138c8798895e43887194eccb9ae712e6e80a412b36e60e943e3cc9f9",
+        "c6bd8398c54d6a761b31099e0f06994abc506bf32ce9272623a5ad9bae2801fa",
+        "7f4c3b6b159ac2f4db1434b0b061208d2648af7e42e49c7db23bb3a25b4429fa",
+        "2db7d9492f0fa25b5066826675e42363f00c353e3658bca599c38385a9a56113",
+        "3a669a3b364fd26d979f154cd3b3d098798396959e925898bb7af1bd3b5ee86a",
+        "6b4a68b2956ca037067d1c47ad74f083419474032678bdb9538f240db8d3b2a0",
+        "0618dd4394ff93af13717c1da2adeee204caf8b00f9ea1198111ea190949c55b",
+    ),
+    "agents/sdlc-reviewer.md": (
+        "3b5e00b36201aff79949fe41908ea5b81a031e2ada4a3b660e70cb2939b78dc8",
+        "a67656fdee607541aa9021e457399c9e14e50d88eab0f0e79400f1acf22f953b",
+        "47885fb639204584ca43e2e5650d4fe87f151dc1c3217547959a6b281b66b7eb",
+        "4993cdebba4cff6ff7ad577519b5b8c4303cc0947609ebbb41907c92dfbb7bb4",
+        "11c2d4312da77391131026266fa1c51b2592489f0bbc2c4a12c4bca765fe8891",
+        "da798c209d23ff9191596f7d3efac5c320fd1e44255a20202b19c3eec207a2bd",
+        "d88cf41fe0614498a5f965ba6f44ac80361386b245dbe6dc7106eb1bc23dbc96",
+    ),
+}
+
+
+def definition_drift(root: Path | str) -> list[dict]:
+    """Each subagent definition the project holds whose text is not the shipped one, as `path`,
+    `template` (the shipped file), `edited` (no text the skill has shipped matches it) and `error`
+    (why it could not be read, else None). An absent one is not listed: `init` drafts those."""
+    out = []
+    for src, rel in AGENT_DEFINITIONS:
+        template, path, error, edited = SKILL / "templates" / src, Path(root) / rel, None, True
+        if not template.is_file() or not path.exists():
+            continue
+        try:
+            current = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            error = type(exc).__name__
+        else:
+            if current == _seeded(Path(root), template):
+                continue
+            edited = _sha(current) not in SHIPPED_DEFINITIONS[src]
+        out.append({"path": rel, "template": str(template), "edited": edited, "error": error})
+    return out
+
+
 def _write_definition(path: Path, text: str) -> str | None:
     """Write one subagent definition, creating its directory; None when written, else the
     OSError's reason as `<ErrorName>: <message>` for the report that it was skipped."""

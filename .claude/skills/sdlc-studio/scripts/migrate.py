@@ -29,6 +29,7 @@ import contextlib
 import json
 import os
 import re
+import shlex
 import signal
 import subprocess
 import sys
@@ -38,6 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib import retired_surface, sdlc_md  # noqa: E402
 import critic  # noqa: E402
+import init  # noqa: E402
 import project_upgrade  # noqa: E402
 import migrate_v3  # noqa: E402
 
@@ -836,6 +838,47 @@ def _signed_records(root: Path, apply: bool) -> tuple[list[dict], list[dict]]:
     return det, human
 
 
+def _agent_cards(root: Path, apply: bool) -> tuple[list[dict], list[dict]]:
+    """The project's subagent cards that are not the shipped ones, as `(deterministic, needs a
+    human)`. A copy of an older shipped text, which nobody edited, is refreshed; so is a card
+    `init` rendered for a selected harness, and a missing one of those is written. An edited or
+    unreadable card is left as it is and named."""
+    auto: list[dict] = []
+    human: list[dict] = []
+
+    def refresh(rel: str, what: str) -> None:
+        auto.append({"source": "agent-cards", "path": rel, "detail": f"{rel}: {what}"})
+
+    def leave(rel: str, why: str, command: str | None = None) -> None:
+        human.append({"kind": "agent-card", "path": rel, "detail": f"{rel}: {why}",
+                      "command": command})
+
+    for card in init.definition_drift(root):
+        rel, template = card["path"], Path(card["template"])
+        if card["error"]:
+            leave(rel, f"could not be read ({card['error']}), so it was not compared with the "
+                       "shipped card")
+        elif card["edited"]:
+            leave(rel, "differs from the shipped card and holds edits, so it is left as it is - "
+                       "bring over what the shipped card adds",
+                  shlex.join(["diff", "-u", str(root / rel), str(template)]))
+        elif why := apply and init._write_definition(root / rel, init._seeded(root, template)):
+            leave(rel, f"is an older shipped card and could not be rewritten ({why})")
+        else:
+            refresh(rel, "an older shipped card nobody edited, refreshed to the current one")
+    rendered = init.write_rendered_agents(root, dry_run=not apply)
+    for rel in rendered["refreshed"]:
+        refresh(rel, "an older generated card nobody edited, refreshed to the current one")
+    for rel in rendered["created"]:
+        refresh(rel, "written for a harness `agents.harnesses` selects")
+    for rel in rendered["kept"]:
+        leave(rel, "differs from the generated card and holds edits, or cannot be read, so it is "
+                   "left as it is - move it aside and run migrate again to see the current one")
+    for item in rendered["unwritable"]:
+        leave(item["path"], f"could not be written ({item['reason']})")
+    return auto, human
+
+
 def _sweep_inputs(root: Path) -> list[Path]:
     """The files checked before the sweep starts, so each unreadable one is named by its path:
     `.config.yaml`, every pipeline artefact file (`sdlc_md.ARTIFACT_TYPES`) and each pipeline
@@ -964,7 +1007,7 @@ def migrate(repo_root: Path | str, *, apply: bool = False, with_default_amigos: 
     # to a step that had made the root absolute itself, which `Path.relative_to` then refused.
     root = Path(os.path.abspath(root))
     # The conformance step's collections: a dry run starts them here, so they run while steps 1
-    # to 5 do; under --apply step 6 starts them once the steps that write have run, so they
+    # to 6 do; under --apply step 7 starts them once the steps that write have run, so they
     # collect the tree the lane judges.
     primer = _CollectionPrimer(root)
     with contextlib.nullcontext() if apply else sdlc_md.corpus_cache():
@@ -1026,8 +1069,13 @@ def _sweep(root: Path, primer: _CollectionPrimer, *, apply: bool, with_default_a
     records, records_human = steps.run("signed-records",
                                        lambda: _signed_records(root, steps.writing), ([], []))
 
-    # 5. aggregate into one report. Deterministic = the conventions auto-fixes, the retired tags
-    # and keys removed, the sizing conversions and the run records; each item's `applied` is
+    # 5. the project's copies of the subagent cards.
+    wrote_cards = steps.writing
+    cards, cards_human = steps.run("agent-cards", lambda: _agent_cards(root, steps.writing),
+                                   ([], []))
+
+    # 6. aggregate into one report. Deterministic = the conventions auto-fixes, the retired tags
+    # and keys removed, the sizing conversions, the run records and the agent cards; each item's `applied` is
     # whether its step ran in write mode (the mode, until a step failed). A step that failed
     # part-way lists no items at all, though it may have written before it stopped - its
     # step-failed item says so. The classification is identical either way.
@@ -1043,6 +1091,7 @@ def _sweep(root: Path, primer: _CollectionPrimer, *, apply: bool, with_default_a
                               "detail": f"{c['id']}: Size {c['size']} (from {c['from']})",
                               "applied": wrote_sizing})
     deterministic += [{**r, "applied": wrote_records} for r in records]
+    deterministic += [{**c, "applied": wrote_cards} for c in cards]
 
     needs_human: list[dict] = []
     for m in au["manual"]:                       # conventions that need judgement (index drift, etc.)
@@ -1062,8 +1111,8 @@ def _sweep(root: Path, primer: _CollectionPrimer, *, apply: bool, with_default_a
             needs_human.append({"kind": bucket.replace("_", "-"), "id": item["id"],
                                 "detail": f"{item['id']} ({item['type']}): {label}{also}",
                                 "command": cmd(item)})
-    needs_human += records_human
-    # 6. the grandfathering cutoff, judged on the tree as it now stands: migrated under --apply,
+    needs_human += records_human + cards_human
+    # 7. the grandfathering cutoff, judged on the tree as it now stands: migrated under --apply,
     # as found on a dry run. The lane runs beside the collections `primer` submitted and reads
     # each from the cache once it has run.
     primer.start()
@@ -1130,7 +1179,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="migrate", description=__doc__)
     p.add_argument("--root", default=".", help="repo root")
     p.add_argument("--apply", action="store_true",
-                   help="write the deterministic set (conventions, version, sizing conversions); "
+                   help="write the deterministic set (conventions, version, sizing conversions, unedited agent cards); "
                         "the needs-human items are always only reported")
     p.add_argument("--with-default-amigos", dest="with_default_amigos", action="store_true",
                    help="install the shipped default amigo cards for roles no seat covers "

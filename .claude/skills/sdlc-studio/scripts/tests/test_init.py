@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import contextlib
-import importlib.util
 import io
 import re
 import shutil
@@ -19,18 +18,8 @@ sys.path.insert(0, str(SCR))
 from lib import sdlc_md  # noqa: E402
 import artifact  # noqa: E402
 import file_finding  # noqa: E402
-
-
-def _load():
-    spec = importlib.util.spec_from_file_location("init", SCR / "init.py")
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules["init"] = mod
-    spec.loader.exec_module(mod)
-    return mod
-
-
-init = _load()
-import project_upgrade  # noqa: E402 - after `init` is registered, so it binds to the same module
+import init  # noqa: E402 - imported, never loaded again: `project_upgrade` patches this one
+import project_upgrade  # noqa: E402
 
 
 class InitTests(unittest.TestCase):
@@ -181,7 +170,7 @@ class TailorTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             repo = Path(d)
             (repo / "pyproject.toml").write_text("[project]\nname='x'\n", encoding="utf-8")
-            mod = _load()
+            mod = init
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 rc = mod.main(["run", "--root", d, "--detect"])
@@ -845,6 +834,20 @@ class AgentInstructionsStartCommandTests(unittest.TestCase):
             self.assertEqual(0, run.returncode, run.stdout + run.stderr)
             out = json.loads(run.stdout)
             self.assertEqual({"errors": 0, "warnings": 0, "info": 0}, out["summary"], out["violations"])
+
+
+class ShippedDefinitionTests(unittest.TestCase):
+    def test_todays_definitions_are_the_last_recorded_ones(self) -> None:
+        """BG2153: `migrate` refreshes a project's copy only where it matches a recorded text, so a
+        template changed without its hash would read as edited in every project that installs it.
+        MUTANT: a template changes and its hash is not added."""
+        self.assertEqual(sorted(init.SHIPPED_DEFINITIONS),
+                         sorted(src for src, _dst in init.AGENT_DEFINITIONS))
+        for src, hashes in init.SHIPPED_DEFINITIONS.items():
+            with self.subTest(template=src):
+                text = (init.SKILL / "templates" / src).read_text(encoding="utf-8")
+                self.assertEqual(hashes[-1], init._sha(text),
+                                 f"add {init._sha(text)} to SHIPPED_DEFINITIONS")
 
 
 class AgentDefinitionStageTests(unittest.TestCase):

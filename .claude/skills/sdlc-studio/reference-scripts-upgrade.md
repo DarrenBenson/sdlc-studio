@@ -39,9 +39,9 @@ Action workflow: `reference-skill-update.md`.
 The upgrade ORCHESTRATOR: one command that reviews every artefact and upgrades
 where it safely can. Runs `project_upgrade` (conventions + version) and `migrate_v3 sizing`
 (container Effort/Points -> a T-shirt `Size`) in order, then the artefact-review sweep, and emits ONE
-report split into **deterministic** (what it auto-applied - version, config, sizing conversions) and
+report split into **deterministic** (what it auto-applied - version, config, sizing conversions, agent cards nobody edited) and
 **needs a human** (each item with the exact command: an accepted childless request -> `refine`, a
-childless Issue -> `triage`, a delivery unit sized in legacy Effort -> a re-size). The honesty rule:
+childless Issue -> `triage`, a delivery unit sized in legacy Effort -> a re-size, an edited agent card -> a `diff`). The honesty rule:
 it auto-applies only the deterministic, reversible set and never guesses a judgement (there is no
 honest Effort->Points map). Dry-run by default; `--apply` writes the deterministic set only. Reuses
 `project_upgrade`, `migrate_v3` and `reconcile` - it adds the aggregation and the sweep, not a
