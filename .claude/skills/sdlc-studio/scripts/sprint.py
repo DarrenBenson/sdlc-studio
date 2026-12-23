@@ -12158,7 +12158,8 @@ def _saved_brief(root, uid: str, seat: str) -> tuple[str | None, str | None]:
 
 def _owed_seats(root, uid: str, build_role: str | None) -> list[dict]:
     """The seats a high-risk unit's review still owes, each `{seat, brief, verdict, named}`
-    (`named` False for a reviewer who names no seat, whose REJECT stands under their own id;
+    (`named` False where no card has that seat's name, so no brief can be cut for the REJECT
+    standing under it;
     `brief` and
     `verdict` None where no brief is saved for that seat and `critic.py brief --seat` writes
     it). Empty when both seats' approvals still count and no seat's REJECT stands.
@@ -12179,12 +12180,21 @@ def _owed_seats(root, uid: str, build_role: str | None) -> list[dict]:
     offered = [*standing, *judged, FIRST_REVIEW_SEAT, second_review_seat(root, build_role),
                *review_seats(root)[0], *persona_resolve.SEATS]
     short = 2 - sum(v == "APPROVE" for v in latest.values())
-    seats = [x for x in dict.fromkeys(offered)
-             if latest.get(x) != "APPROVE" and (x != build_role or x in standing)]
-    owed, known = [], {*critic._seat_cards(root), *persona_resolve.SEATS}  # noqa: SLF001
+
+    def briefable(seat: str) -> bool:  # asked of the resolver `critic.py brief` uses
+        try:
+            return bool(persona_resolve.review_card(root, seat))
+        except persona_resolve.UnknownSeat:
+            return False
+        except persona_resolve.RenderError:  # a real seat, whose refusal names the repair
+            return True
+
+    seats = [x for x in dict.fromkeys(offered) if latest.get(x) != "APPROVE"
+             and (x in standing or x != build_role and briefable(x))]
+    owed = []
     for seat in seats[:max(short, len(standing))]:
         brief, verdict = _saved_brief(root, uid, seat)
-        owed.append({"seat": seat, "brief": brief, "verdict": verdict, "named": seat in known})
+        owed.append({"seat": seat, "brief": brief, "verdict": verdict, "named": briefable(seat)})
     return owed
 
 
@@ -12287,8 +12297,8 @@ def _lane_review(args: argparse.Namespace, units: list[str]) -> int:
                 print("    high-risk: needs two independent seats, one reviewer for each:")
                 for st in r["seats"]:
                     if not st["named"]:
-                        print(f"      {st['seat']}, who names no seat: this REJECT stands until "
-                              f"{st['seat']} approves the repair")
+                        print(f"      {st['seat']}: no seat card has this name, so no brief is cut "
+                              f"for it; its REJECT stands until the same reviewer approves the repair")
                         continue
                     how = (f"saved brief {st['brief']}; verdict file {st['verdict']}"
                            if st["brief"] else

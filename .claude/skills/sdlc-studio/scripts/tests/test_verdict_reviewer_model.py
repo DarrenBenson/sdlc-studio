@@ -286,6 +286,26 @@ class UnknownModelWarningTests(_BoundVerdict):
                 self.assertEqual(1, len(critic.read_verdicts(root)))
                 (self.assertNotRegex if flag else self.assertRegex)(done.stderr, self.WARNS)
 
+    def test_a_failed_carry_warns_of_the_row_it_keeps(self) -> None:
+        """BG2188. A REJECT at the cap is written before its carry. MUTANT: `critic.py record`, or the
+        close, passes over the unknown model when the carry fails."""
+        import artifact
+        import critic as live  # the module the close imports
+        args = ["--id", "US0001", "--verdict", "REJECT", "--reviewer", "qa-seat (qa)", "--author",
+                "builder (engineering)", "--issues", "[regression] it breaks"]
+        for main, argv in ((live.main, ["record", "--unit", *args[1:]]),
+                           (artifact.main, ["close", "--status", "Won't Implement", *args])):
+            for flag in ([], ["--reviewer-model", REVIEWER_MODEL]):
+                with self.subTest(route=argv[0], flag=flag), tempfile.TemporaryDirectory() as d, \
+                        unittest.mock.patch.object(live, "_carry_if_capped", side_effect=live.CarryFailed(
+                            "the carry broke")):
+                    root, err = self._bound(d)[1], io.StringIO()
+                    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err), \
+                            contextlib.suppress(live.CarryFailed, SystemExit):
+                        main([*argv, "--root", str(root), *flag])
+                    self.assertEqual(1, len(live.read_verdicts(root)), err.getvalue())
+                    (self.assertNotRegex if flag else self.assertRegex)(err.getvalue(), self.WARNS)
+
     def test_the_briefs_record_command_carries_the_flag(self) -> None:
         """AC3, for a brief of one unit and of several. Run as printed, the unfilled value is no
         model. MUTANTS: the flag dropped; the placeholder refused, or recorded as a model id."""

@@ -765,6 +765,12 @@ def _with_models(source: str, author_model: str | None, reviewer_model: str | No
     return " ".join(tokens) or "-"
 
 
+def warn_unknown_model(unit: str, source: str) -> None:
+    """Say so on stderr when the row just kept for `unit` reads its reviewer model as unknown."""
+    if warning := verdict_provenance.unknown_model_warning(sdlc_md.norm_id(unit), source):
+        print(f"WARNING: {warning}", file=sys.stderr)
+
+
 def model_flags_refusal(args) -> str | None:
     """Why a model or waiver flag in `args` cannot go on a verdict row, or None: its value is no
     plain id, so it could write a second token. The placeholder a brief's command prints is no
@@ -8647,6 +8653,7 @@ def cmd_record(args: argparse.Namespace) -> int:
         except CarryFailed as exc:
             carry_failed.append(unit)
             print(f"record: {exc}", file=sys.stderr)
+            warn_unknown_model(unit, source)
             return
         at = f" round {n}" if n is not None else ""
         print(f"recorded {sdlc_md.norm_id(unit)} {args.verdict.upper()} "
@@ -8660,8 +8667,7 @@ def cmd_record(args: argparse.Namespace) -> int:
             print(f"note: {sdlc_md.norm_id(unit)}'s reviewer model is {said['reviewer_model']} "
                   f"({model_family.family(said['reviewer_model'])}) on {said['harness']}"
                   f"{'' if said['reviewer_model'] != 'unknown' else ', recorded as unknown'}")
-        if warning := verdict_provenance.unknown_model_warning(sdlc_md.norm_id(unit), source):
-            print(f"WARNING: {warning}", file=sys.stderr)
+        warn_unknown_model(unit, source)
         if transcribed:
             # its own line: `sprint lane accept` parses the line above as it stands
             print(f"note: {sdlc_md.norm_id(unit)}'s verdict was {TRANSCRIBED_SOURCE}: it was not "

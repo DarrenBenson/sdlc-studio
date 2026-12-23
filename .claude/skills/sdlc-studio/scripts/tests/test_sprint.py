@@ -20286,19 +20286,39 @@ class ReviewBatchDispatchTests(unittest.TestCase):
                     self.assertEqual(bool(critic.second_seat_owed(root, uid)), bool(owed))
 
     def test_a_reject_from_no_seat_prints_no_brief_command(self) -> None:
-        """BG2187. MUTANT: the reviewer's own id is printed as a seat, in a command that is refused."""
+        """BG2187. Each command printed is one the brief's own resolver takes. MUTANTS: the
+        reviewer's id is printed as a seat; a role only a legacy card's text declares is; a
+        project's own seat is said to have no card; a stale approval under no seat is asked again."""
+        import persona_resolve
         critic = _load_critic()
+        cases = (("Sam", None, False), ("x (security)", "amigos/kim.md", False),
+                 ("x (security)", "amigos/security.md", True), ("x (security)", "seats/kim.md", True))
+        for reviewer, at, briefed in cases:
+            with self.subTest(reviewer=reviewer, at=at), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                [uid] = self._wave(root, [(901, 1, "A (engineering)", True)])
+                if at:
+                    path = root / "sdlc-studio" / "personas" / at
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text("<!-- role: security -->\n", encoding="utf-8")
+                self._verdicts(root, uid, ("REJECT", reviewer))
+                out = self._review(root, [uid]).stdout
+                (self.assertNotIn if briefed else self.assertIn)("no seat card has this name", out)
+                (self.assertIn if briefed else self.assertNotIn)("--seat security", out)
+                for seat in re.findall(r"critic\.py brief --unit \S+ --seat (\S+?)`", out):
+                    try:
+                        persona_resolve.review_card(root, seat)
+                    except persona_resolve.RenderError:
+                        pass
+                self.assertIn("qa seat: ", out)
+                self._verdicts(root, uid, ("APPROVE", reviewer), ("APPROVE", "agent-q (qa)"))
+                self.assertEqual("", critic.second_seat_owed(root, uid))
+                self.assertIn("no review is owed", self._review(root, [uid]).stdout)
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             [uid] = self._wave(root, [(901, 1, "A (engineering)", True)])
-            self._verdicts(root, uid, ("REJECT", "Sam"))
-            out = self._review(root, [uid]).stdout
-            self.assertIn("Sam, who names no seat: this REJECT stands until Sam approves the repair", out)
-            self.assertNotIn("--seat Sam", out)
-            self.assertIn("qa seat: ", out)
-            self._verdicts(root, uid, ("APPROVE", "Sam"), ("APPROVE", "agent-q (qa)"))
-            self.assertEqual("", critic.second_seat_owed(root, uid))
-            self.assertIn("no review is owed", self._review(root, [uid]).stdout)
+            self._verdicts(root, uid, ("APPROVE", "Sam"), ("REJECT", "agent-q (qa)"))
+            self.assertNotIn("Sam", self._review(root, [uid]).stdout.split("two independent seats")[1])
 
     def test_a_unit_built_at_the_product_seat_is_not_sent_to_it(self) -> None:
         for built, second in (("product", "engineering"), ("engineering", "product")):

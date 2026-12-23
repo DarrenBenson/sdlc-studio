@@ -1950,7 +1950,6 @@ def cmd_close(args: argparse.Namespace) -> int:
     if reviewer and not args.dry_run:
         # FIRST, so a verdict `critic.record_verdict` refuses (its vocabulary, the review
         # rounds) leaves nothing written.
-        from lib import verdict_provenance  # noqa: PLC0415 - only this close records a review
         source = critic._with_models("-", None, getattr(args, "reviewer_model", None), None)
         try:
             critic.record_verdict(args.root, args.id, args.verdict, reviewer, author,
@@ -1958,8 +1957,10 @@ def cmd_close(args: argparse.Namespace) -> int:
         except ValueError as exc:
             print(f"error: {exc} - nothing was written", file=sys.stderr)
             return 2
-        if warning := verdict_provenance.unknown_model_warning(args.id, source):
-            print(f"WARNING: {warning}", file=sys.stderr)
+        except critic.CarryFailed:  # the row was written, and stands
+            critic.warn_unknown_model(args.id, source)
+            raise
+        critic.warn_unknown_model(args.id, source)
     metrics = {}
     if args.iterations is not None:
         metrics["iterations"] = int(args.iterations)
