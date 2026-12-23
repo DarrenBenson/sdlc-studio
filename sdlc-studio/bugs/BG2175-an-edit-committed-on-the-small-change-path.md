@@ -36,12 +36,15 @@ Measure such a unit from its `Small-change` base while that is an ancestor of th
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::SmallChangeBaseRefTests::test_an_edit_made_on_the_path_before_the_run_is_in_its_brief
   - **Verified:** yes (2026-12-23)
 - [ ] **AC2** The run's base still answers for a unit that never took the path, one started at that base, one whose field is not an ancestor of it, and one delivered before the run
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::SmallChangeBaseRefTests::test_a_run_that_holds_the_unit_keeps_its_base
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::SmallChangeBaseRefTests::test_a_run_that_holds_the_unit_keeps_its_base .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::LatestDeliveryBaseTests::test_the_newest_archived_run_that_held_the_unit_answers
   - **Verified:** yes (2026-12-23)
 - [ ] **AC3** A unit a run took and dropped is measured from the same base before, during and after
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::LatestDeliveryBaseTests::test_a_unit_taken_and_dropped_is_measured_from_the_base_it_had
   - **Verified:** yes (2026-12-23)
-- [ ] **AC4** `reference-sprint.md` says which base a run reviews such a unit from
+- [ ] **AC4** A unit an ended run delivered, reopened and held by a new run is measured from the ended run's base, and the brief says so
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::LatestDeliveryBaseTests::test_a_reopened_unit_a_new_run_holds_is_measured_from_the_run_that_delivered_it
+  - **Verified:** yes (2026-12-23)
+- [ ] **AC5** `reference-sprint.md` says which base a run reviews such a unit from
   - **Verify:** grep "or from the base the unit had on this path when that is earlier" .claude/skills/sdlc-studio/reference-sprint.md
   - **Verified:** yes (2026-12-23)
 
@@ -51,3 +54,4 @@ Measure such a unit from its `Small-change` base while that is an ancestor of th
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
 | 2026-12-23 | Claude (v6.8 run 5) | Criteria written against the fix: the first of the two proposed. It narrows US1049 AC3, whose page is in Affects |
+| 2026-12-23 | Claude (v6.8 run 5) | The review's label fault and two gaps repaired: AC4 added, and AC2 names the test of a delivered unit |

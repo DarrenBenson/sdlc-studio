@@ -2753,6 +2753,8 @@ def unit_run_base_ref(repo_root: Path | str, unit: str) -> str:
     naming the unit does (`archived`). A run whose batch does not name the unit is never read -
     its ref is about other work, and a run that dropped the unit names it no longer. The current run's own archived copy, kept from a close it was
     reopened after, is not read either: the live record has replaced it.
+    A unit back on the small-change path after an ended run delivered it may be measured from
+    that run's base, though a later run names it (`unit_base_ref`): then that base is given here.
     """
     want = sdlc_md.norm_id(unit)
 
@@ -2767,6 +2769,12 @@ def unit_run_base_ref(repo_root: Path | str, unit: str) -> str:
         current = state.get("run_id")
         state = next((rec for rec in reversed(archived(repo_root))
                       if names(rec) and rec.get("run_id") != current), {})
+    found = sdlc_md.find_by_id(Path(repo_root), unit)
+    text = sdlc_md.read_text_safe(found[0]) if found else ""
+    runs = delivered_mark(text)[1] if sdlc_md.extract_field(text, SMALL_CHANGE_FIELD) else []
+    delivering = _base_of_run(repo_root, runs[-1]) if runs else ""
+    if delivering and delivering == unit_base_ref(repo_root, unit):
+        return delivering
     return str(state.get(BASE_REF) or "")
 
 

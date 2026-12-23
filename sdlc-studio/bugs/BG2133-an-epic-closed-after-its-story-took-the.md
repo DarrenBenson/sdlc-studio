@@ -31,11 +31,11 @@ Leave out a container whose children closed since the last close all took the pa
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** Work the small-change path excuses from a sprint close is not owed one through its epic: the epic is left out when at least one child is excused by the path and every other is covered by a retro, forgiven by the baseline or terminal by a ruling
+- [ ] **AC1 (invariant)** Work the small-change path excuses from a sprint close is not owed one through its epic: the epic is left out when at least one child is excused by the path and every other is delivered and covered by a retro or forgiven by the baseline, or terminal by a ruling
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_an_epic_closed_by_a_small_change_owes_no_close
   - **Verified:** yes (2026-12-23)
-- [ ] **AC2** An epic with a child still open, or one delivered with no close or review, stays owed, and so does one none of whose children took the path
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_an_epic_closed_by_a_small_change_owes_no_close
+- [ ] **AC2** An epic with a child open now, whatever once accounted for it, or one delivered with no close or review, stays owed, and so does one none of whose children took the path
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_an_epic_closed_by_a_small_change_owes_no_close .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_reopened_child_leaves_its_epic_owed_whatever_accounted_for_it
   - **Verified:** yes (2026-12-23)
 - [ ] **AC3** An epic whose children a retro covers, and one with no children, are answered as before
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::DerivedEpicCoverageTests
@@ -47,3 +47,4 @@ Leave out a container whose children closed since the last close all took the pa
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
 | 2026-12-23 | Claude (v6.8 run 5) | Criteria written against the fix |
+| 2026-12-23 | Claude (v6.8 run 5) | Round 1 REJECT repaired: a child a retro covers or the baseline forgives no longer counts once it is open again |

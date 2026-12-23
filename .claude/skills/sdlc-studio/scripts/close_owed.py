@@ -608,19 +608,19 @@ def _small_change_accounted(root: Path, cid: str) -> bool:
 def _closed_by_the_path(root: Path, children: set[str], terminal: set[str], covered: set[str],
                         forgiven: set[str]) -> bool:
     """Is no close owed for any of an epic's `children`, at least one of them because the
-    small-change path accounts for it? The others are covered by a retro, forgiven by the
-    baseline, or terminal by a ruling, which delivers nothing. A child still open, or delivered
-    with no close, leaves the epic owed."""
+    small-change path accounts for it? The others are delivered, and covered by a retro or
+    forgiven by the baseline, or terminal by a ruling, which delivers nothing. A child open now,
+    whatever once accounted for it, or delivered with no close, leaves the epic owed."""
     def ruled_out(child: str) -> bool:
         found = sdlc_md.find_by_id(root, child)
-        if not found or child in terminal:
-            return False
-        status = sdlc_md.canonical_status(sdlc_md.extract_field(
+        status = (sdlc_md.canonical_status(sdlc_md.extract_field(
             sdlc_md.read_text_safe(found[0]), "Status"), sdlc_md.status_vocab(found[1], root))
-        return sdlc_md.is_terminal_status(found[1], status or "")
-    left = children - covered
-    by_path = {c for c in left & terminal if _small_change_accounted(root, c)}
-    return bool(by_path) and all(c in forgiven or ruled_out(c) for c in left - by_path)
+            if found else "") or ""
+        return bool(found) and (sdlc_md.is_terminal_status(found[1], status)
+                                and sdlc_md.is_decision_terminal(status))
+    accounted = terminal & (covered | forgiven)
+    by_path = {c for c in (children & terminal) - accounted if _small_change_accounted(root, c)}
+    return bool(by_path) and all(ruled_out(c) for c in children - accounted - by_path)
 
 
 def _owed(root: Path) -> dict:

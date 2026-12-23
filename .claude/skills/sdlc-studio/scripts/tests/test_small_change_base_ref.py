@@ -277,6 +277,24 @@ class LatestDeliveryBaseTests(_BaseFixture):
         self._open_run(["BG0001"])
         self.assertIn(f"git diff {self.head} -- src/app.py", self._brief().stdout)
 
+    def test_a_reopened_unit_a_new_run_holds_is_measured_from_the_run_that_delivered_it(
+            self) -> None:
+        """BG2175. An ended run delivered the unit, it was reopened, and an open run holds it:
+        the brief diffs from the ended run's base and calls it a run's. MUTANT: the brief says
+        its `Small-change` field recorded that commit. Control: a unit no run
+        delivered is measured from its field, under the field's name."""
+        self._archive("RUN-0", 1, ["BG0001"], self.base)
+        self._open_run(["BG0001"])
+        self._write_bug(self.first)
+        self.bug.write_text(self.bug.read_text(encoding="utf-8").replace(
+            f"**Small-change:** {self.first}\n", f"**Small-change:** {self.first}\n"
+            f"> **Small-change-delivered:** {self.first} (RUN-0)\n"), encoding="utf-8")
+        self.assertIn(f"Diff against the run's base commit: git diff {self.base} -- src/app.py",
+                      self._brief().stdout)
+        self._write_bug(self.first)
+        self.assertIn("Diff against the base commit its `Small-change` field recorded: "
+                      f"git diff {self.first} -- src/app.py", self._brief().stdout)
+
     def test_runs_opened_in_one_second_are_read_in_the_order_they_were_archived(self) -> None:
         """BG2165. MUTANT: the random run id breaks the tie, so the older run's base answers."""
         self._write_bug(None)
