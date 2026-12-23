@@ -52,3 +52,4 @@ Refer a story only when every criterion has a verifier and every node it names i
 | 2026-12-22 | Claude (v6.8 run 5) | AC3 added for the product seat's REJECT: a test CI skipped or never collected |
 | 2026-12-22 | Claude (v6.8 run 5) | AC3 reworded for the round 2 REJECTs: reading the source cannot show that CI ran a test, so a tag takes nothing by reference |
 | 2026-12-22 | Claude (v6.8 run 5) | Closed on AC3 as reworded. The wording is provisional: Darren has been asked and has not ruled, and can hold this bug open before the tag |
+| 2026-12-23 | Claude (v6.8 run 5) | AC3 stands as reworded by Darren Benson's ruling (D0747) and is no longer provisional |

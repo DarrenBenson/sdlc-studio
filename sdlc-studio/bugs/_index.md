@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 9 |
+| Open | 11 |
 | In Progress | 0 |
-| Fixed | 1701 |
+| Fixed | 1699 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -391,10 +391,10 @@
 | [BG2136](BG2136-us1049-did-not-converge-in-review-round-2.md) | US1049 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2137](BG2137-us1050-did-not-converge-in-review-round-2.md) | US1050 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2138](BG2138-us1391-did-not-converge-in-review-round-2.md) | US1391 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
-| [BG2139](BG2139-the-review-brief-diffs-an-index-or-epic.md) | The review brief diffs an index or epic that quotes an external unit's title outside the fence | Fixed | Low | 2026-12-22 | 2026-12-22 |
+| [BG2139](BG2139-the-review-brief-diffs-an-index-or-epic.md) | The review brief diffs an index or epic that quotes an external unit's title outside the fence | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2140](BG2140-a-later-run-makes-a-stale-small-change.md) | A later run makes a stale small-change base the unit's base again, so revert-check falsely passes | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2141](BG2141-a-request-named-only-in-a-parenthesised-delivers.md) | A request named only in a parenthesised Delivers note is admitted in silence when no file carries it | Fixed | Low | 2026-12-22 | 2026-12-22 |
-| [BG2142](BG2142-the-file-history-section-prints-another-unit-s.md) | The FILE HISTORY section prints another unit's external title and findings outside the fence | Fixed | Medium | 2026-12-22 | 2026-12-22 |
+| [BG2142](BG2142-the-file-history-section-prints-another-unit-s.md) | The FILE HISTORY section prints another unit's external title and findings outside the fence | Open | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2143](BG2143-a-small-fix-closes-on-an-approval-given.md) | A small fix closes on an approval given before its code changed again, with its criterion never run | Fixed | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2144](BG2144-a-verdict-file-written-from-a-script-records.md) | A verdict file written from a script records its reviewer model as unknown | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2145](BG2145-an-unrelated-production-commit-after-a-small-fix.md) | An unrelated production commit after a small fix starts pushes the fix off the short path | Fixed | Low | 2026-12-22 | 2026-12-22 |
