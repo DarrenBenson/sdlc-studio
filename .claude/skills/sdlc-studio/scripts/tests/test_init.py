@@ -837,6 +837,29 @@ class AgentInstructionsStartCommandTests(unittest.TestCase):
 
 
 class ShippedDefinitionTests(unittest.TestCase):
+    #: The first 12 digits of the sha256 of each text a release up to v6.7.0 shipped.
+    RELEASED = {
+        "agents/sdlc-builder.md": (
+            "4d028a8139fb",
+            "be515947138c",
+            "c6bd8398c54d",
+            "7f4c3b6b159a",
+            "3a669a3b364f",
+        ),
+        "agents/sdlc-reviewer.md": (
+            "3b5e00b36201",
+            "47885fb63920",
+            "4993cdebba4c",
+        ),
+    }
+
+    def test_no_released_definition_is_forgotten(self) -> None:
+        """BG2153. MUTANT: the hash of a released text is dropped, so that release's unedited
+        cards read as edited."""
+        for src, released in self.RELEASED.items():
+            known = {h[:12] for h in init.SHIPPED_DEFINITIONS[src]}
+            self.assertLessEqual(set(released), known, src)
+
     def test_todays_definitions_are_the_last_recorded_ones(self) -> None:
         """BG2153: `migrate` refreshes a project's copy only where it matches a recorded text, so a
         template changed without its hash would read as edited in every project that installs it.

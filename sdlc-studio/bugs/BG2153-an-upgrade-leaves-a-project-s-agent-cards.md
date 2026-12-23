@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/migrate.py, .claude/skills/sdlc-studio/scripts/init.py, .claude/skills/sdlc-studio/scripts/tests/test_migrate.py, .claude/skills/sdlc-studio/scripts/tests/test_init.py, .claude/skills/sdlc-studio/reference-upgrade.md, .claude/skills/sdlc-studio/reference-scripts-upgrade.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/migrate.py, .claude/skills/sdlc-studio/scripts/init.py, .claude/skills/sdlc-studio/scripts/tests/test_migrate.py, .claude/skills/sdlc-studio/scripts/tests/test_init.py, .claude/skills/sdlc-studio/scripts/tests/test_status.py, .claude/skills/sdlc-studio/reference-upgrade.md, .claude/skills/sdlc-studio/reference-scripts-upgrade.md
 > **Origin:** gap (US1415)
 > **Evidence:** five-leg review before v6.8.0, CODE-5
 > **Created:** 2026-12-22
@@ -46,6 +46,12 @@ Report each agent card that differs from the shipped template, and offer to rewr
 - [ ] **AC5** A template that changes without its hash being recorded fails a test
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_init.py::ShippedDefinitionTests::test_todays_definitions_are_the_last_recorded_ones
   - **Verified:** yes (2026-12-23)
+- [ ] **AC6** A card reached through a symbolic link is named and never written through the link, on a dry run or under `--apply`
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_migrate.py::AgentCardTests::test_a_card_reached_through_a_link_is_named_and_never_written
+  - **Verified:** yes (2026-12-23)
+- [ ] **AC7** Every text a release shipped is recorded, so its unedited cards are refreshed
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_init.py::ShippedDefinitionTests::test_no_released_definition_is_forgotten
+  - **Verified:** yes (2026-12-23)
 
 ## Revision History
 
@@ -53,3 +59,4 @@ Report each agent card that differs from the shipped template, and offer to rewr
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
 | 2026-12-23 | Claude (v6.8 run 5) | Criteria written against the fix; two reference pages added to Affects |
+| 2026-12-23 | Claude (v6.8 run 5) | After its approval, the gaps the review named were closed: AC6 and AC7 added, the page says a missing harness card is written, and test_status.py no longer loads a second `init` |

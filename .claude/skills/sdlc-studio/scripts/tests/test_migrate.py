@@ -277,6 +277,31 @@ class AgentCardTests(unittest.TestCase):
         self.assertIn("UnicodeDecodeError", human[0]["detail"])
         self.assertIn("OSError: full", human[1]["detail"])
 
+    def test_a_card_reached_through_a_link_is_named_and_never_written(self) -> None:
+        """MUTANTS: only a link at the card itself is seen; a linked card, or a linked generated
+        one, is refreshed through the link."""
+        outside = self.root / "shared"
+        outside.mkdir()
+        (outside / "sdlc-reviewer.md").write_text(self.OLD, encoding="utf-8")
+        agents = self.root / ".claude" / "agents"
+        agents.parent.mkdir()
+        agents.symlink_to(outside, target_is_directory=True)
+        _w(self.root, ".config.yaml", "agents:\n  harnesses: [codex]\n")
+        rendered = self.root / self._run(True)[0][0]["path"]
+        kept = migrate.init._stamp("name = 'old'\n", "codex")
+        rendered.unlink()
+        (outside / rendered.name).write_text(kept, encoding="utf-8")
+        rendered.symlink_to(outside / rendered.name)
+        for apply in (False, True):
+            with self.subTest(apply=apply):
+                auto, human = self._run(apply)
+                self.assertEqual(auto, [])
+                self.assertEqual([h["path"] for h in human],
+                                 [self.REVIEWER, str(rendered.relative_to(self.root))])
+                self.assertTrue(all("symbolic link" in h["detail"] for h in human))
+        self.assertEqual((outside / "sdlc-reviewer.md").read_text(encoding="utf-8"), self.OLD)
+        self.assertEqual((outside / rendered.name).read_text(encoding="utf-8"), kept)
+
     def test_the_cards_of_a_selected_harness_are_brought_up_to_date(self) -> None:
         """MUTANTS: the rendered cards are not looked at; a dry run writes one; an edited one is
         not named; one that cannot be written is passed over."""

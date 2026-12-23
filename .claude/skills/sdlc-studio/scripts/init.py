@@ -108,10 +108,21 @@ SHIPPED_DEFINITIONS = {
 }
 
 
+def _through_link(root: Path, rel: str) -> bool:
+    """Is `rel` reached through a symbolic link below `root`? Its text may then be shared, so
+    writing it could change a file outside the project."""
+    path = root
+    for part in Path(rel).parts:
+        path = path / part
+        if path.is_symlink():
+            return True
+    return False
+
+
 def definition_drift(root: Path | str) -> list[dict]:
     """Each subagent definition the project holds whose text is not the shipped one, as `path`,
-    `template` (the shipped file), `edited` (no text the skill has shipped matches it) and `error`
-    (why it could not be read, else None). An absent one is not listed: `init` drafts those."""
+    `template` (the shipped file), `edited` (no text the skill has shipped matches it), `linked`
+    (reached through a symbolic link) and `error` (why it could not be read, else None). An absent one is not listed: `init` drafts those."""
     out = []
     for src, rel in AGENT_DEFINITIONS:
         template, path, error, edited = SKILL / "templates" / src, Path(root) / rel, None, True
@@ -125,7 +136,8 @@ def definition_drift(root: Path | str) -> list[dict]:
             if current == _seeded(Path(root), template):
                 continue
             edited = _sha(current) not in SHIPPED_DEFINITIONS[src]
-        out.append({"path": rel, "template": str(template), "edited": edited, "error": error})
+        out.append({"path": rel, "template": str(template), "edited": edited,
+                    "linked": _through_link(Path(root), rel), "error": error})
     return out
 
 
@@ -181,7 +193,8 @@ def write_rendered_agents(root: Path | str, force: bool = False,
                           dry_run: bool = False) -> dict:
     """Render the shipped agent sources for each selected harness and write them under the
     harness's own folder. A file whose text still matches the hash in its own marker is refreshed;
-    one that no longer matches it, or carries no marker, is kept and named.
+    one that no longer matches it, carries no marker or is reached through a symbolic link is kept
+    and named.
     No model or tool field is written, so nothing depends on a tier map. Returns `created`,
     `refreshed`, `kept` and `unwritable` lists."""
     root = Path(root)
@@ -207,7 +220,7 @@ def write_rendered_agents(root: Path | str, force: bool = False,
                     continue
                 if current == text:
                     continue
-                if not force and not _is_own(current):
+                if not force and (not _is_own(current) or _through_link(root, rel)):
                     out["kept"].append(rel)
                     continue
                 bucket = "refreshed"

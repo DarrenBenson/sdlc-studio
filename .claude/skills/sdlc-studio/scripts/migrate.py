@@ -842,7 +842,7 @@ def _agent_cards(root: Path, apply: bool) -> tuple[list[dict], list[dict]]:
     """The project's subagent cards that are not the shipped ones, as `(deterministic, needs a
     human)`. A copy of an older shipped text, which nobody edited, is refreshed; so is a card
     `init` rendered for a selected harness, and a missing one of those is written. An edited or
-    unreadable card is left as it is and named."""
+    unreadable card, or one reached through a symbolic link, is left as it is and named."""
     auto: list[dict] = []
     human: list[dict] = []
 
@@ -855,13 +855,17 @@ def _agent_cards(root: Path, apply: bool) -> tuple[list[dict], list[dict]]:
 
     for card in init.definition_drift(root):
         rel, template = card["path"], Path(card["template"])
+        diff = shlex.join(["diff", "-u", str(root / rel), str(template)])
         if card["error"]:
             leave(rel, f"could not be read ({card['error']}), so it was not compared with the "
                        "shipped card")
+        elif card["linked"]:
+            leave(rel, "differs from the shipped card and is reached through a symbolic link, so "
+                       "it may be shared and is left as it is - update the file it leads to",
+                  diff)
         elif card["edited"]:
             leave(rel, "differs from the shipped card and holds edits, so it is left as it is - "
-                       "bring over what the shipped card adds",
-                  shlex.join(["diff", "-u", str(root / rel), str(template)]))
+                       "bring over what the shipped card adds", diff)
         elif why := apply and init._write_definition(root / rel, init._seeded(root, template)):
             leave(rel, f"is an older shipped card and could not be rewritten ({why})")
         else:
@@ -872,8 +876,9 @@ def _agent_cards(root: Path, apply: bool) -> tuple[list[dict], list[dict]]:
     for rel in rendered["created"]:
         refresh(rel, "written for a harness `agents.harnesses` selects")
     for rel in rendered["kept"]:
-        leave(rel, "differs from the generated card and holds edits, or cannot be read, so it is "
-                   "left as it is - move it aside and run migrate again to see the current one")
+        leave(rel, "differs from the generated card and holds edits, cannot be read or is reached "
+                   "through a symbolic link, so it is left as it is - move it aside and run "
+                   "migrate again to see the current one")
     for item in rendered["unwritable"]:
         leave(item["path"], f"could not be written ({item['reason']})")
     return auto, human

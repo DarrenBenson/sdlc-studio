@@ -31,12 +31,8 @@ status = importlib.util.module_from_spec(_spec)
 sys.modules["status"] = status
 _spec.loader.exec_module(status)
 
-_INIT_PATH = Path(__file__).resolve().parent.parent / "init.py"
-_ispec = importlib.util.spec_from_file_location("init", _INIT_PATH)
-assert _ispec and _ispec.loader
-init = importlib.util.module_from_spec(_ispec)
-sys.modules["init"] = init
-_ispec.loader.exec_module(init)
+sys.path.insert(0, str(SCRIPT_PATH.parent))
+import init  # noqa: E402 - never loaded a second time: test_init.py patches this one
 
 
 def _story(root: Path, num: int, st: str) -> None:
