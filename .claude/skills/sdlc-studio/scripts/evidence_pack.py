@@ -22,6 +22,10 @@ review; with none, the section says so. The previous release is read from the co
 `sdlc-studio/reports/releases.jsonl`. A pack written under an annex version before the section
 (`SMALL_CHANGES_SINCE`) is rebuilt without it, so it still passes the tag check.
 
+A unit that more than one named report delivered has an entry for each, and each heading names its
+report, so no two entries share one. A pack from before that same annex version keeps the plain
+headings it was written with.
+
 The head states `evidence_schema`, the evidence annex version the pack was written under
 (`sprint_report.EVIDENCE_SCHEMA_VERSION`), and the annex's evidence pack heading lists every
 heading and entry label the pack carries (US1252).
@@ -564,13 +568,15 @@ def _seen(reviews: list[dict]) -> str:
 
 def _entry(unit: str, rid: str, row: dict, text: str | None, reviews: list[dict],
            issues: list[tuple[str, str, str]], signature: dict,
-           klass: str = risk_class.DEFAULT, recorded: bool = True) -> list[str]:
+           klass: str = risk_class.DEFAULT, recorded: bool = True,
+           repeated: bool = False) -> list[str]:
     title = _title(unit, text)
+    of = f" ({rid})" if repeated else ""
     points = _val(row, "unit_points")
     pts = f"{points} point{'' if points == 1 else 's'}" if points not in (None, "") else (
         "points not recorded")
     passed, open_ = _criteria(text)
-    out = [f"### {unit}: {title}", "", f"- What changed: {title} ({pts})."]
+    out = [f"### {unit}: {title}{of}", "", f"- What changed: {title} ({pts})."]
     if passed:
         out.append("- Criteria passed:")
         out += [f"  - {ac}: {words} Verify: {_code_span(verify)}" if verify
@@ -769,6 +775,8 @@ def build_pack(root: Path | str, version: str, reports: list[str], rev: str = "H
         issues = _known_issues(data)
         tied = {i for i in issues if any(_names(unit, i) for _, _, _, unit in changes)}
         texts = [_unit_text(root, sha, unit, row) for _, _, row, unit in changes]
+        older = annex is not None and annex < SMALL_CHANGES_SINCE
+        units = [unit for _, _, _, unit in changes]
         for klass in reversed(risk_class.CLASSES):
             heading = f"## {klass.capitalize()}-risk changes"
             for (rid, sig, row, unit), text in zip(changes, texts):
@@ -778,8 +786,9 @@ def build_pack(root: Path | str, version: str, reports: list[str], rev: str = "H
                 if heading not in body:
                     body += [heading, ""]
                 body += _entry(unit, rid, row, text, _independent_reviews(Path(tmp), unit),
-                               [i for i in issues if _names(unit, i)], sig, klass, recorded)
-        small = ([] if annex is not None and annex < SMALL_CHANGES_SINCE else
+                               [i for i in issues if _names(unit, i)], sig, klass, recorded,
+                               repeated=not older and units.count(unit) > 1)
+        small = ([] if older else
                  _small_changes(root, sha, version, Path(tmp), {u for _, _, _, u in changes}))
     head = [
         f"# Evidence pack: release {version}", "",

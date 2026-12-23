@@ -263,6 +263,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A release's evidence pack names the report in the heading of a unit that more than one of its reports delivered. It gave each entry the same heading, which markdownlint refuses. A pack written under an earlier annex version keeps its headings and still passes `release_cut.py tag-check`.
 - `critic.py record` and `artifact.py close` warn of an unknown reviewer model on a review they keep when its carry at the review cap fails, as they do for every other row.
 - `sprint.py lane review` no longer prints a brief command for a seat that has no card, which `critic.py brief` refuses. A REJECT standing under such a name is said to stand until the same reviewer approves the repair.
 - `transition.py set --verdict` warns of an unknown reviewer model wherever it leaves the review on record, a move that failed after its status write included.

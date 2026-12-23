@@ -754,7 +754,7 @@ The release evidence pack, `sdlc-studio/reports/evidence-pack-<version>.md`, is 
 | `evidence_schema` | The annex version the pack was written under. | `sprint_report.EVIDENCE_SCHEMA_VERSION` | always |
 | `## High-risk changes`, `## Elevated-risk changes`, `## Standard-risk changes` | One heading per risk class, high first. | Each unit's committed `Risk-class` | when the class has a change |
 | `## Changes` | The reports record no delivered unit. | The named signed reports | when no unit was delivered |
-| `### <unit>: <title>` | One delivered unit. | The report's delivered rows, the unit's committed file | per delivered unit |
+| `### <unit>: <title>` | One delivered unit. From version 1.15 a unit that more than one named report delivered has an entry for each, its heading ending in `(<report>)`. | The report's delivered rows, the unit's committed file | per delivered unit |
 | `What changed` | The unit's title and points. | The committed unit file and report row | always |
 | `Criteria passed` | The ticked criteria and their Verify lines. | The committed unit file | always |
 | `Criteria not ticked` | The criteria not yet ticked. | The committed unit file | when one is unticked |

@@ -1097,6 +1097,58 @@ class UnreadablePlaceTests(unittest.TestCase):
                 self.assertEqual(evidence_pack._unreadable_place(report), f"section {key}")
 
 
+class RepeatedUnitHeadingTests(unittest.TestCase):
+    """BG2190: a unit that two of the named reports delivered has an entry under each, and no two
+    entries of a section share a heading, which markdownlint refuses (MD024)."""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        project(self.root)
+        seal(self.root, report("RPT0006", [("US0001", S1, 3, "delivered")], signature("RPT0006")))
+        gitutil.git(["add", "-A"], self.root)
+        gitutil.git(["commit", "-q", "-m", "US0001 delivered again"], self.root)
+
+    def _pack(self, *reports: str) -> str:
+        proc = run_pack(self.root, *reports)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        return (self.root / PACK_REL).read_text(encoding="utf-8")
+
+    @staticmethod
+    def _headings(pack: str, unit: str) -> list[str]:
+        return [ln for ln in pack.splitlines() if ln.startswith(f"### {unit}:")]
+
+    def test_a_unit_two_reports_delivered_names_its_report_in_each_heading(self) -> None:
+        """MUTANTS: no heading names its report; only the second does; both name the same one."""
+        pack = self._pack("RPT0001", "RPT0002", "RPT0006")
+        got = self._headings(pack, "US0001")
+        self.assertEqual([h.rsplit(" (", 1)[-1] for h in got], ["RPT0001)", "RPT0006)"], got)
+        for part in pack.split("\n## "):
+            heads = [ln for ln in part.splitlines() if ln.startswith("### ")]
+            self.assertEqual(len(heads), len(set(heads)), heads)
+
+    def test_a_unit_one_report_delivered_keeps_its_plain_heading(self) -> None:
+        """MUTANT: every heading names its report, or every heading of a pack that repeats one."""
+        once = self._headings(self._pack("RPT0001", "RPT0002"), "US0001")
+        both = self._pack("RPT0001", "RPT0002", "RPT0006")
+        self.assertEqual(1, len(once))
+        self.assertNotIn("RPT", once[0])
+        self.assertNotIn("RPT", self._headings(both, "US0002")[0])
+        self.assertEqual([f"{once[0]} (RPT0001)", f"{once[0]} (RPT0006)"],
+                         self._headings(both, "US0001"))
+
+    def test_a_pack_stamped_before_1_15_is_rebuilt_with_the_headings_it_had(self) -> None:
+        """MUTANTS: the rebuild names the reports at every version; or at none."""
+        import evidence_pack  # noqa: PLC0415
+        for annex, named in (((1, 14), 0), ((1, 15), 2)):
+            with self.subTest(annex=annex):
+                got = self._headings(evidence_pack.build_pack(
+                    self.root, "6.4.0", ["RPT0001", "RPT0006"], annex=annex), "US0001")
+                self.assertEqual(2, len(got))
+                self.assertEqual(named, sum("RPT" in h for h in got), got)
+
+
 class SmallChangeSectionTests(unittest.TestCase):
     """BG2147: a fix that took the small-change path is on no report, so the pack lists it in a
     section of its own."""

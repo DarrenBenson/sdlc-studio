@@ -33,7 +33,8 @@ signed after that cut was written.
   BG2158). A run that delivers the unit takes it off the path; one that drops it or stops leaves
   it there, and a reopened unit goes back on it (BG2150, BG2164). A unit reopened after its run
   ended still owes that run's close (BG2171). The evidence pack lists each small change a release
-  ships and says that no signature covers it (BG2147).
+  ships and says that no signature covers it (BG2147). It also names the report in the heading of
+  a unit that more than one of its reports delivered (BG2190).
 - **The release gate is changed-only by default (US1468, US1469).** Once a full verify is on
   record, `gate.py --release` runs only the criteria the changed files reach and says how many it
   did not run. Before a tag, run `gate.py --release --full`: `release_cut.py tag-check` refuses a
@@ -175,7 +176,7 @@ Unit ids behind each passage, in this repository.
 | Passage | Ids |
 | --- | --- |
 | Why this release | EP0421, RPT0068, RPT0069, RPT0070, RPT0071, RPT0072, RPT0073 |
-| Small-change path | US1047, US1048, US1049, US1050, US1051, BG2143, BG2147, BG2149, BG2150, BG2158, BG2163, BG2164, BG2168, BG2171, BG2175, BG2177, BG2183 |
+| Small-change path | US1047, US1048, US1049, US1050, US1051, BG2143, BG2147, BG2149, BG2150, BG2158, BG2163, BG2164, BG2168, BG2171, BG2175, BG2177, BG2183, BG2190 |
 | Release gate | US1468, US1469, US1470, US1471, US1405, BG2148, BG2151, BG2159, BG2162, BG2172 |
 | External text | US1391, US1392, US1393, BG2134, BG2139, BG2142, BG2160, BG2161, BG2169, BG2170, BG2173, BG2174, BG2176, BG2178, BG2179, BG2180, BG2185 |
 | Review models and batches | US1218, US1219, US1239, US1240, US1241, US1242, US1483, BG2144, BG2146, BG2157, BG2181, BG2182, BG2184, BG2186, BG2187, BG2188 |

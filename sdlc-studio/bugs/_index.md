@@ -8,12 +8,12 @@
 | --- | --- |
 | Open | 9 |
 | In Progress | 0 |
-| Fixed | 1698 |
+| Fixed | 1699 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2188** |
+| **Total** | **2189** |
 
 ## All Bugs
 
@@ -442,6 +442,7 @@
 | [BG2187](BG2187-the-review-dispatch-prints-a-brief-command-that.md) | The review dispatch prints a brief command that is refused when the rejecting reviewer names no seat | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2188](BG2188-a-review-kept-after-its-carry-fails-does.md) | A review kept after its carry fails does not warn that its model is unknown on two routes | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2189](BG2189-the-review-dispatch-crashes-on-a-reviewer-id.md) | The review dispatch crashes on a reviewer id too long to be a file name | Open | Low | 2026-12-23 | 2026-12-23 |
+| [BG2190](BG2190-the-evidence-pack-gives-a-unit-two-reports.md) | The evidence pack gives a unit two reports delivered the same heading twice | Fixed | Low | 2026-12-23 | 2026-12-23 |
 
 ## Archived Releases
 
