@@ -38,7 +38,7 @@ Give all three commands `--reviewer-model`, passed to the record, and print the 
 - [ ] **AC2** The behaviour described is corrected: `critic.py record` takes `--reviewer-model` and warns when a row's model reads `unknown`.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_every_recording_command_can_name_the_model
 - [ ] **AC3** The proposed fix lands, pinned by a test: Give all three commands `--reviewer-model`, passed to the record, and print the same warning from both closes.
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_every_recording_command_can_name_the_model
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_a_close_holds_the_model_to_a_plain_id
 
 ## Revision History
 
@@ -46,3 +46,4 @@ Give all three commands `--reviewer-model`, passed to the record, and print the 
 | --- | --- | --- |
 | 2026-12-23 | sdlc-studio | Filed |
 | 2026-12-23 | Claude (v6.8 cut run) | Groomed: each criterion given its test; `transition.py set --verdict` is a third route: title, summary, reach and fix widened to it |
+| 2026-12-23 | Claude (v6.8 cut run) | Round 1 repair: both closes hold the value to a plain id as `critic.py record` does, and AC3 names that test |

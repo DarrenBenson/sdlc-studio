@@ -765,6 +765,20 @@ def _with_models(source: str, author_model: str | None, reviewer_model: str | No
     return " ".join(tokens) or "-"
 
 
+def model_flags_refusal(args) -> str | None:
+    """Why a model or waiver flag in `args` cannot go on a verdict row, or None: its value is no
+    plain id, so it could write a second token. The placeholder a brief's command prints is no
+    model, and is cleared. Every command that records a review asks this before it writes."""
+    if getattr(args, "reviewer_model", None) == verdict_provenance.MODEL_PLACEHOLDER:
+        args.reviewer_model = None
+    for flag in ("author_model", "reviewer_model", "family_waiver"):
+        value = getattr(args, flag, None)
+        if value and not model_family.ID_RE.fullmatch(value):
+            return (f"--{flag.replace('_', '-')} {value!r} is not a plain id "
+                    f"(letters, digits and . _ : / @ + -)")
+    return None
+
+
 def _self_review(repo_root, unit, source, read_from) -> dict | None:
     """{"path", "context"} when the context behind this delivery verdict edited one of the
     unit's Affects files before it was briefed (`verdict_provenance.self_review`): the issued
@@ -6091,7 +6105,10 @@ def _outside(root: Path | str) -> _Outside:
                     found.setdefault(run, set()).add(rid)
             # only a run that opens as a held one does can be one, so no other is cut out
             sizes, pairs = {len(run) for run in found}, {run[:2] for run in found}
+            singles = {run[0] for run in found if len(run) == 1}  # a run of one word has no pair
             for shipped in _shipped_words() if found else ():
+                for word in singles.intersection(shipped):
+                    found.pop((word,), None)
                 for i, pair in enumerate(zip(shipped, shipped[1:])):
                     for size in sizes if pair in pairs else ():
                         found.pop(shipped[i:i + size], None)
@@ -8531,14 +8548,9 @@ def cmd_record(args: argparse.Namespace) -> int:
         print("record refused: give --verdict, or --from-verdict FILE|- with the "
               "reviewer's returned block", file=sys.stderr)
         return 2
-    if getattr(args, "reviewer_model", None) == verdict_provenance.MODEL_PLACEHOLDER:
-        args.reviewer_model = None  # the brief's command run as printed gives no model
-    for flag in ("author_model", "reviewer_model", "family_waiver"):
-        value = getattr(args, flag, None)
-        if value and not model_family.ID_RE.fullmatch(value):
-            print(f"record refused: --{flag.replace('_', '-')} {value!r} is not a plain id "
-                  f"(letters, digits and . _ : / @ + -). Nothing was written", file=sys.stderr)
-            return 2
+    if why := model_flags_refusal(args):
+        print(f"record refused: {why}. Nothing was written", file=sys.stderr)
+        return 2
 
     brief = (getattr(args, "brief", "") or "").strip()
     if not brief and getattr(args, "brief_file", None):

@@ -224,6 +224,7 @@ class UnknownModelWarningTests(_BoundVerdict):
                                            lane_base.AUTHOR, "--root", str(lane.root), *flag])
                 self.assertEqual(want, critic.row_models(
                     critic.read_verdicts(lane.root)[-1])["reviewer_model"], err.getvalue())
+                (self.assertNotRegex if given else self.assertRegex)(err.getvalue(), self.WARNS)
             for script, close in (("artifact.py", ["close"]), ("transition.py", ["set", "--status", "Won't Implement"])):
                 with self.subTest(route=script, given=given), tempfile.TemporaryDirectory() as d:
                     _base, root, *_rest = self._bound(d)
@@ -237,6 +238,41 @@ class UnknownModelWarningTests(_BoundVerdict):
                     self.assertTrue(rows, done.stderr)
                     self.assertEqual(want, critic.row_models(rows[-1])["reviewer_model"], done.stderr)
                     (self.assertNotRegex if given else self.assertRegex)(done.stderr, self.WARNS)
+
+    def _close(self, root, script, status, *flag):
+        argv = ["close"] if script == "artifact.py" else ["set"]
+        return subprocess.run(
+            [sys.executable, str(loader.SCRIPTS_DIR / script), *argv, "--status", status, "--id",
+             "US0001", "--verdict", "APPROVE", "--reviewer", "qa-seat (qa)", "--author",
+             "builder (engineering)", "--root", str(root), *flag], capture_output=True, text=True)
+
+    def test_a_close_holds_the_model_to_a_plain_id(self) -> None:
+        """BG2182, round 2. Both closes take the value as `critic.py record` does. MUTANTS: either
+        close writes it unchecked, so a second token is a waiver nobody gave; the placeholder a
+        brief prints is recorded as a model."""
+        for script in ("artifact.py", "transition.py"):
+            for value in ("claude opus 5", "gpt-5 family-waiver:D9", "gpt-5.4 author-model:claude-x"):
+                with self.subTest(script=script, value=value), tempfile.TemporaryDirectory() as d:
+                    root = self._bound(d)[1]
+                    done = self._close(root, script, "Won't Implement", "--reviewer-model", value)
+                    self.assertEqual(2, done.returncode, done.stderr)
+                    self.assertIn("is not a plain id", done.stderr)
+                    self.assertEqual([], critic.read_verdicts(root))
+            with self.subTest(script=script, value="placeholder"), tempfile.TemporaryDirectory() as d:
+                root = self._bound(d)[1]
+                done = self._close(root, script, "Won't Implement", "--reviewer-model", "<model id>")
+                self.assertRegex(done.stderr, self.WARNS)
+                self.assertEqual("unknown", critic.row_models(
+                    critic.read_verdicts(root)[-1])["reviewer_model"])
+
+    def test_a_refused_close_warns_of_no_row(self) -> None:
+        """BG2182, round 2. MUTANT: the transition says a row stays as it is, and withdraws it."""
+        with tempfile.TemporaryDirectory() as d:
+            root = self._bound(d)[1]
+            done = self._close(root, "transition.py", "Done")
+            self.assertEqual(1, done.returncode, done.stdout + done.stderr)
+            self.assertEqual([], critic.read_verdicts(root))
+            self.assertNotRegex(done.stderr, self.WARNS)
 
     def test_the_briefs_record_command_carries_the_flag(self) -> None:
         """AC3, for a brief of one unit and of several. Run as printed, the unfilled value is no

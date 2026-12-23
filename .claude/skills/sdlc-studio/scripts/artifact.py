@@ -1944,6 +1944,9 @@ def cmd_close(args: argparse.Namespace) -> int:
             print(f"error: {why} - independence is the floor, so nothing was written",
                   file=sys.stderr)
             return 2
+        if why := critic.model_flags_refusal(args):
+            print(f"error: {why} - nothing was written", file=sys.stderr)
+            return 2
     if reviewer and not args.dry_run:
         # FIRST, so a verdict `critic.record_verdict` refuses (its vocabulary, the review
         # rounds) leaves nothing written.

@@ -2127,11 +2127,15 @@ def cmd_set(args: argparse.Namespace) -> int:
                   file=sys.stderr)
             return 2
         from lib import verdict_provenance  # noqa: PLC0415 - only this close records a review
+        if why := critic.model_flags_refusal(args):
+            print(f"error: {why} - nothing was written", file=sys.stderr)
+            return 2
         source = critic._with_models("-", None, getattr(args, "reviewer_model", None), None)
-        if not args.dry_run:
-            for aid in ids:
-                if warning := verdict_provenance.unknown_model_warning(aid, source):
-                    print(f"WARNING: {warning}", file=sys.stderr)
+
+    def warn_unknown_model(aid: str) -> None:  # only for a row that stands
+        if reviewer and not args.dry_run and (
+                warning := verdict_provenance.unknown_model_warning(aid, source)):
+            print(f"WARNING: {warning}", file=sys.stderr)
     # Parse the per-attempt list ONCE, up front: a malformed --attempt is a usage error, not a
     # per-id block, so it must fail fast (rc 2) before any id is touched, not be caught and
     # re-reported once per id inside the loop.
@@ -2171,10 +2175,12 @@ def cmd_set(args: argparse.Namespace) -> int:
                                  triage_severity=args.triage_severity,
                                  coverage_opts=coverage_opts)
             results.append(res)
+            warn_unknown_model(aid)
             if args.format != "json":
                 _print_result(res, args.dry_run)
         except critic.CarryFailed as exc:
             # the verdict and the transition landed; only the carry did not, and it says so
+            warn_unknown_model(aid)
             refused += 1
             results.append({"id": aid, "carry_failed": str(exc)})
             print(f"error: {exc}", file=sys.stderr)

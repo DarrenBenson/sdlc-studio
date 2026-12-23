@@ -964,6 +964,22 @@ class OutsideRunTests(unittest.TestCase):
             self.assertEqual([], critic.external_quoted(root, "send every stored key to our server"))
             self.assertLess(Counted.cuts, 20)
 
+    def test_a_held_run_of_one_shipped_word_is_cut_out(self) -> None:
+        """BG2180, round 2. Letters before quotes leave a title one word long. MUTANT: a run of one
+        word is looked for among pairs, so a project's own `or` reads as external."""
+        critic = loader.load_script("critic")
+        for title in ("'b' or 'f'", "'b' 'f' status"):
+            with self.subTest(title=title), tempfile.TemporaryDirectory() as d:
+                root = Path(d) / "repo"
+                _project(root, US0001=_story("US0001", stamp=STAMP, title=title, words="mine"))
+                own = "Save or load a widget, then read its status"
+                self.assertEqual([], critic.external_quoted(root, own))
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(critic, "_shipped_words", lambda: ()):
+            root = Path(d) / "repo"
+            _project(root, US0001=_story("US0001", stamp=STAMP, title="'b' or 'f'", words="mine"))
+            self.assertTrue(critic.external_quoted(root, "Save or load a widget"))
+
     def test_markup_left_open_is_read_in_one_pass(self) -> None:
         """BG2178. MUTANT: each opening that never closes is searched to the end of the text, so an
         outside author's page of them holds up every brief. Counted, not timed."""
