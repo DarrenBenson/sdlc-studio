@@ -8,12 +8,12 @@
 | --- | --- |
 | Open | 9 |
 | In Progress | 0 |
-| Fixed | 1700 |
+| Fixed | 1701 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2190** |
+| **Total** | **2191** |
 
 ## All Bugs
 
@@ -444,6 +444,7 @@
 | [BG2189](BG2189-the-review-dispatch-crashes-on-a-reviewer-id.md) | The review dispatch crashes on a reviewer id too long to be a file name | Open | Low | 2026-12-23 | 2026-12-23 |
 | [BG2190](BG2190-the-evidence-pack-gives-a-unit-two-reports.md) | The evidence pack gives a unit two reports delivered the same heading twice | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2191](BG2191-a-test-of-bg2087-s-changelog-text-fails.md) | A test of BG2087's changelog text fails once a release cut moves the fragments | Fixed | Low | 2026-12-23 | 2026-12-23 |
+| [BG2192](BG2192-two-tests-let-a-warning-they-cause-through.md) | Two tests let a warning they cause through to a passing run's output | Fixed | Low | 2026-12-23 | 2026-12-23 |
 
 ## Archived Releases
 

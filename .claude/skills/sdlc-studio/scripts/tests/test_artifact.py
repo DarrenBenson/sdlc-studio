@@ -1462,11 +1462,20 @@ class OrchestratedCloseTests(unittest.TestCase):
             _index(repo, "bug", "| ID | Title | Status | Severity | Created | Updated |")
             r = artifact.new(repo, "bug", "orchestrated close probe", {**GROOM, "severity": "Medium"})
             _tick_criteria(repo, r["id"])   # the close ladder needs an oracle to read
-            rc = artifact.main(["close", "--id", r["id"],
-                                "--verdict", "APPROVE",
-                                "--reviewer", "Sam (QA)", "--author", "Author (build)",
-                                "--root", str(repo)])
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                rc = artifact.main(["close", "--id", r["id"],
+                                    "--verdict", "APPROVE",
+                                    "--reviewer", "Sam (QA)", "--author", "Author (build)",
+                                    "--root", str(repo)])
             self.assertEqual(rc, 0)
+            # captured and asserted whole: the close names no reviewer model, so it says so, in
+            # one line, and any other line fails here rather than being hidden from the gate
+            said = err.getvalue().splitlines()
+            self.assertEqual(1, len(said), said)
+            self.assertTrue(said[0].startswith(
+                f"WARNING: {r['id']}'s reviewer model is recorded as unknown, so reports count "
+                "this review under no model family."), said)
             body = Path(r["path"]).read_text(encoding="utf-8")
             self.assertIn("> **Status:** Fixed", body)
             verdicts = (repo / "sdlc-studio" / "reviews" / "critic-verdicts.md")

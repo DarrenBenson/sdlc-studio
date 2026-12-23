@@ -20305,11 +20305,18 @@ class ReviewBatchDispatchTests(unittest.TestCase):
                 out = self._review(root, [uid]).stdout
                 (self.assertNotIn if briefed else self.assertIn)("no seat card has this name", out)
                 (self.assertIn if briefed else self.assertNotIn)("--seat security", out)
-                for seat in re.findall(r"critic\.py brief --unit \S+ --seat (\S+?)`", out):
-                    try:
-                        persona_resolve.review_card(root, seat)
-                    except persona_resolve.RenderError:
-                        pass
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err):
+                    for seat in re.findall(r"critic\.py brief --unit \S+ --seat (\S+?)`", out):
+                        try:
+                            persona_resolve.review_card(root, seat)
+                        except persona_resolve.RenderError:
+                            pass
+                # captured and asserted: only the legacy card is warned of, once, by its path
+                self.assertEqual(
+                    [f"warning: resolved legacy card {root / 'sdlc-studio/personas' / at}"]
+                    if at == "amigos/security.md" else [],
+                    [ln.split(" - ")[0] for ln in err.getvalue().splitlines()])
                 self.assertIn("qa seat: ", out)
                 self._verdicts(root, uid, ("APPROVE", reviewer), ("APPROVE", "agent-q (qa)"))
                 self.assertEqual("", critic.second_seat_owed(root, uid))

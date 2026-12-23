@@ -263,6 +263,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Two tests check the warning each causes instead of printing it, so a passing run stays inside its recorded limit of printed lines.
 - A test of one changelog entry reads it from `CHANGELOG.md` once a release cut has moved its fragment there. It opened the fragment alone, so it failed from the cut on.
 - A release's evidence pack names the report in the heading of a unit that more than one of its reports delivered. It gave each entry the same heading, which markdownlint refuses. A pack written under an earlier annex version keeps its headings and still passes `release_cut.py tag-check`.
 - `critic.py record` and `artifact.py close` warn of an unknown reviewer model on a review they keep when its carry at the review cap fails, as they do for every other row.
