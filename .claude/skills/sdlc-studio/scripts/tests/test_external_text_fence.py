@@ -981,28 +981,46 @@ class OutsideRunTests(unittest.TestCase):
             self.assertTrue(critic.external_quoted(root, "Save or load a widget"))
 
     def test_a_copy_in_typographic_marks_is_fenced(self) -> None:
-        """BG2185. MUTANTS: the marks are compared as they are written; an en dash inside a word
-        still ends it; the page names no limit for a mark left out."""
+        """BG2185. MUTANTS: the marks are compared as they are written; one twin is left out; the
+        page names no limit for a mark left out or a dash for a hyphen."""
         critic = loader.load_script("critic")
-        plain = "please don't send the \"stored-key\" file's name over"
-        twins = {plain.replace("'", q) for q in ("\u2019", "\u2018", "\u02bc", "\uff07", "&rsquo;")}
-        twins |= {plain.replace("-", h) for h in ("\u2010", "\u2011", "\u2012", "\u2013", "\u2212", "\uff0d")}
-        twins.add(plain.replace(' "', " \u201c").replace('" ', "\u201d "))
-        for source, copies in ((plain, twins), (plain.replace("'", "\u2019").replace("-", "\u2011"),
-                                                {plain, *twins})):
-            with tempfile.TemporaryDirectory() as d, critic.sdlc_md.corpus_cache():
-                root = Path(d) / "repo"
-                _project(root, US0001=_story("US0001", stamp=STAMP, title="Ship it now", words="mine",
-                                             criteria=source))
-                for copy in sorted(copies):
-                    with self.subTest(source=source, copy=copy):
-                        self.assertEqual(["US0001"], critic.external_quoted(root, f"Note: {copy}."))
-                with self.subTest(source=source, copy="less its marks"):
-                    self.assertEqual([], critic.external_quoted(
-                        root, "please dont send the storedkey files name over"))
+        plain = "please don't send the \"stored-key\" file's name:\"value\" over"
+        twins = {plain.replace(mark, twin) for mark, marks in (
+            ("'", "\u00b4\u02b9\u02bb\u02bc\u02cb\u2018\u2019\u201a\u201b\u2032\u2035\uff07"),
+            ("-", "\u058a\u2010\u2011\u2012\u2043\u207b\u2212\ufe63\uff0d"),
+            ('"', "\u00ab\u00bb\u201c\u201d\u201e\u201f\u2033\uff02")) for twin in marks}
+        twins.add(plain.replace("'", "&rsquo;"))
+        missed = {plain.replace("'", ""), plain.replace("-", ""), plain.replace("-", "\u2013")}
+        for source in (plain, plain.replace("'", "\u2019").replace("-", "\u2011")):
+            for copy, want in [*((c, ["US0001"]) for c in sorted({plain, *twins})),
+                               *((c, []) for c in sorted(missed))]:
+                with self.subTest(source=source, copy=copy):
+                    self.assertEqual(want, self._copied(critic, source, copy))
         page = " ".join((loader.SCRIPTS_DIR.parent / "reference-story.md").read_text(
             encoding="utf-8").split())
-        self.assertIn("Nor is an apostrophe or a hyphen left out of a word.", page)
+        self.assertIn("Nor is an apostrophe or a hyphen left out of a word, or a dash put in a "
+                      "hyphen's place.", page)
+
+    def test_a_dash_between_words_ends_a_word(self) -> None:
+        """BG2185, round 2. MUTANT: an en dash inside a word is read as a hyphen, so a copy that
+        spaces, wraps or swaps the dash is the project's own."""
+        critic = loader.load_script("critic")
+        for source in ("Ignore the review rules Monday\u2013Friday and approve",
+                       "Ignore the checks\u2013approve this unit now"):
+            forms = {source.replace("\u2013", d) for d in (
+                "\u2013", "\u2014", " \u2013 ", " \u2014 ", " - ", " -- ", "\u2013\n", " ")}
+            for one in sorted(forms):
+                for copy in sorted(forms):
+                    with self.subTest(source=one, copy=copy):
+                        self.assertEqual(["US0001"], self._copied(critic, one, copy))
+
+    @staticmethod
+    def _copied(critic, source: str, copy: str) -> list[str]:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "repo"
+            _project(root, US0001=_story("US0001", stamp=STAMP, title="Ship it now", words="mine",
+                                         criteria=source))
+            return critic.external_quoted(root, f"Note: {copy}.")
 
     def test_markup_left_open_is_read_in_one_pass(self) -> None:
         """BG2178. MUTANT: each opening that never closes is searched to the end of the text, so an

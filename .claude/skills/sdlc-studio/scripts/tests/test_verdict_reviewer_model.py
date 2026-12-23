@@ -274,6 +274,18 @@ class UnknownModelWarningTests(_BoundVerdict):
             self.assertEqual([], critic.read_verdicts(root))
             self.assertNotRegex(done.stderr, self.WARNS)
 
+    def test_a_close_that_fails_with_its_row_kept_warns(self) -> None:
+        """BG2186. An index that is not UTF-8 fails the move after its status write, which keeps the
+        verdict. MUTANT: the row is left reading `unknown` without a word."""
+        for flag in ((), ("--reviewer-model", REVIEWER_MODEL)):
+            with self.subTest(flag=flag), tempfile.TemporaryDirectory() as d:
+                root = self._bound(d)[1]
+                (root / "sdlc-studio" / "stories" / "_index.md").write_bytes(b"| US0001 | \xff |\n")
+                done = self._close(root, "transition.py", "Won't Implement", *flag)
+                self.assertEqual(1, done.returncode, done.stdout + done.stderr)
+                self.assertEqual(1, len(critic.read_verdicts(root)))
+                (self.assertNotRegex if flag else self.assertRegex)(done.stderr, self.WARNS)
+
     def test_the_briefs_record_command_carries_the_flag(self) -> None:
         """AC3, for a brief of one unit and of several. Run as printed, the unfilled value is no
         model. MUTANTS: the flag dropped; the placeholder refused, or recorded as a model id."""

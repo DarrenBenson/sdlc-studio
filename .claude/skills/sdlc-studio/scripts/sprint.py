@@ -12157,7 +12157,9 @@ def _saved_brief(root, uid: str, seat: str) -> tuple[str | None, str | None]:
 
 
 def _owed_seats(root, uid: str, build_role: str | None) -> list[dict]:
-    """The seats a high-risk unit's review still owes, each `{seat, brief, verdict}` (`brief` and
+    """The seats a high-risk unit's review still owes, each `{seat, brief, verdict, named}`
+    (`named` False for a reviewer who names no seat, whose REJECT stands under their own id;
+    `brief` and
     `verdict` None where no brief is saved for that seat and `critic.py brief --seat` writes
     it). Empty when both seats' approvals still count and no seat's REJECT stands.
 
@@ -12179,10 +12181,10 @@ def _owed_seats(root, uid: str, build_role: str | None) -> list[dict]:
     short = 2 - sum(v == "APPROVE" for v in latest.values())
     seats = [x for x in dict.fromkeys(offered)
              if latest.get(x) != "APPROVE" and (x != build_role or x in standing)]
-    owed = []
+    owed, known = [], {*critic._seat_cards(root), *persona_resolve.SEATS}  # noqa: SLF001
     for seat in seats[:max(short, len(standing))]:
         brief, verdict = _saved_brief(root, uid, seat)
-        owed.append({"seat": seat, "brief": brief, "verdict": verdict})
+        owed.append({"seat": seat, "brief": brief, "verdict": verdict, "named": seat in known})
     return owed
 
 
@@ -12284,6 +12286,10 @@ def _lane_review(args: argparse.Namespace, units: list[str]) -> int:
             elif r["seats"]:
                 print("    high-risk: needs two independent seats, one reviewer for each:")
                 for st in r["seats"]:
+                    if not st["named"]:
+                        print(f"      {st['seat']}, who names no seat: this REJECT stands until "
+                              f"{st['seat']} approves the repair")
+                        continue
                     how = (f"saved brief {st['brief']}; verdict file {st['verdict']}"
                            if st["brief"] else
                            f"brief it with `critic.py brief --unit {r['unit']} --seat "

@@ -20285,6 +20285,21 @@ class ReviewBatchDispatchTests(unittest.TestCase):
                 if rows:
                     self.assertEqual(bool(critic.second_seat_owed(root, uid)), bool(owed))
 
+    def test_a_reject_from_no_seat_prints_no_brief_command(self) -> None:
+        """BG2187. MUTANT: the reviewer's own id is printed as a seat, in a command that is refused."""
+        critic = _load_critic()
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            [uid] = self._wave(root, [(901, 1, "A (engineering)", True)])
+            self._verdicts(root, uid, ("REJECT", "Sam"))
+            out = self._review(root, [uid]).stdout
+            self.assertIn("Sam, who names no seat: this REJECT stands until Sam approves the repair", out)
+            self.assertNotIn("--seat Sam", out)
+            self.assertIn("qa seat: ", out)
+            self._verdicts(root, uid, ("APPROVE", "Sam"), ("APPROVE", "agent-q (qa)"))
+            self.assertEqual("", critic.second_seat_owed(root, uid))
+            self.assertIn("no review is owed", self._review(root, [uid]).stdout)
+
     def test_a_unit_built_at_the_product_seat_is_not_sent_to_it(self) -> None:
         for built, second in (("product", "engineering"), ("engineering", "product")):
             with self.subTest(built=built), tempfile.TemporaryDirectory() as d:

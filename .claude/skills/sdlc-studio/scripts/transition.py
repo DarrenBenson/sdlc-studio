@@ -2169,11 +2169,16 @@ def cmd_set(args: argparse.Namespace) -> int:
                                              "attempts": attempts,
                                              "critic_verdict": args.verdict}.items()
                            if v is not None}
-                res = transition(args.root, aid, args.status, dry_run=args.dry_run,
-                                 force=args.force, metrics=metrics,
-                                 triaged_by=args.triaged_by,
-                                 triage_severity=args.triage_severity,
-                                 coverage_opts=coverage_opts)
+                try:
+                    res = transition(args.root, aid, args.status, dry_run=args.dry_run,
+                                     force=args.force, metrics=metrics,
+                                     triaged_by=args.triaged_by,
+                                     triage_severity=args.triage_severity,
+                                     coverage_opts=coverage_opts)
+                except BaseException:
+                    if _status_on_disk(args.root, aid) != start:  # past it, the row is kept
+                        warn_unknown_model(aid)
+                    raise
             results.append(res)
             warn_unknown_model(aid)
             if args.format != "json":

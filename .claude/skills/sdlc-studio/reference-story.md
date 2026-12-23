@@ -232,11 +232,11 @@ three to five words whole, leaving out what the tools write and a run mostly of 
 numbers. Each letter of a script written with no spaces between words, such as Japanese, Chinese
 or Thai, counts as a word. Each text is compared as written, less its marks, and as it reads once rendered,
 less its markdown and HTML marks, tags, comments, link addresses and footnote marks, and
-characters that print as nothing, with each curly apostrophe or typographic hyphen in its plain
-form. A letter swapped for a look-alike of another alphabet is not
+characters that print as nothing, with each curly quote, apostrophe and typographic hyphen in its
+plain form. A letter swapped for a look-alike of another alphabet is not
 seen through, nor is a tag or a link that a quote's or a list's own marks break in two, nor
 malformed HTML inside a sentence, as in `<?p ?~~>`. Nor is an apostrophe or a hyphen left out of a
-word. The project's own text that repeats such a run is fenced too. A
+word, or a dash put in a hyphen's place. The project's own text that repeats such a run is fenced too. A
 paraphrase cannot be detected, nor a shorter copy, a title of one or two words included, and
 prints as the project's own.
 
