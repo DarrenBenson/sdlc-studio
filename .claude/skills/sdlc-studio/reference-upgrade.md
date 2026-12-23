@@ -119,8 +119,8 @@ rather than making you run and read each one:
 5. **agent cards** - `.claude/agents/sdlc-builder.md` and `sdlc-reviewer.md`, and the cards `init`
    renders for `agents.harnesses`. One that still matches a text the skill has shipped is refreshed.
    One that is edited, unreadable or reached through a symbolic link is left as it is and named, a
-   `.claude/agents` one with the `diff` to run. A missing harness card is written and listed; a
-   missing `.claude/agents` card is not reported.
+   `.claude/agents` one with the `diff` to run. A missing harness card is written and listed,
+   but never through a link; a missing `.claude/agents` card is not reported.
 
 It emits ONE report, split into **deterministic** (what it upgraded automatically - version,
 config, sizing conversions, retired tags and keys) and **needs a human** (each item with the exact

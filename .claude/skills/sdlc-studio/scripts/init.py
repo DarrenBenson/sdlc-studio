@@ -126,7 +126,7 @@ def definition_drift(root: Path | str) -> list[dict]:
     out = []
     for src, rel in AGENT_DEFINITIONS:
         template, path, error, edited = SKILL / "templates" / src, Path(root) / rel, None, True
-        if not template.is_file() or not path.exists():
+        if not template.is_file() or not (path.exists() or path.is_symlink()):
             continue
         try:
             current = path.read_text(encoding="utf-8")
@@ -190,15 +190,16 @@ def _is_own(current: str) -> bool:
 
 
 def write_rendered_agents(root: Path | str, force: bool = False,
-                          dry_run: bool = False) -> dict:
+                          dry_run: bool = False, follow_links: bool = True) -> dict:
     """Render the shipped agent sources for each selected harness and write them under the
     harness's own folder. A file whose text still matches the hash in its own marker is refreshed;
-    one that no longer matches it, carries no marker or is reached through a symbolic link is kept
-    and named.
+    one that no longer matches it, or carries no marker, is kept and named. With `follow_links`
+    off, a file that is missing or out of date and is reached through a symbolic link is not
+    written, whether or not anything is at the far end: it goes in `linked`.
     No model or tool field is written, so nothing depends on a tier map. Returns `created`,
-    `refreshed`, `kept` and `unwritable` lists."""
+    `refreshed`, `kept`, `linked` and `unwritable` lists."""
     root = Path(root)
-    out: dict = {"created": [], "refreshed": [], "kept": [], "unwritable": []}
+    out: dict = {"created": [], "refreshed": [], "kept": [], "linked": [], "unwritable": []}
     harnesses = selected_harnesses(root)
     if not harnesses:
         return out
@@ -212,6 +213,7 @@ def write_rendered_agents(root: Path | str, force: bool = False,
             rel = agent_render.target_path(harness, agent["name"])
             text = _stamp(agent_render.render(agent, harness), harness)
             path = root / rel
+            linked = not follow_links and _through_link(root, rel)
             if path.exists():
                 try:
                     current = path.read_text(encoding="utf-8")
@@ -220,12 +222,15 @@ def write_rendered_agents(root: Path | str, force: bool = False,
                     continue
                 if current == text:
                     continue
-                if not force and (not _is_own(current) or _through_link(root, rel)):
+                if not (force or linked or _is_own(current)):
                     out["kept"].append(rel)
                     continue
                 bucket = "refreshed"
             else:
                 bucket = "created"
+            if linked:
+                out["linked"].append(rel)
+                continue
             if not dry_run:
                 if why := _write_definition(path, text):
                     out["unwritable"].append({"path": rel, "reason": why})

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import shutil
 import sys
 import tempfile
 import unittest
@@ -279,7 +280,8 @@ class AgentCardTests(unittest.TestCase):
 
     def test_a_card_reached_through_a_link_is_named_and_never_written(self) -> None:
         """MUTANTS: only a link at the card itself is seen; a linked card, or a linked generated
-        one, is refreshed through the link."""
+        one, is refreshed through the link; a link with nothing at its far end, or a missing card
+        under a linked folder, is written; `init` no longer refreshes a linked card."""
         outside = self.root / "shared"
         outside.mkdir()
         (outside / "sdlc-reviewer.md").write_text(self.OLD, encoding="utf-8")
@@ -301,6 +303,24 @@ class AgentCardTests(unittest.TestCase):
                 self.assertTrue(all("symbolic link" in h["detail"] for h in human))
         self.assertEqual((outside / "sdlc-reviewer.md").read_text(encoding="utf-8"), self.OLD)
         self.assertEqual((outside / rendered.name).read_text(encoding="utf-8"), kept)
+        # nothing at the far end: a dangling link at each card, then a linked empty folder
+        for path in (outside / "sdlc-reviewer.md", outside / rendered.name):
+            path.unlink()
+        agents.unlink()
+        agents.mkdir()
+        (agents / "sdlc-reviewer.md").symlink_to(outside / "gone.md")
+        cards = [str((rendered.parent / f"sdlc-{n}.toml").relative_to(self.root))
+                 for n in ("builder", "reviewer")]
+        named = {h["path"] for h in self._run(True)[1]}
+        self.assertEqual(named, {self.REVIEWER, str(rendered.relative_to(self.root))})
+        shutil.rmtree(rendered.parent)
+        rendered.parent.symlink_to(outside, target_is_directory=True)
+        for apply in (False, True):
+            auto, human = self._run(apply)
+            self.assertEqual((auto, [h["path"] for h in human]), ([], [self.REVIEWER, *cards]))
+        self.assertEqual(list(outside.iterdir()), [], "nothing was written through a link")
+        made = migrate.init.write_rendered_agents(self.root)
+        self.assertEqual((made["created"], made["linked"]), (cards, []))
 
     def test_the_cards_of_a_selected_harness_are_brought_up_to_date(self) -> None:
         """MUTANTS: the rendered cards are not looked at; a dry run writes one; an edited one is

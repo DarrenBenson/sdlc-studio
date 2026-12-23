@@ -842,7 +842,7 @@ def _agent_cards(root: Path, apply: bool) -> tuple[list[dict], list[dict]]:
     """The project's subagent cards that are not the shipped ones, as `(deterministic, needs a
     human)`. A copy of an older shipped text, which nobody edited, is refreshed; so is a card
     `init` rendered for a selected harness, and a missing one of those is written. An edited or
-    unreadable card, or one reached through a symbolic link, is left as it is and named."""
+    unreadable card is left as it is and named, and nothing is written through a symbolic link."""
     auto: list[dict] = []
     human: list[dict] = []
 
@@ -870,15 +870,18 @@ def _agent_cards(root: Path, apply: bool) -> tuple[list[dict], list[dict]]:
             leave(rel, f"is an older shipped card and could not be rewritten ({why})")
         else:
             refresh(rel, "an older shipped card nobody edited, refreshed to the current one")
-    rendered = init.write_rendered_agents(root, dry_run=not apply)
+    rendered = init.write_rendered_agents(root, dry_run=not apply, follow_links=False)
     for rel in rendered["refreshed"]:
         refresh(rel, "an older generated card nobody edited, refreshed to the current one")
     for rel in rendered["created"]:
         refresh(rel, "written for a harness `agents.harnesses` selects")
     for rel in rendered["kept"]:
-        leave(rel, "differs from the generated card and holds edits, cannot be read or is reached "
-                   "through a symbolic link, so it is left as it is - move it aside and run "
-                   "migrate again to see the current one")
+        leave(rel, "differs from the generated card and holds edits, or cannot be read, so it is "
+                   "left as it is - move it aside and run migrate again to see the current one")
+    for rel in rendered["linked"]:
+        leave(rel, "is missing or older than the generated card, and is reached through a symbolic "
+                   "link, so it may be shared and nothing was written - update the place it leads "
+                   "to")
     for item in rendered["unwritable"]:
         leave(item["path"], f"could not be written ({item['reason']})")
     return auto, human
