@@ -2,7 +2,7 @@
 
 evidence_schema: 1.15
 
-Built by `release_cut.py evidence-pack` from the records committed at `45024b5abd7e`, over the signed reports RPT0069, RPT0070, RPT0071, RPT0072, RPT0073, RPT0074. Uncommitted edits and the tool's local state are not read.
+Built by `release_cut.py evidence-pack` from the records committed at `44c751bd4b1a`, over the signed reports RPT0069, RPT0070, RPT0071, RPT0072, RPT0073, RPT0074. Uncommitted edits and the tool's local state are not read.
 
 Passed criteria are each unit's ticked criteria and their Verify lines, as its committed file holds them. A verify run is recorded only in local state, which is not a committed record, so this pack does not read one.
 
@@ -2090,6 +2090,11 @@ Each change below took the small-change path and reached a delivered status sinc
 ### BG2190: The evidence pack gives a unit two reports delivered the same heading twice
 
 - Commit: closed at `45024b5abd7e`, its change measured from `c0e1a1906c20`.
+- Independent review: Sam Eriksson (qa) APPROVE (2026-12-23).
+
+### BG2191: A test of BG2087's changelog text fails once a release cut moves the fragments
+
+- Commit: closed at `44c751bd4b1a`, its change measured from `656b6532cf7c`.
 - Independent review: Sam Eriksson (qa) APPROVE (2026-12-23).
 
 ## Known issues not tied to one change
