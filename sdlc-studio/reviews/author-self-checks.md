@@ -1669,3 +1669,5 @@
 | BG2177 | Dani Okafor (engineering) | 2026-12-22 | TRUE 2, FALSE 0, UNVERIFIABLE 0 | killed 1, survived 0 | a1fd6a7653b7cab5 at 9187afe27209 |
 | BG2176 | Dani Okafor (engineering) | 2026-12-22 | TRUE 2, FALSE 0, UNVERIFIABLE 0 | killed 14, survived 0 | c9a365de364496b1 at 12c4cc97931e |
 | BG2177 | Dani Okafor (engineering) | 2026-12-22 | TRUE 2, FALSE 0, UNVERIFIABLE 0 | killed 3, survived 0 | eb062b3f62c7bfd1 at 12c4cc97931e |
+| BG2176 | Dani Okafor (engineering) | 2026-12-22 | TRUE 2, FALSE 0, UNVERIFIABLE 0 | killed 9, survived 0 | 858437ac8454d818 at c6627f5c0c5d |
+| BG2178 | Dani Okafor (engineering) | 2026-12-22 | TRUE 4, FALSE 0, UNVERIFIABLE 0 | killed 14, survived 0 | 5feda59f3017c500 at c6627f5c0c5d |

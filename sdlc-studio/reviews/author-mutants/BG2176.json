@@ -1,6 +1,6 @@
 {
   "unit": "BG2176",
-  "digest": "c9a365de364496b1 at 12c4cc97931e",
+  "digest": "858437ac8454d818 at c6627f5c0c5d",
   "report": "sdlc-studio/.local/lane/landed/lane-r5mark/BG2176-mutation-edits.json",
   "mutants": [
     {
@@ -67,55 +67,10 @@
       "answer": ""
     },
     {
-      "mutant": "an HTML comment inside a word splits it",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "r\"<!--.*?-->|</?",
-      "new": "r\"</?",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a tag with an attribute splits a word",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "[a-z][^<>\\n]*>",
-      "new": "[a-z][^<>\\n ]*>",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a link title keeps the address in",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "(?:[^()\\n]|\\([^()\\n]*\\))*",
-      "new": "(?:[^()\\n ]|\\([^()\\n ]*\\))*",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
-      "result": "killed",
-      "answer": ""
-    },
-    {
       "mutant": "a separator control splits a word",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
       "old": "\\x0b\\x0c\\x1c-\\x1f]\", re.I",
       "new": "]\", re.I",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a comment over two lines moves the line numbers",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "lambda m: \"\\n\" * m[0].count(\"\\n\")",
-      "new": "lambda m: \"\"",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "an entity that is a line break moves the line numbers",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": ".replace(\"\\n\", \" \") for line",
-      "new": ".strip(\"\\0\") for line",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
       "result": "killed",
       "answer": ""
