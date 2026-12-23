@@ -8,12 +8,12 @@
 | --- | --- |
 | Open | 14 |
 | In Progress | 0 |
-| Fixed | 1702 |
+| Fixed | 1703 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2197** |
+| **Total** | **2198** |
 
 ## All Bugs
 
@@ -449,8 +449,9 @@
 | [BG2194](BG2194-the-review-brief-asks-for-the-verdict-block.md) | The review brief asks for the verdict block back and later says not to return it | Open | Low | 2026-12-23 | 2026-12-23 |
 | [BG2195](BG2195-the-first-brief-in-a-new-checkout-waits.md) | The first brief in a new checkout waits about 13 seconds for the history search | Open | Low | 2026-12-23 | 2026-12-23 |
 | [BG2196](BG2196-the-persona-check-passes-a-seat-card-that.md) | The persona check passes a seat card that calls a cast member by the wrong role without the word persona | Fixed | Low | 2026-12-23 | 2026-12-23 |
-| [BG2197](BG2197-an-epic-that-a-plan-test-spec-or.md) | An epic that a plan, test spec or change request names as its Epic is owed a close for good | Open | Low | 2026-12-23 | 2026-12-23 |
+| [BG2197](BG2197-an-epic-that-a-plan-test-spec-or.md) | An epic that a plan, test spec or change request names as its Epic is owed a close for good | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2198](BG2198-a-review-brief-gives-the-wrong-source-or.md) | A review brief gives the wrong source, or an unclear one, for a small change's base commit | Open | Low | 2026-12-23 | 2026-12-23 |
+| [BG2199](BG2199-an-epic-whose-children-are-accounted-for-in.md) | An epic whose children are accounted for in different ways stays owed a close until a retro names it | Open | Low | 2026-12-23 | 2026-12-23 |
 
 ## Archived Releases
 

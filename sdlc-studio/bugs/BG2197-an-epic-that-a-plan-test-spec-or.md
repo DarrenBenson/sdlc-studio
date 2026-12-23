@@ -1,6 +1,6 @@
 # BG2197: An epic that a plan, test spec or change request names as its Epic is owed a close for good
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/close_owed.py, .claude/skills/sdlc-studio/scripts/tests/test_close_owed.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py

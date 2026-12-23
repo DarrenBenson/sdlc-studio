@@ -1,0 +1,70 @@
+{
+  "unit": "BG2197",
+  "digest": "a2153f3ffecf3e3a at f29a673882d7",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5epic2/BG2197-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "every artefact naming the epic is demanded",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "\n                 if type_ in DELIVERY_TYPES}",
+      "new": "}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::DeadBreakdownIdTests::test_an_artefact_no_retro_can_cover_does_not_hold_its_epic",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a story is set aside with them",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "if type_ in DELIVERY_TYPES}",
+      "new": "if type_ == \"epic\"}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::DeadBreakdownIdTests::test_an_artefact_no_retro_can_cover_does_not_hold_its_epic",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a set-aside artefact is reported as a fault",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "    dead: set[str] = set()\n    for raw in declared:",
+      "new": "    dead: set[str] = {sdlc_md.norm_id(c) for c, t in sdlc_md.children_of(root, cid) if t not in DELIVERY_TYPES}\n    for raw in declared:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::DeadBreakdownIdTests::test_an_artefact_no_retro_can_cover_does_not_hold_its_epic",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an epic with no delivery unit is forgiven",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "if not child_ids or not (all(",
+      "new": "if not (all(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::DeadBreakdownIdTests::test_an_artefact_no_retro_can_cover_does_not_hold_its_epic",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a bug is set aside",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "if type_ in DELIVERY_TYPES}",
+      "new": "if type_ in (\"epic\", \"story\")}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::DeadBreakdownIdTests::test_an_artefact_no_retro_can_cover_does_not_hold_its_epic",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a child epic is set aside",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "if type_ in DELIVERY_TYPES}",
+      "new": "if type_ in (\"bug\", \"story\")}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::DeadBreakdownIdTests::test_an_artefact_no_retro_can_cover_does_not_hold_its_epic",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a CR beside a small change is asked for a close",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "\n                 if type_ in DELIVERY_TYPES}",
+      "new": "}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,214 @@
+{
+  "unit": "BG2153",
+  "digest": "90934f0dfabc196f at 32af7b811ed0",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5cards4/BG2153-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "an edited card is rewritten",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "edited = _sha(current) not in SHIPPED_DEFINITIONS[src]",
+      "new": "edited = False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_migrate.py::AgentCardTests::test_a_card_nobody_edited_is_refreshed_and_an_edited_one_is_named",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every differing card reads as edited",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "edited = _sha(current) not in SHIPPED_DEFINITIONS[src]",
+      "new": "edited = True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_migrate.py::AgentCardTests::test_a_card_nobody_edited_is_refreshed_and_an_edited_one_is_named",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a dry run writes the card",
+      "file": ".claude/skills/sdlc-studio/scripts/migrate.py",
+      "old": "elif why := apply and init._write",
+      "new": "elif why := init._write",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_migrate.py::AgentCardTests::test_a_card_nobody_edited_is_refreshed_and_an_edited_one_is_named",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the edited card is named without its diff",
+      "file": ".claude/skills/sdlc-studio/scripts/migrate.py",
+      "old": "shlex.join([\"diff\", \"-u\", str(root / rel), str(template)])",
+      "new": "None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_migrate.py::AgentCardTests::test_a_card_nobody_edited_is_refreshed_and_an_edited_one_is_named",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the listing says applied on a dry run",
+      "file": ".claude/skills/sdlc-studio/scripts/migrate.py",
+      "old": "\"applied\": wrote_cards}",
+      "new": "\"applied\": True}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_migrate.py::AgentCardTests::test_a_card_nobody_edited_is_refreshed_and_an_edited_one_is_named",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a current card is reported",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "            if current == _seeded(Path(root), template):\n                continue\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_migrate.py::AgentCardTests::test_a_current_or_missing_card_is_not_reported",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a missing card is reported",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "if not template.is_file() or not (path.exists() or path.is_symlink()):",
+      "new": "if not template.is_file():",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_migrate.py::AgentCardTests::test_a_current_or_missing_card_is_not_reported",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a card that is not text stops the step",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "        except (OSError, UnicodeDecodeError) as exc:\n            error",
+      "new": "        except OSError as exc:\n            error",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_migrate.py::AgentCardTests::test_an_unreadable_or_unwritable_card_is_named",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a failed write reads as applied",
+      "file": ".claude/skills/sdlc-studio/scripts/migrate.py",
+      "old": "            leave(rel, f\"is an older shipped card and could not be rewritten ({why})\")",
+      "new": "            refresh(rel, \"refreshed\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_migrate.py::AgentCardTests::test_an_unreadable_or_unwritable_card_is_named",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the rendered cards are written on a dry run",
+      "file": ".claude/skills/sdlc-studio/scripts/migrate.py",
+      "old": "dry_run=not apply, follow",
+      "new": "dry_run=False, follow",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_migrate.py::AgentCardTests::test_the_cards_of_a_selected_harness_are_brought_up_to_date",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an edited rendered card is not named",
+      "file": ".claude/skills/sdlc-studio/scripts/migrate.py",
+      "old": "for rel in rendered[\"kept\"]:",
+      "new": "for rel in []:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_migrate.py::AgentCardTests::test_the_cards_of_a_selected_harness_are_brought_up_to_date",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a refreshed rendered card is not listed",
+      "file": ".claude/skills/sdlc-studio/scripts/migrate.py",
+      "old": "for rel in rendered[\"refreshed\"]:",
+      "new": "for rel in []:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_migrate.py::AgentCardTests::test_the_cards_of_a_selected_harness_are_brought_up_to_date",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a rendered card that cannot be written is passed over",
+      "file": ".claude/skills/sdlc-studio/scripts/migrate.py",
+      "old": "for item in rendered[\"unwritable\"]:",
+      "new": "for item in []:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_migrate.py::AgentCardTests::test_the_cards_of_a_selected_harness_are_brought_up_to_date",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "today's reviewer card is not in the shipped list",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "        \"d88cf41fe0614498a5f965ba6f44ac80361386b245dbe6dc7106eb1bc23dbc96\",\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::ShippedDefinitionTests::test_todays_definitions_are_the_last_recorded_ones",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "only a link at the card itself is seen",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "    path = root\n    for part in Path(rel).parts:\n        path = path / part\n        if path.is_symlink():\n            return True\n    return False\n",
+      "new": "    return (root / rel).is_symlink()\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_migrate.py::AgentCardTests::test_a_card_reached_through_a_link_is_named_and_never_written",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a linked card is refreshed through the link",
+      "file": ".claude/skills/sdlc-studio/scripts/migrate.py",
+      "old": "elif card[\"linked\"]:",
+      "new": "elif False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_migrate.py::AgentCardTests::test_a_card_reached_through_a_link_is_named_and_never_written",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a linked generated card is refreshed through the link",
+      "file": ".claude/skills/sdlc-studio/scripts/migrate.py",
+      "old": ", follow_links=False)",
+      "new": ")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_migrate.py::AgentCardTests::test_a_card_reached_through_a_link_is_named_and_never_written",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a released card's hash is dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "        \"3a669a3b364fd26d979f154cd3b3d098798396959e925898bb7af1bd3b5ee86a\",\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::ShippedDefinitionTests::test_no_released_definition_is_forgotten",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a missing card is written through a link",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "            if linked:\n",
+      "new": "            if linked and path.exists():\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_migrate.py::AgentCardTests::test_a_card_reached_through_a_link_is_named_and_never_written",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a linked generated card is not named",
+      "file": ".claude/skills/sdlc-studio/scripts/migrate.py",
+      "old": "for rel in rendered[\"linked\"]:",
+      "new": "for rel in []:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_migrate.py::AgentCardTests::test_a_card_reached_through_a_link_is_named_and_never_written",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a dangling .claude/agents link is passed over",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "not (path.exists() or path.is_symlink())",
+      "new": "not path.exists()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_migrate.py::AgentCardTests::test_a_card_reached_through_a_link_is_named_and_never_written",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "init refuses links too",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "follow_links: bool = True",
+      "new": "follow_links: bool = False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_migrate.py::AgentCardTests::test_a_card_reached_through_a_link_is_named_and_never_written",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an edited linked card is named with no word of the link",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "if not (force or linked or _is_own(current)):",
+      "new": "if not (force or _is_own(current)):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_migrate.py::AgentCardTests::test_a_card_reached_through_a_link_is_named_and_never_written",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

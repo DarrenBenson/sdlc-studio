@@ -1,0 +1,41 @@
+# BG2199: An epic whose children are accounted for in different ways stays owed a close until a retro names it
+
+> **Status:** Open
+> **Severity:** Low
+> **Points:** 2
+> **Affects:** .claude/skills/sdlc-studio/scripts/close_owed.py, .claude/skills/sdlc-studio/scripts/tests/test_close_owed.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py
+> **Origin:** gap (BG0210)
+> **Evidence:** QA's review of BG2197, sdlc-studio/reviews/verdicts/BG2197/4c53427a15de-46fcd798.txt
+> **Created:** 2026-12-23
+> **Created-by:** sdlc-studio file
+> **Raised-by:** sdlc-studio; agent; v1
+> **Raised-in-batch:** RUN-01MAHA74 - raised during the run, 2026-12-23T19:04:40Z
+
+## Summary
+
+The close-owed check excuses an epic when a retro covers every child, or when a small change accounts for at least one. An epic outside both, with one child a retro covers and another that the baseline forgives, that is Won't Implement, or that is itself an epic whose stories a retro covers, stays owed although no close is missing. Naming the epic in a retro's `Batch` clears it. The answer was the same before BG2133 and BG2197.
+
+## Reach
+
+- `.claude/skills/sdlc-studio/scripts/close_owed.py`
+
+## Steps to Reproduce
+
+1. Give a Done epic two stories, one Done and named in a retro, one Won't Implement.
+2. Run the close-owed check: the epic is listed.
+
+## Proposed Fix
+
+Judge each child once by the rule `_closed_by_the_path` applies, covered, forgiven, ruled out or accounted for by the path, whether or not a small change is among them, and judge a child epic by its own children.
+
+## Acceptance Criteria
+
+- [ ] **AC1 (invariant)** An epic is owed a close only while a child of it is open or has had no close
+- [ ] **AC2** The behaviour described is corrected: The close-owed check excuses an epic when a retro covers every child, or when a small change accounts for at least one.
+- [ ] **AC3** The proposed fix lands, pinned by a test: Judge each child once by the rule `_closed_by_the_path` applies, covered, forgiven, ruled out or accounted for by the path, whether or not a small change is...
+
+## Revision History
+
+| Date | Author | Change |
+| --- | --- | --- |
+| 2026-12-23 | sdlc-studio | Filed |
