@@ -33,11 +33,13 @@ Decide by source, never by comparing words. A project holds outside text once an
 
 - [ ] **AC1 (invariant)** No text copied from an external unit or its request prints outside the fence in a review brief's UNIT DIFF: an index row or an epic breakdown line that quotes the title is fenced, or left out by name, in the external unit's own brief and in an ordinary unit's
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::UnitDiffWorkspaceTests::test_an_index_row_quoting_an_external_title_is_never_unfenced
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC2** In a project that holds no outside text, in its files or its git history, the UNIT DIFF is byte-identical to the one printed before the change
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::UnitDiffWorkspaceTests::test_a_workspace_with_no_external_unit_has_the_same_diff
   - **Verified:** yes (2026-12-22)
 - [ ] **AC3** Once the project holds outside text, the whole UNIT DIFF, its commit subjects and the names of the files cut are inside one fence, in every unit's brief, however the text is worded
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
+  - **Verified:** yes (2026-12-23)
 
 ## Revision History
 

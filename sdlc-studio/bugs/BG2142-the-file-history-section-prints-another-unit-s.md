@@ -34,6 +34,7 @@ Decide by source, never by comparing words. A project holds outside text once an
 
 - [ ] **AC1 (invariant)** Text of an external unit, its request, its verdicts or a file that copies them is never printed outside a fence in any brief (`sprint.py lane brief`, `critic.py brief` at each tier and seat, a joint brief, a re-review, an approach brief), whichever unit the brief is for. One test plants a marked phrase in every such source and searches every brief for it
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_no_brief_prints_an_external_phrase_outside_a_fence
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC2** Both briefs of an ordinary unit that shares a file with a delivered external unit print that unit's title, findings and file names only inside the fence
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::FileHistoryFenceTests::test_an_external_units_history_is_fenced_in_an_ordinary_units_briefs
   - **Verified:** yes (2026-12-22)
@@ -42,10 +43,13 @@ Decide by source, never by comparing words. A project holds outside text once an
   - **Verified:** yes (2026-12-22)
 - [ ] **AC4 (invariant)** What a brief prints outside its fences does not depend on what the project says. In a fixture that copies, shortens and rewords an external unit's text in titles, findings, commit subjects, index and epic rows, changelog entries, code comments and file names, composing every brief twice, with all the project's prose changed between, gives the same lines outside the fences but for ids, hashes and counts
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC5** A stamp that only the git history holds still counts
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_stamp_in_the_history_alone_still_counts
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC6** A history git cannot search is read as holding outside text
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_history_git_cannot_search_is_read_as_holding_outside_text
+  - **Verified:** yes (2026-12-23)
 
 ## Revision History
 

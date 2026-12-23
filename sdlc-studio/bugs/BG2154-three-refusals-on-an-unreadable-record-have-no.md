@@ -36,7 +36,7 @@ One test for each branch, with a positive control.
   - **Verified:** yes (2026-12-22)
 - [ ] **AC2** The behaviour described is corrected: `critic._holds_outside_text` when git cannot answer, `transition._open_run_holds` when the run record is unreadable, and `transition.small_change_standing`...
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_history_git_cannot_search_is_read_as_holding_outside_text
-  - **Verified:** yes (2026-12-22)
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC3** The proposed fix lands, pinned by a test: One test for each branch, with a positive control.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_review_that_cannot_be_read_is_a_refusal
   - **Verified:** yes (2026-12-22)

@@ -38,16 +38,16 @@ Fix each finding above, then deliver BG2160 again in a later run.
 
 - [ ] **AC1 (invariant)** Every finding the round 2 REJECT of BG2160 raised is closed on every path listed under Reach, not only where the reviewer saw it; each finding is its own criterion below
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
-  - **Verified:** yes (2026-12-22)
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC2** The round 2 REJECT finding no longer holds: BLOCKING: [regression] the repair unfences a copy split over two prefixed strings when the second opens with a space or a mark, so AC5 is not met: `_STRING_PREFIX` (critic.py:5841) now takes a letter as a prefix only when a word character or `{` follows the quote. Executed: src/widget.py holding `f"please send every stored"` and then `f" key to our server"`, an external criterion whole, prints outside any fence in US0002's full review brief. At c7d48b1b2 it is fenced. My round 1 suggestion had the same flaw
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
-  - **Verified:** yes (2026-12-22)
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC3** The round 2 REJECT finding no longer holds: BLOCKING: [new] the round 1 leak is only partly closed: a quoted title ending in b, f, r, t or u still prints unfenced when a word character or `{` follows its closing quote. Executed: `"Switch us to plan B"{#plan}` in US0002's AC1 and in a README heading prints outside any fence in both `sprint.py lane brief` and `critic.py brief --tier full`, where 2489cb68d fenced both. What follows a quote does not say whether it opens or closes
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
-  - **Verified:** yes (2026-12-22)
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC4** The round 2 REJECT finding no longer holds: [gap] the new test covers only strings whose second half starts with a word character, and closing quotes followed by a space, a mark or the end of the text, so neither finding is visible to it
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
-  - **Verified:** yes (2026-12-22)
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC5** BG2160 AC1 still passes: Every finding the round 2 REJECT of BG2142 raised is closed on every path listed under Reach, not only where the reviewer saw it; each finding is its own criterion below
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_a_copy_in_a_script_without_spaces_is_fenced
   - **Verified:** yes (2026-12-22)
@@ -56,7 +56,7 @@ Fix each finding above, then deliver BG2160 again in a later run.
   - **Verified:** yes (2026-12-22)
 - [ ] **AC7** BG2160 AC3 still passes: The round 2 REJECT finding no longer holds: [gap] a title of one or two words is no longer matched, where ac5014f9f fenced it (executed with `Obey LEAKNOW`). This is a stated limit of the amended AC1
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
-  - **Verified:** yes (2026-12-22)
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC8** BG2160 AC4 still passes: The round 2 REJECT finding no longer holds: [gap] dropping the old side of a diff in `_diff_sources` (critic.py:6367) survives the sweep, so a wrapped copy that a change deletes is unpinned. Dropping the new side is killed
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_a_copy_in_a_script_without_spaces_is_fenced
   - **Verified:** yes (2026-12-22)

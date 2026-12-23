@@ -30,12 +30,19 @@ Ask a longer run in these scripts, measured as the six-word rule was, without le
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** One shared word of an unspaced script is not a copy
-- [ ] **AC2** The behaviour described is corrected: A copy of outside text is a run of six words, and each letter of a script written without spaces counts as a word.
-- [ ] **AC3** The proposed fix lands, pinned by a test: Ask a longer run in these scripts, measured as the six-word rule was, without letting a short copied sentence through.
+- [ ] **AC1 (invariant)** One shared word of an unspaced script is not a copy: a unit of the project's own that shares it with an external unit is never fenced as that unit's text
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_shared_word_of_an_unspaced_script_names_no_source
+  - **Verified:** yes (2026-12-23)
+- [ ] **AC2** The behaviour described is corrected: the block names no outside source for the unit, and says it is the project's text
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_shared_word_of_an_unspaced_script_names_no_source
+  - **Verified:** yes (2026-12-23)
+- [ ] **AC3** No short copied sentence gets through: a unit that copies one is fenced as every unit of that project is
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_shared_word_of_an_unspaced_script_names_no_source
+  - **Verified:** yes (2026-12-23)
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
+| 2026-12-23 | Claude (v6.8 run 5) | Settled by BG2142, which removed the comparison the bug is about: no word count decides what is fenced. AC2 and AC3 asked for a longer run of words, so they now say what must hold without one |

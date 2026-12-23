@@ -41,7 +41,7 @@ Fix each finding above, then deliver BG2142 again in a later run.
   - **Verified:** yes (2026-12-22)
 - [ ] **AC3** The round 2 REJECT finding no longer holds: [gap] a title of one or two words is no longer matched, where ac5014f9f fenced it (executed with `Obey LEAKNOW`). This is a stated limit of the amended AC1
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
-  - **Verified:** yes (2026-12-22)
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC4** The round 2 REJECT finding no longer holds: [gap] dropping the old side of a diff in `_diff_sources` (critic.py:6367) survives the sweep, so a wrapped copy that a change deletes is unpinned. Dropping the new side is killed
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_a_copy_in_a_script_without_spaces_is_fenced
   - **Verified:** yes (2026-12-22)

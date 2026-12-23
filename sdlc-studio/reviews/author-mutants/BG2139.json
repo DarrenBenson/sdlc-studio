@@ -1,41 +1,41 @@
 {
   "unit": "BG2139",
-  "digest": "cc611b4a9d6db09c at 2489cb68d8a9",
-  "report": "sdlc-studio/.local/lane/landed/lane-r5all/BG2139-mutation-edits.json",
+  "digest": "93604d9aa6bb392c at b61778ff7107",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5source/BG2139-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "each diff line is read alone, so a wrapped copy is missed",
+      "mutant": "diff printed outside the fence",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "return sorted(set().union(*(judge(root, t) for t in (name, *sides))))",
-      "new": "return sorted(set().union(*(judge(root, t) for t in (name, *\"\\n\".join(sides).split(\"\\n\")))))",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_no_brief_prints_an_external_phrase_outside_a_fence",
+      "old": "        body = outside_text.fence(body, sources)\n",
+      "new": "        pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "both sides of a diff are read as one text",
+      "mutant": "self-check printed outside the fence",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "for mark in \"-+\")",
-      "new": "for mark in \"@\")",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_no_brief_prints_an_external_phrase_outside_a_fence",
+      "old": "return f\"the {what} in the block below\" if fenced else sep.join(names)",
+      "new": "return sep.join(names)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a code file repeating outside text is diffed plain",
+      "mutant": "diff head printed outside the fence",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "                or bool(_diff_sources(root, name, diff)))",
-      "new": "                or False)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_no_brief_prints_an_external_phrase_outside_a_fence",
+      "old": "paths = outside_text.AFFECTS if fenced else",
+      "new": "paths = ",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a workspace record is fenced only when it repeats outside text",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "return (name.startswith((_WORKSPACE, \"changelog.d/\")) or name == \"CHANGELOG.md\"",
-      "new": "return (False",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::UnitDiffWorkspaceTests::test_an_index_row_quoting_an_external_title_is_never_unfenced",
+      "mutant": "stage printed outside the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "add.strip()], outside.get(\"sources\"))] if outside else [add]",
+      "new": "add.strip()], outside.get(\"sources\")), add] if outside else [add]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
       "result": "killed",
       "answer": ""
     }

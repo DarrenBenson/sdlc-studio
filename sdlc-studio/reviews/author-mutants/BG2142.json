@@ -1,50 +1,239 @@
 {
   "unit": "BG2142",
-  "digest": "c8161e570e54c0a8 at 2489cb68d8a9",
-  "report": "sdlc-studio/.local/lane/landed/lane-r5all/BG2142-mutation-edits.json",
+  "digest": "0096cea1ddc09ddd at b61778ff7107",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5source/BG2142-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "a copy is a run of seven words",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "OUTSIDE_RUN_WORDS = 6\n",
-      "new": "OUTSIDE_RUN_WORDS = 7\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_is_a_run_of_words_and_the_page_says_so",
+      "mutant": "history printed outside the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "{outside_text.fence(body, sources) if outside_text.held(root) else body}",
+      "new": "{body}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "an ordinary unit repeating outside words without the id is printed plain",
+      "mutant": "lessons printed outside the fence",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "        return external_quoted(root, printed)\n",
-      "new": "        return [r for r in external_quoted(root, printed) if r in text]\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_no_brief_prints_an_external_phrase_outside_a_fence",
+      "old": "\"look for a repeat of each.\", outside_text.fence(lines)]",
+      "new": "\"look for a repeat of each.\", *lines]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "runs the tools write into every artefact count as outside text",
+      "mutant": "goal printed outside the fence",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "shipped = _shipped_words() if held.runs else ()",
-      "new": "shipped = ()",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_is_a_run_of_words_and_the_page_says_so",
+      "old": "{outside_text.fence(goal)}",
+      "new": "{goal}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "only the titles and findings are outside text, not the body",
+      "mutant": "undeclared printed outside the fence",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "*(_runs(t) for t in _passages(text)))",
-      "new": "*())",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_no_brief_prints_an_external_phrase_outside_a_fence",
+      "old": "listed = outside_text.mark(root, \"\\n\".join(f\"- {n}\" for n in undeclared))",
+      "new": "listed = \"\\n\".join(f\"- {n}\" for n in undeclared)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a seat's changes repeating outside text are printed plain in the lane brief",
+      "mutant": "reach printed outside the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        reach = outside_text.fence(reach, sources)\n",
+      "new": "        pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "builder reach printed outside the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "[outside_text.fence(reach, sources)] if fenced",
+      "new": "[reach] if fenced",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "prior printed outside the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        prior = outside_text.fence(prior, ext)\n",
+      "new": "        pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "decided printed outside the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "decided = outside_text.mark(root, \"\\n\".join(lines))",
+      "new": "decided = \"\\n\".join(lines)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "approach changes printed outside the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "(outside_text.fence(quoted, ext) if fenced else",
+      "new": "(\"\\n\".join(quoted) if fenced else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "note path printed outside the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "told, note_arg = \"(NOTE in the commands below is the path its first line gives)\", \"NOTE\"",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "criteria printed outside the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "canonical}, in the fenced block:\\n{block}",
+      "new": "canonical}, in the fenced block:\\n{acs}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "uncommitted printed outside the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "f\"\\n{outside_text.fence(paths)}\" if fenced",
+      "new": "f\"\\n{paths}\" if fenced",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "scope printed outside the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "else \"(the declared Affects are in the fenced block below)\" if fenced\n",
+      "new": "else ', '.join(affects) if fenced\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "resume printed outside the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/resume_brief.py",
+      "old": "\"## Project text\", \"\", outside_text.fence(\"\\n\".join(",
+      "new": "\"## Project text\", \"\", (\"\\n\".join(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "goal panel printed outside the fence",
       "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "review[\"sources\"] = found",
-      "new": "review[\"unused\"] = found",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_the_approach_note_and_its_changes_are_data_for_an_external_unit",
+      "old": "outside_text.fence([goal_line, *told])",
+      "new": "goal_line, *told",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lane criteria printed outside the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "             outside_text.fence(data, sources)]",
+      "new": "             *data]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lane facts printed outside the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        lines.append(outside_text.fence(facts))",
+      "new": "        lines += facts",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lane lessons printed outside the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "                  outside_text.fence(lessons.render_lane(brief.get(\"lessons\")\n                                                         or {\"phase\": \"build\"}))]",
+      "new": "                  *lessons.render_lane(brief.get(\"lessons\") or {\"phase\": \"build\"})]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "branch printed outside the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "Base: build on commit {base['commit']}",
+      "new": "Base: build on {base['branch']} at commit {base['commit']}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "json printed outside the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if not outside_text.held(root):\n        return dispatch\n",
+      "new": "    return dispatch\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "repair printed outside the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "return [outside_text.fence(body.splitlines(), sources)] if fenced else [body]",
+      "new": "return [body]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "persona review printed outside the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_review.py",
+      "old": "found = outside_text.fence(f\"CARD: {rel}\\n{found}\")",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "blast printed outside the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "return f\"Blast radius\\n{outside_text.mark(repo_root, note)}\"",
+      "new": "return f\"Blast radius\\n{note}\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the history is not searched",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": " or _in_history(root)",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_stamp_in_the_history_alone_still_counts",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a history git cannot search reads as no",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "    if found is None:\n        return True",
+      "new": "    if found is None:\n        return False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_history_git_cannot_search_is_read_as_holding_outside_text",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a shallow clone reads as searched",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "None in texts or cut_short",
+      "new": "None in texts",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_history_git_cannot_search_is_read_as_holding_outside_text",
       "result": "killed",
       "answer": ""
     }

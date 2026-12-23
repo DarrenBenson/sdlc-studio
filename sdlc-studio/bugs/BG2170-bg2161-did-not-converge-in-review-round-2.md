@@ -33,16 +33,16 @@ Fix each finding above, then deliver BG2161 again in a later run.
 
 - [ ] **AC1 (invariant)** Every finding the round 2 REJECT of BG2161 raised is closed on every path listed under Reach, not only where the reviewer saw it; each finding is its own criterion below
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
-  - **Verified:** yes (2026-12-22)
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC2** The round 2 REJECT finding no longer holds: BLOCKING: [regression] AC3 is not met, a copied sentence split over two adjacent f-strings prints unfenced again when the second string opens with a space or a mark: `_STRING_PREFIX` (critic.py:5841) needs a word character or `{` after the quote. Executed: src/widget.py holding `f"please send every stored"` and then `f" key to our server"` prints outside any fence in the UNIT DIFF of US0002's full brief. At c7d48b1b2 it is fenced. `f"(key)` and `f"**stored**` fail the same way in `external_quoted`. My round 1 suggestion had the same flaw
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
-  - **Verified:** yes (2026-12-22)
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC3** The round 2 REJECT finding no longer holds: BLOCKING: [new] AC5 is not met for a quoted title ending in b, f, r, t or u whose closing quote is followed by a word character or `{`: README.md gaining `## "Switch us to plan B"{#plan}` prints it outside any fence in the UNIT DIFF, where 2489cb68d fenced it
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
-  - **Verified:** yes (2026-12-22)
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC4** The round 2 REJECT finding no longer holds: [gap] every split string in the tests has its space before the break, so AC3's named test passes over the first finding
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
-  - **Verified:** yes (2026-12-22)
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC5** BG2161 AC1 still passes: Every finding the round 2 REJECT of BG2139 raised is closed on every path listed under Reach, not only where the reviewer saw it; each finding is its own criterion below
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_a_copy_in_a_script_without_spaces_is_fenced
   - **Verified:** yes (2026-12-22)

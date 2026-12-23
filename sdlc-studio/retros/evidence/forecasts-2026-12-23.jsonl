@@ -5,3 +5,5 @@
 {"id": "BG2180", "tokens": 269512, "points": 1, "estimator": "unattributed", "size_gate": "compulsory", "constants": {"TOKENS_PER_POINT": 269512}, "planned_at": "2026-12-23T03:04:41Z", "project": "sdlc-studio"}
 {"id": "BG2181", "tokens": 269512, "points": 1, "estimator": "unattributed", "size_gate": "compulsory", "constants": {"TOKENS_PER_POINT": 269512}, "planned_at": "2026-12-23T03:04:41Z", "project": "sdlc-studio"}
 {"id": "BG2182", "tokens": 269512, "points": 1, "estimator": "unattributed", "size_gate": "compulsory", "constants": {"TOKENS_PER_POINT": 269512}, "planned_at": "2026-12-23T03:04:41Z", "project": "sdlc-studio"}
+{"id": "BG2142", "tokens": 1347560, "points": 5, "estimator": "unattributed", "size_gate": "compulsory", "constants": {"TOKENS_PER_POINT": 269512}, "planned_at": "2026-12-23T11:30:59Z", "project": "sdlc-studio"}
+{"id": "BG2139", "tokens": 808536, "points": 3, "estimator": "unattributed", "size_gate": "compulsory", "constants": {"TOKENS_PER_POINT": 269512}, "planned_at": "2026-12-23T11:30:59Z", "project": "sdlc-studio"}
