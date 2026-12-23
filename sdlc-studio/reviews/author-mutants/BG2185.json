@@ -1,0 +1,34 @@
+{
+  "unit": "BG2185",
+  "digest": "299b0e9cef734721 at 2ec962db89d2",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5low3/BG2185-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the marks are compared as they are written",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "_UNSEEN.sub(\"\", plain).translate(_PLAIN_MARKS)",
+      "new": "_UNSEEN.sub(\"\", plain)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_in_typographic_marks_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an en dash inside a word ends it",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "_EN_DASH_WITHIN.sub(\"-\", plain)",
+      "new": "plain",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_in_typographic_marks_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the page does not name a mark left out",
+      "file": ".claude/skills/sdlc-studio/reference-story.md",
+      "old": " Nor is an apostrophe or a hyphen left out of a\nword.",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_in_typographic_marks_is_fenced",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

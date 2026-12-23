@@ -1,0 +1,6 @@
+UNIT: BG2184
+BRIEF: 00cdeb96affa-f3b15437
+VERDICT: APPROVE
+ISSUES: [pre-existing] a standing REJECT from a reviewer who names no seat, such as `Sam`, is offered as `critic.py brief --unit US0901 --seat Sam`, which that command refuses with exit 2 (sprint.py:12177), the parent commit offers the same seat from the same unchanged lines
+BLOCKING: none
+RULINGS: AC1 held by execution: 1240 generated ledgers of one to three verdicts, over three seats and a reviewer with no seat, with no build seat or one built at engineering or qa, gave an empty list of owed seats exactly when `critic.second_seat_owed` was empty. AC2 and AC3 held: the bug's own ledger prints the engineering seat with its brief command, that brief is written, and the dispatch still says the reviewer must be none of the unit's authors. Three mutants (the builder's seat left out, the old slice length, the builder's seat always offered) each turned the tests red, and the class passes unmutated.

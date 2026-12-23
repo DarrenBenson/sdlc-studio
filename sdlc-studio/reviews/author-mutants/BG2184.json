@@ -1,0 +1,25 @@
+{
+  "unit": "BG2184",
+  "digest": "e188d158ec131875 at 2ec962db89d2",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5low3/BG2184-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the builder's seat is left out though its REJECT stands",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "(x != build_role or x in standing)",
+      "new": "x != build_role",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_the_seats_owed_are_those_the_closing_gate_still_needs",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the builder's seat is offered with no REJECT of its own",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "(x != build_role or x in standing)",
+      "new": "True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_the_seats_owed_are_those_the_closing_gate_still_needs",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

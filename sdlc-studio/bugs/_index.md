@@ -8,12 +8,12 @@
 | --- | --- |
 | Open | 10 |
 | In Progress | 0 |
-| Fixed | 1693 |
+| Fixed | 1694 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2184** |
+| **Total** | **2185** |
 
 ## All Bugs
 
@@ -436,8 +436,9 @@
 | [BG2181](BG2181-the-reviewer-family-setting-reads-off-as-any.md) | The reviewer family setting reads off as any, though the page says such a value is refused | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2182](BG2182-two-routes-that-record-a-review-cannot-name.md) | Three routes that record a review cannot name its model, and two do not say so | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2183](BG2183-a-small-change-closes-on-criteria-that-were.md) | A small change closes on criteria that were changed after its review approved it | Open | Low | 2026-12-23 | 2026-12-23 |
-| [BG2184](BG2184-the-review-dispatch-says-no-review-is-owed.md) | The review dispatch says no review is owed while a REJECT from the builder's own seat stands | Open | Low | 2026-12-23 | 2026-12-23 |
+| [BG2184](BG2184-the-review-dispatch-says-no-review-is-owed.md) | The review dispatch says no review is owed while a REJECT from the builder's own seat stands | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2185](BG2185-a-copy-of-outside-text-with-curly-quotes.md) | A copy of outside text with curly quotes or non-breaking hyphens is not fenced, and the page does not say so | Open | Low | 2026-12-23 | 2026-12-23 |
+| [BG2186](BG2186-a-close-that-fails-after-its-status-write.md) | A close that fails after its status write keeps an unknown reviewer model and does not warn | Open | Low | 2026-12-23 | 2026-12-23 |
 
 ## Archived Releases
 
