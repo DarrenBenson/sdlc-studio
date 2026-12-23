@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 14 |
+| Open | 15 |
 | In Progress | 0 |
 | Fixed | 1699 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2194** |
+| **Total** | **2195** |
 
 ## All Bugs
 
@@ -448,6 +448,7 @@
 | [BG2193](BG2193-the-review-brief-prints-its-revert-check-command.md) | The review brief prints its revert-check command with a path most projects do not have | Open | Low | 2026-12-23 | 2026-12-23 |
 | [BG2194](BG2194-the-review-brief-asks-for-the-verdict-block.md) | The review brief asks for the verdict block back and later says not to return it | Open | Low | 2026-12-23 | 2026-12-23 |
 | [BG2195](BG2195-the-first-brief-in-a-new-checkout-waits.md) | The first brief in a new checkout waits about 13 seconds for the history search | Open | Low | 2026-12-23 | 2026-12-23 |
+| [BG2196](BG2196-the-persona-check-passes-a-seat-card-that.md) | The persona check passes a seat card that calls a cast member by the wrong role without the word persona | Open | Low | 2026-12-23 | 2026-12-23 |
 
 ## Archived Releases
 
