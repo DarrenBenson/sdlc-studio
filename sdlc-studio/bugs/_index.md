@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 11 |
+| Open | 14 |
 | In Progress | 0 |
 | Fixed | 1699 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2191** |
+| **Total** | **2194** |
 
 ## All Bugs
 
@@ -445,6 +445,9 @@
 | [BG2190](BG2190-the-evidence-pack-gives-a-unit-two-reports.md) | The evidence pack gives a unit two reports delivered the same heading twice | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2191](BG2191-a-test-of-bg2087-s-changelog-text-fails.md) | A test of BG2087's changelog text fails once a release cut moves the fragments | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2192](BG2192-two-tests-let-a-warning-they-cause-through.md) | Two tests let a warning they cause through to a passing run's output | Fixed | Low | 2026-12-23 | 2026-12-23 |
+| [BG2193](BG2193-the-review-brief-prints-its-revert-check-command.md) | The review brief prints its revert-check command with a path most projects do not have | Open | Low | 2026-12-23 | 2026-12-23 |
+| [BG2194](BG2194-the-review-brief-asks-for-the-verdict-block.md) | The review brief asks for the verdict block back and later says not to return it | Open | Low | 2026-12-23 | 2026-12-23 |
+| [BG2195](BG2195-the-first-brief-in-a-new-checkout-waits.md) | The first brief in a new checkout waits about 13 seconds for the history search | Open | Low | 2026-12-23 | 2026-12-23 |
 
 ## Archived Releases
 
