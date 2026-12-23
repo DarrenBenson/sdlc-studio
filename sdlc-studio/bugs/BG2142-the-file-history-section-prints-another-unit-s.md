@@ -4,10 +4,10 @@
 > **Created:** 2026-12-22
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/reference-story.md, .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py, changelog.d/BG2142.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/persona_memory.py, .claude/skills/sdlc-studio/scripts/persona_review.py, .claude/skills/sdlc-studio/scripts/lib/outside_text.py, .claude/skills/sdlc-studio/scripts/lib/resume_brief.py, .claude/skills/sdlc-studio/scripts/lib/sdlc_md.py, .claude/skills/sdlc-studio/reference-story.md, docs/release-notes-v6.8.0.md, docs/existing-users.md, CHANGELOG.md, sdlc-studio/trd.md, .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_several_units.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_run.py, sdlc-studio/bugs/BG2154-three-refusals-on-an-unreadable-record-have-no.md, sdlc-studio/bugs/BG2160-bg2142-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2169-bg2160-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2170-bg2161-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2173-bg2169-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2174-bg2170-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2176-a-copy-of-outside-text-with-invisible-characters.md, sdlc-studio/bugs/BG2178-bg2176-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2179-the-outside-text-page-states-its-limits-and.md, sdlc-studio/bugs/BG2180-the-outside-text-test-file-takes-over-three.md, sdlc-studio/bugs/BG2185-a-copy-of-outside-text-with-curly-quotes.md
 > **Origin:** gap (US1391)
 > **Severity:** Medium
-> **Points:** 1
+> **Points:** 5
 
 ## Summary
 
@@ -28,18 +28,24 @@
 
 ## Proposed Fix
 
-Ask `external_sources` for each unit the history section names, and print an external unit's title and findings inside the same fence its own brief uses. A history holding no external unit stays byte-identical.
+Decide by source, never by comparing words. A project holds outside text once an artefact in it, or in its git history, is stamped `Provenance: external`. From then on every brief prints the text it reads from the project only inside a fence marked as data, whichever unit the brief is of. Outside a fence stay the tool's own words, the seat card, the shipped practices, ids, commit hashes and numbers. The copy matcher, its limits and its tests go. A project that never held such a stamp keeps its briefs.
 
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Text of an external unit, its request, its verdicts or a file that copies them is never printed outside a fence in any brief (`sprint.py lane brief`, `critic.py brief` at each tier and seat, a joint brief, a re-review, an approach brief), whichever unit the brief is for. One test plants a marked phrase in every such source and searches every brief for it
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_no_brief_prints_an_external_phrase_outside_a_fence
-- [ ] **AC2** Both briefs of an ordinary unit that shares a file with a delivered external unit print that unit's title and findings only inside the fence
+- [ ] **AC2** Both briefs of an ordinary unit that shares a file with a delivered external unit print that unit's title, findings and file names only inside the fence
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::FileHistoryFenceTests::test_an_external_units_history_is_fenced_in_an_ordinary_units_briefs
   - **Verified:** yes (2026-12-22)
-- [ ] **AC3** A history section that names no external unit is byte-identical to the one printed before the change, and `reconcile.strip_file_history` still removes the whole section, fenced or not
+- [ ] **AC3** In a project that holds no outside text, in its files or its git history, a history section is byte-identical to the one printed before the change, and `reconcile.strip_file_history` still removes the whole section, fenced or not
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::FileHistoryFenceTests::test_a_history_with_no_external_unit_is_unchanged_and_both_forms_strip
   - **Verified:** yes (2026-12-22)
+- [ ] **AC4 (invariant)** What a brief prints outside its fences does not depend on what the project says. In a fixture that copies, shortens and rewords an external unit's text in titles, findings, commit subjects, index and epic rows, changelog entries, code comments and file names, composing every brief twice, with all the project's prose changed between, gives the same lines outside the fences but for ids, hashes and counts
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
+- [ ] **AC5** A stamp that only the git history holds still counts
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_stamp_in_the_history_alone_still_counts
+- [ ] **AC6** A history git cannot search is read as holding outside text
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_history_git_cannot_search_is_read_as_holding_outside_text
 
 ## Revision History
 
@@ -50,3 +56,4 @@ Ask `external_sources` for each unit the history section names, and print an ext
 | 2026-12-22 | Claude (v6.8 run 5) | AC1 states the rule that decides a copy, after the round 1 REJECT |
 | 2026-12-22 | Claude (v6.8 run 5) | Closed on AC1 as reworded. The wording is provisional: Darren has been asked and has not ruled, and can hold this bug open before the tag |
 | 2026-12-23 | Claude (v6.8 run 5) | Reopened by Darren Benson's ruling (D0746): AC1 is again the promise as it stood before the limit. Its test holds only the limited rule, so its Verified stamp is removed. Turned down, kept here as it read: "A copy is a run of 6 consecutive words of an external artefact's body or of a finding recorded against it, compared without case, markdown, punctuation or line breaks, or a title or finding of three to five words whole; a run mostly of paths, ids or numbers, or one the tools write into every artefact, is not one, and a paraphrase cannot be detected" |
+| 2026-12-23 | Claude (v6.8 run 5) | AC3 is now about the project, not the section: once a project holds outside text every section is fenced, because no reader can tell a reworded copy from the project's own words, which is what the promise in AC1 needs. AC2 takes in file names, which can carry a sentence. AC4 to AC6 added. The fix is by source, 5 points. The pages of eleven older bugs are in its Affects because their criteria named tests of the comparison it removes |
