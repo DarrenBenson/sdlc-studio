@@ -31,12 +31,16 @@ In `_breakdown_child_ids`, set aside a child of a type that no retro batch can n
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** An epic is not owed a close because of a child that no retro can cover
-- [ ] **AC2** The behaviour described is corrected: The close-owed check counts every artefact whose `Epic:` field names an epic as one of its children.
-- [ ] **AC3** The proposed fix lands, pinned by a test: In `_breakdown_child_ids`, set aside a child of a type that no retro batch can name, as it already does when only the breakdown names one.
+- [ ] **AC1 (invariant)** A plan, test spec or change request that names an epic as its `Epic:`, whatever its status, neither leaves the epic owed a close nor is reported as a fault in its breakdown
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::DeadBreakdownIdTests::test_an_artefact_no_retro_can_cover_does_not_hold_its_epic
+  - **Verified:** yes (2026-12-23)
+- [ ] **AC2** An epic stays owed while a story or bug under it has had no close, and where no delivery unit names it
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::DeadBreakdownIdTests::test_an_artefact_no_retro_can_cover_does_not_hold_its_epic
+  - **Verified:** yes (2026-12-23)
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-23 | sdlc-studio | Filed |
+| 2026-12-23 | Claude (v6.8 run 5) | Criteria written against the fix |

@@ -220,6 +220,28 @@ class DeadBreakdownIdTests(CloseOwedBase):
         ids = {cid for cid, _ in close_owed.owed(self.root)["owed"]}
         self.assertNotIn("EP0100", ids, "an RFC is a discovery item and never appears in a Batch")
 
+    def test_an_artefact_no_retro_can_cover_does_not_hold_its_epic(self) -> None:
+        """BG2197: a plan, a test spec or a CR may name the epic in its `Epic:` field, as the
+        shipped plan and test spec templates do. MUTANTS: every artefact naming the epic is
+        demanded; a delivery unit is set aside with them; the set-aside one is reported as a
+        fault in the breakdown; an epic with no delivery unit left is forgiven."""
+        others = {"plans/PL0001": "Complete", "test-specs/TS0001": "Complete",
+                  "change-requests/CR0001": "Complete", "plans/PL0002": "Draft"}
+        _epic(self.root, "EP0100", "Done")
+        for stem, status in others.items():
+            rid = stem.split("/")[1]
+            _write(self.root / "sdlc-studio" / f"{stem}-x.md",
+                   f"# {rid}: x\n\n> **Status:** {status}\n> **Epic:** EP0100\n")
+        self.assertIn(["EP0100", "epic"], self._owed(), "no delivery unit derived it")
+        _story_in(self.root, "US0001", "Done", "EP0100")
+        self.assertIn(["EP0100", "epic"], self._owed(), "its story has had no close")
+        _retro(self.root, "RETRO0001", "US0001")
+        self.assertEqual(self._owed(), [])
+        self.assertEqual(close_owed.owed(self.root)["dead_breakdown_ids"], [])
+
+    def _owed(self) -> list[list[str]]:
+        return [list(u) for u in close_owed.owed(self.root)["owed"]]
+
     def test_the_dead_id_is_reported_not_silently_forgiven(self) -> None:
         """Forgiving without surfacing would trade a false debt for a hidden defect."""
         self._epic_with_breakdown("US0001", "US9999")

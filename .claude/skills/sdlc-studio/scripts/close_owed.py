@@ -521,12 +521,16 @@ def _breakdown_child_ids(root: Path, cid: str, known: set[str]) -> tuple[set[str
     excluded from the demand and returned separately to be REPORTED: the id is still a real
     defect in the breakdown, and forgiving it silently would trade a false debt for a hidden
     fault.
+
+    An artefact that names the epic as its parent and is no delivery unit (a plan, a test spec, a
+    CR) is set aside too. It is no fault in the breakdown, so it is not reported.
     """
     import reconcile  # noqa: PLC0415 - lazy, like the chain's other sibling imports
     found = sdlc_md.find_by_id(root, cid)     # one full-tree scan, not one per branch
     declared = (reconcile.declared_breakdown_ids(sdlc_md.read_text_safe(found[0]))
                 if found else [])
-    coverable = {sdlc_md.norm_id(c) for c, *_ in sdlc_md.children_of(root, cid)}
+    coverable = {sdlc_md.norm_id(c) for c, type_ in sdlc_md.children_of(root, cid)
+                 if type_ in DELIVERY_TYPES}
     dead: set[str] = set()
     for raw in declared:
         norm = sdlc_md.norm_id(raw)
