@@ -4202,14 +4202,45 @@ class TestSelectionTests(unittest.TestCase):
             self.assertIn("3 of", r["reason"])
             self.assertIn("inventory test(s) a changed list is checked by", r["reason"])
 
+    def _bg2087_text(self, repo: Path) -> str:
+        """BG2087's changelog text: its fragment, or, once a release cut has moved that, its one
+        entry in CHANGELOG.md. No entry, or more than one, fails the test that asks."""
+        fragment = repo / "changelog.d" / "BG2087.md"
+        if fragment.exists():
+            return fragment.read_text(encoding="utf-8")
+        log = (repo / "CHANGELOG.md").read_text(encoding="utf-8")
+        found = re.findall(r"^- \*\*BG2087:.*(?:\n(?!- |#).*)*", log, re.M)
+        self.assertEqual(1, len(found), "one BG2087 entry in CHANGELOG.md")
+        return found[0]
+
+    def test_the_changelog_text_is_read_before_and_after_a_cut(self):
+        """BG2191: a cut moves the fragment into CHANGELOG.md, and the text is read from there,
+        whole and without its neighbours. MUTANTS: the changelog is read while the fragment
+        stands; the whole changelog is returned; the entry stops at its first line; a missing or
+        a doubled entry is let through."""
+        entry = "- **BG2087: a title.** One\n  two `three`.\n"
+        log = f"# Changelog\n\n### Fixed\n\n- before (BG2087)\n{entry}- after\n\n## [1.0.0]\n"
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "changelog.d").mkdir()
+            fragment = root / "changelog.d" / "BG2087.md"
+            fragment.write_text("the fragment\n", encoding="utf-8")
+            (root / "CHANGELOG.md").write_text(log, encoding="utf-8")
+            self.assertEqual("the fragment\n", self._bg2087_text(root))
+            fragment.unlink()
+            self.assertEqual(entry.rstrip("\n"), self._bg2087_text(root).rstrip("\n"))
+            for bad in (log.replace(entry, ""), log.replace(entry, entry * 2)):
+                (root / "CHANGELOG.md").write_text(bad, encoding="utf-8")
+                with self.assertRaises(AssertionError):
+                    self._bg2087_text(root)
+
     def test_the_fragment_answers_the_product_seat_reject(self):
         """The run 1 product-seat REJECT, answered in the fragment as well as the code: the
         noise selector is named as the class it is (the REJECT's deferral claim is gone, and
         no sentence says the check waits for the push where pytest is absent), and the bug's
         Reach line naming `tools/test_selection.py` is corrected, since that file exists in
         no commit and the selection lives in gate.py."""
-        text = (REPO / "changelog.d" / "BG2087.md").read_text(encoding="utf-8")
-        flat = " ".join(text.split())
+        flat = " ".join(self._bg2087_text(REPO).split())
         self.assertIn("tools/tests/test_test_noise.py::NoiseBudgetEntryTests", flat)
         self.assertNotRegex(flat, r"(?i)left to the push|where pytest is absent|defer")
         self.assertIn("`tools/test_selection.py`", flat)

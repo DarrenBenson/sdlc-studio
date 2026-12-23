@@ -8,12 +8,12 @@
 | --- | --- |
 | Open | 9 |
 | In Progress | 0 |
-| Fixed | 1699 |
+| Fixed | 1700 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2189** |
+| **Total** | **2190** |
 
 ## All Bugs
 
@@ -443,6 +443,7 @@
 | [BG2188](BG2188-a-review-kept-after-its-carry-fails-does.md) | A review kept after its carry fails does not warn that its model is unknown on two routes | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2189](BG2189-the-review-dispatch-crashes-on-a-reviewer-id.md) | The review dispatch crashes on a reviewer id too long to be a file name | Open | Low | 2026-12-23 | 2026-12-23 |
 | [BG2190](BG2190-the-evidence-pack-gives-a-unit-two-reports.md) | The evidence pack gives a unit two reports delivered the same heading twice | Fixed | Low | 2026-12-23 | 2026-12-23 |
+| [BG2191](BG2191-a-test-of-bg2087-s-changelog-text-fails.md) | A test of BG2087's changelog text fails once a release cut moves the fragments | Fixed | Low | 2026-12-23 | 2026-12-23 |
 
 ## Archived Releases
 
