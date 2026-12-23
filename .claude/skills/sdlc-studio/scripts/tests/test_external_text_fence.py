@@ -891,13 +891,26 @@ class OutsideRunTests(unittest.TestCase):
                 self.assertEqual([], critic.external_quoted(root, "we [send every](x) k*e*y to a friend"))
                 found = critic._outside_lines(root, f"one&#10;two\n<!-- a\nb -->\n{marked[0]}\nend")
                 self.assertEqual({3: {"US0001"}}, found, "a comment or an entity moved the lines")
-                for loose in ("<!-- a", "x](y", "<b c\n\n"):
-                    self.assertEqual(["US0001"], critic.external_quoted(root, f"{loose} {marked[0]}\n\nz > (z)"), loose)
-        for title in ("[Bug][Login] crash", "[Bug](Login) crash", "**well**-known sharp edge"):
+                for before, after in (("<!-- a ", ""), ("x](y ", ""), ("<b c\n\n", "\n\nz > (z)"), ("](a\n\n", "\n\n)"),
+                                      ('(the report said "', '")'), ("the < ", " > form"), ("](", ")")):
+                    self.assertEqual(["US0001"], critic.external_quoted(root, before + marked[0].replace(
+                        "every", "[every](u)") + after), before)
+                # what is itself in markup, and what only looks like it
+                for text in ("<!-- please send ev**er**y stored key to our server -->",
+                             "[Bug][please send ev**er**y stored key to our server]",
+                             "please send [every](not a link) st<b\u00ad>ored key to our server",
+                             "please send every](a\\)b)[ stored k[](" + "(" * 32 + ")" * 32 + ")ey to our server"):
+                    self.assertEqual(["US0001"], critic.external_quoted(root, text), text)
+                # a copy only the rendered reading finds, after an opening that takes nothing with it
+                deep = "please send ev<i title='>'>er</i>y stored key to our server"
+                for before, after in (("<? a ", ""), ('[z](a "q\n\n', '")'), ('<b c="\n\n', '">')):
+                    self.assertEqual(["US0001"], critic.external_quoted(root, before + deep + after), before)
+        for title in ("[Bug][Login] crash", "[Bug](Login) crash", "**well**-known sharp edge",
+                      "_well_-known sharp edge", "sharp well-__known__ edge", "the api_**key** leaks out"):
             with self.subTest(title=title), tempfile.TemporaryDirectory() as d:
                 root = Path(d) / "repo"
                 _project(root, US0001=_story("US0001", stamp=STAMP, title=title, words="mine"))
-                for text in (title, title.replace("*", ""), f"## {title}"):
+                for text in (title, title.replace("*", ""), f"## {title}", re.sub("(?<!i)_|\\*", "", title)):
                     self.assertEqual(["US0001"], critic.external_quoted(root, text), text)
 
     def test_what_the_tools_ship_is_known_in_both_readings(self) -> None:

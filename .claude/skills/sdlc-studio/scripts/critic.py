@@ -5867,15 +5867,23 @@ _UNSEEN = re.compile("[\x00-\x08\x0e-\x1b\x7f-\x84\x86-\x9f\u00ad\u034f\u061c\u1
                      "\u180b-\u180f\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff"
                      "\uffa0\ufff0-\ufffb\U0001bca0-\U0001bca3\U0001d173-\U0001d17a"
                      "\U000e0000-\U000e0fff]")
+#: The marks of markdown, less the underscore, which `_joined` takes out, and the controls that are white space
+#: only to a program.
+_MARKS = r"[*`~\[\]\x0b\x0c\x1c-\x1f]"
 #: What markdown and HTML do not show, by how each opens: a comment and its kind (`_MARK_ENDS`), a
-#: tag, whose quoted attribute may hold a `>`, what follows a link's text, a footnote's mark, the
-#: marks themselves, and the controls that are white space only to a program.
-_MARKUP = re.compile(r"""<!--|<\?|<!\[cdata\[|<![a-z]|</?[a-z](?:"[^"]*"|'[^']*'|[^<>"'\n]|\n(?![ \t]*\n))*>"""
-                     r"|\]\(|\]\[[^\[\]]*\]|\[\^[^\[\]\s]+\]|[*`~\[\]\x0b\x0c\x1c-\x1f]", re.I)
+#: tag, what follows a link's text, a footnote's mark, and the marks themselves.
+_MARKUP = re.compile(r"""<!--|<\?|<!\[cdata\[|<![a-z]|</[a-z][a-z0-9-]*\s*>|<[a-z][a-z0-9-]*"""
+                     r"""(?:\s+[a-z_:][\w.:-]*(?:\s*=\s*(?:[^\s"'=<>`]+|'[^']*'|"[^"]*"))?)*\s*/?>"""
+                     rf"|\]\(|\]\[[^\[\]]*\]|\[\^[^\[\]\s]+\]|{_MARKS}", re.I)
 _MARK_ENDS = {"<!--": "-->", "<?": "?>", "<![cdata[": "]]>", "<!": ">"}
-#: What settles which `)` ends a link: an escape, a title before one, an address in `<>`, and the
-#: blank line no link crosses.
-_LINK_PART = re.compile(r"""\\.|\s(?:"[^"]*"|'[^']*')\s*(?=\))|<[^<>\n]*>|[()]|\n[ \t]*\n""")
+#: The parts of what a link's `](` opens: an address in `<>`, the parts of a bare one, and what
+#: ends it, a title before it or not.
+_LINK_ANGLE = re.compile(r"\s*(?:<(?:\\.|[^<>\\\n])*>)?")
+_LINK_ADDRESS = re.compile(r"\\.?|[^\s()\\]+|[()]|\s")
+_LINK_CLOSE = re.compile(r"""(?:\s+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\)))?\s*\)""", re.S)
+#: What looks like a tag or what follows a link's text, on one line, and may be neither.
+_LIKE_MARKUP = re.compile(rf"</?[a-z][^<>\n]*>|\]\((?:[^()\n]|\([^()\n]*\))*\)|\]\[[^\[\]\n]*\]|{_MARKS}", re.I)
+_BLANK_LINE = re.compile(r"\n[ \t]*\n")
 #: Follows such a letter that a quote follows, so `_words` can tell it.
 _QUOTED = "\x01"
 #: A field's name, on a metadata line or on the `Verified` line a run of the criteria writes.
@@ -5894,23 +5902,31 @@ class _Outside(NamedTuple):
     runs: dict[tuple[str, ...], dict[tuple[str, ...], set[str]]]
 
 
+def _link_end(text: str, at: int) -> int:
+    """Where the link whose `](` ends at `at` ends, or -1 when it is no link, as markdown reads one:
+    an address without white space, its brackets paired and at most 32 deep, then a title or none."""
+    start, depth = at, 0
+    at = _LINK_ANGLE.match(text, at).end()
+    if text[at - 1] != ">":
+        for part in _LINK_ADDRESS.finditer(text, at):
+            depth += {"(": 1, ")": -1}.get(part[0], 0)
+            if depth < 0 or depth > 32 or part[0].isspace():
+                break
+            at = part.end()
+    close = _LINK_CLOSE.match(text, at) if depth < 1 else None
+    return close.end() if close and not _BLANK_LINE.search(text, start, close.end()) else -1
+
+
 def _rendered(text: str) -> str:
     """`text` less its markup (`_MARKUP`), with nothing in its place, so a mark inside a word leaves
     the word whole, and a line break that went with it put after the word."""
-    ends, opened = {}, []
-    for part in _LINK_PART.finditer(text):
-        if part[0] == "(":
-            opened.append(part.start())
-        elif part[0] == ")" and opened:
-            ends[opened.pop()] = part.end()
-        elif not part[0].strip():
-            opened.clear()
     out, at, unclosed = [], 0, set()
     while mark := _MARKUP.search(text, at):
         out.append(text[at:mark.start()])
         at, name = mark.end(), mark[0].lower()
         if name == "](":
-            at = ends.get(at - 1, at - 1)
+            found = _link_end(text, at)
+            at = found if found > 0 else at - 1
         elif end := _MARK_ENDS.get(name if name in _MARK_ENDS else name[:2] if name[:2] == "<!" else ""):
             # one never closed is text, and so is each after it
             found = -1 if end in unclosed else text.find(end, mark.start() + 2)
@@ -5919,19 +5935,24 @@ def _rendered(text: str) -> str:
                 out.append(mark[0])
             else:
                 at = found + len(end)
+        elif _BLANK_LINE.search(mark[0]):
+            at = mark.start() + 1  # no tag or label crosses a blank line
+            out.append(mark[0][0])
         out.append("\0" * text.count("\n", mark.start(), at))
     out.append(text[at:])
     return re.sub(r"\0\S*", lambda m: m[0].replace("\0", "") + "\n" * m[0].count("\0"), "".join(out))
 
 
 def _readings(text: str) -> list[str]:
-    """`text` as it is written and, where that differs, as it reads once rendered (`_rendered`),
-    its lines kept. A copy is looked for in both, from both readings of its source: the second
-    finds one marked up another way, and the first keeps what the second takes for markup, as it
-    does two labels in brackets side by side, or a link's title."""
-    text = "\n".join(html.unescape(line).replace("\n", " ").replace("\0", "") for line in text.split("\n"))
-    shown = _rendered(text)
-    return [text] if shown == text else [text, shown]
+    """`text` in each way a reader may take it, its lines kept, and a copy is looked for in each,
+    from each reading of its source: as it is written, which keeps what the others take for markup,
+    as they do two labels in brackets side by side or a link's title; less its marks alone
+    (`_MARKS`), for such text marked up itself, as in a comment; less what looks like markup
+    (`_LIKE_MARKUP`), for a tag or link written wrong; and as it reads once rendered."""
+    text = "\n".join(html.unescape(line).replace("\n", " ") for line in text.split("\n"))
+    text = text.replace("\0", "")
+    return list(dict.fromkeys((text, re.sub(_MARKS, "", text),
+                               _LIKE_MARKUP.sub("", text), _rendered(text))))
 
 
 def _words(text: str) -> list[tuple[str, int, bool]]:
@@ -5955,6 +5976,12 @@ def _words(text: str) -> list[tuple[str, int, bool]]:
     return out
 
 
+def _joined(word: str) -> str:
+    """`word` as it is compared: less its underscores, which are marks at some places in markdown
+    and the name's own at others, as in `api_key`, so they tell no copy from its source."""
+    return word.replace("_", "")
+
+
 def _bare(words: tuple[str, ...]) -> tuple[str, ...]:
     """`words` less those a string can open with."""
     return tuple(w for w in words if not _PREFIX_WORD.fullmatch(w))
@@ -5972,7 +5999,7 @@ def _runs(text: str, whole: bool = False) -> set[tuple[str, ...]]:
             size = len(words)
         runs |= {tuple(w for w, _n, quoted in words[i:i + size] if own or not quoted)
                  for i in range(len(words) - size + 1) for own in (True, False)}
-    return {run for run in runs if sum(bool(_PROSE_WORD.fullmatch(w)) for w in run) * 2 > len(run)}
+    return {tuple(map(_joined, run)) for run in runs if sum(bool(_PROSE_WORD.fullmatch(w)) for w in run) * 2 > len(run)}
 
 
 def _passages(text: str) -> list[str]:
@@ -6003,7 +6030,8 @@ def _shipped_words() -> tuple[tuple[str, ...], ...]:
     texts += [re.sub(r"\{[^{}\n]*\}", "0", sdlc_md.read_text_safe(here / name))
               for name in _ARTEFACT_WRITERS]
     words = [w for text in texts for shown in _readings(text) for w in [*_words(shown), ("", 0, False)]]
-    return tuple(w for w, _n, _q in words), tuple(w for w, _n, quoted in words if not quoted)
+    return (tuple(_joined(w) for w, _n, _q in words),
+            tuple(_joined(w) for w, _n, quoted in words if not quoted))
 
 
 def _outside(root: Path | str) -> _Outside:
@@ -6072,8 +6100,8 @@ def _outside_lines(root: Path | str, text: str) -> dict[int, set[str]]:
     outside text, or a shorter copy of its body, is printed as the project's own."""
     held = _outside(root)
     found: dict[int, set[str]] = {}
-    for words in map(_words, _readings(text) if held.runs else ()):
-        _mark_copies(held, words, found)
+    for shown in _readings(text) if held.runs else ():
+        _mark_copies(held, [(_joined(w), n, q) for w, n, q in _words(shown)], found)
     return found
 
 

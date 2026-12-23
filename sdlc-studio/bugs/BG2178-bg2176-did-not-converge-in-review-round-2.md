@@ -44,7 +44,7 @@ Fix each finding above, then deliver BG2176 again in a later run.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_markup_left_open_is_read_in_one_pass
 - [ ] **AC6** BG2176 AC1 still passes: A copy that differs from its source only in characters that print as nothing, or in how an accented letter is stored, is fenced as its source is. A letter swapped for a look-alike of another alphabet is outside this
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_with_characters_nobody_sees_is_fenced
-- [ ] **AC7** BG2176 AC2 still passes: A copy or its source marked up another way is fenced too: a markdown mark, an HTML tag or a comment inside a word, or a link on some or part of its words. What a link's title says is still compared
+- [ ] **AC7** BG2176 AC2 still passes: A copy or its source marked up another way is fenced too: a markdown mark, an HTML tag or a comment inside a word, or a link on some or part of its words. What a link's title says is still compared. Markup that a quote's or a list's own marks break in two is outside this
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced
 - [ ] **AC8** BG2176 AC3 still passes: The proposed fix lands, pinned by a test: Drop the characters that print as nothing from both sides, and store accented letters one way, before the words are compared.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_with_characters_nobody_sees_is_fenced
@@ -55,3 +55,4 @@ Fix each finding above, then deliver BG2176 again in a later run.
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
 | 2026-12-22 | Claude (v6.8 run 5) | Groomed in the same run: each finding names the test that holds it |
+| 2026-12-23 | Claude (v6.8 run 5) | Round 1 REJECT answered: links and tags are read by markdown's own rules from their own opening, underscores are left out of the comparison, and random mark-ups were checked against markdown-it. AC7 states BG2176 AC2's limit |

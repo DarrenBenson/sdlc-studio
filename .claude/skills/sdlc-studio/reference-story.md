@@ -230,7 +230,7 @@ and says it is data. They find a copy of it in any other text by one rule: a run
 words of an external artefact's body or of a finding recorded against it, or a title or finding of
 three to five words whole, leaving out what the tools write and a run mostly of paths, ids or
 numbers. Each letter of a script written with no spaces between words, such as Japanese, Chinese
-or Thai, counts as a word. Each text is compared as written and as it reads once rendered,
+or Thai, counts as a word. Each text is compared as written, less its marks, and as it reads once rendered,
 less its markdown and HTML marks, tags, comments, link addresses and footnote marks, and
 characters that print as nothing. A letter swapped for a look-alike of another alphabet is not
 seen through, nor is a tag or a link that a quote's or a list's own marks break in two. The project's own text that repeats such a run is fenced too. A
