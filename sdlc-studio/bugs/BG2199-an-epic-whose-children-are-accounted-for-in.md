@@ -39,3 +39,4 @@ Judge each child once by the rule `_closed_by_the_path` applies, covered, forgiv
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-23 | sdlc-studio | Filed |
+| 2026-12-23 | Claude (v6.8 run 5) | Left for v6.9, with BG2152. BG2133, BG2197 and this bug each came out of the review of the fix before it, so the epic-close check needs one look at the whole rule, not another patch |
