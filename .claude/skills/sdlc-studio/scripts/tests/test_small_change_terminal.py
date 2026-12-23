@@ -181,6 +181,49 @@ class SmallChangeTerminalTests(_Fixture):
         status = self._run("status.py", "hint")
         self.assertNotIn("close is owed", self._out(status))
 
+    def _epic(self, *children: str) -> None:
+        """EP0100, Done, whose Story Breakdown names `children`."""
+        path = self.root / "sdlc-studio" / "epics" / "EP0100-an-epic.md"
+        path.parent.mkdir(exist_ok=True)
+        path.write_text("# EP0100: an epic\n\n> **Status:** Done\n\n## Story Breakdown\n\n"
+                        + "".join(f"- [x] {c}: a child\n" for c in children), encoding="utf-8")
+
+    def _child(self, uid: str, status: str, field: str = "") -> None:
+        text = _BUG.replace("BG0001", uid).replace("> **Status:** Open", f"> **Status:** {status}")
+        self.assertIn(status, text)
+        if field:
+            text = text.replace("> **Severity:**", f"> **Small-change:** {field}\n> **Severity:**")
+        (self.root / "sdlc-studio" / "bugs" / f"{uid}-x.md").write_text(text, encoding="utf-8")
+
+    def _owed(self) -> list[str]:
+        proc = self._run("close_owed.py", "detect", "--format", "json")
+        return sorted(cid for cid, _type in json.loads(proc.stdout)["owed"])
+
+    def test_an_epic_closed_by_a_small_change_owes_no_close(self) -> None:
+        """BG2133 AC1 to AC3, by the bug's own steps: the epic's last open child closes on the
+        path. Beside it a child the baseline forgives and one ruled out owe nothing either.
+        MUTANTS: the epic is owed; any child on the path excuses the epic, whatever the others
+        owe; a child still open, or on the path and unreviewed, is passed over; an epic none of
+        whose children took the path is excused."""
+        self._child("BG0002", "Fixed")
+        self.assertEqual(0, self._run("close_owed.py", "baseline").returncode)
+        self._child("BG0003", "Won't Fix")
+        self._epic("BG0001")
+        self._verdict("APPROVE", "qa", "dev", "light")
+        self.assertEqual(["EP0100"], self._owed(), "its only child is approved and still open")
+        self.assertEqual(0, self._set().returncode)
+        self.assertEqual([], self._owed())
+        self._epic("BG0001", "BG0002", "BG0003")
+        self.assertEqual([], self._owed())
+        self._child("BG0004", "In Progress")
+        self._epic("BG0001", "BG0004")
+        self.assertEqual(["EP0100"], self._owed())
+        self._child("BG0004", "Fixed", self._base())
+        self.assertEqual(["BG0004", "EP0100"], self._owed())
+        (self.root / "sdlc-studio" / "bugs" / "BG0004-x.md").unlink()
+        self._epic("BG0002", "BG0003")
+        self.assertEqual(["EP0100"], self._owed())
+
     def test_a_runless_fix_off_the_path_still_owes_a_close(self) -> None:
         """AC5. MUTANT: close_owed excuses every unit no run held, forgiving the skipped close it
         exists to detect. Also owed: a unit carrying the field that was forced closed unreviewed,

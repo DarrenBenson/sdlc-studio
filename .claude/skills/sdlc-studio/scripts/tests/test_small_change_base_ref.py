@@ -1,5 +1,6 @@
 """The brief, revert-check and the line-coverage report read one base for a unit: the run that
-holds it, else the commit its `Small-change` field recorded, never a run about other work.
+holds it, or the earlier base it had on the small-change path, else the commit its `Small-change`
+field recorded, never a run about other work.
 Each test drives the shipped CLIs against a throwaway git tree."""
 from __future__ import annotations
 
@@ -95,12 +96,42 @@ class SmallChangeBaseRefTests(_BaseFixture):
         self.assertIn("1 criterion/criteria go red", out)
 
     def test_a_run_that_holds_the_unit_keeps_its_base(self) -> None:
-        """AC3. MUTANT: the unit's own field is preferred over the run that holds the unit."""
+        """AC3. The run's base answers for a unit with no field, for one started at that base,
+        and for one whose field is no ancestor of it. MUTANT: the unit's own field is preferred
+        over the run that holds the unit, wherever it lies."""
+        gitutil.git(["checkout", "-q", "-b", "aside", self.first], self.root)
+        gitutil.git(["commit", "-q", "--allow-empty", "-m", "aside"], self.root)
+        aside = self._head()
+        gitutil.git(["checkout", "-q", "-"], self.root)
+        self._open_run(["BG0001"])
+        for field in (None, self.head, aside):
+            with self.subTest(field=field):
+                self._write_bug(field)
+                proc = self._brief()
+                self.assertEqual(0, proc.returncode, proc.stderr)
+                self.assertIn(f"Diff against the run's base commit: git diff {self.head} "
+                              "-- src/app.py", proc.stdout)
+
+    def test_an_edit_made_on_the_path_before_the_run_is_in_its_brief(self) -> None:
+        """BG2175 AC1 to AC3, by the bug's own steps: the fix was committed on the path, then a
+        run took the unit. The brief carries the edit and says whose base it diffs from, and
+        revert-check reverts it. MUTANT: the run's base answers. Controls: once the unit is
+        delivered, on the path or by the run, the run's base answers again."""
         self._open_run(["BG0001"])
         proc = self._brief()
         self.assertEqual(0, proc.returncode, proc.stderr)
-        self.assertIn(f"git diff {self.head} -- src/app.py", proc.stdout)
-        self.assertNotIn(f"git diff {self.base} ", proc.stdout)
+        self.assertIn("Diff against the base commit its `Small-change` field recorded: "
+                      f"git diff {self.base} -- src/app.py", proc.stdout)
+        self.assertIn("+fixed", proc.stdout)
+        proc = self._cli("verify_ac.py", "revert-check", "--unit", "BG0001")
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        self.assertIn("1 criterion/criteria go red", proc.stdout + proc.stderr)
+        self._write_bug(self.base, "Fixed")
+        self.assertIn(f"git diff {self.head} ", self._brief().stdout)
+        self.bug.write_text(self.bug.read_text(encoding="utf-8").replace(
+            f"**Small-change:** {self.base}", f"**Small-change-delivered:** {self.base} (RUN-A)"),
+            encoding="utf-8")
+        self.assertIn(f"git diff {self.head} ", self._brief().stdout)
 
     def test_another_runs_base_is_not_this_units(self) -> None:
         """AC4. MUTANT: revert-check keeps the open run's base as its fallback, measuring the
@@ -230,7 +261,8 @@ class LatestDeliveryBaseTests(_BaseFixture):
 
     def test_the_newest_archived_run_that_held_the_unit_answers(self) -> None:
         """MUTANTS: the oldest archived run answers; a run about other work does; an archived
-        base beats a small change recorded after it."""
+        base beats a small change recorded after it; one that delivered the unit beats the
+        open run that holds it since (BG2175)."""
         self._write_bug(None)
         self._archive("RUN-B", 1, ["BG0001"], self.first)
         self._archive("RUN-0", 2, ["BG0001"], self.base)
@@ -238,6 +270,11 @@ class LatestDeliveryBaseTests(_BaseFixture):
         self._open_run(["BG0002"])
         self.assertIn(f"git diff {self.base} -- src/app.py", self._brief().stdout)
         self._write_bug(self.head)
+        self.assertIn(f"git diff {self.head} -- src/app.py", self._brief().stdout)
+        self.bug.write_text(self.bug.read_text(encoding="utf-8").replace(
+            f"**Small-change:** {self.head}", f"**Small-change-delivered:** {self.first} (RUN-0)"),
+            encoding="utf-8")
+        self._open_run(["BG0001"])
         self.assertIn(f"git diff {self.head} -- src/app.py", self._brief().stdout)
 
     def test_runs_opened_in_one_second_are_read_in_the_order_they_were_archived(self) -> None:
@@ -270,7 +307,8 @@ class LatestDeliveryBaseTests(_BaseFixture):
         whether or not work on it landed meanwhile; the field it kept does, and covers that
         work. Reopening the run after a close leaves its archived copy naming the unit, which
         answers nothing either. MUTANTS: a run that dropped the unit still answers; the archived
-        copy of the live run does. Control: while the run holds the unit its base answers."""
+        copy of the live run does. While the run holds the unit the field's base answers too,
+        since it is the earlier (BG2175)."""
         for landed, reopened in ((False, False), (True, False), (True, True)):
             with self.subTest(landed=landed, reopened=reopened):
                 self._write_bug(self.base)
@@ -278,7 +316,7 @@ class LatestDeliveryBaseTests(_BaseFixture):
                 self._lib("open_run")
                 self._lib("add_to_batch", "BG0001")
                 self.assertEqual(opened, self._lib("unit_run_base_ref", "BG0001"))
-                self.assertEqual(opened, self._lib("unit_base_ref", "BG0001"))
+                self.assertEqual(self.base, self._lib("unit_base_ref", "BG0001"))
                 if landed:
                     (self.root / "src" / "app.py").write_text(
                         f"fixed\nlanded {reopened}\n", encoding="utf-8")

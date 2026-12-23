@@ -2807,8 +2807,11 @@ def _base_of_run(repo_root: Path | str, run_id: str) -> str:
 
 def unit_base_ref(repo_root: Path | str, unit: str) -> str:
     """The commit `unit`'s change is measured against, or "": the base of the OPEN run whose batch
-    names it (that run wins over the unit's own field), else the unit's `Small-change` field, else
-    the base of the latest ended run that named it (`unit_run_base_ref`). A run that delivers a
+    names it, else the unit's `Small-change` field, else the base of the latest ended run that
+    named it (`unit_run_base_ref`). A unit on the small-change path when the run took it may have
+    edits committed before the run opened, which no other review reads: while it is undelivered
+    and the base it had on the path is a strict ancestor of the run's, that base answers, so the
+    run's review covers them. A run that delivers a
     unit clears its field (`transition.transition`), so a unit that still carries one and is not
     delivered is on the small-change path, whatever run held it since. A unit reopened after a run
     delivered it carries both fields, and one an earlier version delivered can carry the first:
@@ -2823,10 +2826,18 @@ def unit_base_ref(repo_root: Path | str, unit: str) -> str:
         state = read(repo_root) or {}
     except RunStateError:
         state = {}
+    held = ""
     if state.get("outcome") == RUNNING and batch_holds(state, unit):
         held = str(state.get(BASE_REF) or "")
-        if held:
-            return held
+    own, on_path = _base_outside_the_run(repo_root, unit)
+    if held and not (on_path and _strictly_precedes(Path(repo_root), own, held)):
+        return held
+    return own
+
+
+def _base_outside_the_run(repo_root: Path | str, unit: str) -> tuple[str, bool]:
+    """The base `unit` has when no open run holds it, and whether it is on the small-change path:
+    it carries the field and is not delivered."""
     found = sdlc_md.find_by_id(Path(repo_root), unit)
     field, delivered, base, runs = "", False, "", []
     if found:
@@ -2835,12 +2846,13 @@ def unit_base_ref(repo_root: Path | str, unit: str) -> str:
         delivered = sdlc_md.is_delivered_terminal(found[1], sdlc_md.canonical_status(
             sdlc_md.extract_field(text, "Status"), sdlc_md.status_vocab(found[1], repo_root)) or "")
         base, runs = delivered_mark(text)
-    if field and not (delivered or runs):
-        return field
+    on_path = bool(field) and not delivered
+    if on_path and not runs:
+        return field, on_path
     run = (_base_of_run(repo_root, runs[-1]) or base) if runs else unit_run_base_ref(repo_root, unit)
     if field and not (run and _strictly_precedes(Path(repo_root), field, run)):
-        return field
-    return run
+        return field, on_path
+    return run, on_path
 
 
 def _strictly_precedes(root: Path, older: str, newer: str) -> bool:

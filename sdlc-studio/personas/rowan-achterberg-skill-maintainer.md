@@ -55,12 +55,13 @@ before the push rather than after it.
 
 - The push gate took 26 to 64 minutes on the workstation and was stopped twice in a week for low
   memory, against about ten minutes on a gate host (D0366, D0370)
-- The gate's own 45-second cost budget is exceeded on every run, 127 seconds locally and 143 in
-  CI, so its warning carries no signal (BG1065)
-- A missing prerequisite found only after the suite has run for minutes (US1003, US1005)
+- A cost budget every run exceeds, so its warning carries no signal, as the gate's own 45-second
+  one did until it was repaired (BG1065)
+- A missing prerequisite found only after the suite has run for minutes, as before US1003 and
+  US1005
 - A push that fails on a dropped connection after the gate has already passed, so the retry pays
   the whole gate again (the keepalive `tools/enable-hooks.sh` sets)
-- A scheduled CI job red for weeks with nobody reading it (BG1054)
+- A scheduled CI job red for weeks with nobody reading it, as one was until BG1054
 - A mirror of the skill that drifts silently from its source (`tools/forward-port.sh --check`)
 
 ## Scenario
@@ -92,8 +93,8 @@ ends.
 - End goal 1: D0366 and D0370 (the workstation and gate-host timings); CR0635 and EP0288 (the
   remote gate).
 - End goal 2: AGENTS.md's forward-port section and `tools/forward-port.sh`.
-- End goal 3: D0375 (the release boundary and the manual pre-tag steps); D0378 (the path to
-  6.2.0).
+- End goal 3: D0375 (the release boundary and the manual pre-tag steps); D0398 (6.2.0
+  tagged and published, and what its gate ran with).
 - End goal 4: D0181 (the red-main acknowledgement); BG0709.
 - The card itself: D0379, the stakeholder consult
   `sdlc-studio/reviews/consult-EP0289-stakeholders-2026-10-19.md`, and RV0028 finding PER-1.

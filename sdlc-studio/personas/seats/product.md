@@ -104,16 +104,16 @@ asked for, each defended by someone in the room.
 
 A "richer sprint-report theming" story is proposed with five acceptance criteria. Lena checks it
 against the Primary for the interface its Affects touch - the report ships, so the shipped
-skill's Primary, Maya Okafor - quoting End goal 2 from her card verbatim: "Never lose
-the thread - know the true state of the work after any session, reset, or compaction." Four ACs
-serve that - the report she reads at sprint close must be honest and zero-effort; the fifth, a
-configurable colour scheme for the report page, serves no persona. She cuts it to a follow-up,
-sharpens AC1 to "the report renders from the retro record with no flags Maya has to remember", and
+skill's Primary, Abena Osei - quoting End goal 1 from her card verbatim: "Every release passes the
+change board on the evidence the run produced, with no separate write-up." Four ACs serve that -
+the report she takes to the board must say what the run recorded and need nothing added; the fifth,
+a configurable colour scheme for the report page, serves no persona. Lena cuts it to a follow-up,
+sharpens AC1 to "the report renders from the run's record with no text added by hand", and
 marks the story Ready against that goal, naming its number so a reader can check the trace.
 
 The quotation is verbatim and numbered on purpose. This seat's first Craft Goal is that every story
 traces to a REAL End goal, "not a guess" - and this example previously demonstrated the behaviour
-by tracing to a sentence Maya's card does not contain. A worked example is how a seat is learned,
+by tracing to a sentence the quoted card did not contain, and later to the wrong Primary. A worked example is how a seat is learned,
 so an example that does the thing the seat refuses teaches the refusal away.
 
 ## Evidence

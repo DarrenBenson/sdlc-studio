@@ -58,12 +58,12 @@ a real lifecycle she can trust to run without her watching every step.
 
 *A short narrative of this persona using the product to reach an End goal.*
 
-Maya has a backlog of accepted change requests and a free afternoon. She runs
+Maya has a backlog of proposed change requests and a free afternoon. She runs
 `/sdlc-studio sprint --crs Proposed --goal done`, approves the triage plan it shows her, then steps
 away. The loop drives each unit - decompose, test, verify, an independent review, a green commit -
 and pauses once to ask a real scoping question. She comes back to a reconcile showing zero drift
 and the sprint report the close filed: what shipped, what it actually cost (rework included,
-priced from her own rates), and whether the estimate held. She reads it and signs the run once,
+priced from the rates she set, or the shipped ones), and whether the estimate held. She reads it and signs the run once,
 with `sprint.py sign`, which moves the batch to its terminal statuses. Nothing drifted; nothing
 surprised her.
 
@@ -86,6 +86,14 @@ surprised her.
 | The shipped skill | Abena Osei |
 | Repository tooling | Rowan Achterberg |
 | Both interfaces | Abena Osei |
+
+## Evidence
+
+- End goals 1 to 5: D0436, which moves Maya to Secondary; the PRD outcomes O1 to O5 cite them, one
+  each. End goal 3 is the one she is less well served on (D0443), and End goal 5 is shared with
+  Abena (D0443).
+- The card itself: D0436 (Secondary to Abena Osei) and D0379 (one Primary for each interface). Who
+  she is and how she works are the maintainer's picture, not drawn from a recorded interview.
 
 ---
 

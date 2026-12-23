@@ -77,6 +77,15 @@ running the tool and sync to an enterprise tracker: each serves a user the produ
 building it would degrade the experience for the Primary. Note the request and keep sdlc-studio
 lean.
 
+## Evidence
+
+- End goal 1, declined: RFC0063, whose Non-Goals leave out a GUI in the skill, and its D6, the
+  read-only companion dashboard.
+- End goal 2, declined: D0213 (one signature for a run) and RFC0063's Non-Goals.
+- End goal 3, declined: RFC0063's Summary.
+- End goal 4, declined: RFC0063's Non-Goals.
+- The card itself: D0436 (Abena Osei is the Primary his wants are weighed against).
+
 ---
 
 - This persona exists to **bound** the design. When a feature only serves Trevor, that is a reason to say no.

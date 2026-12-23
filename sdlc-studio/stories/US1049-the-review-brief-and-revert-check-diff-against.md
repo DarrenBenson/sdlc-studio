@@ -25,7 +25,7 @@
 - **AC2:** Given the same unit, when `verify_ac.py revert-check --unit` runs with no `--base`, then it reverts the production change to the recorded base and reports which criteria go red.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::SmallChangeBaseRefTests::test_revert_check_uses_the_recorded_base
   - **Verified:** yes (2026-12-22)
-- **AC3:** Given a unit that an open run's batch names and that also carries a recorded small-change base, when `critic.py brief` runs, then the brief prints the run's base.
+- **AC3:** Given a unit that an open run's batch names and that also carries a recorded small-change base, when `critic.py brief` runs, then the brief prints the run's base, unless the recorded base is an ancestor of it (BG2175).
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::SmallChangeBaseRefTests::test_a_run_that_holds_the_unit_keeps_its_base
   - **Verified:** yes (2026-12-22)
 - **AC4:** Given an open run whose batch does not name the unit, and no recorded base, when `verify_ac.py revert-check --unit` runs with no `--base`, then it refuses naming `small_change.py start`, rather than reverting to that run's base.
@@ -66,3 +66,4 @@ Kept (D0387). To plan it:
 | 2026-10-09 | Claude Opus 5.5 (engineering seat) | Groomed from the D0355 breakdown G12 after the refine panel's review |
 | 2026-10-21 | Claude Opus 5.5 | Triage, 2026-10-21 (D0387, D0388): kept and groomed - fields, criteria or notes corrected on the triage's evidence; see the Triage section where present |
 | 2026-12-22 | Claude (orchestrator) | Affects gains test_critic_brief_several_units.py: its written-out one-unit brief holds the revert-check line this unit adds |
+| 2026-12-23 | Claude (v6.8 run 5) | AC3 gives way to an earlier recorded base (BG2175), so an edit committed on the path before the run is in its brief |

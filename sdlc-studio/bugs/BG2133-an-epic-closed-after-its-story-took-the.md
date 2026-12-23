@@ -31,12 +31,19 @@ Leave out a container whose children closed since the last close all took the pa
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** Work the small-change path excuses from a sprint close is not owed one through its container
-- [ ] **AC2** The behaviour described is corrected: `close_owed.py detect` excuses a reviewed unit that carries `Small-change`, but not the epic that is marked Done because that unit was its last open story.
-- [ ] **AC3** The proposed fix lands, pinned by a test: Leave out a container whose children closed since the last close all took the path and are excused.
+- [ ] **AC1 (invariant)** Work the small-change path excuses from a sprint close is not owed one through its epic: the epic is left out when at least one child is excused by the path and every other is covered by a retro, forgiven by the baseline or terminal by a ruling
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_an_epic_closed_by_a_small_change_owes_no_close
+  - **Verified:** yes (2026-12-23)
+- [ ] **AC2** An epic with a child still open, or one delivered with no close or review, stays owed, and so does one none of whose children took the path
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_an_epic_closed_by_a_small_change_owes_no_close
+  - **Verified:** yes (2026-12-23)
+- [ ] **AC3** An epic whose children a retro covers, and one with no children, are answered as before
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::DerivedEpicCoverageTests
+  - **Verified:** yes (2026-12-23)
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
+| 2026-12-23 | Claude (v6.8 run 5) | Criteria written against the fix |

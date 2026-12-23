@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py, .claude/skills/sdlc-studio/scripts/tests/test_run_state.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py, .claude/skills/sdlc-studio/scripts/tests/test_run_state.py, sdlc-studio/stories/US1049-the-review-brief-and-revert-check-diff-against.md
 > **Origin:** gap (BG2171)
 > **Evidence:** qa review of BG2171, sdlc-studio/reviews/verdicts/BG2171/d404d60c2c61-49538687.txt
 > **Distinct-from:** BG2150
@@ -32,12 +32,22 @@ Measure such a unit from its `Small-change` base while that is an ancestor of th
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** No edit made on the small-change path reaches a delivered status without being in a review brief
-- [ ] **AC2** The behaviour described is corrected: A run that holds a unit reviews it from the run's base, as `reference-sprint.md` says.
-- [ ] **AC3** The proposed fix lands, pinned by a test: Measure such a unit from its `Small-change` base while that is an ancestor of the run's, or have the brief name the commits it leaves out.
+- [ ] **AC1 (invariant)** No edit made on the small-change path before a run took the unit is left out of that run's review brief: while the unit is undelivered and the base it had on the path is an ancestor of the run's, the brief diffs from the earlier base and says so
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::SmallChangeBaseRefTests::test_an_edit_made_on_the_path_before_the_run_is_in_its_brief
+  - **Verified:** yes (2026-12-23)
+- [ ] **AC2** The run's base still answers for a unit that never took the path, one started at that base, one whose field is not an ancestor of it, and one delivered before the run
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::SmallChangeBaseRefTests::test_a_run_that_holds_the_unit_keeps_its_base
+  - **Verified:** yes (2026-12-23)
+- [ ] **AC3** A unit a run took and dropped is measured from the same base before, during and after
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::LatestDeliveryBaseTests::test_a_unit_taken_and_dropped_is_measured_from_the_base_it_had
+  - **Verified:** yes (2026-12-23)
+- [ ] **AC4** `reference-sprint.md` says which base a run reviews such a unit from
+  - **Verify:** grep "or from the base the unit had on this path when that is earlier" .claude/skills/sdlc-studio/reference-sprint.md
+  - **Verified:** yes (2026-12-23)
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
+| 2026-12-23 | Claude (v6.8 run 5) | Criteria written against the fix: the first of the two proposed. It narrows US1049 AC3, whose page is in Affects |

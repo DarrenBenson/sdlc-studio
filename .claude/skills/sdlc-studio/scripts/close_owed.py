@@ -605,6 +605,24 @@ def _small_change_accounted(root: Path, cid: str) -> bool:
             and not transition.small_change_standing(root, sdlc_md.norm_id(cid), text, closed=True))
 
 
+def _closed_by_the_path(root: Path, children: set[str], terminal: set[str], covered: set[str],
+                        forgiven: set[str]) -> bool:
+    """Is no close owed for any of an epic's `children`, at least one of them because the
+    small-change path accounts for it? The others are covered by a retro, forgiven by the
+    baseline, or terminal by a ruling, which delivers nothing. A child still open, or delivered
+    with no close, leaves the epic owed."""
+    def ruled_out(child: str) -> bool:
+        found = sdlc_md.find_by_id(root, child)
+        if not found or child in terminal:
+            return False
+        status = sdlc_md.canonical_status(sdlc_md.extract_field(
+            sdlc_md.read_text_safe(found[0]), "Status"), sdlc_md.status_vocab(found[1], root))
+        return sdlc_md.is_terminal_status(found[1], status or "")
+    left = children - covered
+    by_path = {c for c in left & terminal if _small_change_accounted(root, c)}
+    return bool(by_path) and all(c in forgiven or ruled_out(c) for c in left - by_path)
+
+
 def _owed(root: Path) -> dict:
     """`owed` without its sweep; `owed` is the only caller."""
     # The scan is wrapped so an UNREADABLE tree can be told from an empty one. Every read below
@@ -614,6 +632,13 @@ def _owed(root: Path) -> dict:
         covered = covered_ids(root)
         terminal, known = scan_delivery(root)  # one tree scan, reused by every epic below
         degraded = sdlc_md.degradations()
+    corrupt: BaselineCorrupt | None = None
+    try:
+        baseline = load_baseline(root)
+    except BaselineCorrupt as exc:
+        baseline, corrupt = None, exc
+    forgiven = {sdlc_md.norm_id(x) for x in (baseline or {}).get("grandfathered", [])}
+    delivered = {sdlc_md.norm_id(cid) for cid, _t in terminal}
     uncovered: list[tuple[str, str]] = []
     dead_ids: list[list[str]] = []
     for cid, t in terminal:
@@ -645,8 +670,10 @@ def _owed(root: Path) -> dict:
         child_ids, dead = _breakdown_child_ids(root, cid, known)
         # A CHILDLESS epic inherits nothing - there is no derivation to inherit from - and an
         # epic with one unaccounted child stays owed. Without both, the relaxation would be a
-        # blanket exemption for epics, a vacuous pass.
-        if not child_ids or not all(c in covered for c in child_ids):
+        # blanket exemption for epics, a vacuous pass. A child the small-change path accounts for
+        # owes no close, so it leaves none owed through its epic either.
+        if not child_ids or not (all(c in covered for c in child_ids) or _closed_by_the_path(
+                root, child_ids, delivered, covered, forgiven)):
             uncovered.append((cid, t))
             continue
         # Forgiven through its children. Report the dead ids ONLY here - an epic whose
@@ -658,12 +685,10 @@ def _owed(root: Path) -> dict:
         for bad in sorted(dead):
             dead_ids.append([cid, bad])
     dead_ids.sort()
-    try:
-        baseline = load_baseline(root)
-    except BaselineCorrupt as exc:
+    if corrupt is not None:
         # A present-but-corrupt baseline is a loud blocking state: never 'allow', never a
         # re-stamp nudge. The enforcement halves must fail closed and direct a repair.
-        return {"baselined": False, "corrupt": True, "error": str(exc), "owed": [],
+        return {"baselined": False, "corrupt": True, "error": str(corrupt), "owed": [],
                 "close_time_repairs": [], "unaccounted": [],
                 "run_attributed": [],
                 "grandfathered": 0, "covered": len(covered), "terminal": len(terminal),
@@ -678,7 +703,6 @@ def _owed(root: Path) -> dict:
                 "grandfathered": 0, "covered": len(covered), "terminal": len(terminal),
                 "dead_breakdown_ids": dead_ids, "unreadable": degraded,
                 **_no_velocity_demand()}
-    forgiven = {sdlc_md.norm_id(x) for x in baseline["grandfathered"]}
     owed_units = [(cid, t) for (cid, t) in uncovered if sdlc_md.norm_id(cid) not in forgiven]
     # THE RUN THE UNIT WAS ACTUALLY DELIVERED IN, before anything else is decided. A finding
     # filed against an open run becomes a tracked unit and never joins that run's recorded

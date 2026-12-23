@@ -49,7 +49,17 @@ by what a run leaves behind, not by anything he operates.
   for him to the run.
 - **No approval on every change.** He approves a release at the board; a sign-off he must give
   inside each run is declined (RFC0063 Non-Goals).
-- **His End goals become standing criteria when EP0285 lands (D0437).**
+- **His End goals are not standing criteria.** D0437 expected them to be, and that part was not
+  built (D0619). A `Verify:` line would have a goal of his checked at the goal review; none of his
+  carries one.
+
+## Evidence
+
+- End goal 1: D0437; D0438 (outcome O10, one evidence pack for a change board).
+- End goal 2: D0437; EP0276 (the report of record, reviewable from the committed tree).
+- End goal 3: D0437; D0438 (outcome O12, an escaped defect traced to where it got through).
+- The card itself: D0437 (Served, not a Secondary or a Customer) and RFC0063 (its Non-Goals
+  decline an approval on every change).
 
 ---
 
