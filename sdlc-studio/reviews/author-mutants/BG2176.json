@@ -1,6 +1,6 @@
 {
   "unit": "BG2176",
-  "digest": "858437ac8454d818 at c6627f5c0c5d",
+  "digest": "c7696e203da9b914 at 4ad9202cf629",
   "report": "sdlc-studio/.local/lane/landed/lane-r5mark/BG2176-mutation-edits.json",
   "mutants": [
     {
@@ -40,24 +40,6 @@
       "answer": ""
     },
     {
-      "mutant": "a text is compared only as written",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "return [text] if shown == text else [text, shown]",
-      "new": "return [text]",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a text is compared only as rendered",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "return [text] if shown == text else [text, shown]",
-      "new": "return [shown]",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
-      "result": "killed",
-      "answer": ""
-    },
-    {
       "mutant": "full-width letters are not folded",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
       "old": "normalize(\"NFKC\"",
@@ -67,19 +49,37 @@
       "answer": ""
     },
     {
-      "mutant": "a separator control splits a word",
+      "mutant": "a separator control in the source ends its line",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "\\x0b\\x0c\\x1c-\\x1f]\", re.I",
-      "new": "]\", re.I",
+      "old": "    out: list[list[str]] = [[]]\n    for line in text.split(\"\\n\"):",
+      "new": "    out: list[list[str]] = [[]]\n    for line in text.splitlines():",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a separator control in the source ends its line",
+      "mutant": "a text is compared only as rendered",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "    out: list[list[str]] = [[]]\n    for line in text.split(\"\\n\"):",
-      "new": "    out: list[list[str]] = [[]]\n    for line in text.splitlines():",
+      "old": "(text, re.sub(_MARKS",
+      "new": "(re.sub(_MARKS",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a text is compared only as written",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "_LIKE_MARKUP.sub(\"\", text), _rendered(text)))",
+      "new": "text))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a separator control splits a word",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "`~\\[\\]\\x0b\\x0c\\x1c-\\x1f]\"",
+      "new": "`~\\[\\]]\"",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
       "result": "killed",
       "answer": ""

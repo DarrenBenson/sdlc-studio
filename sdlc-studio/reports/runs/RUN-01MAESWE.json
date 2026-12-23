@@ -1,0 +1,2366 @@
+{
+  "schema": 1,
+  "run_id": "RUN-01MAESWE",
+  "started_at": "2026-12-22T11:53:50Z",
+  "ended_at": null,
+  "outcome": "running",
+  "goal": "done",
+  "batch": [
+    "BG2143",
+    "US1219",
+    "US1240",
+    "US1241",
+    "BG2108",
+    "BG2132",
+    "BG2134",
+    "BG2141",
+    "BG2144",
+    "BG2145",
+    "US1473",
+    "BG2149",
+    "BG2151",
+    "BG2140",
+    "BG2156",
+    "BG2159",
+    "BG2163",
+    "BG2165",
+    "BG2148",
+    "BG2147",
+    "BG2168",
+    "BG2171",
+    "BG2172",
+    "BG2158",
+    "BG2173",
+    "BG2174",
+    "BG2162",
+    "BG2169",
+    "BG2170",
+    "BG2160",
+    "BG2161",
+    "BG2142",
+    "BG2139",
+    "BG2164",
+    "BG2150",
+    "BG2154",
+    "BG2177",
+    "BG2178",
+    "BG2176"
+  ],
+  "plan": null,
+  "handoff": null,
+  "session_token_baseline": {
+    "tokens": 151468,
+    "source": "sha256:163eab6914cb",
+    "at": "2026-12-22T11:53:50Z",
+    "harness": "claude",
+    "cache_read": 904040,
+    "priced": 425496,
+    "components": {
+      "input": 22,
+      "output": 10726,
+      "cache_write_5m": 0,
+      "cache_write_1h": 140720,
+      "cache_read": 904040
+    },
+    "subagents": false,
+    "meter": "once-per-message, main thread and subagent transcripts, priced components",
+    "by_model": {
+      "claude-opus-5-6": {
+        "input": 22,
+        "output": 10726,
+        "cache_write_5m": 0,
+        "cache_write_1h": 140720,
+        "cache_read": 904040
+      }
+    }
+  },
+  "session_token_stamps": [
+    {
+      "tokens": 151468,
+      "source": "sha256:163eab6914cb",
+      "at": "2026-12-22T11:53:50Z",
+      "kind": "open",
+      "model": "claude-opus-5-6",
+      "harness": "claude",
+      "cache_read": 904040,
+      "priced": 425496,
+      "components": {
+        "input": 22,
+        "output": 10726,
+        "cache_write_5m": 0,
+        "cache_write_1h": 140720,
+        "cache_read": 904040
+      },
+      "subagents": false,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-6": {
+          "input": 22,
+          "output": 10726,
+          "cache_write_5m": 0,
+          "cache_write_1h": 140720,
+          "cache_read": 904040
+        }
+      }
+    },
+    {
+      "tokens": 4546557,
+      "source": "sha256:163eab6914cb",
+      "at": "2026-12-22T13:36:45Z",
+      "kind": "unit-start",
+      "model": "claude-opus-5-6",
+      "harness": "claude",
+      "cache_read": 58576540,
+      "priced": 13810560,
+      "components": {
+        "input": 680,
+        "output": 509060,
+        "cache_write_5m": 3555610,
+        "cache_write_1h": 481207,
+        "cache_read": 58576540
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-6": {
+          "input": 680,
+          "output": 509060,
+          "cache_write_5m": 3555610,
+          "cache_write_1h": 481207,
+          "cache_read": 58576540
+        }
+      }
+    },
+    {
+      "tokens": 4546557,
+      "source": "sha256:163eab6914cb",
+      "at": "2026-12-22T13:36:47Z",
+      "kind": "unit-start",
+      "model": "claude-opus-5-6",
+      "harness": "claude",
+      "cache_read": 58576540,
+      "priced": 13810560,
+      "components": {
+        "input": 680,
+        "output": 509060,
+        "cache_write_5m": 3555610,
+        "cache_write_1h": 481207,
+        "cache_read": 58576540
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-6": {
+          "input": 680,
+          "output": 509060,
+          "cache_write_5m": 3555610,
+          "cache_write_1h": 481207,
+          "cache_read": 58576540
+        }
+      }
+    },
+    {
+      "tokens": 4546557,
+      "source": "sha256:163eab6914cb",
+      "at": "2026-12-22T13:36:48Z",
+      "kind": "unit-start",
+      "model": "claude-opus-5-6",
+      "harness": "claude",
+      "cache_read": 58576540,
+      "priced": 13810560,
+      "components": {
+        "input": 680,
+        "output": 509060,
+        "cache_write_5m": 3555610,
+        "cache_write_1h": 481207,
+        "cache_read": 58576540
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-6": {
+          "input": 680,
+          "output": 509060,
+          "cache_write_5m": 3555610,
+          "cache_write_1h": 481207,
+          "cache_read": 58576540
+        }
+      }
+    },
+    {
+      "tokens": 4546557,
+      "source": "sha256:163eab6914cb",
+      "at": "2026-12-22T13:36:51Z",
+      "kind": "unit-start",
+      "model": "claude-opus-5-6",
+      "harness": "claude",
+      "cache_read": 58576540,
+      "priced": 13810560,
+      "components": {
+        "input": 680,
+        "output": 509060,
+        "cache_write_5m": 3555610,
+        "cache_write_1h": 481207,
+        "cache_read": 58576540
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-6": {
+          "input": 680,
+          "output": 509060,
+          "cache_write_5m": 3555610,
+          "cache_write_1h": 481207,
+          "cache_read": 58576540
+        }
+      }
+    },
+    {
+      "tokens": 4546557,
+      "source": "sha256:163eab6914cb",
+      "at": "2026-12-22T13:36:51Z",
+      "kind": "unit-start",
+      "model": "claude-opus-5-6",
+      "harness": "claude",
+      "cache_read": 58576540,
+      "priced": 13810560,
+      "components": {
+        "input": 680,
+        "output": 509060,
+        "cache_write_5m": 3555610,
+        "cache_write_1h": 481207,
+        "cache_read": 58576540
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-6": {
+          "input": 680,
+          "output": 509060,
+          "cache_write_5m": 3555610,
+          "cache_write_1h": 481207,
+          "cache_read": 58576540
+        }
+      }
+    },
+    {
+      "tokens": 4546557,
+      "source": "sha256:163eab6914cb",
+      "at": "2026-12-22T13:36:51Z",
+      "kind": "unit-start",
+      "model": "claude-opus-5-6",
+      "harness": "claude",
+      "cache_read": 58576540,
+      "priced": 13810560,
+      "components": {
+        "input": 680,
+        "output": 509060,
+        "cache_write_5m": 3555610,
+        "cache_write_1h": 481207,
+        "cache_read": 58576540
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-6": {
+          "input": 680,
+          "output": 509060,
+          "cache_write_5m": 3555610,
+          "cache_write_1h": 481207,
+          "cache_read": 58576540
+        }
+      }
+    },
+    {
+      "tokens": 4546557,
+      "source": "sha256:163eab6914cb",
+      "at": "2026-12-22T13:36:51Z",
+      "kind": "unit-start",
+      "model": "claude-opus-5-6",
+      "harness": "claude",
+      "cache_read": 58576540,
+      "priced": 13810560,
+      "components": {
+        "input": 680,
+        "output": 509060,
+        "cache_write_5m": 3555610,
+        "cache_write_1h": 481207,
+        "cache_read": 58576540
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-6": {
+          "input": 680,
+          "output": 509060,
+          "cache_write_5m": 3555610,
+          "cache_write_1h": 481207,
+          "cache_read": 58576540
+        }
+      }
+    },
+    {
+      "tokens": 4546557,
+      "source": "sha256:163eab6914cb",
+      "at": "2026-12-22T13:36:52Z",
+      "kind": "unit-start",
+      "model": "claude-opus-5-6",
+      "harness": "claude",
+      "cache_read": 58576540,
+      "priced": 13810560,
+      "components": {
+        "input": 680,
+        "output": 509060,
+        "cache_write_5m": 3555610,
+        "cache_write_1h": 481207,
+        "cache_read": 58576540
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-6": {
+          "input": 680,
+          "output": 509060,
+          "cache_write_5m": 3555610,
+          "cache_write_1h": 481207,
+          "cache_read": 58576540
+        }
+      }
+    },
+    {
+      "tokens": 4546557,
+      "source": "sha256:163eab6914cb",
+      "at": "2026-12-22T13:36:52Z",
+      "kind": "unit-start",
+      "model": "claude-opus-5-6",
+      "harness": "claude",
+      "cache_read": 58576540,
+      "priced": 13810560,
+      "components": {
+        "input": 680,
+        "output": 509060,
+        "cache_write_5m": 3555610,
+        "cache_write_1h": 481207,
+        "cache_read": 58576540
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-6": {
+          "input": 680,
+          "output": 509060,
+          "cache_write_5m": 3555610,
+          "cache_write_1h": 481207,
+          "cache_read": 58576540
+        }
+      }
+    },
+    {
+      "tokens": 7378998,
+      "source": "sha256:163eab6914cb",
+      "at": "2026-12-22T15:42:26Z",
+      "kind": "unit-end",
+      "model": "claude-opus-5-6",
+      "harness": "claude",
+      "cache_read": 89439123,
+      "priced": 21714335,
+      "components": {
+        "input": 1086,
+        "output": 788671,
+        "cache_write_5m": 5803334,
+        "cache_write_1h": 785907,
+        "cache_read": 89439123
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-6": {
+          "input": 1086,
+          "output": 788671,
+          "cache_write_5m": 5803334,
+          "cache_write_1h": 785907,
+          "cache_read": 89439123
+        }
+      }
+    },
+    {
+      "tokens": 7378998,
+      "source": "sha256:163eab6914cb",
+      "at": "2026-12-22T15:42:35Z",
+      "kind": "unit-end",
+      "model": "claude-opus-5-6",
+      "harness": "claude",
+      "cache_read": 89439123,
+      "priced": 21714335,
+      "components": {
+        "input": 1086,
+        "output": 788671,
+        "cache_write_5m": 5803334,
+        "cache_write_1h": 785907,
+        "cache_read": 89439123
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-6": {
+          "input": 1086,
+          "output": 788671,
+          "cache_write_5m": 5803334,
+          "cache_write_1h": 785907,
+          "cache_read": 89439123
+        }
+      }
+    },
+    {
+      "tokens": 7403410,
+      "source": "sha256:163eab6914cb",
+      "at": "2026-12-22T15:42:43Z",
+      "kind": "unit-end",
+      "model": "claude-opus-5-6",
+      "harness": "claude",
+      "cache_read": 89542208,
+      "priced": 21768838,
+      "components": {
+        "input": 1088,
+        "output": 792319,
+        "cache_write_5m": 5824096,
+        "cache_write_1h": 785907,
+        "cache_read": 89542208
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-6": {
+          "input": 1088,
+          "output": 792319,
+          "cache_write_5m": 5824096,
+          "cache_write_1h": 785907,
+          "cache_read": 89542208
+        }
+      }
+    },
+    {
+      "tokens": 7428813,
+      "source": "sha256:163eab6914cb",
+      "at": "2026-12-22T15:42:47Z",
+      "kind": "unit-end",
+      "model": "claude-opus-5-6",
+      "harness": "claude",
+      "cache_read": 89693105,
+      "priced": 21836051,
+      "components": {
+        "input": 1090,
+        "output": 797751,
+        "cache_write_5m": 5844065,
+        "cache_write_1h": 785907,
+        "cache_read": 89693105
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-6": {
+          "input": 1090,
+          "output": 797751,
+          "cache_write_5m": 5844065,
+          "cache_write_1h": 785907,
+          "cache_read": 89693105
+        }
+      }
+    },
+    {
+      "tokens": 9532563,
+      "source": "sha256:163eab6914cb",
+      "at": "2026-12-22T17:00:56Z",
+      "kind": "unit-end",
+      "model": "claude-opus-5-6",
+      "harness": "claude",
+      "cache_read": 117229440,
+      "priced": 28308064,
+      "components": {
+        "input": 1372,
+        "output": 1001610,
+        "cache_write_5m": 7311286,
+        "cache_write_1h": 1218295,
+        "cache_read": 117229440
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-6": {
+          "input": 1372,
+          "output": 1001610,
+          "cache_write_5m": 7311286,
+          "cache_write_1h": 1218295,
+          "cache_read": 117229440
+        }
+      }
+    },
+    {
+      "tokens": 15139770,
+      "source": "sha256:163eab6914cb",
+      "at": "2026-12-22T21:00:25Z",
+      "kind": "unit-end",
+      "model": "claude-opus-5-6",
+      "harness": "claude",
+      "cache_read": 157360608,
+      "priced": 40541793,
+      "components": {
+        "input": 1808,
+        "output": 1249979,
+        "cache_write_5m": 12295916,
+        "cache_write_1h": 1592067,
+        "cache_read": 157360608
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-6": {
+          "input": 1808,
+          "output": 1249979,
+          "cache_write_5m": 12295916,
+          "cache_write_1h": 1592067,
+          "cache_read": 157360608
+        }
+      }
+    },
+    {
+      "tokens": 15139770,
+      "source": "sha256:163eab6914cb",
+      "at": "2026-12-22T21:00:33Z",
+      "kind": "unit-end",
+      "model": "claude-opus-5-6",
+      "harness": "claude",
+      "cache_read": 157360608,
+      "priced": 40541793,
+      "components": {
+        "input": 1808,
+        "output": 1249979,
+        "cache_write_5m": 12295916,
+        "cache_write_1h": 1592067,
+        "cache_read": 157360608
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-6": {
+          "input": 1808,
+          "output": 1249979,
+          "cache_write_5m": 12295916,
+          "cache_write_1h": 1592067,
+          "cache_read": 157360608
+        }
+      }
+    },
+    {
+      "tokens": 15139770,
+      "source": "sha256:163eab6914cb",
+      "at": "2026-12-22T21:01:14Z",
+      "kind": "unit-end",
+      "model": "claude-opus-5-6",
+      "harness": "claude",
+      "cache_read": 157360608,
+      "priced": 40541793,
+      "components": {
+        "input": 1808,
+        "output": 1249979,
+        "cache_write_5m": 12295916,
+        "cache_write_1h": 1592067,
+        "cache_read": 157360608
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-6": {
+          "input": 1808,
+          "output": 1249979,
+          "cache_write_5m": 12295916,
+          "cache_write_1h": 1592067,
+          "cache_read": 157360608
+        }
+      }
+    },
+    {
+      "tokens": 15139770,
+      "source": "sha256:163eab6914cb",
+      "at": "2026-12-22T21:01:24Z",
+      "kind": "unit-end",
+      "model": "claude-opus-5-6",
+      "harness": "claude",
+      "cache_read": 157360608,
+      "priced": 40541793,
+      "components": {
+        "input": 1808,
+        "output": 1249979,
+        "cache_write_5m": 12295916,
+        "cache_write_1h": 1592067,
+        "cache_read": 157360608
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-6": {
+          "input": 1808,
+          "output": 1249979,
+          "cache_write_5m": 12295916,
+          "cache_write_1h": 1592067,
+          "cache_read": 157360608
+        }
+      }
+    },
+    {
+      "tokens": 17942039,
+      "source": "sha256:163eab6914cb",
+      "at": "2026-12-23T02:03:44Z",
+      "kind": "report",
+      "model": "claude-opus-5-6",
+      "harness": "claude",
+      "cache_read": 183122074,
+      "priced": 47541911,
+      "components": {
+        "input": 2138,
+        "output": 1436786,
+        "cache_write_5m": 14616793,
+        "cache_write_1h": 1886322,
+        "cache_read": 183122074
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-6": {
+          "input": 2138,
+          "output": 1436786,
+          "cache_write_5m": 14616793,
+          "cache_write_1h": 1886322,
+          "cache_read": 183122074
+        }
+      },
+      "cost_roles": {
+        "source": "b8ab6e5b-fc6b-5b52-9c41-490b4ef0402b",
+        "subagent_files": 19,
+        "roles": [
+          {
+            "role": "orchestrator",
+            "agents": 1,
+            "calls": 431,
+            "priced": 15195499,
+            "share": 0.32287081392984895,
+            "split": {
+              "cache_read": 0.6066218029430952,
+              "cache_write": 0.22943662462154088,
+              "output": 0.16388076495546477
+            },
+            "first_context": 173501.0,
+            "avg_context": 217919.57308584687,
+            "cache_writes": {
+              "growth": 1743202,
+              "rewrite_5m": 0,
+              "rewrite_1h": 0
+            },
+            "models": [
+              {
+                "model": "claude-opus-5-6",
+                "tokens": 94421386,
+                "components": {
+                  "input": 924,
+                  "output": 498050,
+                  "cache_write_5m": 0,
+                  "cache_write_1h": 1743202,
+                  "cache_read": 92179210
+                },
+                "priced": 15195499,
+                "usd": 42.346154,
+                "unpriced": null
+              }
+            ]
+          },
+          {
+            "role": "builder",
+            "agents": 0,
+            "calls": 0,
+            "priced": 0,
+            "share": 0.0,
+            "split": null,
+            "first_context": null,
+            "avg_context": null,
+            "cache_writes": {
+              "growth": 0,
+              "rewrite_5m": 0,
+              "rewrite_1h": 0
+            },
+            "models": []
+          },
+          {
+            "role": "reviewer",
+            "agents": 0,
+            "calls": 0,
+            "priced": 0,
+            "share": 0.0,
+            "split": null,
+            "first_context": null,
+            "avg_context": null,
+            "cache_writes": {
+              "growth": 0,
+              "rewrite_5m": 0,
+              "rewrite_1h": 0
+            },
+            "models": []
+          },
+          {
+            "role": "repair",
+            "agents": 0,
+            "calls": 0,
+            "priced": 0,
+            "share": 0.0,
+            "split": null,
+            "first_context": null,
+            "avg_context": null,
+            "cache_writes": {
+              "growth": 0,
+              "rewrite_5m": 0,
+              "rewrite_1h": 0
+            },
+            "models": []
+          },
+          {
+            "role": "other",
+            "agents": 19,
+            "calls": 560,
+            "priced": 31868213,
+            "share": 0.677129186070151,
+            "split": {
+              "cache_read": 0.2810905606108638,
+              "cache_write": 0.5733296424245864,
+              "output": 0.14554251843894173
+            },
+            "first_context": 30657.052631578947,
+            "avg_context": 186065.2142857143,
+            "cache_writes": {
+              "growth": 5106449,
+              "rewrite_5m": 9510344,
+              "rewrite_1h": 0
+            },
+            "models": [
+              {
+                "model": "claude-opus-5-6",
+                "tokens": 105124156,
+                "components": {
+                  "input": 1188,
+                  "output": 927636,
+                  "cache_write_5m": 14616793,
+                  "cache_write_1h": 0,
+                  "cache_read": 89578539
+                },
+                "priced": 31868213,
+                "usd": 109.5571448,
+                "unpriced": null
+              }
+            ]
+          }
+        ],
+        "total": {
+          "agents": 20,
+          "calls": 991,
+          "priced": 47063712
+        },
+        "models": [
+          {
+            "model": "claude-opus-5-6",
+            "tokens": 199545542,
+            "components": {
+              "input": 2112,
+              "output": 1425686,
+              "cache_write_5m": 14616793,
+              "cache_write_1h": 1743202,
+              "cache_read": 181757749
+            },
+            "priced": 47063712,
+            "usd": 151.90329880000002,
+            "unpriced": null
+          }
+        ],
+        "model_total": {
+          "usd": 151.90329880000002,
+          "unpriced_tokens": 0,
+          "unpriced": [],
+          "excludes": null
+        }
+      }
+    }
+  ],
+  "delegated_tokens": [],
+  "reopened": [],
+  "batch_changes": [
+    {
+      "action": "add",
+      "id": "BG2147",
+      "at": "2026-12-22T13:05:08Z",
+      "reason": "Medium found by the five-leg review before v6.8.0 (D0735 allows none at the tag); BG2140 shares BG2150's fix"
+    },
+    {
+      "action": "add",
+      "id": "BG2148",
+      "at": "2026-12-22T13:05:08Z",
+      "reason": "Medium found by the five-leg review before v6.8.0 (D0735 allows none at the tag); BG2140 shares BG2150's fix"
+    },
+    {
+      "action": "add",
+      "id": "BG2149",
+      "at": "2026-12-22T13:05:09Z",
+      "reason": "Medium found by the five-leg review before v6.8.0 (D0735 allows none at the tag); BG2140 shares BG2150's fix"
+    },
+    {
+      "action": "add",
+      "id": "BG2150",
+      "at": "2026-12-22T13:05:10Z",
+      "reason": "Medium found by the five-leg review before v6.8.0 (D0735 allows none at the tag); BG2140 shares BG2150's fix"
+    },
+    {
+      "action": "add",
+      "id": "BG2151",
+      "at": "2026-12-22T13:05:11Z",
+      "reason": "Medium found by the five-leg review before v6.8.0 (D0735 allows none at the tag); BG2140 shares BG2150's fix"
+    },
+    {
+      "action": "add",
+      "id": "BG2140",
+      "at": "2026-12-22T13:05:11Z",
+      "reason": "Medium found by the five-leg review before v6.8.0 (D0735 allows none at the tag); BG2140 shares BG2150's fix"
+    },
+    {
+      "action": "add",
+      "id": "BG2156",
+      "at": "2026-12-22T13:46:11Z",
+      "reason": "the specs and help pages must describe 6.8 before the cut, and landing them with the review's fixes saves a landing"
+    },
+    {
+      "action": "add",
+      "id": "BG2159",
+      "at": "2026-12-22T14:30:32Z",
+      "reason": "the release gate this run ends on must be a full verify; without this its green could hide criteria not run"
+    },
+    {
+      "action": "add",
+      "id": "BG2158",
+      "at": "2026-12-22T14:35:52Z",
+      "reason": "raised to Medium on the BG2149 reviewer's reproduction, and the bar admits no Medium"
+    },
+    {
+      "action": "drop",
+      "id": "BG2142",
+      "reason": "carried at the review cap: BG2160",
+      "at": "2026-12-22T14:38:06Z",
+      "review_base": "2489cb68d8a9"
+    },
+    {
+      "action": "drop",
+      "id": "BG2139",
+      "reason": "carried at the review cap: BG2161",
+      "at": "2026-12-22T14:38:11Z",
+      "review_base": "2489cb68d8a9"
+    },
+    {
+      "action": "add",
+      "id": "BG2160",
+      "at": "2026-12-22T14:38:19Z",
+      "reason": "carried at the review cap from this run's own fix; Medium, so the bar needs it"
+    },
+    {
+      "action": "add",
+      "id": "BG2161",
+      "at": "2026-12-22T14:38:22Z",
+      "reason": "carried at the review cap from this run's own fix; Medium, so the bar needs it"
+    },
+    {
+      "action": "drop",
+      "id": "BG2148",
+      "reason": "carried at the review cap: BG2162",
+      "at": "2026-12-22T15:46:00Z",
+      "review_base": "c7d48b1b21c9"
+    },
+    {
+      "action": "drop",
+      "id": "BG2147",
+      "reason": "carried at the review cap: BG2163",
+      "at": "2026-12-22T15:48:11Z",
+      "review_base": "c7d48b1b21c9"
+    },
+    {
+      "action": "drop",
+      "id": "BG2150",
+      "reason": "carried at the review cap: BG2164",
+      "at": "2026-12-22T15:48:16Z",
+      "review_base": "c7d48b1b21c9"
+    },
+    {
+      "action": "add",
+      "id": "BG2162",
+      "at": "2026-12-22T15:56:03Z",
+      "reason": "answers the round 2 REJECT it carries, inside the brief's rule to fix what the review finds"
+    },
+    {
+      "action": "add",
+      "id": "BG2163",
+      "at": "2026-12-22T15:56:06Z",
+      "reason": "answers the round 2 REJECT it carries, inside the brief's rule to fix what the review finds"
+    },
+    {
+      "action": "add",
+      "id": "BG2164",
+      "at": "2026-12-22T15:56:09Z",
+      "reason": "answers the round 2 REJECT it carries, inside the brief's rule to fix what the review finds"
+    },
+    {
+      "action": "add",
+      "id": "BG2165",
+      "at": "2026-12-22T15:56:11Z",
+      "reason": "answers the round 2 REJECT it carries, inside the brief's rule to fix what the review finds"
+    },
+    {
+      "action": "add",
+      "id": "BG2148",
+      "at": "2026-12-22T16:58:49Z",
+      "reason": "discharged carried at the review cap: BG2162"
+    },
+    {
+      "action": "drop",
+      "id": "BG2158",
+      "reason": "carried at the review cap: BG2168",
+      "at": "2026-12-22T16:58:56Z",
+      "review_base": "43bde1091e6b"
+    },
+    {
+      "action": "drop",
+      "id": "BG2160",
+      "reason": "carried at the review cap: BG2169",
+      "at": "2026-12-22T16:59:01Z",
+      "review_base": "43bde1091e6b"
+    },
+    {
+      "action": "drop",
+      "id": "BG2161",
+      "reason": "carried at the review cap: BG2170",
+      "at": "2026-12-22T16:59:05Z",
+      "review_base": "43bde1091e6b"
+    },
+    {
+      "action": "add",
+      "id": "BG2147",
+      "at": "2026-12-22T17:00:48Z",
+      "reason": "discharged carried at the review cap: BG2163"
+    },
+    {
+      "action": "add",
+      "id": "BG2168",
+      "at": "2026-12-22T17:01:07Z",
+      "reason": "Holds the findings of a unit carried at the review cap; fixed in the same run so the bar of fewer than 10 open bugs is met"
+    },
+    {
+      "action": "add",
+      "id": "BG2169",
+      "at": "2026-12-22T17:01:08Z",
+      "reason": "Holds the findings of a unit carried at the review cap; fixed in the same run so the bar of fewer than 10 open bugs is met"
+    },
+    {
+      "action": "add",
+      "id": "BG2170",
+      "at": "2026-12-22T17:01:09Z",
+      "reason": "Holds the findings of a unit carried at the review cap; fixed in the same run so the bar of fewer than 10 open bugs is met"
+    },
+    {
+      "action": "drop",
+      "id": "BG2164",
+      "reason": "carried at the review cap: BG2171",
+      "at": "2026-12-22T18:02:54Z",
+      "review_base": "eb4aa4fbd0c8"
+    },
+    {
+      "action": "drop",
+      "id": "BG2162",
+      "reason": "carried at the review cap: BG2172",
+      "at": "2026-12-22T18:03:40Z",
+      "review_base": "eb4aa4fbd0c8"
+    },
+    {
+      "action": "add",
+      "id": "BG2171",
+      "at": "2026-12-22T18:17:33Z",
+      "reason": "carries a review finding of this run, to be fixed before the cut"
+    },
+    {
+      "action": "add",
+      "id": "BG2172",
+      "at": "2026-12-22T18:17:34Z",
+      "reason": "carries a review finding of this run, to be fixed before the cut"
+    },
+    {
+      "action": "add",
+      "id": "BG2158",
+      "at": "2026-12-22T20:00:30Z",
+      "reason": "discharged carried at the review cap: BG2168"
+    },
+    {
+      "action": "drop",
+      "id": "BG2169",
+      "reason": "carried at the review cap: BG2173",
+      "at": "2026-12-22T20:00:40Z",
+      "review_base": "80ab2727acae"
+    },
+    {
+      "action": "drop",
+      "id": "BG2170",
+      "reason": "carried at the review cap: BG2174",
+      "at": "2026-12-22T20:00:45Z",
+      "review_base": "80ab2727acae"
+    },
+    {
+      "action": "add",
+      "id": "BG2173",
+      "at": "2026-12-22T20:01:44Z",
+      "reason": "carries a review finding of this run, to be fixed before the cut"
+    },
+    {
+      "action": "add",
+      "id": "BG2174",
+      "at": "2026-12-22T20:01:45Z",
+      "reason": "carries a review finding of this run, to be fixed before the cut"
+    },
+    {
+      "action": "add",
+      "id": "BG2162",
+      "at": "2026-12-22T20:45:26Z",
+      "reason": "discharged carried at the review cap: BG2172"
+    },
+    {
+      "action": "add",
+      "id": "BG2169",
+      "at": "2026-12-22T20:52:43Z",
+      "reason": "discharged carried at the review cap: BG2173"
+    },
+    {
+      "action": "add",
+      "id": "BG2170",
+      "at": "2026-12-22T20:52:45Z",
+      "reason": "discharged carried at the review cap: BG2174"
+    },
+    {
+      "action": "add",
+      "id": "BG2160",
+      "at": "2026-12-22T20:52:47Z",
+      "reason": "discharged carried at the review cap: BG2169"
+    },
+    {
+      "action": "add",
+      "id": "BG2161",
+      "at": "2026-12-22T20:52:50Z",
+      "reason": "discharged carried at the review cap: BG2170"
+    },
+    {
+      "action": "add",
+      "id": "BG2142",
+      "at": "2026-12-22T20:52:52Z",
+      "reason": "discharged carried at the review cap: BG2160"
+    },
+    {
+      "action": "add",
+      "id": "BG2139",
+      "at": "2026-12-22T20:52:54Z",
+      "reason": "discharged carried at the review cap: BG2161"
+    },
+    {
+      "action": "add",
+      "id": "BG2164",
+      "at": "2026-12-22T20:58:46Z",
+      "reason": "discharged carried at the review cap: BG2171"
+    },
+    {
+      "action": "add",
+      "id": "BG2150",
+      "at": "2026-12-22T20:58:48Z",
+      "reason": "discharged carried at the review cap: BG2164"
+    },
+    {
+      "action": "add",
+      "id": "BG2154",
+      "at": "2026-12-22T20:58:49Z",
+      "reason": "the bar allows nine open bugs and a review found one more, so one of the listed Lows is fixed"
+    },
+    {
+      "action": "add",
+      "id": "BG2176",
+      "at": "2026-12-22T21:27:22Z",
+      "reason": "found by a goal seat at the close; left open it would break the bar"
+    },
+    {
+      "action": "add",
+      "id": "BG2177",
+      "at": "2026-12-22T21:30:38Z",
+      "reason": "found by a goal seat at the close; left open it would break the bar"
+    },
+    {
+      "action": "drop",
+      "id": "BG2176",
+      "reason": "carried at the review cap: BG2178",
+      "at": "2026-12-22T22:56:20Z",
+      "review_base": "12c4cc97931e"
+    },
+    {
+      "action": "add",
+      "id": "BG2178",
+      "at": "2026-12-22T23:09:23Z",
+      "reason": "carried at the review cap; the bar needs it closed before the tag, repaired in this run"
+    },
+    {
+      "action": "add",
+      "id": "BG2176",
+      "at": "2026-12-22T23:09:24Z",
+      "reason": "carried at the review cap; the bar needs it closed before the tag, repaired in this run"
+    }
+  ],
+  "rulings": [],
+  "base_ref": "b5b1890f1d3dce4229a63af0a01efea4747f29ba",
+  "git_identity": {
+    "route": [
+      "sha256:0095c099b6f7",
+      "sha256:f4b5e73d75d8"
+    ],
+    "name": "Darren Benson",
+    "email": "darren.benson@deskpoint.com",
+    "file": "sha256:f4b5e73d75d8"
+  },
+  "preplan_reconcile": {
+    "drift": 0,
+    "kinds": [],
+    "at": "2026-12-22T11:53:03Z"
+  },
+  "appetite": {
+    "units": 64,
+    "minutes": 5760.0,
+    "standing_units": 64,
+    "standing_minutes": 5760.0,
+    "over_appetite": false,
+    "spend": 0,
+    "standing_spend": 0,
+    "over_spend": false,
+    "spend_usd": 40.0
+  },
+  "plan_digest": "sha256:664cfce7c4c88428c4f4400050ac19ac0a5a64cacc2dcb2f9d54e7c04581a87f",
+  "sprint_goal": "No outside text or unread code slips past a review, and the four held approvals are complete",
+  "sprint_serves": [
+    "Abena Osei"
+  ],
+  "sprint_goal_review": {
+    "reviewed": false,
+    "status": "not read",
+    "skipped": null,
+    "seats": [],
+    "goal": "No outside text or unread code slips past a review, and the four held approvals are complete",
+    "shipped_seats": false,
+    "available_seats": [
+      "engineering",
+      "product",
+      "qa"
+    ],
+    "rounds": 54,
+    "objected": false,
+    "objections": [],
+    "reviewed_goal": "Small fixes take a short reviewed path, outside text reaches agents only as data, and reviews state their model",
+    "reason": "the recorded review is of a different goal ('Small fixes take a short reviewed path, outside text reaches agents only as data, and reviews state their model'), so it says nothing about this one"
+  },
+  "reachable_end_state": {
+    "state": "Fixed (bug), Done (story)",
+    "types": [
+      "bug",
+      "story"
+    ],
+    "basis": "the `done` rung's own terminal for each type present is: Fixed (bug), Done (story)"
+  },
+  "plan_snapshot": {
+    "units": {
+      "BG2142": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 682029,
+        "forecast_usd": 2.7281,
+        "forecast_span_minutes": 10.0,
+        "added": false
+      },
+      "BG2139": {
+        "planned_points": 2,
+        "forecast_tokens": 410752,
+        "forecast_minutes": 67.7,
+        "forecast_priced": 1364058,
+        "forecast_usd": 5.4562,
+        "forecast_span_minutes": 20.0,
+        "added": false
+      },
+      "BG2143": {
+        "planned_points": 2,
+        "forecast_tokens": 410752,
+        "forecast_minutes": 67.7,
+        "forecast_priced": 1364058,
+        "forecast_usd": 5.4562,
+        "forecast_span_minutes": 20.0,
+        "added": false
+      },
+      "US1219": {
+        "planned_points": 3,
+        "forecast_tokens": 616128,
+        "forecast_minutes": 101.6,
+        "forecast_priced": 2046087,
+        "forecast_usd": 8.1843,
+        "forecast_span_minutes": 30.0,
+        "added": false
+      },
+      "US1240": {
+        "planned_points": 5,
+        "forecast_tokens": 1026880,
+        "forecast_minutes": 169.2,
+        "forecast_priced": 3410145,
+        "forecast_usd": 13.6406,
+        "forecast_span_minutes": 50.0,
+        "added": false
+      },
+      "US1241": {
+        "planned_points": 3,
+        "forecast_tokens": 616128,
+        "forecast_minutes": 101.6,
+        "forecast_priced": 2046087,
+        "forecast_usd": 8.1843,
+        "forecast_span_minutes": 30.0,
+        "added": false
+      },
+      "BG2108": {
+        "planned_points": 2,
+        "forecast_tokens": 410752,
+        "forecast_minutes": 67.7,
+        "forecast_priced": 1364058,
+        "forecast_usd": 5.4562,
+        "forecast_span_minutes": 20.0,
+        "added": false
+      },
+      "BG2132": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 682029,
+        "forecast_usd": 2.7281,
+        "forecast_span_minutes": 10.0,
+        "added": false
+      },
+      "BG2134": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 682029,
+        "forecast_usd": 2.7281,
+        "forecast_span_minutes": 10.0,
+        "added": false
+      },
+      "BG2141": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 682029,
+        "forecast_usd": 2.7281,
+        "forecast_span_minutes": 10.0,
+        "added": false
+      },
+      "BG2144": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 682029,
+        "forecast_usd": 2.7281,
+        "forecast_span_minutes": 10.0,
+        "added": false
+      },
+      "BG2145": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 682029,
+        "forecast_usd": 2.7281,
+        "forecast_span_minutes": 10.0,
+        "added": false
+      },
+      "US1473": {
+        "planned_points": 2,
+        "forecast_tokens": 410752,
+        "forecast_minutes": 67.7,
+        "forecast_priced": 1364058,
+        "forecast_usd": 5.4562,
+        "forecast_span_minutes": 20.0,
+        "added": false
+      },
+      "BG2147": {
+        "planned_points": 2,
+        "forecast_tokens": 410752,
+        "forecast_minutes": 67.7,
+        "forecast_priced": 1364058,
+        "forecast_usd": 5.4562,
+        "forecast_span_minutes": 20.0,
+        "added": true
+      },
+      "BG2148": {
+        "planned_points": 2,
+        "forecast_tokens": 410752,
+        "forecast_minutes": 67.7,
+        "forecast_priced": 1364058,
+        "forecast_usd": 5.4562,
+        "forecast_span_minutes": 20.0,
+        "added": true
+      },
+      "BG2149": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 682029,
+        "forecast_usd": 2.7281,
+        "forecast_span_minutes": 10.0,
+        "added": true
+      },
+      "BG2150": {
+        "planned_points": 2,
+        "forecast_tokens": 410752,
+        "forecast_minutes": 67.7,
+        "forecast_priced": 1364058,
+        "forecast_usd": 5.4562,
+        "forecast_span_minutes": 20.0,
+        "added": true
+      },
+      "BG2151": {
+        "planned_points": 2,
+        "forecast_tokens": 410752,
+        "forecast_minutes": 67.7,
+        "forecast_priced": 1364058,
+        "forecast_usd": 5.4562,
+        "forecast_span_minutes": 20.0,
+        "added": true
+      },
+      "BG2140": {
+        "planned_points": 2,
+        "forecast_tokens": 410752,
+        "forecast_minutes": 67.7,
+        "forecast_priced": 1364058,
+        "forecast_usd": 5.4562,
+        "forecast_span_minutes": 20.0,
+        "added": true
+      },
+      "BG2156": {
+        "planned_points": 3,
+        "forecast_tokens": 616128,
+        "forecast_minutes": 101.6,
+        "forecast_priced": 2046087,
+        "forecast_usd": 8.1843,
+        "forecast_span_minutes": 30.0,
+        "added": true
+      },
+      "BG2159": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 682029,
+        "forecast_usd": 2.7281,
+        "forecast_span_minutes": 10.0,
+        "added": true
+      },
+      "BG2158": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 682029,
+        "forecast_usd": 2.7281,
+        "forecast_span_minutes": 10.0,
+        "added": true
+      },
+      "BG2160": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 682029,
+        "forecast_usd": 2.7281,
+        "forecast_span_minutes": 10.0,
+        "added": true
+      },
+      "BG2161": {
+        "planned_points": 2,
+        "forecast_tokens": 410752,
+        "forecast_minutes": 67.7,
+        "forecast_priced": 1364058,
+        "forecast_usd": 5.4562,
+        "forecast_span_minutes": 20.0,
+        "added": true
+      },
+      "BG2162": {
+        "planned_points": 2,
+        "forecast_tokens": 410752,
+        "forecast_minutes": 67.7,
+        "forecast_priced": 1364058,
+        "forecast_usd": 5.4562,
+        "forecast_span_minutes": 20.0,
+        "added": true
+      },
+      "BG2163": {
+        "planned_points": 2,
+        "forecast_tokens": 410752,
+        "forecast_minutes": 67.7,
+        "forecast_priced": 1364058,
+        "forecast_usd": 5.4562,
+        "forecast_span_minutes": 20.0,
+        "added": true
+      },
+      "BG2164": {
+        "planned_points": 2,
+        "forecast_tokens": 410752,
+        "forecast_minutes": 67.7,
+        "forecast_priced": 1364058,
+        "forecast_usd": 5.4562,
+        "forecast_span_minutes": 20.0,
+        "added": true
+      },
+      "BG2165": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 682029,
+        "forecast_usd": 2.7281,
+        "forecast_span_minutes": 10.0,
+        "added": true
+      },
+      "BG2168": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 682029,
+        "forecast_usd": 2.7281,
+        "forecast_span_minutes": 10.0,
+        "added": true
+      },
+      "BG2169": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 682029,
+        "forecast_usd": 2.7281,
+        "forecast_span_minutes": 10.0,
+        "added": true
+      },
+      "BG2170": {
+        "planned_points": 2,
+        "forecast_tokens": 410752,
+        "forecast_minutes": 67.7,
+        "forecast_priced": 1364058,
+        "forecast_usd": 5.4562,
+        "forecast_span_minutes": 20.0,
+        "added": true
+      },
+      "BG2171": {
+        "planned_points": 2,
+        "forecast_tokens": 410752,
+        "forecast_minutes": 67.7,
+        "forecast_priced": 1364058,
+        "forecast_usd": 5.4562,
+        "forecast_span_minutes": 20.0,
+        "added": true
+      },
+      "BG2172": {
+        "planned_points": 2,
+        "forecast_tokens": 410752,
+        "forecast_minutes": 67.7,
+        "forecast_priced": 1364058,
+        "forecast_usd": 5.4562,
+        "forecast_span_minutes": 20.0,
+        "added": true
+      },
+      "BG2173": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 682029,
+        "forecast_usd": 2.7281,
+        "forecast_span_minutes": 10.0,
+        "added": true
+      },
+      "BG2174": {
+        "planned_points": 2,
+        "forecast_tokens": 410752,
+        "forecast_minutes": 67.7,
+        "forecast_priced": 1364058,
+        "forecast_usd": 5.4562,
+        "forecast_span_minutes": 20.0,
+        "added": true
+      },
+      "BG2154": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 682029,
+        "forecast_usd": 2.7281,
+        "forecast_span_minutes": 10.0,
+        "added": true
+      },
+      "BG2176": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 682029,
+        "forecast_usd": 2.7281,
+        "forecast_span_minutes": 10.0,
+        "added": true
+      },
+      "BG2177": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 682029,
+        "forecast_usd": 2.7281,
+        "forecast_span_minutes": 10.0,
+        "added": true
+      },
+      "BG2178": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 682029,
+        "forecast_usd": 2.7281,
+        "forecast_span_minutes": 10.0,
+        "added": true
+      }
+    },
+    "rates": {
+      "tokens_per_point": {
+        "value": 205376,
+        "source": "velocity-record"
+      },
+      "minutes_per_point": {
+        "value": 33.85,
+        "source": "measured on the newest rows, which name no single model: 5 row(s) newer than RETRO0162 outrank the rows up to it: median of RETRO0163, RETRO0164, RETRO0167, RETRO0169, RETRO0170"
+      },
+      "priced_per_point": {
+        "value": 682029,
+        "retros": [
+          "RETRO0181",
+          "RETRO0182",
+          "RETRO0183",
+          "RETRO0184",
+          "RETRO0185"
+        ],
+        "source": "measured: median priced per point of RETRO0181, RETRO0182, RETRO0183, RETRO0184, RETRO0185"
+      },
+      "usd_per_million": {
+        "value": 4.0,
+        "model": "claude-opus-5-6",
+        "effective": "2026-12-22",
+        "price_effective": "2026-12-22",
+        "source": "claude-opus-5-6's input price per million, price table effective 2026-12-22 (entry dated 2026-12-22)"
+      },
+      "points_per_elapsed_hour": {
+        "value": 6.0,
+        "reports": [
+          "RPT0068",
+          "RPT0069",
+          "RPT0070",
+          "RPT0071",
+          "RPT0072"
+        ],
+        "source": "measured: median points per elapsed hour of RPT0068, RPT0069, RPT0070, RPT0071, RPT0072"
+      }
+    }
+  },
+  "token_forecast": 5134400,
+  "goal_content_review": [
+    {
+      "phase": "plan",
+      "goal": "No outside text or unread code slips past a review, and the four held approvals are complete",
+      "answer": "yes",
+      "missing": "",
+      "shortfall": {},
+      "recorded_at": "2026-12-22T11:53:50Z"
+    },
+    {
+      "phase": "close",
+      "goal": "No outside text or unread code slips past a review, and the four held approvals are complete",
+      "answer": "yes",
+      "missing": "",
+      "shortfall": {
+        "undelivered": [],
+        "defects": [
+          "BG2133",
+          "BG2146",
+          "BG2152",
+          "BG2153",
+          "BG2155",
+          "BG2157",
+          "BG2166",
+          "BG2167",
+          "BG2175"
+        ]
+      },
+      "recorded_at": "2026-12-23T01:57:41Z"
+    }
+  ],
+  "review_base": {
+    "US1240": 5,
+    "US1241": 5,
+    "BG2108": 5,
+    "US1219": 5,
+    "US1473": 2,
+    "BG2143": 0,
+    "BG2142": 0,
+    "BG2139": 0,
+    "BG2134": 0,
+    "BG2145": 0,
+    "BG2141": 0,
+    "BG2144": 0,
+    "BG2132": 0,
+    "BG2149": 0,
+    "BG2140": 0,
+    "BG2151": 0,
+    "BG2147": 0,
+    "BG2150": 0,
+    "BG2156": 0,
+    "BG2148": 0,
+    "BG2160": 0,
+    "BG2161": 0,
+    "BG2158": 0,
+    "BG2159": 0,
+    "BG2165": 0,
+    "BG2162": 0,
+    "BG2163": 0,
+    "BG2164": 0,
+    "BG2169": 0,
+    "BG2170": 0,
+    "BG2168": 0,
+    "BG2171": 0,
+    "BG2172": 0,
+    "BG2173": 0,
+    "BG2174": 0,
+    "BG2154": 0,
+    "BG2176": 0,
+    "BG2177": 0,
+    "BG2178": 0
+  },
+  "lanes_in_flight": [
+    {
+      "unit": "US1219",
+      "started_at": "2026-12-22T13:36:49Z",
+      "seat": "engineering"
+    },
+    {
+      "unit": "US1240",
+      "started_at": "2026-12-22T13:36:49Z",
+      "seat": "engineering"
+    },
+    {
+      "unit": "US1241",
+      "started_at": "2026-12-22T13:36:49Z",
+      "seat": "engineering"
+    },
+    {
+      "unit": "BG2108",
+      "started_at": "2026-12-22T13:36:49Z",
+      "seat": "engineering"
+    },
+    {
+      "unit": "BG2132",
+      "started_at": "2026-12-22T13:36:50Z",
+      "seat": "engineering"
+    },
+    {
+      "unit": "BG2134",
+      "started_at": "2026-12-22T13:36:50Z",
+      "seat": "engineering"
+    },
+    {
+      "unit": "BG2141",
+      "started_at": "2026-12-22T13:36:50Z",
+      "seat": "engineering"
+    },
+    {
+      "unit": "BG2144",
+      "started_at": "2026-12-22T13:36:50Z",
+      "seat": "engineering"
+    },
+    {
+      "unit": "BG2145",
+      "started_at": "2026-12-22T13:36:50Z",
+      "seat": "engineering"
+    },
+    {
+      "unit": "US1473",
+      "started_at": "2026-12-22T13:36:51Z",
+      "seat": "engineering"
+    }
+  ],
+  "lane_seats": {
+    "BG2142": "engineering",
+    "BG2139": "engineering",
+    "BG2143": "engineering",
+    "US1219": "engineering",
+    "US1240": "engineering",
+    "US1241": "engineering",
+    "BG2108": "engineering",
+    "BG2132": "engineering",
+    "BG2134": "engineering",
+    "BG2141": "engineering",
+    "BG2144": "engineering",
+    "BG2145": "engineering",
+    "US1473": "engineering",
+    "BG2147": "engineering",
+    "BG2148": "engineering",
+    "BG2149": "engineering",
+    "BG2150": "engineering",
+    "BG2151": "engineering",
+    "BG2140": "engineering"
+  },
+  "unit_actuals": {
+    "BG2142": {
+      "minutes": 444.48,
+      "tokens": 10593213,
+      "started_at": "2026-12-22T13:36:45Z",
+      "start_tokens": 4395089,
+      "open": false,
+      "start_source": "sha256:163eab6914cb",
+      "start_meter": "once-per-message, main thread and subagent transcripts, priced components"
+    },
+    "BG2139": {
+      "minutes": 444.62,
+      "tokens": 10593213,
+      "started_at": "2026-12-22T13:36:47Z",
+      "start_tokens": 4395089,
+      "open": false,
+      "start_source": "sha256:163eab6914cb",
+      "start_meter": "once-per-message, main thread and subagent transcripts, priced components"
+    },
+    "BG2143": {
+      "minutes": 125.63,
+      "tokens": 2832441,
+      "started_at": "2026-12-22T13:36:48Z",
+      "start_tokens": 4395089,
+      "open": false,
+      "start_source": "sha256:163eab6914cb",
+      "start_meter": "once-per-message, main thread and subagent transcripts, priced components"
+    },
+    "BG2147": {
+      "minutes": 204.08,
+      "tokens": 4986006,
+      "started_at": "2026-12-22T13:36:51Z",
+      "start_tokens": 4395089,
+      "open": false,
+      "start_source": "sha256:163eab6914cb",
+      "start_meter": "once-per-message, main thread and subagent transcripts, priced components"
+    },
+    "BG2148": {
+      "minutes": 443.7,
+      "tokens": 10593213,
+      "started_at": "2026-12-22T13:36:51Z",
+      "start_tokens": 4395089,
+      "open": false,
+      "start_source": "sha256:163eab6914cb",
+      "start_meter": "once-per-message, main thread and subagent transcripts, priced components"
+    },
+    "BG2149": {
+      "minutes": 125.73,
+      "tokens": 2832441,
+      "started_at": "2026-12-22T13:36:51Z",
+      "start_tokens": 4395089,
+      "open": false,
+      "start_source": "sha256:163eab6914cb",
+      "start_meter": "once-per-message, main thread and subagent transcripts, priced components"
+    },
+    "BG2150": {
+      "minutes": 443.57,
+      "tokens": 10593213,
+      "started_at": "2026-12-22T13:36:51Z",
+      "start_tokens": 4395089,
+      "open": false,
+      "start_source": "sha256:163eab6914cb",
+      "start_meter": "once-per-message, main thread and subagent transcripts, priced components"
+    },
+    "BG2151": {
+      "minutes": 125.92,
+      "tokens": 2882256,
+      "started_at": "2026-12-22T13:36:52Z",
+      "start_tokens": 4395089,
+      "open": false,
+      "start_source": "sha256:163eab6914cb",
+      "start_meter": "once-per-message, main thread and subagent transcripts, priced components"
+    },
+    "BG2140": {
+      "minutes": 125.85,
+      "tokens": 2856853,
+      "started_at": "2026-12-22T13:36:52Z",
+      "start_tokens": 4395089,
+      "open": false,
+      "start_source": "sha256:163eab6914cb",
+      "start_meter": "once-per-message, main thread and subagent transcripts, priced components"
+    }
+  },
+  "review_base_out_of_batch": {
+    "BG2148": 3,
+    "BG2142": 2,
+    "BG2139": 2,
+    "BG2147": 2,
+    "BG2158": 2,
+    "BG2162": 3,
+    "BG2169": 2,
+    "BG2170": 2,
+    "BG2160": 2,
+    "BG2161": 2,
+    "BG2164": 2,
+    "BG2150": 2
+  },
+  "sprint_goal_verdict": {
+    "verdict": "partial",
+    "note": "The four held approvals are complete. Every copy of six or more words that the reviewers could build is fenced and every small change closes only on the code its review read, but a paraphrase cannot be detected and BG2175 lets an edit made before a run takes the unit go unread"
+  },
+  "close_attempts": [
+    {
+      "at": "2026-12-23T01:55:08Z",
+      "outstanding": 2,
+      "stages": [
+        "checklist",
+        "installed-copy"
+      ]
+    }
+  ],
+  "close_known_issues": [
+    {
+      "source": "cache-read",
+      "retro": "RETRO0187",
+      "role": "orchestrator",
+      "share": 60.7,
+      "mean": 71.6,
+      "change": -10.9,
+      "reports": [
+        "RPT0068",
+        "RPT0069",
+        "RPT0070",
+        "RPT0071",
+        "RPT0072"
+      ],
+      "detail": "RETRO0187: orchestrator's cache-read share 60.7% is 10.9 points below its mean 71.6% over 5 signed page(s) (RPT0068, RPT0069, RPT0070, RPT0071, RPT0072), more than 10. The retro names orchestrator under `## Cost`"
+    },
+    {
+      "source": "cache-read",
+      "retro": "RETRO0187",
+      "role": "other",
+      "share": 28.1,
+      "mean": 38.2,
+      "change": -10.1,
+      "reports": [
+        "RPT0068",
+        "RPT0069",
+        "RPT0070",
+        "RPT0071",
+        "RPT0072"
+      ],
+      "detail": "RETRO0187: other's cache-read share 28.1% is 10.1 points below its mean 38.2% over 5 signed page(s) (RPT0068, RPT0069, RPT0070, RPT0071, RPT0072), more than 10. The retro names other under `## Cost`"
+    },
+    {
+      "source": "retro-validate",
+      "detail": "- missing cache-read cause - the close recorded orchestrator's cache-read share 60.7%, -10.9 points against its mean 71.6% over 5 signed page(s), more than 10 down: add a `## Cost` bullet naming orchestrator that says why"
+    },
+    {
+      "source": "retro-validate",
+      "detail": "- missing cache-read cause - the close recorded other's cache-read share 28.1%, -10.1 points against its mean 38.2% over 5 signed page(s), more than 10 down: add a `## Cost` bullet naming other that says why"
+    },
+    {
+      "source": "checklist",
+      "detail": "tick-verification: Ticked criteria the tree supports - 4 ticked criterion/criteria unsupported"
+    },
+    {
+      "source": "gate",
+      "detail": "retro: batch retro RETRO0187 incomplete - missing cache-read cause - the close recorded orchestrator's cache-read share 60.7%, -10.9 points against its mean 71.6% over 5 signed page(s), more than 10 down: add a `## Cost` bullet naming orchestrator that says why; missing cache-read cause - the close recorded other's cache-read share 28.1%, -10.1 points against its mean 38.2% over 5 signed page(s), more than 10 down: add a `## Cost` bullet naming other that says why"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2142: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2142 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2139: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2139 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2143: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2143 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "US1219: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units US1219 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "US1240: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units US1240 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "US1241: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units US1241 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2108: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2108 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2132: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2132 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2134: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2134 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2141: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2141 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2144: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2144 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2145: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2145 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "US1473: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units US1473 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2147: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2147 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2148: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2148 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2149: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2149 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2150: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2150 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2151: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2151 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2140: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2140 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2156: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2156 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2159: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2159 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2158: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2158 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2160: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2160 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2161: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2161 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2162: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2162 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2163: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2163 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2164: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2164 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2165: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2165 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2168: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2168 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2169: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2169 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2170: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2170 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2171: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2171 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2172: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2172 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2173: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2173 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2174: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2174 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2154: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2154 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2176: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2176 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2177: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2177 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG2178: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2178 --agent A`"
+    }
+  ],
+  "close_goal_judgement": {
+    "panel": "partial over 2 clause(s), 2 seat(s), no seat matched the author; UNANSWERED (2 seat(s) silent): No outside text or unread code slips past a review; achieved: the four held approvals are complete",
+    "defects": "0 BLOCKING, 9 leavable",
+    "blocking": [],
+    "caller_check": "38 unit(s) of 39 ship a mechanism with no named caller"
+  },
+  "persona_learnings_listed": [],
+  "close_output": [
+    "sdlc-studio/retros/RETRO0187-no-outside-text-or-unread-code-slips-past.md"
+  ],
+  "close_not_measured": [],
+  "close_readiness": {
+    "ready": false,
+    "items": [
+      {
+        "id": "tick-verification",
+        "state": "not-run"
+      }
+    ],
+    "ids": [
+      "tick-verification"
+    ],
+    "count": 1,
+    "line": "NOT READY TO SIGN: 1 item(s): tick-verification"
+  },
+  "close_tree": "29cd0fc337662fa8043d57ac4ab4846e330879fb",
+  "retro": "RETRO0187",
+  "report_gate_clear": [
+    "BG2108",
+    "BG2132",
+    "BG2134",
+    "BG2139",
+    "BG2140",
+    "BG2141",
+    "BG2142",
+    "BG2143",
+    "BG2144",
+    "BG2145",
+    "BG2147",
+    "BG2148",
+    "BG2149",
+    "BG2150",
+    "BG2151",
+    "BG2154",
+    "BG2156",
+    "BG2158",
+    "BG2159",
+    "BG2160",
+    "BG2161",
+    "BG2162",
+    "BG2163",
+    "BG2164",
+    "BG2165",
+    "BG2168",
+    "BG2169",
+    "BG2170",
+    "BG2171",
+    "BG2172",
+    "BG2173",
+    "BG2174",
+    "BG2176",
+    "BG2177",
+    "BG2178",
+    "US1219",
+    "US1240",
+    "US1241",
+    "US1473"
+  ],
+  "verified_sha": "4ad9202cf629e23c82ec218120587d7fb3b26815",
+  "ci_runs": {
+    "source": "gh run list",
+    "runs": []
+  },
+  "review_rows": {
+    "BG2142": [
+      "f66325ed95c76f60",
+      "2b030ce349811aaa",
+      "038b07af5f057f4f"
+    ],
+    "BG2139": [
+      "6f9c107f506f6b33",
+      "589fa608289ed4bc",
+      "fa6b75009865fee4"
+    ],
+    "BG2143": [
+      "cdb970a4c36e14b7",
+      "65830f3c5e63b85f"
+    ],
+    "US1219": [
+      "72543e75317ae0f7"
+    ],
+    "US1240": [
+      "5d2825c8fdd3de8e"
+    ],
+    "US1241": [
+      "6f24240fc06eec41"
+    ],
+    "BG2108": [
+      "3fcaa0768e3c0f97"
+    ],
+    "BG2132": [
+      "a63a25e7fe7a8f6d"
+    ],
+    "BG2134": [
+      "2badbf917b1b8506"
+    ],
+    "BG2141": [
+      "5766bff188d4b17a"
+    ],
+    "BG2144": [
+      "a282c5ce4103f93f"
+    ],
+    "BG2145": [
+      "4adec783f062dafd"
+    ],
+    "US1473": [
+      "3dd92c0437855d9f"
+    ],
+    "BG2147": [
+      "854e90ef10179c2b",
+      "7e2f91cd80fc984d",
+      "abc22c1f03553730"
+    ],
+    "BG2148": [
+      "6fe5b5fe86af0136",
+      "c9387e5470560392",
+      "deecba10b1371d8e",
+      "2679fe42ce51670b",
+      "c0fb23c1336df282",
+      "b21d261700d5c9a1"
+    ],
+    "BG2149": [
+      "1cf05b9eeefc8a2b"
+    ],
+    "BG2150": [
+      "af1a4891973c01e3",
+      "0c38fdbe5dc025b1",
+      "b066126820b519df"
+    ],
+    "BG2151": [
+      "12eadced87153140"
+    ],
+    "BG2140": [
+      "69e1b75096b0abb6"
+    ],
+    "BG2156": [
+      "228f86cdc630dcc8",
+      "0556ec61c04ae1ce"
+    ],
+    "BG2159": [
+      "e820d33615e99418"
+    ],
+    "BG2158": [
+      "e9e4b31ebb73c985",
+      "ac2eadf8c5ab94df",
+      "4580d2e61aedd2c7"
+    ],
+    "BG2160": [
+      "49da2133a9ad6fde",
+      "b1269c9aaf1935a4",
+      "2741cd582dda0235"
+    ],
+    "BG2161": [
+      "3a926611744bc67d",
+      "0f3e385232bf010c",
+      "981b384093238157"
+    ],
+    "BG2162": [
+      "47dc3f14a76f1bdd",
+      "83abd764c214bb94",
+      "1018f17c388f54b1",
+      "4fb923ce603985d8"
+    ],
+    "BG2163": [
+      "5de9d249388794b7"
+    ],
+    "BG2164": [
+      "1d14481a8324e716",
+      "f80134c116b22dd6",
+      "618b6083af56bb9b"
+    ],
+    "BG2165": [
+      "04513524bc85076e"
+    ],
+    "BG2168": [
+      "7b04bf9db3d6b192",
+      "6c429030c5538409"
+    ],
+    "BG2169": [
+      "574f26cb1104dad8",
+      "bb7ff13da4e2ab62",
+      "426d582323c207fe"
+    ],
+    "BG2170": [
+      "7c61dbf439c0f2fd",
+      "0a86e2f9426ad225",
+      "3370724330355973"
+    ],
+    "BG2171": [
+      "fcd39ad597f9067a",
+      "e38ef4897cc30e02"
+    ],
+    "BG2172": [
+      "96b286467271be1b",
+      "36ac55e8a03ee9ac",
+      "2a3cbb3cfbf05454",
+      "11e5548d053fa668"
+    ],
+    "BG2173": [
+      "18e99e57644ca1b2"
+    ],
+    "BG2174": [
+      "6048cb32a6d5856e"
+    ],
+    "BG2154": [
+      "b46e89fe1b031fdb"
+    ],
+    "BG2176": [
+      "44dfca655c184830",
+      "1748b849fa377e12",
+      "293345a7ca7c8f93"
+    ],
+    "BG2177": [
+      "c17a2c0e67a92a2d",
+      "702431869985dd3e"
+    ],
+    "BG2178": [
+      "3f0a6ea76a24c84e",
+      "5cd00ba177f0eae4"
+    ]
+  },
+  "report_discharged": [],
+  "solution_review_rows": {
+    "BG2142": [],
+    "BG2139": [],
+    "BG2143": [],
+    "US1219": [],
+    "US1240": [],
+    "US1241": [],
+    "BG2108": [],
+    "BG2132": [],
+    "BG2134": [],
+    "BG2141": [],
+    "BG2144": [],
+    "BG2145": [],
+    "US1473": [],
+    "BG2147": [],
+    "BG2148": [],
+    "BG2149": [],
+    "BG2150": [],
+    "BG2151": [],
+    "BG2140": [],
+    "BG2156": [],
+    "BG2159": [],
+    "BG2158": [],
+    "BG2160": [],
+    "BG2161": [],
+    "BG2162": [],
+    "BG2163": [],
+    "BG2164": [],
+    "BG2165": [],
+    "BG2168": [],
+    "BG2169": [],
+    "BG2170": [],
+    "BG2171": [],
+    "BG2172": [],
+    "BG2173": [],
+    "BG2174": [],
+    "BG2154": [],
+    "BG2176": [],
+    "BG2177": [],
+    "BG2178": []
+  },
+  "lane_yield": {
+    "rows": [
+      {
+        "lane": "gate",
+        "refusals": 1,
+        "catches": 0,
+        "paperwork": 1,
+        "verdict": "1 candidate catch(es) over 3 runs"
+      },
+      {
+        "lane": "links",
+        "refusals": 0,
+        "catches": 0,
+        "paperwork": 0,
+        "verdict": "1 candidate catch(es) over 3 runs"
+      },
+      {
+        "lane": "markdown",
+        "refusals": 0,
+        "catches": 0,
+        "paperwork": 0,
+        "verdict": "delete candidate: 2 refusal(s) over 3 runs and no candidate catch"
+      },
+      {
+        "lane": "message-refs",
+        "refusals": 1,
+        "catches": 0,
+        "paperwork": 1,
+        "verdict": "delete candidate: 2 refusal(s) over 3 runs and no candidate catch"
+      },
+      {
+        "lane": "repo-writes",
+        "refusals": 0,
+        "catches": 0,
+        "paperwork": 0,
+        "verdict": "delete candidate: 1 refusal(s) over 3 runs and no candidate catch"
+      },
+      {
+        "lane": "style",
+        "refusals": 1,
+        "catches": 0,
+        "paperwork": 1,
+        "verdict": "delete candidate: 2 refusal(s) over 3 runs and no candidate catch"
+      },
+      {
+        "lane": "unit-tests",
+        "refusals": 0,
+        "catches": 0,
+        "paperwork": 0,
+        "verdict": "delete candidate: 1 refusal(s) over 3 runs and no candidate catch"
+      }
+    ],
+    "in_run": 3,
+    "skipped": 0
+  },
+  "report": "RPT0073",
+  "report_fingerprint": "8119306cfd4d7db3",
+  "report_window_end": "2026-12-23T02:04:37Z",
+  "evidence_schema": "1.15"
+}

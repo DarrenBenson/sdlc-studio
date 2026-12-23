@@ -77,6 +77,8 @@ Before row: the verify lane of this repository's own v6.7.0 release gate on devs
 
 After rows, pending: no release gate has run since US1466 to US1471 landed, and none is started for a measurement alone, because a release gate records a release green. Under US1473 AC3 as reworded on 2026-12-22, the after figures stay pending until the v6.8 cut's release gate runs, and are taken from that run.
 
+Corrected 2026-12-23: that gate can fill one row only. Since BG2159 and BG2162 landed in v6.8 run 5, the gate before a tag always runs the full form (`gate.py --release --full`), which leaves no story out and takes none from CI. So the v6.8 cut's gate gives a full after figure to set beside the Before row, and shows a solo retry if a criterion goes red under load. It cannot give the changed-only or the CI reuse figure. US1484 records what the gate measured and marks those two not measured.
+
 `~/sdlc-gate/run.holder` read stale on the morning of 2026-12-22; commit gates took `run.lock` normally later that day, so the lock is free for the cut's measurement.
 
 ### Figures that exist, and what they are
@@ -101,3 +103,4 @@ The consuming project's figures in Evidence (about 1.7 hours on a 16-core workst
 | 2026-12-22 | Claude (orchestrator) | US1473 repair: Before row filled from this repository's v6.7.0 release gate on devserver1, with its sources; After rows pending under the reworded AC3; Impact's rounded estimate replaced by its source |
 | 2026-12-22 | Claude (orchestrator) | Before row's criteria count corrected after US1473's round-two qa REJECT (6381/1065/2770 counted Closed bugs and a loose regex); the counting method is now named. Unreviewed: US1473 is at the review cap, BG2122 carries it |
 | 2026-12-22 | Claude (v6.8 run 4) | BG2122: the Before row now holds the release gate's own printed verify-lane figures; the earlier 2561 s and 6273 criteria came from a different gate and a different corpus |
+| 2026-12-23 | Claude (orchestrator) | US1473 correction: the cut's gate runs the full form (BG2159), so the changed-only and CI reuse rows cannot come from it |

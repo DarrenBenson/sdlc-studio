@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 11 |
+| Open | 9 |
 | In Progress | 0 |
-| Fixed | 1685 |
+| Fixed | 1687 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -428,9 +428,9 @@
 | [BG2173](BG2173-bg2169-did-not-converge-in-review-round-2.md) | BG2169 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2174](BG2174-bg2170-did-not-converge-in-review-round-2.md) | BG2170 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2175](BG2175-an-edit-committed-on-the-small-change-path.md) | An edit committed on the small-change path before a run takes the unit is not in that run's review brief | Open | Low | 2026-12-22 | 2026-12-22 |
-| [BG2176](BG2176-a-copy-of-outside-text-with-invisible-characters.md) | A copy of outside text with invisible characters inside its words prints outside the fence | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2176](BG2176-a-copy-of-outside-text-with-invisible-characters.md) | A copy of outside text with invisible characters inside its words prints outside the fence | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2177](BG2177-the-small-change-page-says-any-undeclared-file.md) | The small-change page says any undeclared file rules a change out, and the check counts production files only | Fixed | Low | 2026-12-22 | 2026-12-22 |
-| [BG2178](BG2178-bg2176-did-not-converge-in-review-round-2.md) | BG2176 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2178](BG2178-bg2176-did-not-converge-in-review-round-2.md) | BG2176 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 
 ## Archived Releases
 

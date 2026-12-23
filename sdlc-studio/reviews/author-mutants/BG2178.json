@@ -1,67 +1,13 @@
 {
   "unit": "BG2178",
-  "digest": "5feda59f3017c500 at c6627f5c0c5d",
+  "digest": "b8426d9cdaf98ace at 4ad9202cf629",
   "report": "sdlc-studio/.local/lane/landed/lane-r5mark/BG2178-mutation-edits.json",
   "mutants": [
-    {
-      "mutant": "a quoted > ends a tag",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "(?:\"[^\"]*\"|'[^']*'|[^<>\"'\\n]|",
-      "new": "(?:[^<>\\n]|",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a tag stops at its line",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "|\\n(?![ \\t]*\\n))*>",
-      "new": "|\\n(?!))*>",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a tag runs over a blank line",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "|\\n(?![ \\t]*\\n))*>",
-      "new": "|\\n)*>",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
-      "result": "killed",
-      "answer": ""
-    },
     {
       "mutant": "a footnote mark splits a word",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
       "old": "|\\[\\^[^\\[\\]\\s]+\\]",
       "new": "",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a link ends at the first closing bracket",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "at = ends.get(at - 1, at - 1)",
-      "new": "at = text.find(\")\", at) + 1 or at - 1",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a bracket in a link title counts",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "\\s(?:\"[^\"]*\"|'[^']*')\\s*(?=\\))|<",
-      "new": "<",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a bracket in a <> address counts",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "|<[^<>\\n]*>|[()]|",
-      "new": "|[()]|",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
       "result": "killed",
       "answer": ""
@@ -80,15 +26,6 @@
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
       "old": "+ \"\\n\" * m[0].count(\"\\0\")",
       "new": "",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a separator control splits a word",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "`~\\[\\]\\x0b\\x0c\\x1c-\\x1f]\", re.I",
-      "new": "`~\\[\\]]\", re.I",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
       "result": "killed",
       "answer": ""
@@ -126,6 +63,105 @@
       "old": "for shown in _readings(text) for w in",
       "new": "for shown in [text] for w in",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_what_the_tools_ship_is_known_in_both_readings",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "only the rendered reading beside the written one",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "re.sub(_MARKS, \"\", text),\n                               _LIKE_MARKUP.sub(\"\", text), _rendered(text)",
+      "new": "_rendered(text)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "markup in markup is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "re.sub(_MARKS, \"\", text),\n",
+      "new": "\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "what looks like markup is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "_LIKE_MARKUP.sub(\"\", text), ",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an underscore is part of the word",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "return word.replace(\"_\", \"\")",
+      "new": "return word",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an escaped bracket ends an address",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "_LINK_ADDRESS = re.compile(r\"\\\\.?|",
+      "new": "_LINK_ADDRESS = re.compile(r\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an address in <> is read as a bare one",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "(?:<(?:\\\\.|[^<>\\\\\\n])*>)?",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the depth of an address is not counted",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "depth += {\"(\": 1, \")\": -1}.get(part[0], 0)",
+      "new": "depth -= part[0] == \")\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a link may cross a blank line",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if close and not _BLANK_LINE.search(text, start, close.end()) else",
+      "new": "if close else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a tag may cross a blank line",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "elif _BLANK_LINE.search(mark[0]):",
+      "new": "elif False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a link title is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "(?:\\s+(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|\\((?:\\\\.|[^()\\\\])*\\)))?\\s*\\)",
+      "new": "\\s*\\)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a quoted > ends a tag",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "|'[^']*'|\"[^\"]*\"))?)*\\s*/?>",
+      "new": "))?)*\\s*/?>",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced",
       "result": "killed",
       "answer": ""
     }

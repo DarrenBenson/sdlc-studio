@@ -1,10 +1,19 @@
 # Project Lessons
 
-**Last Updated:** 2026-12-22
+**Last Updated:** 2026-12-23
 
 <!-- Append new entries at the top. Keep each entry under 10 lines. -->
 <!-- Per-project tier (this repo only). Cross-project wisdom is promoted to the
      skill's lessons/ folder ONLY once it clearly generalises - see help/lessons.md. -->
+
+## L-0524: Plan the review of high-risk repairs with both seats' first verdicts recorded together, so an APPROVE given beside a REJECT is not given…
+
+- **Added:** 2026-12-23
+- **Review-by:** 2027-03-23
+
+Plan the review of high-risk repairs with both seats' first verdicts recorded together, so an APPROVE given beside a REJECT is not given twice.
+
+Recorded from retro RETRO0187.
 
 ## L-0523: Hand off and resume in a fresh session at each batch of reviews: the main thread averaged over 200,000 tokens of context a call
 

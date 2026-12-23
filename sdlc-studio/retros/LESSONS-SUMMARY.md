@@ -2,6 +2,7 @@
 
 Rolling digest of still-valid project lessons, read at sprint start. The full log with closed entries lives in the project tier (`sdlc-studio/retros/LESSONS.md`); regenerate this with `lessons summary`.
 
+- **L-0524: Plan the review of high-risk repairs with both seats' first verdicts recorded together, so an APPROVE given beside a REJECT is not given…**
 - **L-0523: Hand off and resume in a fresh session at each batch of reviews: the main thread averaged over 200,000 tokens of context a call**
 - **L-0522: Trust this repository for worktree isolation on agentbox01 before run 4, so builder subagents can run again**
 - **L-0521: Brief a repair round at the tier conformance requires, not the tier the repair diff suggests (BG2121), so an APPROVE that moves a unit Done…**

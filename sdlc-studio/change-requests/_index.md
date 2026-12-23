@@ -1,12 +1,12 @@
 # Change Request Index
 
-**Last Updated:** 2026-12-18
+**Last Updated:** 2026-12-23
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Proposed | 9 |
+| Proposed | 11 |
 | Approved | 0 |
 | In Progress | 55 |
 | Complete | 603 |
@@ -14,7 +14,7 @@
 | Deferred | 16 |
 | Superseded | 76 |
 | Blocked | 0 |
-| **Total** | **796** |
+| **Total** | **798** |
 
 ## All Changes
 
@@ -132,6 +132,8 @@
 | [CR-0794](CR0794-package-the-skill-for-each-harness-s-own.md) | Package the skill for each harness's own plugin system: a Claude Code plugin marketplace entry, an Agent Plugins 1.0 plugin.json and a Gemini CLI extension | Complete | Medium | Feature | 2026-12-18 | EP0418 |
 | [CR-0795](CR0795-init-writes-the-sdlc-builder-and-sdlc-reviewer.md) | init writes the sdlc-builder and sdlc-reviewer agents in each harness's native format from one source | Complete | Medium | Feature | 2026-12-18 | EP0419 |
 | [CR-0796](CR0796-dated-evidence-runs-in-other-harnesses-one-fixture.md) | Dated evidence runs in other harnesses: one fixture sprint end to end in Copilot CLI on Grok 4.7 and one in Codex on a GPT model, recorded on docs/harnesses.md | Complete | Medium | Improvement | 2026-12-18 | EP0420 |
+| [CR-0797](CR0797-prevent-or-retire-lesson-lc-039-rehearse-the.md) | Prevent or retire lesson LC-039 (rehearse the commit's own selection) | Proposed | Medium | Improvement | 2026-12-23 | -- |
+| [CR-0798](CR0798-prevent-or-retire-lesson-lc-069-a-supported.md) | Prevent or retire lesson LC-069 (a supported state change is tested through every consumer) | Proposed | Medium | Improvement | 2026-12-23 | -- |
 
 ## Archived Releases
 
