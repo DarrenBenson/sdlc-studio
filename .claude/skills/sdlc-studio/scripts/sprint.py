@@ -12421,10 +12421,84 @@ def review_batches(root, units: list[str]) -> list[dict]:
     return [{"units": b, "alone": len(b) == 1} for b in batches]
 
 
+@outside_text.one_way_out()
+def review_dispatch_text(root, batches: list[dict]) -> str:
+    """`review_batches` as `sprint lane review` prints it. In a project that holds text from
+    outside it an author's name, which the self-check records as given, is in a fence."""
+    held = outside_text.held(root)
+    count = sum(len(b["units"]) for b in batches)
+    lines = [say("review dispatch: {batches} reviewer(s) for {count} unit(s); a reviewer takes "
+                 "at most {units} units of at most {points} points each", batches=len(batches),
+                 count=count, units=REVIEW_BATCH_UNITS, points=REVIEW_BATCH_POINTS)]
+    for n, batch in enumerate(batches, 1):
+        rows = batch["units"]
+        why = ""
+        if batch["alone"]:
+            pts = rows[0]["points"]
+            why = (say(" (unsized: it declares no Points, or none the scale reads)")
+                   if pts is None else say(" ({pts} points, over {most})", pts=pts,
+                                           most=REVIEW_BATCH_POINTS)
+                   if pts > REVIEW_BATCH_POINTS else "")
+        lines.append(say("reviewer {n}: {names}{alone}{why}", n=n,
+                         names=", ".join(r["unit"] for r in rows),
+                         alone=say(" alone") if batch["alone"] else say(""), why=why))
+        authors = "; ".join(
+            f"{r['unit']} by {', '.join(r['authors']) or 'UNKNOWN (no self-check records one)'}"
+            for r in rows)
+        lines += ([say("  the reviewer must be none of the authors in this block:"),
+                   outside_text.fence(authors)] if held else
+                  [say("  the reviewer must be none of: {authors}", authors=authors)])
+        for r in rows:
+            nobrief = (say("NOT SAVED (see the seats below)") if r["seats"]
+                       else say("none owed") if r["seats"] == [] else
+                       say("NOT WRITTEN (`lane land` writes it)"))
+            lines.append(say("  {unit}: brief {brief}; verdict file {verdict}; record it against "
+                             "its own author ({author})", unit=r["unit"],
+                             brief=trusted(r["brief"], "place") if r["brief"] else nobrief,
+                             verdict=trusted(r["verdict"], "place") if r["verdict"]
+                             else say("NONE NAMED"),
+                             author=say("named in the block above") if held and r["author"]
+                             else r["author"] or say("UNKNOWN")))
+            if r["seats"] == []:
+                lines.append(say("    high-risk: both seats' approvals are held; no review is owed"))
+            elif r["seats"]:
+                lines.append(say("    high-risk: needs two independent seats, one reviewer for "
+                                 "each:"))
+            for st in r["seats"] or []:
+                if not st["named"]:
+                    lines.append(say("      {seat}: no seat card has this name, so no brief is cut "
+                                     "for it; its REJECT stands until the same reviewer approves "
+                                     "the repair", seat=st["seat"]))
+                    continue
+                seat = trusted(st["seat"], "seat")
+                how = (say("saved brief {brief}; verdict file {verdict}",
+                           brief=trusted(st["brief"], "place"),
+                           verdict=trusted(st["verdict"], "place")) if st["brief"] else
+                       say("brief it with `critic.py brief --unit {unit} --seat {seat}`",
+                           unit=r["unit"], seat=seat))
+                lines.append(say("      {seat} seat: {how}", seat=seat, how=how))
+    return "\n".join(lines)
+
+
+def _review_dispatch_json(root, batches: list[dict]) -> list[dict]:
+    """The dispatch as `--format json` prints it: in a project that holds text from outside it,
+    the authors of each row, recorded as given, are under a `project_text` key, called data."""
+    if not outside_text.held(root):
+        return batches
+    names = ("author", "authors")
+    return [{**b, "units": [
+        {**{k: v for k, v in r.items() if k not in names},
+         "external": {"note": sdlc_md.EXTERNAL_FENCE_NOTE, "key": "project_text"},
+         "project_text": {k: r[k] for k in names}} for r in b["units"]]} for b in batches]
+
+
 def _lane_review(args: argparse.Namespace, units: list[str]) -> int:
     """`sprint lane review`: one dispatch for each reviewer batch of the wave, naming every
     unit's brief and verdict file, every unit's author as someone the reviewer must not be, and a
-    high-risk unit's second seat. Reads only; exit 2 for a unit no artefact carries the id of."""
+    high-risk unit's second seat. Reads only, but for a saved brief it would name that was written
+    before the project held outside text, which is cut again (`lanes.refence`). Exit 2 for a unit
+    no artefact carries the id of."""
+    from lib import lanes  # noqa: PLC0415 - only the review dispatch needs it
     root = Path(args.root)
     batches = review_batches(root, units)
     missing = [r["unit"] for b in batches for r in b["units"] if not r["found"]]
@@ -12432,47 +12506,12 @@ def _lane_review(args: argparse.Namespace, units: list[str]) -> int:
         print(f"sprint lane review: no artefact carries the id {', '.join(missing)}, so no "
               f"dispatch was made", file=sys.stderr)
         return 2
+    if lanes.refence(root, [r["unit"] for b in batches for r in b["units"]]):
+        batches = review_batches(root, units)
     if getattr(args, "format", "text") == "json":
-        print(json.dumps(batches, indent=2))
+        print(json.dumps(_review_dispatch_json(root, batches), indent=2))
         return 0
-    count = sum(len(b["units"]) for b in batches)
-    print(f"review dispatch: {len(batches)} reviewer(s) for {count} unit(s); a reviewer takes "
-          f"at most {REVIEW_BATCH_UNITS} units of at most {REVIEW_BATCH_POINTS} points each")
-    for n, batch in enumerate(batches, 1):
-        rows = batch["units"]
-        names = ", ".join(r["unit"] for r in rows)
-        why = ""
-        if batch["alone"]:
-            pts = rows[0]["points"]
-            why = (" (unsized: it declares no Points, or none the scale reads)" if pts is None
-                   else f" ({pts} points, over {REVIEW_BATCH_POINTS})"
-                   if pts > REVIEW_BATCH_POINTS else "")
-        print(f"reviewer {n}: {names}{' alone' if batch['alone'] else ''}{why}")
-        authors = []
-        for r in rows:
-            who = ", ".join(r["authors"]) or "UNKNOWN (no self-check records one)"
-            authors.append(f"{r['unit']} by {who}")
-        print(f"  the reviewer must be none of: {'; '.join(authors)}")
-        for r in rows:
-            nobrief = ("NOT SAVED (see the seats below)" if r["seats"]
-                       else "none owed" if r["seats"] == [] else "NOT WRITTEN (`lane land` writes it)")
-            print(f"  {r['unit']}: brief {r['brief'] or nobrief}; "
-                  f"verdict file {r['verdict'] or 'NONE NAMED'}; record it against its own "
-                  f"author ({r['author'] or 'UNKNOWN'})")
-            if r["seats"] == []:
-                print("    high-risk: both seats' approvals are held; no review is owed")
-            elif r["seats"]:
-                print("    high-risk: needs two independent seats, one reviewer for each:")
-                for st in r["seats"]:
-                    if not st["named"]:
-                        print(f"      {st['seat']}: no seat card has this name, so no brief is cut "
-                              f"for it; its REJECT stands until the same reviewer approves the repair")
-                        continue
-                    how = (f"saved brief {st['brief']}; verdict file {st['verdict']}"
-                           if st["brief"] else
-                           f"brief it with `critic.py brief --unit {r['unit']} --seat "
-                           f"{st['seat']}`")
-                    print(f"      {st['seat']} seat: {how}")
+    print(review_dispatch_text(root, batches))
     return 0
 
 
@@ -17055,24 +17094,23 @@ def cmd_handoff(args: argparse.Namespace) -> int:
     tokens against `resume_brief.BUDGET_TOKENS` and the next action the brief records. Exit 2, writing nothing, on
     a malformed `--agent`, no open run, or a brief over the budget. The run state is only read:
     no handoff record and no `handoff` key, the surface US0978 retired."""
-    from lib import resume_brief  # noqa: PLC0415 - read by these two verbs alone
+    from lib import lanes, resume_brief  # noqa: PLC0415 - read by these two verbs alone
     agents, refusal = _handoff_agents(getattr(args, "agent", None))
     if refusal:
         print(f"handoff: {refusal}. Nothing was written.", file=sys.stderr)
         return 2
     root = Path(args.root)
+    lanes.refence(root, resume_brief.batch(root))
     try:
         text = resume_brief.build(root, agents, list(getattr(args, "issue", None) or []))
     except resume_brief.ResumeError as exc:
         print(f"handoff: {exc}. Nothing was written.", file=sys.stderr)
         return 2
-    recorded = resume_brief.parse(text)
     path = root / RESUME_BRIEF_REL
     sdlc_md.atomic_write(path, text)
     print(f"handoff: wrote {path} (an estimated {resume_brief.estimate_tokens(text):,} tokens "
           f"of the {resume_brief.BUDGET_TOKENS:,} budget)")
-    print(f"handoff: next action (rung {recorded['rung']}, {recorded['kind']}): "
-          f"{recorded['next_action']}")
+    print(resume_brief.action_line(root, "handoff"))
     print("handoff: resume it in a fresh session with `sprint.py resume`")
     return 0
 
@@ -17082,7 +17120,7 @@ def cmd_resume(args: argparse.Namespace) -> int:
     that differs from the brief's own (a lane landed since the handoff, say), the brief's is named
     stale beside it. Exit 2 with no brief on disk, a file that is no brief, no open run, or a
     brief of another run."""
-    from lib import resume_brief  # noqa: PLC0415 - read by these two verbs alone
+    from lib import lanes, resume_brief  # noqa: PLC0415 - read by these two verbs alone
     root = Path(args.root)
     path = root / RESUME_BRIEF_REL
     if not path.is_file():
@@ -17105,6 +17143,7 @@ def cmd_resume(args: argparse.Namespace) -> int:
         print(f"resume: the brief names {brief['run_id']}, not the open run {open_id}; write "
               f"this run's with `sprint.py handoff`", file=sys.stderr)
         return 2
+    lanes.refence(root, resume_brief.batch(root))
     try:
         step = resume_brief.next_action(root)
     except resume_brief.ResumeError as exc:
@@ -17123,10 +17162,12 @@ def cmd_resume(args: argparse.Namespace) -> int:
               "from outside it, so it is composed again here", file=sys.stderr)
     print(text, end="" if text.endswith("\n") else "\n")
     print()
-    print(f"resume: next action (rung {step.rung}, {step.kind}): {step.text}")
+    print(resume_brief.action_line(root, "resume"))
     if (step.rung, step.kind, step.text) != (brief["rung"], brief["kind"], brief["next_action"]):
-        print(f"resume: stale (rung {brief['rung']}, {brief['kind']}), the brief's next action "
-              f"before the tree moved: {brief['next_action']}")
+        print(outside_text.beside(root, lambda: say(
+            "resume: stale (rung {rung}, {kind}), the brief's next action before the tree moved: "
+            "{was}", rung=brief['rung'], kind=trusted(brief['kind'], "word"),
+            was=brief['next_action'])))
     return 0
 
 

@@ -13,6 +13,7 @@ import ast
 import contextlib
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -950,6 +951,31 @@ PLAIN = {
     "criterion": "A total is printed", "status": "Done"}
 
 
+#: Each command whose handler reaches a brief, and the texts below that are its: printed by
+#: `_all` and `_more`, saved or printed beside one by `_saved`.
+BRIEFED = {
+    ("critic.py", "cmd_brief"): ("review US0002 full qa", "joint", "rejoinder", "bounded"),
+    ("critic.py", "cmd_approach_brief"): ("approach US0002", "approach persona"),
+    ("critic.py", "cmd_approach_panel"): ("approach roster",),
+    ("persona_memory.py", "cmd_learn_brief"): ("learn",),
+    ("persona_memory.py", "cmd_approve_brief"): ("approve",),
+    ("persona_review.py", "cmd_brief"): ("persona review",),
+    ("persona_resolve.py", "cmd_resolve"): ("framing",),
+    ("persona_resolve.py", "cmd_resolve_consult"): ("consult framing",),
+    ("sprint.py", "cmd_goal_review"): ("goal",),
+    ("sprint.py", "cmd_handoff"): ("handoff", "odd handoff", "saved resume-brief.md"),
+    ("sprint.py", "cmd_resume"): ("resume", "odd resume"),
+    ("sprint.py", "cmd_lane"): ("lane US0002", "repair", "lane json", "landing", "dispatch",
+                                "dispatch json",
+                                "saved briefs/US0002-qa.txt"),
+    ("sprint.py", "cmd_drive"): ("drive cold", "drive warm", "drive unknown",
+                                 "saved drive/prompts/US0002-review-r2.txt",
+                                 "saved drive/prompts/US0002-review-r3.txt"),
+    # these resolve the seats a consult would ask and print their names, never a framing
+    ("persona_resolve.py", "cmd_panel"): (), ("refine.py", "cmd_apply"): (),
+    ("triage.py", "cmd_apply"): ()}
+
+
 class SourceRuleTests(unittest.TestCase):
     """The rule by source: what is outside a fence does not depend on what the project says."""
 
@@ -1148,6 +1174,11 @@ class SourceRuleTests(unittest.TestCase):
         _commit(root, f"fix(US0002): {w['title']}")
         ask("bounded", full)
         ask("bounded rejoinder", (*full[:6], "--rejoinder"))
+        ask("framing", ("persona_resolve.py", "resolve", "--seat", "qa", "--render", "review"))
+        ask("consult framing", ("persona_resolve.py", "resolve-consult", "--role", "qa"))
+        ask("approach roster", ("critic.py", "approach", "panel", "--unit", "US0002", "--note",
+                                note))
+        out |= self._saved(root, w)
         # the control: each section the fixture is for is printed
         for name, said in (("learn", "LEARNINGS: qa"), ("approve", "LEARNING"),
                            ("small change", "`Small-change` field"),
@@ -1163,6 +1194,65 @@ class SourceRuleTests(unittest.TestCase):
         self.assertRegex("\n".join(blocks(out["small change"])[1]), r"git diff [0-9a-f]{12}\b")
         return out
 
+    def _saved(self, root: Path, w: dict[str, str]) -> dict[str, str]:
+        """What the tools save for an agent to read, and what they print beside it: a landing's
+        briefs of a repair whose REJECT a reviewer named in the project's words recorded, `sprint
+        drive`'s prompts of its next round, the review dispatch, and `handoff` and `resume` of a
+        run whose batch holds a word of the project's."""
+        from lib import drive, lanes  # noqa: PLC0415
+        ledger = root / "sdlc-studio/reviews/critic-verdicts.md"
+        ledger.write_text(ledger.read_text(encoding="utf-8").replace(
+            "REJECT | Sam (qa)", f"REJECT | {w['short']} (qa)"), encoding="utf-8")
+        out, real = {}, lanes._critic
+        hand_in = root / "handed"
+        for name in lanes.hand_in_names("US0002"):
+            _write(hand_in, name, "{}")
+
+        def recorded(top: Path, *args: str) -> subprocess.CompletedProcess:
+            return (subprocess.CompletedProcess(args, 0, "", "") if args[0] == "self-check"
+                    else real(top, *args))
+        with mock.patch.object(lanes, "_critic", recorded):
+            ok, out["landing"] = lanes._record_and_brief(root, hand_in, "US0002", "Dani")
+        self.assertTrue(ok, out["landing"])
+        tree, script = root / "tree", drive.run_script
+        _write(tree, str(lanes.HAND_IN / "US0002-claims.json"), "{}")
+
+        def landed(top: Path, name: str, *args: str, **kwargs) -> subprocess.CompletedProcess:
+            return (subprocess.CompletedProcess(args, 0, "", "") if args[:2] == ("lane", "land")
+                    else script(top, name, *args, **kwargs))
+        state = json.loads((root / "sdlc-studio/.local/run-state.json").read_text())
+        with mock.patch.object(drive, "run_script", landed):
+            for n, cache in enumerate((lanes.COLD, lanes.WARM, lanes.UNKNOWN), 1):
+                with mock.patch.object(lanes, "cache_decision", return_value={
+                        "state": cache, "minutes": 7.0, "lifetime": 5.0, "at": "2026-01-02"}):
+                    out[f"drive {cache}"] = "\n".join(drive._after_builder(
+                        root, "a1b2", tree, state, {"US0002": {
+                            "stage": "repair", "round": n, "reviewer": "a3c4"}}))
+        shutil.rmtree(tree)
+        shutil.rmtree(hand_in)
+        _write(root, "sdlc-studio/.local/run-state.json", json.dumps(
+            {**state, "batch": [w["short"]]}))    # so the next step names it
+        for name, args in {
+                "dispatch": ("sprint.py", "lane", "review", "--units", "US0002"),
+                "dispatch json": ("sprint.py", "lane", "review", "--units", "US0002", "--format",
+                                  "json"),
+                "odd handoff": ("sprint.py", "handoff"), "odd resume": ("sprint.py", "resume"),
+        }.items():
+            r = _cli(*args, "--root", str(root))
+            self.assertEqual(r.returncode, 0, f"{name}: {r.stderr}")
+            out[name], out[f"{name} (stderr)"] = r.stdout, r.stderr
+        local = root / "sdlc-studio/.local"
+        kept = [local / "resume-brief.md", *sorted((local / "briefs").iterdir()),
+                *sorted((local / "drive/prompts").iterdir())]
+        out |= {f"saved {p.relative_to(local)}": p.read_text(encoding="utf-8") for p in kept}
+        self.assertGreater(len(kept), 4)
+        self.assertIn(w["short"], "\n".join(out[k] for k in ("odd handoff", "odd resume")))
+        self.assertRegex(out["saved briefs/US0002-qa.txt"], r"\ARESUME REVIEWER: ")
+        for n, said in enumerate(("For a fresh reviewer", "For reviewer agent a3c4",
+                                  "For reviewer agent a3c4"), 2):
+            self.assertRegex(out[f"saved drive/prompts/US0002-review-r{n}.txt"], rf"\A{said}")
+        return out
+
     @staticmethod
     def _shown(name: str, text: str) -> str:
         """What a brief prints outside its fences, less ids of commits and digests, and numbers."""
@@ -1172,6 +1262,11 @@ class SourceRuleTests(unittest.TestCase):
                 del b["project_text"]
             del data["project_text"]
             text = json.dumps(data, indent=1)
+        elif name == "dispatch json":
+            [batch] = json.loads(text)
+            for row in batch["units"]:
+                del row["project_text"]
+            text = json.dumps(batch, indent=1)
         kept = "\n".join(blocks(text)[1])
         return re.sub(r"\b[0-9a-f]{7,64}\b|\b\d[\d,.:TZ-]*", "#", kept)
 
@@ -1186,6 +1281,8 @@ class SourceRuleTests(unittest.TestCase):
                 said[which] = {**self._all(root, words), **self._more(root, words)}
                 shutil.rmtree(root)
             self.assertEqual(list(said["asked"]), list(said["plain"]))
+            self.assertLessEqual({n for names in BRIEFED.values() for n in names},
+                                 set(said["asked"]))
             for name, text in said["asked"].items():
                 with self.subTest(name):
                     self.assertEqual(self._shown(name, text),
@@ -1200,7 +1297,10 @@ class SourceRuleTests(unittest.TestCase):
             # and every brief of a unit says once what a fence means
             for name in ("lane US0002", "review US0002 full qa", "approach US0002", "joint",
                          "goal", "resume", "rejoinder", "persona review", "learn", "approve",
-                         "approach persona", "bounded", "bounded rejoinder", "small change"):
+                         "approach persona", "bounded", "bounded rejoinder", "small change",
+                         "framing", "consult framing", "saved briefs/US0002-qa.txt",
+                         "saved drive/prompts/US0002-review-r2.txt",
+                         "saved drive/prompts/US0002-review-r3.txt"):
                 self.assertEqual(said["asked"][name].count(outside_text.RULE), 1, name)
 
     def test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data(self) -> None:
@@ -1208,7 +1308,7 @@ class SourceRuleTests(unittest.TestCase):
         line no code marked is in a fence in all of them. MUTANT: the exit dropped from any one."""
         names = ("critic", "sprint", "persona_memory", "persona_review", "reconcile")
         critic, sprint, memory, persona, reconcile = map(loader.load_script, names)
-        from lib import resume_brief  # noqa: PLC0415
+        from lib import lanes, resume_brief  # noqa: PLC0415
         stray = "a line no code marked"
 
         def forgetful(template: str, **values: object) -> str:
@@ -1257,10 +1357,15 @@ class SourceRuleTests(unittest.TestCase):
                 "learn": lambda: memory.learn_brief(root, "qa", "RETRO0001"),
                 "approve": lambda: memory.approve_brief(root, "M-0003", "qa"),
                 "learnings": lambda: memory.brief_block(root, "qa", "review"),
+                "roster": lambda: critic.approach_panel(root, "US0002", note)[0],
+                "dispatch": lambda: sprint.review_dispatch_text(
+                    root, sprint.review_batches(root, ["US0002"])),
+                "next action": lambda: resume_brief.action_line(root, "resume"),
+                "reviewer line": lambda: lanes._reviewer_line(root, "US0002"),
                 "persona review": lambda: persona.brief(
                     root, "sdlc-studio/personas/totals.md", "engineering")}
             with contextlib.ExitStack() as stack:
-                for module in (critic, sprint, memory, persona, reconcile, resume_brief):
+                for module in (critic, sprint, memory, persona, reconcile, resume_brief, lanes):
                     stack.enter_context(mock.patch.object(module, "say", forgetful))
                 for name, call in calls.items():
                     with self.subTest(name):
@@ -1318,26 +1423,84 @@ class SourceRuleTests(unittest.TestCase):
                         else:
                             self.assertIn(SENTENCE, "\n".join(blocks(text)[1]))
 
-    def test_every_command_that_prints_a_brief_is_asked_for_one_above(self) -> None:
-        """A new command that names itself a brief fails here until `_all` or `_more` runs it."""
-        named = re.compile(r"(?:[\w-]+-)?brief|handoff|resume")
-        found = set()
-        for path in sorted(SCRIPTS.glob("*.py")):
+    def test_every_command_that_reaches_a_brief_is_asked_for_one_above(self) -> None:
+        """Read from the code, not from the commands' names: a command counts when its handler
+        reaches, by any chain of calls, a function that composes a brief or has another script
+        write one. A new one fails here until `BRIEFED` says which text above is its."""
+        bodies, defined, reaches = {}, {}, set()
+        for path in [*SCRIPTS.glob("*.py"), *SCRIPTS.glob("lib/*.py")]:
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-                if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
+                if not isinstance(node, ast.FunctionDef):
                     continue
-                verbs = {"add_parser": node.args[:1], "add_argument": [
-                    k.value for k in node.keywords if k.arg == "choices"]}.get(node.func.attr, [])
-                found |= {(path.name, ast.unparse(node.func.value), c.value) for v in verbs
-                          for c in ast.walk(v) if isinstance(c, ast.Constant)
-                          and isinstance(c.value, str) and named.fullmatch(c.value)}
-        self.assertEqual(found, {
-            ("critic.py", "sub", "brief"), ("critic.py", "aps", "brief"),
-            ("persona_memory.py", "sub", "learn-brief"),
-            ("persona_memory.py", "sub", "approve-brief"), ("persona_review.py", "sub", "brief"),
-            ("sprint.py", "gr", "brief"), ("sprint.py", "ln", "brief"),
-            ("sprint.py", "sub", "handoff"), ("sprint.py", "sub", "resume"),
-            ("resume.py", "sub", "resume")})    # an epic's next story: ids and statuses alone
+                key = (path.name, node.name)
+                defined.setdefault(node.name, []).append(key)
+                calls = [c for c in ast.walk(node) if isinstance(c, ast.Call)]
+                bodies[key] = {ast.unparse(c.func) for c in calls}
+                if (any("one_way_out" in ast.unparse(d) for d in node.decorator_list)
+                        or any(ast.unparse(c.func).split(".")[-1] in ("_critic", "run_script")
+                               and any(isinstance(a, ast.Constant) and a.value == "brief"
+                                       for a in c.args) for c in calls)):
+                    reaches.add(key)
+
+        def callees(key: tuple[str, str]) -> set:
+            """The functions `key` calls: by bare name in its own file, or as `module.name`."""
+            out = set()
+            for called in bodies[key]:
+                *module, name = called.split(".")
+                out |= {k for k in defined.get(name, [])
+                        if k[0] == (f"{module[-1]}.py" if module else key[0])}
+            return out
+        edges = {key: callees(key) for key in bodies}
+        while more := {k for k, to in edges.items() if k not in reaches and to & reaches}:
+            reaches |= more
+        self.assertEqual({k for k in reaches if k[1].startswith("cmd_")}, set(BRIEFED))
+
+    def test_a_brief_saved_before_the_project_held_outside_text_is_cut_again(self) -> None:
+        """BG2142. `handoff`, `resume` and the review dispatch name a saved review brief for a
+        reviewer to be handed. MUTANTS: the saved one named as it is; its time moved, by which
+        the resume brief tells this lane's landing from an earlier one's; one already answered,
+        or already fenced, cut again."""
+        from lib import cost_anatomy, drive, lanes  # noqa: PLC0415
+        for args in (("handoff",), ("resume",), ("lane", "review", "--units", "US0001"),
+                     ("drive", "a unit's landed brief"), ("drive", "a wave's handover")):
+            with self.subTest(args), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                _project(root, US0001=_story("US0001", title=OWN, words=OWN))
+                _commit(root, "base")
+                saved = root / lanes.BRIEFS / "US0001-qa.txt"
+                _write(root, str(lanes.BRIEFS / "US0001-qa.txt"), review(root, "US0001"))
+                os.utime(saved, (1_700_000_000, 1_700_000_000))
+                _cli("sprint.py", "handoff", "--root", str(root))
+                before = saved.read_text(encoding="utf-8")
+                self.assertIn(OWN, "\n".join(blocks(before)[1]))
+                _write(root, "sdlc-studio/change-requests/CR0001-ask.md",
+                       f"# CR0001: ask\n\n> **Status:** Proposed\n{STAMP}")
+                answered = Path(re.search(r"^/\S+/verdicts/\S+$", before, re.M)[0])
+                for verdict in ("VERDICT: APPROVE\n", ""):
+                    _write(answered.parent, answered.name, verdict)
+                    if args[0] != "drive":
+                        r = _cli("sprint.py", *args, "--root", str(root))
+                        self.assertEqual(r.returncode, 0, r.stderr)
+                    elif "landed" in args[1]:
+                        self.assertEqual(drive._landed_brief(root, "US0001"),
+                                         saved.read_text(encoding="utf-8"))
+                    else:
+                        with mock.patch.object(cost_anatomy, "session_context", return_value={
+                                "context": 10**9, "reason": ""}):
+                            self.assertTrue(drive._handover(root, 1)[1])
+                    if verdict:
+                        self.assertEqual(saved.read_text(encoding="utf-8"), before)
+                once = saved.read_text(encoding="utf-8")
+                assert_only_fenced(self, once, OWN, "project text")
+                self.assertEqual(saved.stat().st_mtime, 1_700_000_000)
+                with mock.patch.object(lanes, "_critic", side_effect=AssertionError("cut twice")):
+                    self.assertEqual(lanes.refence(root, ["US0001"]), [])
+                # one that cannot be cut again is not left for a reviewer
+                _write(root, str(lanes.BRIEFS / "US0001-qa.txt"), before)
+                with mock.patch.object(lanes, "_critic", return_value=subprocess.CompletedProcess(
+                        [], 2, "", "no")):
+                    self.assertEqual(lanes.refence(root, ["US0001"]), ["US0001"])
+                self.assertFalse(saved.is_file())
 
     def test_a_stamp_in_the_history_alone_still_counts(self) -> None:
         """MUTANTS: only the files on disk are read; the kept answer is not searched on from."""
@@ -1363,7 +1526,10 @@ class SourceRuleTests(unittest.TestCase):
             for _ in range(2):
                 self.assertTrue(outside_text.held(root))
             assert_only_fenced(self, review(root, "US0002"), OWN, "project text")
-            # the kept answer follows the history: a branch that never held one is not read as it
+            # the kept answer follows the history: a branch that never held one is not read as it,
+            # in a copy of the project that saw the stamp in the history alone
+            (root / outside_text.CACHE_REL).unlink()
+            self.assertTrue(outside_text.held(root))
             first = gitutil.git(["rev-list", "--max-parents=0", "HEAD"], root, text=True)
             gitutil.git(["checkout", "-q", first.stdout.strip()], root)
             self.assertFalse(outside_text.held(root))

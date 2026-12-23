@@ -89,7 +89,8 @@ import threading
 import traceback
 from pathlib import Path
 
-from lib import lanes, run_state, sdlc_md
+from lib import lanes, outside_text, run_state, sdlc_md
+from lib.outside_text import say, trusted
 
 SCRIPTS = Path(__file__).resolve().parent.parent
 #: Where drive keeps each step's whole output, the prompts it names, and its lane record.
@@ -287,6 +288,16 @@ def _verdict_file(text: str) -> Path | None:
     """The verdict file a brief names, the last one when several are."""
     found = _VERDICT.findall(text or "")
     return Path(found[-1]) if found else None
+
+
+def _landed_brief(root: Path, unit: str) -> str:
+    """The review brief `unit`'s landing saved, cut again first when it was written before the
+    project held outside text (`lanes.refence`); "" when there is none."""
+    lanes.refence(root, [unit])
+    try:
+        return (root / lanes.BRIEFS / f"{unit}-qa.txt").read_text(encoding="utf-8")
+    except OSError:
+        return ""
 
 
 def _written(path) -> bool:
@@ -522,10 +533,7 @@ def _walk_steps(w: _Wave, unit: str) -> None:
                          if "fast-forwarded to" in ln), "landed")
         elif step == "brief":
             rel = lanes.BRIEFS / f"{unit}-qa.txt"
-            try:
-                ctx["brief"] = (root / rel).read_text(encoding="utf-8")
-            except OSError:
-                ctx["brief"] = ""
+            ctx["brief"] = _landed_brief(root, unit)
             ctx["verdict"] = _verdict_file(ctx["brief"])
             if ctx["verdict"] is None:
                 raise _Stop(decision_record(
@@ -825,21 +833,23 @@ def _after_builder(root: Path, agent: str, wt: Path, state: dict, record: dict) 
                                    reject_reviewer=standing.get("reviewer"),
                                    reject_date=standing.get("date"))
                 note = lanes.resume_line(cache, f"reviewer agent {reviewer}")
-                path = _prompt(root, f"{key}-review-r{rnd}.txt",
-                               f"For a fresh reviewer of round {rnd} of {unit}: {note}. Its "
-                               f"verdict answers reviewer {reviewer}'s REJECT, quoted below.\n\n"
-                               f"{text}")
+                head = outside_text.beside(root, lambda: say(
+                    "For a fresh reviewer of round {rnd} of {unit}: {note}. Its verdict answers "
+                    "reviewer {reviewer}'s REJECT, quoted below.", rnd=rnd, unit=unit,
+                    note=trusted(note, "text"), reviewer=trusted(reviewer, "given")))
+                path = _prompt(root, f"{key}-review-r{rnd}.txt", f"{head}\n\n{text}")
                 said = (f"{unit}: repair landed; {note}; round {rnd} handover prompt for a "
                         f"fresh reviewer:")
                 reviewer = None
             else:
                 lanes.record_agent(root, unit, "reviewer", "resume", round=rnd,
                                    state=cache["state"])
-                path = _prompt(root, f"{key}-review-r{rnd}.txt",
-                               f"For reviewer agent {reviewer}, resumed for round {rnd} of "
-                               f"{unit}: this re-review answers that reviewer's own REJECT, so "
-                               f"resume agent {reviewer} with it rather than spawning a fresh "
-                               f"reviewer.\n\n{text}")
+                head = outside_text.beside(root, lambda: say(
+                    "For reviewer agent {reviewer}, resumed for round {rnd} of {unit}: this "
+                    "re-review answers that reviewer's own REJECT, so resume agent {reviewer} "
+                    "with it rather than spawning a fresh reviewer.", rnd=rnd, unit=unit,
+                    reviewer=trusted(reviewer, "given")))
+                path = _prompt(root, f"{key}-review-r{rnd}.txt", f"{head}\n\n{text}")
                 said = f"{unit}: repair landed; resume reviewer agent {reviewer} with its " \
                        f"round {rnd} prompt:"
                 if cache["state"] == lanes.UNKNOWN:
@@ -847,7 +857,7 @@ def _after_builder(root: Path, agent: str, wt: Path, state: dict, record: dict) 
                              "warm is UNKNOWN)")
         else:
             rnd, reviewer = 1, None
-            text = (root / lanes.BRIEFS / f"{unit}-qa.txt").read_text(encoding="utf-8")
+            text = _landed_brief(root, unit)
             path = _prompt(root, f"{key}-review-r1.txt", text)
             said = f"{unit}: landed; the reviewer's prompt (round 1):"
         verdict = _verdict_file(text)
@@ -1052,6 +1062,7 @@ def _handover(root: Path, wave: int, cannot_restart: str | None = None) -> tuple
         return _skip_handover(root, wave, f"the orchestrator cannot restart ({cannot_restart}); "
                                           f"its context is {context:,} tokens, over "
                                           f"{budget:,}"), False
+    lanes.refence(root, resume_brief.batch(root))
     try:
         text = resume_brief.build(root)
     except resume_brief.ResumeError as exc:

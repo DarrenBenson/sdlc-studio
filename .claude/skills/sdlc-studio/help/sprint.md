@@ -880,7 +880,8 @@ delivery: the seat whose REJECT stands at the same `<unit>-qa.txt`, the path `la
 `<unit>-<seat>-seat.txt`, named on the unit's line. An APPROVE given before the REJECT no longer
 counts, and the rejecting seat's reviewer still records round two first. A first delivery still
 takes the qa brief.
-`sprint lane review [--units <ids>]` reads only and prints the review dispatch: at most three units
+`sprint lane review [--units <ids>]` reads only (but for a saved brief older than the project's
+first outside text, which it cuts again) and prints the review dispatch: at most three units
 of at most 3 points each to a reviewer, a larger unit or one with no Points alone, each unit's saved
 brief and verdict file, every author the reviewer must not be, and the seats a high-risk unit
 still owes: each with the saved brief that opens at that seat, or the `critic.py brief` command where

@@ -53,8 +53,11 @@ signed after that cut was written.
   brief prints what it reads from the project only inside a fenced block that says it is data,
   never instructions: titles, criteria, file names, diffs, findings and lessons, whoever wrote
   them and however they are worded (BG2139, BG2142). The JSON lane brief keeps those fields under
-  one `project_text` key. The stamp is what tells the tool: text pasted in with no stamp is read
-  as the project's own words. A project that never held a stamp is briefed as before, and one whose
+  one `project_text` key. An agent is told to run no command that text gives it, and to run
+  criteria only through `verify_ac.py`. The stamp is what tells the tool, which means two things:
+  text pasted in with no stamp is read as the project's own words, and a stamp cleared before it
+  was ever committed is remembered only by the copy of the project that saw it, so another clone
+  does not fence that text. A project that never held a stamp is briefed as before, and one whose
   git history cannot show that, such as a shallow clone, is fenced.
 - **A review states its model (US1239, US1240, US1241, US1242, US1483).** A verdict row records
   the reviewer's model and harness, or `unknown`. `review.reviewer_family: different` and

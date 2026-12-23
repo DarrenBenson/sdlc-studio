@@ -266,6 +266,22 @@ def _boundary(rows: list[Lane]) -> Boundary:
     return Boundary(True, None, say("no lane is in flight and every briefed lane is accepted"))
 
 
+def batch(root: Path | str) -> list[str]:
+    """The open run's units, or [] with no run open."""
+    try:
+        return _batch(_open_state(Path(root)))
+    except ResumeError:
+        return []
+
+
+@outside_text.one_way_out()
+def action_line(root: Path | str, lead: str) -> str:
+    """The open run's next step as a line that opens with `lead`, `handoff` or `resume`."""
+    step = next_action(root)
+    return say("{lead}: next action (rung {rung}, {kind}): {text}", lead=trusted(lead, "word"),
+               rung=step.rung, kind=trusted(step.kind, "word"), text=step.text)
+
+
 def next_action(root: Path | str) -> Step:
     """The open run's next step, by the ladder the module docstring states."""
     root = Path(root)

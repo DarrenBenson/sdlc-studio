@@ -135,7 +135,8 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from lib import sdlc_md
+from lib import outside_text, sdlc_md
+from lib.outside_text import say
 
 HAND_IN = Path("sdlc-studio") / ".local" / "lane"
 #: Where a worktree lane's approach-first builder keeps its approach note and HANDOFF.md: the
@@ -766,6 +767,13 @@ def _reviewer_line(root_top: Path, unit: str) -> str | None:
     who = str(row.get("reviewer") or "").strip()
     if not who:
         return None
+    if outside_text.held(root_top):
+        # one line, as `critic.REVIEWER_LINE` is read, so the ledger's cell is named, not quoted
+        return outside_text.beside(root_top, lambda: say(
+            "{line}the reviewer whose REJECT stands on {unit} (`critic.py show --unit {unit}` "
+            "names them) - this repair answers that REJECT: resume that reviewer for round two "
+            "rather than spawning a new reviewer, since a round-two verdict from any other "
+            "reviewer is refused at record", line=say(critic.REVIEWER_LINE), unit=unit))
     return (f"{critic.REVIEWER_LINE}{who} - this repair answers {who}'s REJECT: resume {who} "
             f"for round two rather than spawning a new reviewer, since a round-two verdict from "
             f"any other reviewer is refused at record")
@@ -928,6 +936,50 @@ def record_admitted(root: Path | str, unit: str, rejected: dict) -> bool:
                         reject_date=rejected.get("date"))
 
 
+#: The line a review brief says whose it is on.
+_SEAT_RE = re.compile(r"^You are the (\S+) review seat", re.M)
+
+
+def refence(root_top: Path, units: list[str]) -> list[str]:
+    """Cut again each saved review brief of `units` that was written before the project was read
+    as holding outside text, so none is handed to a reviewer with that text unfenced; the units
+    whose brief was. A brief already answered is left, since nobody is handed it. One that
+    cannot be cut again is dropped, and the unit left unbriefed (`_unbrief`) with why. The file
+    keeps its time, by which the resume brief tells this lane's landing from an earlier one's."""
+    import critic  # noqa: PLC0415 - sibling; it notes each brief it cuts
+    from lib import drive  # noqa: PLC0415 - the one reader of a brief's verdict path
+    done: list[str] = []
+    if not outside_text.held(root_top):
+        return done
+    for unit in units:
+        base = root_top / BRIEFS
+        for path in [base / f"{unit}-qa.txt",
+                     *sorted(base.glob(REPAIR_BRIEF.format(unit=unit, seat="*")))]:
+            text = sdlc_md.read_text_safe(path) or ""
+            seat = _SEAT_RE.search(text)
+            noted = critic._noted_row(  # noqa: SLF001 - the one reader of the notes
+                root_top, sdlc_md.norm_id(unit), saved_brief_fingerprint(text))
+            if (not seat or (noted or {}).get("fenced")
+                    or drive._written(drive._verdict_file(text))):  # noqa: SLF001
+                continue
+            at = path.stat()
+            try:
+                cut = _critic(root_top, "brief", "--unit", unit, "--seat", seat[1])
+                why = _tail(cut.stderr) if cut.returncode or not cut.stdout.strip() else ""
+            except subprocess.TimeoutExpired as exc:
+                why = f"`critic.py brief` was stopped at {exc.timeout:g}s"
+            done.append(unit)
+            if why:
+                _unbrief(root_top, unit, f"the brief saved for {unit} was written before the "
+                                         f"project held outside text, and was not cut again: "
+                                         f"{why}")
+                break
+            line = _reviewer_line(root_top, unit) if path.name.endswith("-qa.txt") else None
+            sdlc_md.atomic_write(path, f"{line}\n\n{cut.stdout}" if line else cut.stdout)
+            os.utime(path, ns=(at.st_atime_ns, at.st_mtime_ns))
+    return list(dict.fromkeys(done))
+
+
 def _building_seat(root_top: Path, unit: str) -> str | None:
     """The seat the unit's lane brief recorded as building it (`run_state.lane_seat`), in the
     `<holder> (<role>)` form `critic.seat_signature` gives; None when no brief recorded one."""
@@ -1003,7 +1055,8 @@ def _record_and_brief(root_top: Path, keep: Path, unit: str, author: str) -> tup
         tier = re.search(r"^review tier: (\S+)", done.stderr, re.M)
         fp = re.search(r"^brief fingerprint: (\S+)", done.stderr, re.M)
         line += (f"\n  the {other} seat judged the delivery before the repair (round "
-                 f"{row.get('round')} {row.get('verdict')}, {row.get('reviewer')}), so it is "
+                 f"{row.get('round')} {row.get('verdict')}"
+                 + ("" if outside_text.held(root_top) else f", {row.get('reviewer')}") + "), so it is "
                  f"briefed again: {other} seat's brief {again}, review tier: "
                  f"{tier.group(1) if tier else 'UNKNOWN'}, fingerprint: "
                  f"{fp.group(1) if fp else 'UNKNOWN'}")

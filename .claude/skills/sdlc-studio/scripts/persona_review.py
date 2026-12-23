@@ -444,7 +444,8 @@ def brief(root: Path | str, card: Path | str, seat: str) -> str:
                  seat=trusted(seat, "seat"), rel=trusted(_rel(str(adopt), root), "seat")),
              say("The standard: {standard} - judge the card under each heading, answering the "
                  "questions each one asks that no rule can.", standard=trusted(STANDARD, "place")),
-             say("Card under review: {named}", named=named), "",
+             say("Card under review: {card}",
+                 card=say("CARD") if outside_text.held(root) else rel), "",
              say("Its findings from `persona_review.py check`, the floor your judgement starts from:")]
     found = "\n".join(f"  {f['severity']:<8} {f['rule']} ({f['heading']}): {f['message']}"
                       for f in check(root, path, owed=True)) or "  none"

@@ -69,7 +69,8 @@ notes](release-notes-v6.8.0.md)).
    `--allow-external` to run them.
    Once a project holds such a stamp, in its files or its git history, every brief prints project
    text inside a fence, and `lane brief --format json` moves those fields under `project_text`.
-   The stamp is the only sign the tool has: outside text pasted in without one is not recognised.
+   The stamp is the only sign the tool has: outside text pasted in without one is not recognised,
+   and a stamp cleared before it was ever committed is not known to another clone.
    A shallow clone, or a history git cannot open, is briefed as if it held one.
 4. **`sprint.py lane accept` holds a unit approved below its review depth.** It records the approval
    and names the full-depth brief to run, where 6.7.0 moved the unit to Done. It also refuses a

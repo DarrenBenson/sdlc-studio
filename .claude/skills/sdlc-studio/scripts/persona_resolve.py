@@ -41,7 +41,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import version_check  # noqa: E402
-from lib import sdlc_md  # noqa: E402
+from lib import outside_text, sdlc_md  # noqa: E402
 from lib.outside_text import say, trusted  # noqa: E402
 
 SEATS = ("engineering", "qa", "product")
@@ -316,6 +316,8 @@ def consult(root: Path | str, roles, questions, *, skip_personas: bool = False) 
             "lead": p[0]["seat"] if p else None}
 
 
+@outside_text.one_way_out(lambda *_a, root=None, **_k: root is not None and
+                          outside_text.held(root), rule=True)
 def frame(card: Path | None, seat: str, render: str, *, root: Path | str | None = None) -> str:
     """The framing text to append after the caller's concrete contract. Empty string for
     the generic path, so `--skip-personas` yields a byte-equivalent contract. Given the project

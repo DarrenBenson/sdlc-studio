@@ -5920,13 +5920,15 @@ def _brief_scope(root: Path, unit: str) -> dict:
 
 def note_brief(root: Path | str, unit: str, seat: str, tier: str, fp: str,
                rejoinder: bool, explicit: bool, verdict_file: str | None = None,
-               commit: str = "", since: str = "", joint: list[str] | None = None) -> None:
+               commit: str = "", since: str = "", joint: list[str] | None = None,
+               fenced: bool = False) -> None:
     """Append what this brief was taken over, the verdict file it issued, so an issued file can
     be told from a hand-made one, and the commit it was cut at (none outside a repository), so a
     verdict recorded against its fingerprint names the revision it judged. `since` is the commit
     a bounded re-review's diff was taken from (`repair_scope`), so `rebrief_notice` knows the
     brief is one no plain render reproduces. `joint` names every unit of a brief of several, each
-    of which is noted with the one fingerprint, its own tier and its own verdict file.
+    of which is noted with the one fingerprint, its own tier and its own verdict file. `fenced`:
+    the project held outside text, so the brief has its text in fences (`lanes.refence`).
     Best-effort: a brief is never refused for it."""
     try:
         row = {"fp": fp, "unit": sdlc_md.norm_id(unit), "seat": seat, "tier": tier,
@@ -5941,6 +5943,8 @@ def note_brief(root: Path | str, unit: str, seat: str, tier: str, fp: str,
             row["since"] = since
         if joint:
             row["joint"] = list(joint)
+        if fenced:
+            row["fenced"] = True
         path = Path(root) / BRIEF_NOTES_REL
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("a", encoding="utf-8") as fh:
@@ -7970,7 +7974,7 @@ def _cmd_joint_brief(args: argparse.Namespace, units: list[str]) -> int:
     for h in held:
         note_brief(args.root, h["unit"], args.seat, h["tier"], fp, rejoinder=False,
                    explicit=explicit, verdict_file=str(files[h["unit"]]), commit=head,
-                   joint=shown)
+                   joint=shown, fenced=outside_text.held(args.root))
     print(f"\njoint brief {fp}: {', '.join(shown)}, each unit with its own tier, verdict file "
           f"and record command below", file=sys.stderr)
     for n, h in enumerate(held, 1):
@@ -8040,7 +8044,8 @@ def cmd_brief(args: argparse.Namespace) -> int:
             path = _print_with_verdict_file(args.root, args.unit, text, fp)
             note_brief(args.root, args.unit, args.seat, tier, fp, rejoinder=True,
                        explicit=explicit, verdict_file=str(path), commit=head,
-                       since=scope["since"] if scope else "")
+                       since=scope["since"] if scope else "",
+                       fenced=outside_text.held(args.root))
             if unseen:
                 print(unseen, file=sys.stderr)
             # A repair is the author's work too, so a re-review is preceded by the same check.
@@ -8081,7 +8086,8 @@ def cmd_brief(args: argparse.Namespace) -> int:
             fp = brief_fingerprint(text)
             path = _print_with_verdict_file(args.root, args.unit, text, fp)
             note_brief(args.root, args.unit, args.seat, tier, fp, rejoinder=False,
-                       explicit=explicit, verdict_file=str(path), commit=head)
+                       explicit=explicit, verdict_file=str(path), commit=head,
+                       fenced=outside_text.held(args.root))
             # Uncommitted Affects first, on stderr: the reviewer's checkout will not hold them.
             if unseen:
                 print(unseen, file=sys.stderr)
@@ -9456,6 +9462,7 @@ def cmd_approach_brief(args: argparse.Namespace) -> int:
     return 0
 
 
+@outside_text.one_way_out()
 def approach_panel(repo_root: Path | str, unit: str,
                    note: Path | str) -> tuple[str, str | None]:
     """The roster of the unit's solution review, and the stderr lines its verb prints. Under
@@ -9472,48 +9479,67 @@ def approach_panel(repo_root: Path | str, unit: str,
     _path, text, shown, note_path, _ = _approach_unit(root, unit, note)
     panel = solution_review_panel(root)
     reason, why_not = _solution_review_rule(root, unit)
-    warns = [] if reason else [f"note: `critic.py approach record` will refuse a verdict on "
-                               f"{shown}: it takes no solution review ({why_not})"]
-    whole = shlex.quote(str(note_path.resolve()))
+    warns = [] if reason else [say("note: `critic.py approach record` will refuse a verdict on "
+                                   "{shown}: it takes no solution review ({why_not})",
+                                   shown=shown, why_not=why_not)]
+    # the note's path can carry a title, so a project that holds outside text has it in a block
+    fenced = outside_text.held(root)
+    whole = say("NOTE") if fenced else shlex.quote(str(note_path.resolve()))
+    told = ([say("NOTE in the commands here is the path in this block:"),
+             outside_text.fence(shlex.quote(str(note_path.resolve())))] if fenced else [])
     now = note_digest(note_path)
 
     def brief(seat: str) -> str:
-        return f"critic.py approach brief --unit {shown} --seat {seat} --note {whole}"
+        return say("critic.py approach brief --unit {shown} --seat {seat} --note {whole}",
+                   shown=shown, seat=trusted(seat, "seat"), whole=whole)
     if not panel:
-        return (f"`{_PANEL_KEY}` is unset, so one seat's GO on the note's digest now agrees "
-                f"{shown}'s approach. Brief that one seat, to its own agent, with:\n  "
-                f"{brief('<seat>')}", "\n".join(warns) or None)
+        return (say("`{key}` is unset, so one seat's GO on the note's digest now agrees "
+                    "{shown}'s approach. Brief that one seat, to its own agent, with:\n  "
+                    "{brief}", key=say(_PANEL_KEY), shown=shown, brief=brief('<seat>'))
+                + "".join(f"\n{ln}" for ln in told),
+                "\n".join(warns) or None)
     seating = _panel_seating(root, unit)
-    lines = [f"{shown} approach panel, `{_PANEL_KEY}` is [{', '.join(panel)}]:"]
+    lines = [say("{shown} approach panel, `{key}` is [{panel}]:", shown=shown,
+                 key=say(_PANEL_KEY), panel=trusted(', '.join(panel), "setting")), *told]
     for seat in seating["seats"]:
         if seat == _PERSONA:
             name, _card, held = _stakeholder(root, text, shown)
             if held:
                 warns.append(held)
             who = f"{name} (persona)"
+            named = say("{persona} (persona)", persona=shown_persona(root, unit)
+                        if fenced else name)
         else:
             who = seat_signature(root, seat)
+            named = trusted(who, "seat")
         rnd, last = _seat_round(seating, seat, who)
-        latest = f"latest {last['verdict']} at round {last['round']}" if last else "no verdict yet"
+        latest = (say("latest {verdict} at round {round}",
+                      verdict=trusted(last['verdict'], "word"), round=last['round'])
+                  if last else say("no verdict yet"))
         if last and last["verdict"] == "GO" and last["digest"] != now:
-            latest += f" on an older note, digest {last['digest']}; the note's digest now is {now}"
-        lines.append(f"- {who} at round {rnd} ({latest}): {brief(seat)}; reply file "
-                     f"{_reply_file(unit, seat, rnd)}; when its agent returns: critic.py "
-                     f"approach spend --unit {shown} --seat {seat} --agent <agent id>")
-    lines += [f"- {seat} is skipped: {why}" for seat, why in seating["skipped"].items()]
+            latest += say(" on an older note, digest {digest}; the note's digest now is {now}",
+                          digest=last['digest'], now=now)
+        lines.append(say("- {named} at round {rnd} ({latest}): {brief}; reply file "
+                         "{reply}; when its agent returns: critic.py "
+                         "approach spend --unit {shown} --seat {seat} --agent <agent id>",
+                         named=named, rnd=rnd, latest=latest, brief=brief(seat),
+                         reply=trusted(_reply_file(unit, seat, rnd), "place"), shown=shown,
+                         seat=trusted(seat, "seat")))
+    lines += [say("- {seat} is skipped: {why}", seat=trusted(seat, "seat"), why=why)
+              for seat, why in seating["skipped"].items()]
     lines += [
-        "Each brief goes to its own agent, never two in one brief.",
-        "A seat's next round resumes that seat's own agent where the host can, and otherwise "
-        "briefs a fresh agent for that seat.",
-        f"Each seat writes only its reply file; the orchestrator records each reply with "
-        f"`critic.py approach record`, and a reply reaches the builder through "
-        f"`sprint.py lane brief --units {shown}`.",
-        "The approach is agreed when every seat has a GO on the note's digest now."
+        say("Each brief goes to its own agent, never two in one brief."),
+        say("A seat's next round resumes that seat's own agent where the host can, and otherwise "
+            "briefs a fresh agent for that seat."),
+        say("Each seat writes only its reply file; the orchestrator records each reply with "
+            "`critic.py approach record`, and a reply reaches the builder through "
+            "`sprint.py lane brief --units {shown}`.", shown=shown),
+        say("The approach is agreed when every seat has a GO on the note's digest now.")
         if seating["seats"] else
-        f"`{_PANEL_KEY}` seats nobody on {shown}, so its approach cannot be agreed until the "
-        f"panel names a seat that sits on it.",
-        "The agent that reviewed the approach does not review the code: the code review goes to "
-        "a fresh context that has not read the note."]
+        say("`{key}` seats nobody on {shown}, so its approach cannot be agreed until the "
+            "panel names a seat that sits on it.", key=say(_PANEL_KEY), shown=shown),
+        say("The agent that reviewed the approach does not review the code: the code review goes "
+            "to a fresh context that has not read the note.")]
     return "\n".join(lines), "\n".join(warns) or None
 
 
@@ -9522,7 +9548,7 @@ def cmd_approach_panel(args: argparse.Namespace) -> int:
     try:
         text, warn = approach_panel(args.root, args.unit, args.note)
     except (OSError, ValueError, persona_resolve.RenderError) as exc:
-        print(f"approach panel refused: {exc}", file=sys.stderr)
+        print(outside_text.refusal(args.root, "approach panel refused", exc), file=sys.stderr)
         return 2
     print(text)
     if warn:
