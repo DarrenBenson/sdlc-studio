@@ -1,33 +1,28 @@
-# RV0032 - Unified Review - before the v6.6.3 tag
+# RV0034 - Unified Review - before the v6.8.0 tag
 
 <!-- close-status:begin -->
 > **RUN-01MAESWE closed partial.** 39 unit(s) in the batch. **The run is SIGNED** - nothing is owed on this run.
 > Stamped by `sprint close` - edit the prose below, not this block.
 <!-- close-status:end -->
 
-> **Review type:** Unified five-leg review (PRD, TRD, TSD, Persona, CODE) before the v6.6.3 tag
-> **Date:** 2026-12-15
-> **Project version:** 6.6.3 as cut (US1447)
-> **Predecessor unified:** RV0031
+> **Review type:** Unified five-leg review (PRD, TRD, TSD, Persona, CODE) before the v6.8.0 tag
+> **Date:** 2026-12-22
+> **Project version:** 6.8.0 as cut (US1485)
+> **Predecessor unified:** RV0033
 
 ## Headline
 
-**v6.6.3 is cut and ready to tag once its run is signed.** It ships CR0787's run RUN-01M9T50K
-(a bug fix covers the whole defect it names: reach, invariant and origin on every new bug, a
-`[pre-existing]` finding no longer blocks, and the stop rule), reopened for BG2012 to BG2014,
-the cut run RUN-01M9WQJZ, and the fix run RUN-01M9WXY2 (BG2035: the evidence pack now accepts a report whose run was reopened and signed again, so CR0787's RPT0061 ships). RV0032's five legs found two Mediums in CR0787's delta, both
-fixed before the land: PERSONA-1 (BG2013, the bug reach rule judged pre-upgrade bugs) and TSD-1
-(BG2014, test noise over the budget). A delta leg confirmed both. The cut run fixed five Low
-wording findings (BG2015, BG2017, BG2018, BG2019, BG2021) and the cut review's notes gaps
-(BG2034). The release bar holds: 49 open bugs, all Low.
+**v6.8.0 is cut and waits for its release gate.** RV0034 read v6.7.0 to 59174b9b0. It predates the
+later fixes of run 5 and the eleven small fixes and the cut of RUN-01MAGDKE. Each of those had its
+own independent review in place of a second five-leg read, and the release gate runs on the exact
+commit to be tagged. The release bar is D0735, fewer than 10 open bugs and none at Medium or above:
+9 are open, all Low.
 
 ## What is owed
 
-- **The tag:** sign RUN-01M9WXY2, write the evidence pack over RPT0060, RPT0061, RPT0062
-  and the fix run's report, push main through the push gate and CI, then run
-  `gate.py --release` and the tag check before tagging v6.6.3.
-- **RV0032's follow-ups (all Low):** BG2022 to BG2033 wait for the next planned sweep, with
-  BG1983 and BG1987 widened to carry BG2016 and BG2020. RV0031's follow-ups (BG1982 to BG2001)
-  stand. CR0788, CR0789 and CR0790 are the next changes awaiting a run.
+- **Before the tag:** push main through the push gate and CI, write the evidence page and the
+  evidence pack over RPT0069 to the cut run's report, then run `gate.py --release --full` and the tag
+  check on the commit to be tagged. The tag and the publish are the owner's.
+- **Known issues:** the nine Low bugs in `docs/known-issues.md`, triaged to v6.9.
 
-See `sdlc-studio/reviews/RV0032-five-leg-review-before-the-v6-6-3.md` for the full findings.
+See `sdlc-studio/reviews/RV0034-five-leg-review-before-the-v6-8-0.md` for the full findings.

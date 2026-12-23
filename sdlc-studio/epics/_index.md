@@ -6,11 +6,11 @@
 
 | Status | Count |
 | --- | --- |
-| Draft | 54 |
+| Draft | 53 |
 | Ready | 0 |
 | Approved | 0 |
 | In Progress | 6 |
-| Done | 321 |
+| Done | 322 |
 | Superseded | 40 |
 | **Total** | **421** |
 
@@ -117,7 +117,7 @@
 | [EP0418](EP0418-the-skill-installs-from-each-harness-s-own.md) | The skill installs from each harness's own plugin system, with one source and a drift check | Done | 3 | -- | 2026-12-21 | 2026-12-21 |
 | [EP0419](EP0419-init-writes-the-sdlc-builder-and-sdlc-reviewer.md) | init writes the sdlc-builder and sdlc-reviewer agents in each harness's native format from one source | Done | 2 | -- | 2026-12-21 | 2026-12-21 |
 | [EP0420](EP0420-dated-evidence-runs-in-copilot-cli-and-codex.md) | Dated evidence runs in Copilot CLI and Codex replace Untested cells on docs/harnesses.md | Done | 4 | -- | 2026-12-21 | 2026-12-21 |
-| [EP0421](EP0421-v6-8-0-ship-the-small-change-path.md) | v6.8.0: ship the small-change path, the changed-only release gate, the outside-text fence and review model records to every project | Draft | 1 | -- | 2026-12-23 | 2026-12-23 |
+| [EP0421](EP0421-v6-8-0-ship-the-small-change-path.md) | v6.8.0: ship the small-change path, the changed-only release gate, the outside-text fence and review model records to every project | Done | 1 | -- | 2026-12-23 | 2026-12-23 |
 
 ## Archived Releases
 

@@ -1,6 +1,6 @@
 # EP0421: v6.8.0: ship the small-change path, the changed-only release gate, the outside-text fence and review model records to every project
 
-> **Status:** Draft
+> **Status:** Done
 > **Created:** 2026-12-23
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -11,7 +11,7 @@ The v6.8.0 minor release: D0736's five runs (RPT0069 to RPT0073) that swept the 
 
 ## Story Breakdown
 
-- [ ] [US1485: Cut v6.8.0](../stories/US1485-cut-v6-8-0.md)
+- [x] [US1485: Cut v6.8.0](../stories/US1485-cut-v6-8-0.md)
 
 ## Revision History
 

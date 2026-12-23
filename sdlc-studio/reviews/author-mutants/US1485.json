@@ -1,7 +1,7 @@
 {
   "unit": "US1485",
-  "digest": "334da546d06a2b48 at 3c9518202e66",
-  "report": "sdlc-studio/.local/lane/landed/lane-r5cut/US1485-mutation-edits.json",
+  "digest": "a72f6261834d00b9 at 4b1238993a6c",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5cut2/US1485-mutation-edits.json",
   "mutants": [
     {
       "mutant": "a plugin manifest keeps the old version",
@@ -22,15 +22,6 @@
       "answer": ""
     },
     {
-      "mutant": "the notes drop a new config key",
-      "file": "docs/release-notes-v6.8.0.md",
-      "old": "`gate.flake_bug_after` (3), ",
-      "new": "",
-      "test": "tools/tests/test_lean_release_cut_v680.py::ReleaseCutTests::test_the_notes_and_pins_name_680",
-      "result": "killed",
-      "answer": ""
-    },
-    {
       "mutant": "the install page pins the old release",
       "file": "docs/INSTALL.md",
       "old": "bash -s -- --version v6.8.0",
@@ -45,6 +36,33 @@
       "old": "**Version:** 6.8.0",
       "new": "**Version:** 6.7.0",
       "test": "tools/tests/test_lean_release_cut_v680.py::ReleaseCutTests::test_the_specs_read_680",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the notes leave out the wider external stamp",
+      "file": "docs/release-notes-v6.8.0.md",
+      "old": "**More stories count as external, and their shell checks do not run.**",
+      "new": "**External stories.**",
+      "test": "tools/tests/test_lean_release_cut_v680.py::ReleaseCutTests::test_the_notes_and_pins_name_680",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the notes leave out the unfenced JSON brief",
+      "file": "docs/release-notes-v6.8.0.md",
+      "old": "**The JSON lane brief is not fenced.**",
+      "new": "**The JSON lane brief.**",
+      "test": "tools/tests/test_lean_release_cut_v680.py::ReleaseCutTests::test_the_notes_and_pins_name_680",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the upgrade page leaves out the stale agent cards",
+      "file": "docs/existing-users.md",
+      "old": "(BG2153, open)",
+      "new": "",
+      "test": "tools/tests/test_lean_release_cut_v680.py::ReleaseCutTests::test_the_notes_and_pins_name_680",
       "result": "killed",
       "answer": ""
     }

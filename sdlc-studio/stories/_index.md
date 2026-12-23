@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 145 |
-| Ready | 1 |
+| Ready | 0 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1124 |
+| Done | 1125 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 100 |
@@ -272,7 +272,7 @@
 | [US1482](US1482-the-cursor-row-of-docs-harnesses-md-becomes.md) | The Cursor row of docs/harnesses.md becomes Grok Build | Done | EP0420 | 2026-12-21 | 2026-12-21 |
 | [US1483](US1483-review-reviewer-family-and-review-cross-family-share.md) | `review.reviewer_family` and `review.cross_family` share one family table and the stricter setting holds when both are set | Done | EP0341 | 2026-12-21 | 2026-12-21 |
 | [US1484](US1484-the-release-verify-lane-s-after-figures-are.md) | The release verify lane's after figures are taken from the v6.8 cut's release gate | Draft | EP0417 | 2026-12-22 | 2026-12-22 |
-| [US1485](US1485-cut-v6-8-0.md) | Cut v6.8.0 | Ready | EP0421 | 2026-12-23 | 2026-12-23 |
+| [US1485](US1485-cut-v6-8-0.md) | Cut v6.8.0 | Done | EP0421 | 2026-12-23 | 2026-12-23 |
 
 ## Archived Releases
 
