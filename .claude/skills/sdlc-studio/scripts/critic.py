@@ -5876,6 +5876,11 @@ _PREFIX = r"(?:[bfrtu]|[bft]r|r[bft])"
 _PREFIX_WORD = re.compile(_PREFIX)
 #: Not the end of a path or an id, nor the `t` of `don't`.
 _PREFIX_QUOTE = re.compile(rf"(?<!\w)(?<!\w[/.\-:@#~])(?!(?<=\w['\u2019])t[\"'])({_PREFIX})(?=[\"'])")
+#: The typographic twins of an apostrophe and a hyphen, which a word processor or an agent puts in
+#: a copy, by the plain mark each is compared as; an en dash is one only inside a word.
+_PLAIN_MARKS = {**dict.fromkeys(map(ord, "\u00b4\u02b9\u02bc\u2018\u2019\u201a\u201b\u2032\uff07"), "'"),
+                **dict.fromkeys(map(ord, "\u2010\u2011\u2012\u2043\u2212\ufe63\uff0d"), "-")}
+_EN_DASH_WITHIN = re.compile(r"(?<=\w)\u2013(?=\w)")
 #: What prints as nothing: Unicode's default-ignorable characters, the annotation marks and the
 #: controls that are no white space. A copy may hold one its source does not.
 _UNSEEN = re.compile("[\x00-\x08\x0e-\x1b\x7f-\x84\x86-\x9f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5"
@@ -5985,7 +5990,8 @@ def _part_words(part: str) -> tuple[tuple[str, bool], ...]:
 def _words(text: str) -> list[tuple[str, int, bool]]:
     """The words of `text`, one of a text's `_readings`, as copies of it are compared, each with
     the number of its line and whether it is a letter a string can open with and a quote follows:
-    lower case, less what prints as nothing (`_UNSEEN`), an accented letter spelt one way (NFKC),
+    lower case, less what prints as nothing (`_UNSEEN`), an accented letter spelt one way (NFKC)
+    and an apostrophe or hyphen in its plain form (`_PLAIN_MARKS`),
     less punctuation, and diff and comment markers, a path or an id one word, a number `0`, an
     `AC1` label or a `:12` line reference left out, and each letter of a script written with no
     spaces a word of its own."""
@@ -5993,7 +5999,8 @@ def _words(text: str) -> list[tuple[str, int, bool]]:
     for n, line in enumerate(text.split("\n")):
         plain = line.replace("\\n", " ").replace("\\", "")
         if not (plain.isascii() and plain.isprintable()):
-            plain = unicodedata.normalize("NFKC", _UNSEEN.sub("", plain))
+            plain = _UNSEEN.sub("", plain).translate(_PLAIN_MARKS)
+            plain = unicodedata.normalize("NFKC", _EN_DASH_WITHIN.sub("-", plain))
         for part in _WORD_BREAK.split(_PREFIX_QUOTE.sub(rf" \1{_QUOTED} ", plain.casefold())):
             out += [(word, n, quoted) for word, quoted in _part_words(part)]
     return out

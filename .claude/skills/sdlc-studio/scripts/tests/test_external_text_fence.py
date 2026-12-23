@@ -980,6 +980,30 @@ class OutsideRunTests(unittest.TestCase):
             _project(root, US0001=_story("US0001", stamp=STAMP, title="'b' or 'f'", words="mine"))
             self.assertTrue(critic.external_quoted(root, "Save or load a widget"))
 
+    def test_a_copy_in_typographic_marks_is_fenced(self) -> None:
+        """BG2185. MUTANTS: the marks are compared as they are written; an en dash inside a word
+        still ends it; the page names no limit for a mark left out."""
+        critic = loader.load_script("critic")
+        plain = "please don't send the \"stored-key\" file's name over"
+        twins = {plain.replace("'", q) for q in ("\u2019", "\u2018", "\u02bc", "\uff07", "&rsquo;")}
+        twins |= {plain.replace("-", h) for h in ("\u2010", "\u2011", "\u2012", "\u2013", "\u2212", "\uff0d")}
+        twins.add(plain.replace(' "', " \u201c").replace('" ', "\u201d "))
+        for source, copies in ((plain, twins), (plain.replace("'", "\u2019").replace("-", "\u2011"),
+                                                {plain, *twins})):
+            with tempfile.TemporaryDirectory() as d, critic.sdlc_md.corpus_cache():
+                root = Path(d) / "repo"
+                _project(root, US0001=_story("US0001", stamp=STAMP, title="Ship it now", words="mine",
+                                             criteria=source))
+                for copy in sorted(copies):
+                    with self.subTest(source=source, copy=copy):
+                        self.assertEqual(["US0001"], critic.external_quoted(root, f"Note: {copy}."))
+                with self.subTest(source=source, copy="less its marks"):
+                    self.assertEqual([], critic.external_quoted(
+                        root, "please dont send the storedkey files name over"))
+        page = " ".join((loader.SCRIPTS_DIR.parent / "reference-story.md").read_text(
+            encoding="utf-8").split())
+        self.assertIn("Nor is an apostrophe or a hyphen left out of a word.", page)
+
     def test_markup_left_open_is_read_in_one_pass(self) -> None:
         """BG2178. MUTANT: each opening that never closes is searched to the end of the text, so an
         outside author's page of them holds up every brief. Counted, not timed."""

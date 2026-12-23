@@ -12159,11 +12159,12 @@ def _saved_brief(root, uid: str, seat: str) -> tuple[str | None, str | None]:
 def _owed_seats(root, uid: str, build_role: str | None) -> list[dict]:
     """The seats a high-risk unit's review still owes, each `{seat, brief, verdict}` (`brief` and
     `verdict` None where no brief is saved for that seat and `critic.py brief --seat` writes
-    it). Empty when both seats' approvals still count.
+    it). Empty when both seats' approvals still count and no seat's REJECT stands.
 
     The seats that judged the current delivery come first, the one whose REJECT stands then the
     others in the order `critic.repair_seat` gives, then the first-delivery pair until there are
-    two; never the seat that built the unit. A seat whose APPROVE still counts
+    two. The seat that built the unit is named only while its own REJECT stands, which that seat
+    alone can answer, through a reviewer who did not build it. A seat whose APPROVE still counts
     (`critic.seat_standing`, the reading `critic.second_seat_owed` makes) is left out, and seats
     are named only until the approvals held and owed make the two that gate asks for."""
     import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
@@ -12176,9 +12177,10 @@ def _owed_seats(root, uid: str, build_role: str | None) -> list[dict]:
     offered = [*standing, *judged, FIRST_REVIEW_SEAT, second_review_seat(root, build_role),
                *review_seats(root)[0], *persona_resolve.SEATS]
     short = 2 - sum(v == "APPROVE" for v in latest.values())
-    seats = [x for x in dict.fromkeys(offered) if x != build_role and latest.get(x) != "APPROVE"]
+    seats = [x for x in dict.fromkeys(offered)
+             if latest.get(x) != "APPROVE" and (x != build_role or x in standing)]
     owed = []
-    for seat in seats[:max(short, len([x for x in standing if x != build_role]))]:
+    for seat in seats[:max(short, len(standing))]:
         brief, verdict = _saved_brief(root, uid, seat)
         owed.append({"seat": seat, "brief": brief, "verdict": verdict})
     return owed

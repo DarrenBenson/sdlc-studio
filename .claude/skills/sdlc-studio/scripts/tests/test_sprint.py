@@ -20257,7 +20257,8 @@ class ReviewBatchDispatchTests(unittest.TestCase):
 
     def test_the_seats_owed_are_those_the_closing_gate_still_needs(self) -> None:
         """BG2146. MUTANTS: a unit built at the qa seat with one APPROVE is said to owe nothing; a
-        third seat is asked again once two approvals count; a standing REJECT's seat is left out."""
+        third seat is asked again once two approvals count; a standing REJECT's seat is left out.
+        BG2184. MUTANT: the builder's seat is left out though its own REJECT stands."""
         from lib import run_state
         critic = _load_critic()
         qa, prod, eng = "agent-q (qa)", "agent-p (product)", "agent-e (engineering)"
@@ -20267,7 +20268,9 @@ class ReviewBatchDispatchTests(unittest.TestCase):
                  (None, [("APPROVE", eng), ("REJECT", qa), ("APPROVE", qa), ("APPROVE", prod)], []),
                  (None, [("APPROVE", eng), ("REJECT", qa), ("APPROVE", qa)], ["engineering"]),
                  (None, [("APPROVE", prod), ("REJECT", qa)], ["qa", "product"]),
-                 (None, [("REJECT", qa), ("APPROVE", eng), ("APPROVE", prod)], ["qa"]))
+                 (None, [("REJECT", qa), ("APPROVE", eng), ("APPROVE", prod)], ["qa"]),
+                 ("engineering", [("REJECT", eng), ("APPROVE", qa), ("APPROVE", prod)], ["engineering"]),
+                 ("engineering", [("REJECT", eng)], ["engineering", "qa"]))
         for built, rows, want in cases:
             with self.subTest(built=built, rows=rows), tempfile.TemporaryDirectory() as d:
                 root = Path(d)
