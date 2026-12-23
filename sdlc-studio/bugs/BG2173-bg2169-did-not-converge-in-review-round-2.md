@@ -89,4 +89,4 @@ Fix each finding above, then deliver BG2169 again in a later run.
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
 | 2026-12-22 | Claude (v6.8 run 5) | Groomed in the same run: each finding names the test that holds it |
-| 2026-12-23 | Claude (v6.8 run 5) | Each criterion on how a copy is recognised names the test that holds it now. BG2142 removed the comparison: once a project holds outside text all its text is fenced, so the copies these criteria name are fenced however they are written |
+| 2026-12-23 | Claude (v6.8 run 5) | AC2 to AC4 are about the comparison's own code, which is gone (AC4's undefined name went with it), so there is nothing left for them to find; the test they name shows that a brief no longer depends on how the text is written |

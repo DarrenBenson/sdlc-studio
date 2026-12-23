@@ -42,6 +42,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import version_check  # noqa: E402
 from lib import sdlc_md  # noqa: E402
+from lib.outside_text import say, trusted  # noqa: E402
 
 SEATS = ("engineering", "qa", "product")
 # Which render of the dual-render amigo card the caller wants framed.
@@ -323,15 +324,17 @@ def frame(card: Path | None, seat: str, render: str, *, root: Path | str | None 
     card; a caller passing no root gets the card alone."""
     if card is None:
         return ""
-    body = card.read_text(encoding="utf-8")
+    body = trusted(card.read_text(encoding="utf-8"), "charter")
     if root is not None:
         import persona_memory  # noqa: PLC0415 - sibling; it imports this module for the roster
-        body = persona_memory.brief_block(root, seat, render) + "\n\n---\n\n" + body
+        body = persona_memory.brief_block(root, seat, render) + say("\n\n---\n\n") + body
     note = (
-        f"\n\n---\n\nYou are the {seat} amigo. Adopt the charter below as your working stance "
-        f"(the {render} render). It is a disposition layer ONLY: the concrete contract it comes "
-        f"with - the file list, the acceptance criteria, and the quality gates - is law and is never "
-        f"overridden by it. You are a separate instance from your reviewer; you never sign off your own work.\n\n"
+        say("\n\n---\n\nYou are the {seat} amigo. Adopt the charter below as your working stance "
+            "(the {render} render). It is a disposition layer ONLY: the concrete contract it comes "
+            "with - the file list, the acceptance criteria, and the quality gates - is law and is never "
+            "overridden by it. You are a separate instance from your reviewer; you never sign off your own work.\n\n",
+            seat=trusted(seat, "seat") if root is None or seat in seat_roster(root) else seat,
+            render=trusted(render, "word"))
     )
     return note + body
 

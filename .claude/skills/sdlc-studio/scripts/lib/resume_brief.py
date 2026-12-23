@@ -41,6 +41,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from lib import lanes, outside_text, run_state, sdlc_md
+from lib.outside_text import say, trusted
 
 #: The most a resume brief may cost a fresh session, in estimated tokens.
 BUDGET_TOKENS = 8000
@@ -222,43 +223,47 @@ def _lanes(root: Path, state: dict) -> list[Lane]:
 def _ladder(rows: list[Lane]) -> Step:
     flying = tuple(r.unit for r in rows if r.state == IN_FLIGHT)
     if flying:
-        lane = "lane" if len(flying) == 1 else "lanes"
-        return Step(1, "await", flying, f"await the in-flight {lane}: {', '.join(flying)}")
+        lane = say("lane") if len(flying) == 1 else say("lanes")
+        return Step(1, "await", flying, say("await the in-flight {lane}: {flying}", lane=lane,
+                                            flying=', '.join(flying)))
     parts: list[tuple[str, str, str]] = []
     for r in rows:
         if r.state == LANDED:
-            parts.append(("review", r.unit, f"review {r.unit}: hand `{r.brief}` to an independent "
-                          f"reviewer, then record the verdict with `sprint.py lane accept --unit "
-                          f"{r.unit} --verdict <file> --reviewer <name>`"))
+            parts.append(("review", r.unit, say("review {unit}: hand `{brief}` to an independent "
+                                                "reviewer, then record the verdict with `sprint.py lane accept --unit "
+                                                "{unit} --verdict <file> --reviewer <name>`",
+                                                unit=r.unit, brief=trusted(r.brief, "place"))))
     for r in rows:
         if r.state == REJECTED:
-            parts.append(("repair", r.unit, f"repair {r.unit} after its REJECT: `sprint.py lane "
-                                            f"brief --units {r.unit}`"))
+            parts.append(("repair", r.unit, say("repair {unit} after its REJECT: `sprint.py lane "
+                                                "brief --units {unit}`", unit=r.unit)))
     for r in rows:
         if r.state == ACCEPTED:
-            parts.append(("finish", r.unit, f"finish {r.unit}: its APPROVE is recorded and it is "
-                                            f"not terminal, so make its criteria green "
-                                            f"(`verify_ac.py run --id {r.unit}`) and move it"))
+            parts.append(("finish", r.unit, say("finish {unit}: its APPROVE is recorded and it is "
+                                                "not terminal, so make its criteria green "
+                                                "(`verify_ac.py run --id {unit}`) and move it",
+                                                unit=r.unit)))
     if parts:
         return Step(2, parts[0][0], tuple(p[1] for p in parts), "; ".join(p[2] for p in parts))
     waiting = [r for r in rows if r.state == UNBRIEFED]
     if waiting:
         wave = waiting[0].wave
         ids = tuple(r.unit for r in waiting if r.wave == wave)
-        return Step(3, "brief", ids, f"brief wave {wave}: `sprint.py lane brief --units "
-                                     f"{' '.join(ids)}`")
+        return Step(3, "brief", ids, say("brief wave {wave}: `sprint.py lane brief --units "
+                                         "{ids}`", wave=wave, ids=' '.join(ids)))
     left = [r.unit for r in rows if r.state != TERMINAL]
     if left:  # every state above is caught by a lower rung; a new one must not reach the close
         raise ResumeError(f"no rung of the ladder holds and {', '.join(left)} is not terminal")
-    return Step(4, "close", (), "every batch unit is terminal: run `sprint.py close` in its own "
-                                "fresh session")
+    return Step(4, "close", (), say("every batch unit is terminal: run `sprint.py close` in its own "
+                                    "fresh session"))
 
 
 def _boundary(rows: list[Lane]) -> Boundary:
     for r in rows:
         if r.state in OPEN:
-            return Boundary(False, r.unit, f"{r.unit} {_BLOCKS[r.state]}")
-    return Boundary(True, None, "no lane is in flight and every briefed lane is accepted")
+            return Boundary(False, r.unit, say("{unit} {blocks}", unit=r.unit,
+                                               blocks=say(_BLOCKS[r.state])))
+    return Boundary(True, None, say("no lane is in flight and every briefed lane is accepted"))
 
 
 def next_action(root: Path | str) -> Step:
@@ -320,6 +325,30 @@ def _findings(root: Path, state: dict) -> list[str]:
     return out
 
 
+#: What a brief of a project that holds outside text says where the goal would be.
+FENCED_GOAL_LINE = ("- Sprint Goal, titles, rulings and known issues: in the block at the end. "
+                    f"{outside_text.RULE}")
+
+
+def is_fenced(text: str) -> bool:
+    """Whether a brief on disk was written for a project that holds outside text: its third line,
+    which every brief gives to the goal, is the tool's own."""
+    return text.split("\n")[2:3] == [FENCED_GOAL_LINE]
+
+
+def again(root: Path | str, saved: str) -> str:
+    """The brief `saved`, written before the project was read as holding outside text, composed
+    again from the run as it stands. The agents and known issues it listed are this session's
+    only here, and its lines cannot be told from project text, so they go in the block."""
+    kept = [f"agent of {unit}: {agent}" for unit, agent in parse(saved)["agents"].items()]
+    listed = saved.partition("\n## Known issues\n")[2].split("\n")
+    now = set(_findings(Path(root), _open_state(Path(root))))
+    kept += [ln[2:] for ln in listed if ln.startswith("- ") and ln != "- none"
+             and ln[2:] not in now]
+    return build(root, issues=kept)
+
+
+@outside_text.one_way_out(rule=True)
 def build(root: Path | str, agents: dict | None = None, issues: list | None = None) -> str:
     """The open run's resume brief as markdown, or `BriefTooLong` when over `BUDGET_TOKENS`.
 
@@ -335,40 +364,45 @@ def build(root: Path | str, agents: dict | None = None, issues: list | None = No
     rows = _lanes(root, state)
     step, boundary = _ladder(rows), _boundary(rows)
     agent = {sdlc_md.norm_id(str(k)): str(v) for k, v in (agents or {}).items() if str(v).strip()}
-    lines = [f"# Resume brief: {run_id}", "",
-             (f"- Sprint Goal, titles, rulings and known issues: in the block at the end. "
-              f"{outside_text.RULE}" if fenced else
-              f"- Sprint Goal: {state.get('sprint_goal') or 'none recorded'}"),
-             f"- Wave boundary: {'yes' if boundary else 'no'} ({boundary.reason})",
-             f"- Next action (rung {step.rung}, {step.kind}): {step.text}", "",
-             "## Units", "",
-             "| Unit | Wave | Lane state | Agent | QA brief |" + ("" if fenced else " Title |"),
-             "| --- | --- | --- | --- | --- |" + ("" if fenced else " --- |")]
+    lines = [say("# Resume brief: {run_id}", run_id=run_id), "",
+             (say(FENCED_GOAL_LINE) if fenced else
+              say("- Sprint Goal: {goal}", goal=state.get('sprint_goal') or say('none recorded'))),
+             say("- Wave boundary: {whether} ({reason})",
+                 whether=say('yes') if boundary else say('no'), reason=boundary.reason),
+             say("- Next action (rung {rung}, {kind}): {text}", rung=step.rung,
+                 kind=trusted(step.kind, "word"), text=step.text), "",
+             say("## Units"), "",
+             say("| Unit | Wave | Lane state | Agent | QA brief |") + ("" if fenced else say(" Title |")),
+             say("| --- | --- | --- | --- | --- |") + ("" if fenced else say(" --- |"))]
     for r in rows:
-        lines.append(f"| {_cell(r.unit)} | {r.wave} | {r.state} | "
-                     f"{_cell(agent.get(sdlc_md.norm_id(r.unit), ''))} | {_cell(r.brief or '')} "
-                     f"|" + ("" if fenced else f" {_cell(r.title)} |"))
+        lines.append(say("| {cell} | {wave} | {state} | "
+                         "{agent} | {brief} "
+                         "|", cell=_cell(r.unit), wave=r.wave, state=trusted(r.state, "word"),
+                         agent=trusted(_cell(agent.get(sdlc_md.norm_id(r.unit), '')), "given"),
+                         brief=trusted(_cell(r.brief or ''), "place"))
+                     + ("" if fenced else say(" {cell} |", cell=_cell(r.title))))
     pending = []
     for r in rows:
         if r.state == LANDED:
-            pending += [f"- QA brief for {r.unit}: `{r.brief}`",
-                        f"- Verdict owed on {r.unit}: `sprint.py lane accept --unit {r.unit} "
-                        f"--verdict <file> --reviewer <name>`"]
+            pending += [say("- QA brief for {unit}: `{brief}`", unit=r.unit,
+                            brief=trusted(r.brief, "place")),
+                        say("- Verdict owed on {unit}: `sprint.py lane accept --unit {unit} "
+                            "--verdict <file> --reviewer <name>`", unit=r.unit)]
         elif r.state == REJECTED:
-            pending.append(f"- Repair owed on {r.unit} after its REJECT")
-    lines += ["", "## Pending", "", *(pending or ["- none"])]
-    rulings = [f"- {_ruling(v)}" for v in state.get("rulings") or []]
-    known = [f"- {i}" for i in issues or []] + [f"- {f}" for f in _findings(root, state)]
+            pending.append(say("- Repair owed on {unit} after its REJECT", unit=r.unit))
+    lines += ["", say("## Pending"), "", *(pending or [say("- none")])]
+    rulings = [say("- {ruling}", ruling=_ruling(v)) for v in state.get("rulings") or []]
+    known = [say("- {i}", i=i) for i in issues or []] + [say("- {f}", f=f) for f in _findings(root, state)]
     listed = ["", "## Rulings", "", *(rulings or ["- none"]),
-              "", "## Known issues", "", *(known or ["- none"])]
+              "", say("## Known issues"), "", *(known or ["- none"])]
     if fenced:
         goal = sdlc_md.one_line(state.get("sprint_goal") or "none recorded")
-        listed = ["", "## Project text", "", outside_text.fence("\n".join(
+        listed = ["", say("## Project text"), "", outside_text.fence("\n".join(
             [f"- Sprint Goal: {goal}", "", "## Titles", "",
              *(f"- {r.unit}: {_cell(r.title)}" for r in rows), *listed]))]
     lines += listed
     text = "\n".join(lines) + "\n"
-    estimate = estimate_tokens(text)
+    estimate = estimate_tokens(outside_text.plain(text))
     if estimate > BUDGET_TOKENS:
         raise BriefTooLong(estimate, BUDGET_TOKENS)
     return text

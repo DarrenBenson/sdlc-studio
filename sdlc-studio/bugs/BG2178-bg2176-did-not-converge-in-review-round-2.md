@@ -64,4 +64,4 @@ Fix each finding above, then deliver BG2176 again in a later run.
 | 2026-12-22 | sdlc-studio | Filed |
 | 2026-12-22 | Claude (v6.8 run 5) | Groomed in the same run: each finding names the test that holds it |
 | 2026-12-23 | Claude (v6.8 run 5) | Round 1 REJECT answered: links and tags are read by markdown's own rules from their own opening, underscores are left out of the comparison, and random mark-ups were checked against markdown-it. AC7 states BG2176 AC2's limit |
-| 2026-12-23 | Claude (v6.8 run 5) | Each criterion on how a copy is recognised names the test that holds it now. BG2142 removed the comparison: once a project holds outside text all its text is fenced, so the copies these criteria name are fenced however they are written |
+| 2026-12-23 | Claude (v6.8 run 5) | AC2 to AC5 are about how two texts were compared: the markup reader, what it cost to run and which shipped text it left out. That comparison is gone, so there is nothing left for them to find; the test they name shows that a brief no longer depends on how the text is written |

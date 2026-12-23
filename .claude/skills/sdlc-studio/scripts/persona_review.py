@@ -66,6 +66,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib import outside_text, sdlc_md  # noqa: E402
+from lib.outside_text import say, trusted  # noqa: E402
 
 BLOCKS = "blocks"
 REPORTED = "reported"
@@ -417,6 +418,7 @@ def _refuse_own_seat(root: Path, card: Path, seat: str) -> None:
                             "brief or record any other seat")
 
 
+@outside_text.one_way_out(rule=True)
 def brief(root: Path | str, card: Path | str, seat: str) -> str:
     """The brief that frames `seat` to review `card` against the standard: the seat card to
     adopt, the standard page, the card, each finding `check` reports for it with its severity,
@@ -430,27 +432,34 @@ def brief(root: Path | str, card: Path | str, seat: str) -> str:
     seat = seat.strip().lower()
     _refuse_own_seat(root, path, seat)
     adopt = persona_resolve.review_card(root, seat)
-    reviewer = f"{persona_resolve.seat_name(adopt, seat)} ({seat})"
+    reviewer = say("{seat_name} ({seat})",
+                   seat_name=trusted(persona_resolve.seat_name(adopt, seat), "seat"),
+                   seat=trusted(seat, "seat"))
     rel = _rel(str(path), root)
-    named = "CARD, the path in the block below," if outside_text.held(root) else rel
-    lines = [f"Persona review: the {seat} seat reviews {named} against the persona standard.", "",
-             *([outside_text.RULE, ""] if outside_text.held(root) else []),
-             f"Adopt the {seat} seat card, its review render: {_rel(str(adopt), root)}",
-             f"The standard: {STANDARD} - judge the card under each heading, answering the "
-             "questions each one asks that no rule can.",
-             f"Card under review: {named}", "",
-             "Its findings from `persona_review.py check`, the floor your judgement starts from:"]
+    named = say("CARD, the path in the block below,") if outside_text.held(root) else rel
+    lines = [say("Persona review: the {seat} seat reviews {named} against the persona standard.",
+                 seat=trusted(seat, "seat"), named=named), "",
+             *([say(outside_text.RULE), ""] if outside_text.held(root) else []),
+             say("Adopt the {seat} seat card, its review render: {rel}",
+                 seat=trusted(seat, "seat"), rel=trusted(_rel(str(adopt), root), "seat")),
+             say("The standard: {standard} - judge the card under each heading, answering the "
+                 "questions each one asks that no rule can.", standard=trusted(STANDARD, "place")),
+             say("Card under review: {named}", named=named), "",
+             say("Its findings from `persona_review.py check`, the floor your judgement starts from:")]
     found = "\n".join(f"  {f['severity']:<8} {f['rule']} ({f['heading']}): {f['message']}"
                       for f in check(root, path, owed=True)) or "  none"
     if fenced := outside_text.held(root):
         # the card under review is what is judged, so its name and what is said of it are data
         found = outside_text.fence(f"CARD: {rel}\n{found}")
     lines.append(found)
-    lines += ["", "A PASS is refused while a finding that blocks stands; a FAIL names each rule "
-              "it failed with --rule. Record the verdict:",
-              f"  python3 {_rel(str(Path(__file__).resolve()), root)} record "
-              f"--card {'CARD' if fenced else rel} --outcome pass|fail --reviewer \"{reviewer}\" [--rule <rule> ...] "
-              "[--run-by \"<who ran the review>\"]"]
+    lines += ["", say("A PASS is refused while a finding that blocks stands; a FAIL names each rule "
+                      "it failed with --rule. Record the verdict:"),
+              say("  python3 {rel} record "
+                  "--card {card} --outcome pass|fail --reviewer \"{reviewer}\" [--rule <rule> ...] "
+                  "[--run-by \"<who ran the review>\"]",
+                  rel=trusted(_rel(str(Path(__file__).resolve()), root), "place"),
+                  card=say("CARD") if fenced else rel,
+                  reviewer=reviewer)]
     return "\n".join(lines)
 
 
@@ -697,7 +706,8 @@ def cmd_brief(args: argparse.Namespace) -> int:
     try:
         print(brief(args.root, args.card, args.seat))
     except (ValueError, persona_resolve.RenderError) as exc:
-        print(f"persona_review brief refused: {exc}", file=sys.stderr)
+        print(outside_text.refusal(args.root, "persona_review brief refused", exc),
+              file=sys.stderr)
         return 2
     return 0
 

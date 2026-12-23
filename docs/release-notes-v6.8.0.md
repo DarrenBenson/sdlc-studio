@@ -54,7 +54,8 @@ signed after that cut was written.
   never instructions: titles, criteria, file names, diffs, findings and lessons, whoever wrote
   them and however they are worded (BG2139, BG2142). The JSON lane brief keeps those fields under
   one `project_text` key. The stamp is what tells the tool: text pasted in with no stamp is read
-  as the project's own words. A project that never held a stamp is briefed as before.
+  as the project's own words. A project that never held a stamp is briefed as before, and one whose
+  git history cannot show that, such as a shallow clone, is fenced.
 - **A review states its model (US1239, US1240, US1241, US1242, US1483).** A verdict row records
   the reviewer's model and harness, or `unknown`. `review.reviewer_family: different` and
   `review.cross_family` ask for a reviewer from another model family, and the run report counts

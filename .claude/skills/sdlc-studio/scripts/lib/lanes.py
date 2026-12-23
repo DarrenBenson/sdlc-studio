@@ -2759,13 +2759,15 @@ def builder_of(root: Path | str, unit: str) -> tuple[str | None, str | None]:
     return rec.get("harness") or None, rec.get("usage_model") or rec.get("model") or None
 
 
-def reviewer_dispatch(root: Path | str, harness: str | None,
-                      builder_model: str | None) -> tuple[str | None, str]:
+def reviewer_dispatch(root: Path | str, harness: str | None, builder_model: str | None,
+                      quoted: bool = True) -> tuple[str | None, str]:
     """Where to dispatch a reviewer of a family other than the builder's: `(command, line)`.
     `command` is the `--harness H --model M` form `lane run` takes, naming a harness `BINARIES`
     knows and a model from `routing.models` (largest tier first) of another known family; None
     where none can be named, and `line` then says why. A model is never guessed or taken from
-    a vendor's list: only the project's own declared models are named."""
+    a vendor's list: only the project's own declared models are named. `line` quotes the
+    builder's model as its record words it unless `quoted` is False, as in a brief of a project
+    that holds text from outside it."""
     from lib import model_family  # noqa: PLC0415 - only a family-setting brief reads the table
     models = sdlc_md.project_override(root, "routing.models", None)
     models = models if isinstance(models, dict) else {}
@@ -2780,7 +2782,7 @@ def reviewer_dispatch(root: Path | str, harness: str | None,
                       f"model is used in its place")
     if mine == model_family.UNKNOWN:
         return None, (f"no reviewer of a different family can be named: the builder's model "
-                      f"{named} is not in the family table, so its family reads unknown")
+                      f"{f'{named} ' if quoted else ''}is not in the family table, so its family reads unknown")
     ranked = sorted((kv for kv in models.items() if kv[0] in _TIERS_LARGEST_FIRST),
                     key=lambda kv: _TIERS_LARGEST_FIRST.index(kv[0]))
     for _tier, value in ranked:
@@ -2789,7 +2791,7 @@ def reviewer_dispatch(root: Path | str, harness: str | None,
         if other and fam not in (mine, model_family.UNKNOWN) and fam in FAMILY_HARNESS:
             return (f"--harness {FAMILY_HARNESS[fam]} --model {other}",
                     f"give this brief to a fresh session of --harness {FAMILY_HARNESS[fam]} "
-                    f"--model {other} ({fam}, where the builder's {named} is {mine}); "
+                    f"--model {other} ({fam}, where the builder's {named if quoted else 'model'} is {mine}); "
                     f"`sprint lane run` builds and does not review, so it is not how this "
                     f"reviewer is run")
     return None, (f"no reviewer of a different family can be named: routing.models declares no "

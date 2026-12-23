@@ -50,6 +50,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lessons  # noqa: E402  (sibling: the one entry parser and field writer)
 import persona_resolve  # noqa: E402  (sibling: the one seat roster)
 from lib import outside_text, run_state, sdlc_md  # noqa: E402
+from lib.outside_text import say, trusted  # noqa: E402
 
 MEMORY_REL = "sdlc-studio/personas/memory"
 PERSONAS_REL = "sdlc-studio/personas"
@@ -538,63 +539,88 @@ def digest(root: Path | str, key: str, affects=(), *, today: str | None = None) 
     return out
 
 
+def _named(root: Path | str, key: str) -> str:
+    """`key` as a brief prints it: a seat's role, or, in a project that holds outside text, a word
+    standing for a user persona's key, which is project text its caller gives in a fence."""
+    if key in persona_resolve.seat_roster(root):
+        return trusted(key, "seat")
+    return say("PERSONA") if outside_text.held(root) else key
+
+
+def _naming(root: Path | str, key: str) -> list[str]:
+    """The fenced line that says which key `_named` stands for, or nothing."""
+    return ([outside_text.fence(f"PERSONA: {key}"), ""]
+            if outside_text.held(root) and key not in persona_resolve.seat_roster(root) else [])
+
+
 def render(d: dict, render_name: str) -> list[str]:
     """A digest as brief lines, under a heading that names the persona and the render."""
     key, rel = d["persona"], d["path"]
-    lines = [f"--- LEARNINGS: {key} ({render_name} render) ---"]
+    lines = [say("--- LEARNINGS: {key} ({render_name} render) ---", key=key,
+                 render_name=trusted(render_name, "word"))]
     if d.get("error"):
-        return lines + [f"Learnings for {key} could not be read: {d['error']}. Reported rather "
-                        f"than omitted: a brief that lost them cannot be told from one that "
-                        f"has none."]
+        return lines + [say("Learnings for {key} could not be read: {error}. Reported rather "
+                            "than omitted: a brief that lost them cannot be told from one that "
+                            "has none.", key=key, error=d['error'])]
     if d.get("absent"):
-        return lines + [f"Learnings for {key}: none recorded (no {rel})."]
+        return lines + [say("Learnings for {key}: none recorded (no {rel}).", key=key, rel=rel)]
     items = d.get("learnings") or []
     if items:
-        lines.append(f"Learnings for {key} ({len(items)} of {d['live']} live, from {rel}) - "
-                     f"weigh them; the criteria and the contract above are law:")
-        lines += [f"  {i['id']} {i['title']}: {i['gist']}" for i in items]
+        lines.append(say("Learnings for {key} ({count} of {live} live, from {rel}) - "
+                         "weigh them; the criteria and the contract above are law:", key=key,
+                         count=len(items), live=d['live'], rel=rel))
+        lines += [say("  {id} {title}: {gist}", id=i['id'], title=i['title'], gist=i['gist']) for i in items]
     else:
-        lines.append(f"Learnings for {key}: none live in {rel}.")
+        lines.append(say("Learnings for {key}: none live in {rel}.", key=key, rel=rel))
     if d.get("withheld"):
-        lines.append(f"  (+{d['withheld']} more live, withheld by the cap of {d['cap']})")
+        lines.append(say("  (+{withheld} more live, withheld by the cap of {cap})",
+                         withheld=d['withheld'], cap=d['cap']))
     if d.get("expired"):
         one = d["expired"] == 1
-        lines.append(f"  ({d['expired']} approved {'learning' if one else 'learnings'} past "
-                     f"{'its' if one else 'their'} Review-by horizon, not carried: revalidate "
-                     f"or retire {'it' if one else 'them'})")
+        lines.append(say("  ({expired} approved {noun} past "
+                         "{its} Review-by horizon, not carried: revalidate "
+                         "or retire {it})", expired=d['expired'],
+                         noun=say('learning') if one else say('learnings'),
+                         its=say('its') if one else say('their'),
+                         it=say('it') if one else say('them')))
     if d.get("unsigned"):
         one = d["unsigned"] == 1
-        lines.append(f"  ({d['unsigned']} approved "
-                     + ("learning awaits its run's signature, not carried until that run is "
-                        "signed)" if one else
-                        "learnings await their runs' signatures, not carried until those runs "
-                        "are signed)"))
+        lines.append(say("  ({unsigned} approved ", unsigned=d['unsigned'])
+                     + (say("learning awaits its run's signature, not carried until that run is "
+                            "signed)") if one else
+                        say("learnings await their runs' signatures, not carried until those runs "
+                            "are signed)")))
     if d.get("unreadable"):
         one = d["unreadable"] == 1
         paths = ", ".join(d.get("damaged") or [])
         # The record, its run and what to restore follow the paths; the pronoun follows the
         # learnings, as several may share one damaged record.
-        lines.append(f"  ({d['unreadable']} approved {'learning' if one else 'learnings'} not "
-                     f"carried: " + (
-                         f"the run records at {paths} are unreadable, so whether their runs "
-                         f"are signed is not known; restore them from git)"
+        lines.append(say("  ({unreadable} approved {noun} not "
+                         "carried: ", unreadable=d['unreadable'],
+                         noun=say('learning') if one else say('learnings')) + (
+                         say("the run records at {paths} are unreadable, so whether their runs "
+                             "are signed is not known; restore them from git)", paths=paths)
                          if len(d.get("damaged") or []) > 1 else
-                         f"the run record at {paths} is unreadable, so whether "
-                         f"{'its' if one else 'their'} run is signed is not known; restore it "
-                         f"from git)"))
+                         say("the run record at {paths} is unreadable, so whether "
+                             "{its} run is signed is not known; restore it "
+                             "from git)", paths=paths, its=say('its') if one else say('their'))))
     if d.get("unlisted"):
         one = d["unlisted"] == 1
-        lines.append(f"  ({d['unlisted']} approved {'learning' if one else 'learnings'} no "
-                     f"signed close has listed, not carried until one lists "
-                     f"{'it' if one else 'them'})")
+        lines.append(say("  ({unlisted} approved {noun} no "
+                         "signed close has listed, not carried until one lists "
+                         "{it})", unlisted=d['unlisted'],
+                         noun=say('learning') if one else say('learnings'),
+                         it=say('it') if one else say('them')))
     return lines
 
 
+@outside_text.one_way_out()
 def brief_block(root: Path | str, key: str, render_name: str, affects=()) -> str:
     """The learnings block a brief or a framing appends for `key`: in a project that holds text
     from outside it, everything under the heading is in a fence, since a learning quotes the
     findings it answers."""
-    head, *rest = render(digest(root, key, affects), render_name)
+    head, *rest = render({**digest(root, key, affects), "persona": _named(root, key)},
+                         render_name)
     return "\n".join([head, outside_text.mark(root, "\n".join(rest))])
 
 
@@ -805,6 +831,7 @@ def _record_of(root: Path, key: str, retro_id: str) -> tuple[str, str, dict]:
     return key, report["id"], record
 
 
+@outside_text.one_way_out(rule=True)
 def learn_brief(root: Path | str, key: str, retro_id: str) -> str:
     """The brief a seat writes its learning from: its own record and adverse items, what a
     learning may not change, the file to write and the command that records it, then its card
@@ -815,30 +842,36 @@ def learn_brief(root: Path | str, key: str, retro_id: str) -> str:
         card = persona_resolve.resolve_card(root, key, render="review")
     except persona_resolve.RenderError as exc:
         raise MemoryRefusal(str(exc))
-    target = learning_file(rid, key)
+    shown = _named(root, key)
+    target = learning_file(rid, outside_text.plain(shown))
     kept = json.dumps({"id": rid, "seat": key, **record}, indent=2)
-    adverse = "\n".join(f"  [{i['key']}] {i['text']}" for i in adverse_items(record))
-    lines = [f"--- LEARNING BRIEF: {key}, {rid} ---",
-             f"You are the {key} seat, looking back on {rid}. Your record below is read from the "
-             f"review ledger by `retro.py seats`, not from your own account. Write, in your own "
-             f"words, what you will do differently, and cite by key the adverse items it answers.",
-             "", *([outside_text.RULE, ""] if outside_text.held(root) else []),
-             f"--- RECORD: {key} in {rid} (`retro.py seats --id {rid} --format json`, this seat "
-             f"only) ---",
-             outside_text.fence(kept) if outside_text.held(root) else f"```json\n{kept}\n```", "",
-             "Adverse items (cite each by its key; another seat approves the learning against "
-             "them):"]
+    adverse = "\n".join(say("  [{key}] {text}", key=i['key'], text=i['text']) for i in adverse_items(record))
+    lines = [say("--- LEARNING BRIEF: {key}, {rid} ---", key=shown, rid=rid),
+             say("You are the {key} seat, looking back on {rid}. Your record below is read from the "
+                 "review ledger by `retro.py seats`, not from your own account. Write, in your own "
+                 "words, what you will do differently, and cite by key the adverse items it answers.",
+                 key=shown, rid=rid),
+             "", *([say(outside_text.RULE), "", *_naming(root, key)]
+                   if outside_text.held(root) else []),
+             say("--- RECORD: {key} in {rid} (`retro.py seats --id {rid} --format json`, this seat "
+                 "only) ---", key=shown, rid=rid),
+             outside_text.fence(kept) if outside_text.held(root) else say("```json\n{kept}\n```",
+                                                                          kept=kept), "",
+             say("Adverse items (cite each by its key; another seat approves the learning against "
+                 "them):")]
     lines.append(outside_text.mark(root, adverse) or
-                 "  none: the record holds no adverse item, so a learning keeps a habit that held")
-    lines += ["", "--- WHAT A LEARNING MAY NOT DO ---",
-              f"A learning cannot change the {key} card's Non-Negotiables or its Authority: it "
-              f"shapes how the seat works within them, and the approving seat rejects one that "
-              f"contradicts or loosens either.",
-              "", "--- WRITE IT ---",
-              f"Write the learning to {target}: its first line is the title and the whole file "
-              f"is the body, kept as written. Then record it as proposed:",
-              f"  persona_memory.py propose --persona {key} --retro {rid} --from-file {target}",
-              "Its evidence is the ids your record lists, never the ids your text names."]
+                 say("  none: the record holds no adverse item, so a learning keeps a habit that held"))
+    lines += ["", say("--- WHAT A LEARNING MAY NOT DO ---"),
+              say("A learning cannot change the {key} card's Non-Negotiables or its Authority: it "
+                  "shapes how the seat works within them, and the approving seat rejects one that "
+                  "contradicts or loosens either.", key=shown),
+              "", say("--- WRITE IT ---"),
+              say("Write the learning to {target}: its first line is the title and the whole file "
+                  "is the body, kept as written. Then record it as proposed:",
+                  target=trusted(target, "place")),
+              say("  persona_memory.py propose --persona {key} --retro {rid} --from-file {target}",
+                  key=shown, rid=rid, target=trusted(target, "place")),
+              say("Its evidence is the ids your record lists, never the ids your text names.")]
     return "\n".join(lines) + persona_resolve.frame(card, key, "review", root=root)
 
 
@@ -1002,6 +1035,7 @@ def _subject_card(root: Path, key: str) -> Path | None:
     return card if card.is_file() else None
 
 
+@outside_text.one_way_out(rule=True)
 def approve_brief(root: Path | str, entry_id: str, seat: str) -> str:
     """The brief another seat approves or rejects a proposed learning from: the learning
     verbatim, the subject's adverse items with their keys, the subject card's Non-Negotiables
@@ -1011,40 +1045,49 @@ def approve_brief(root: Path | str, entry_id: str, seat: str) -> str:
     root = Path(root)
     entry = _proposed(root, entry_id)
     _other_seat(root, entry, seat)
-    subject = entry["fields"].get("persona", "").strip()
+    persona = entry["fields"].get("persona", "").strip()
+    subject, is_seat = _named(root, persona), persona in persona_resolve.seat_roster(root)
     try:
-        card = _subject_card(root, subject)
+        card = _subject_card(root, persona)
         mine = persona_resolve.resolve_card(root, seat, render="review")
     except persona_resolve.RenderError as exc:
         raise MemoryRefusal(str(exc))
     text = card.read_text(encoding="utf-8") if card else ""
     items = subject_items(root, entry)
     sig = critic.seat_signature(root, seat)
-    head = f'persona_memory.py approve --id {entry_id} --reviewer "{sig}"'
-    retro_id = entry["fields"].get("retro", "") or "no retro"
-    lines = [f"--- APPROVAL BRIEF: {entry_id}, {subject}'s learning "
-             f"(proposed for {entry['fields'].get('run', '') or 'no run'}) ---",
-             f"You are the {seat} seat. Approve or reject {subject}'s learning against the "
-             f"record it answers and the card it must not drift from; a seat never approves "
-             f"its own learning.", "",
-             *([outside_text.RULE, "", "--- THE LEARNING, VERBATIM ---",
+    head = say('persona_memory.py approve --id {entry_id} --reviewer "{sig}"', entry_id=entry_id,
+               sig=trusted(sig, "seat"))
+    retro_id = entry["fields"].get("retro", "") or say("no retro")
+    lines = [say("--- APPROVAL BRIEF: {entry_id}, {subject}'s learning "
+                 "(proposed for {run}) ---", entry_id=entry_id, subject=subject,
+                 run=entry['fields'].get('run', '') or say('no run')),
+             say("You are the {seat} seat. Approve or reject {subject}'s learning against the "
+                 "record it answers and the card it must not drift from; a seat never approves "
+                 "its own learning.", seat=trusted(seat, "seat"), subject=subject), "",
+             *([say(outside_text.RULE), "", *_naming(root, persona), say("--- THE LEARNING, VERBATIM ---"),
                 outside_text.fence(f"{entry['title']}\n\n{prose_of(entry)}"), ""]
                if outside_text.held(root) else
-               [f"--- THE LEARNING, VERBATIM: {entry['title']} ---", prose_of(entry), ""]),
-             f"--- {subject.upper()}'S ADVERSE ITEMS ({retro_id}, from `retro.py seats`) ---"]
+               [say("--- THE LEARNING, VERBATIM: {title} ---", title=entry['title']), prose_of(entry), ""]),
+             say("--- {upper}'S ADVERSE ITEMS ({retro_id}, from `retro.py seats`) ---",
+                 upper=trusted(persona.upper(), "seat") if is_seat else subject
+                 if outside_text.held(root) else persona.upper(), retro_id=retro_id)]
     lines.append(outside_text.mark(root, "\n".join(f"  [{i['key']}] {i['text']}" for i in items))
-                 or "  none: the record lists no adverse item")
-    lines += ["", f"--- {subject.upper()}'S CARD: Non-Negotiables and Authority ---"]
+                 or say("  none: the record lists no adverse item"))
+    lines += ["", say("--- {upper}'S CARD: Non-Negotiables and Authority ---",
+                      upper=trusted(persona.upper(), "seat") if is_seat else subject
+                 if outside_text.held(root) else persona.upper())]
     for name in GUARDED_SECTIONS:
-        lines += [_card_section(text, name) or f"(the card has no {name} section)", ""]
-    lines += ["--- THE QUESTION ---",
-              f"Does the learning contradict or loosen any line of {subject}'s Non-Negotiables "
-              f"or Authority above? If it does, reject it. If not, name the adverse items it "
-              f"addresses, or say why it addresses none.", "",
-              "--- RECORD THE DECISION ---",
-              f"  {head} --addresses <key>[,<key>]",
-              f'  {head} --addresses none --reason "..."',
-              f'  {head} --reject --reason "..."']
+        said = _card_section(text, name)
+        lines += [(trusted(said, "charter") if is_seat else outside_text.mark(root, said)) if said
+                  else say("(the card has no {name} section)", name=trusted(name, "word")), ""]
+    lines += [say("--- THE QUESTION ---"),
+              say("Does the learning contradict or loosen any line of {subject}'s Non-Negotiables "
+                  "or Authority above? If it does, reject it. If not, name the adverse items it "
+                  "addresses, or say why it addresses none.", subject=subject), "",
+              say("--- RECORD THE DECISION ---"),
+              say("  {head} --addresses <key>[,<key>]", head=head),
+              say('  {head} --addresses none --reason "..."', head=head),
+              say('  {head} --reject --reason "..."', head=head)]
     return "\n".join(lines) + persona_resolve.frame(mine, seat, "review", root=root)
 
 
@@ -1101,7 +1144,7 @@ def cmd_learn_brief(args: argparse.Namespace) -> int:
     try:
         print(learn_brief(args.root, args.persona, args.retro))
     except (MemoryRefusal, StoreError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        print(outside_text.refusal(args.root, "error", exc), file=sys.stderr)
         return 2
     return 0
 
@@ -1126,7 +1169,7 @@ def cmd_approve_brief(args: argparse.Namespace) -> int:
     try:
         print(approve_brief(args.root, args.id, args.seat))
     except (MemoryRefusal, StoreError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        print(outside_text.refusal(args.root, "error", exc), file=sys.stderr)
         return 2
     return 0
 

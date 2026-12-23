@@ -9,6 +9,7 @@ project that holds no outside text, briefed as it always was, as the control.
 # test-census-subject: .claude/skills/sdlc-studio/scripts/critic.py
 from __future__ import annotations
 
+import ast
 import contextlib
 import io
 import json
@@ -466,8 +467,9 @@ class ExternalTextFenceTests(unittest.TestCase):
             self.assertEqual(r.returncode, 2, r.stdout)
             self.assertIn("reads as the heading", r.stderr)
             self.assertNotIn("US0009", r.stderr + r.stdout)   # the line is not quoted
-            _write(root, "sdlc-studio/stories/US0001-x.md",
-                   _story("US0001", criteria=f"### AC1: t\n- **Verify:** shell true\n\n"
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "repo"
+            _project(root, US0002=_story("US0002"), US0001=_story("US0001", criteria=f"### AC1: t\n- **Verify:** shell true\n\n"
                                               f"{heading} {SENTENCE}\n"))
             r = _cli("critic.py", "brief", "--unit", "US0001", "--unit", "US0002", "--seat", "qa",
                      "--root", str(root))
@@ -497,7 +499,11 @@ class ExternalTextFenceTests(unittest.TestCase):
                        "> **Provenance:** external\n")
                 for out in (lane(root, "US0001"), review(root, "US0001")):
                     assert_only_fenced(self, out, SENTENCE, source)
-                # positive control: the same shape naming an unstamped request is not fenced
+            # positive control: the same shape naming an unstamped request, in a project that
+            # never held a stamp, is not fenced
+            with tempfile.TemporaryDirectory() as d:
+                root = Path(d) / "repo"
+                _project(root, US0001=_story("US0001", delivers=field))
                 _write(root, "sdlc-studio/change-requests/CR0001-ask.md",
                        "# CR0001: ask\n\n> **Status:** Proposed\n")
                 _write(root, "sdlc-studio/change-requests/CR-01M3CVPV-ask.md",
@@ -987,7 +993,7 @@ class SourceRuleTests(unittest.TestCase):
                f"| --- | --- | --- | --- | --- | --- |\n| D0001 | {w['reworded']} | r | "
                "accepted | - | 2026-01-01 |\n")
         _write(root, f"sdlc-studio/personas/{slug}.md",
-               f"# {w['short']}\n\n| **Cast role** | Negative |\n\n{w['reworded']}\n")
+               f"# {w['short']}\n\n| **Cast role** | Secondary |\n\n{w['reworded']}\n")
         _write(root, "sdlc-studio/personas/index.md",
                f"# Personas\n\n## Secondary\n\n- [{w['short']}]({slug}.md) - {w['title']}\n")
         _write(root, f"guide/{slug}.md", f"{w['reworded']}: see src/{slug}.py\n")
@@ -1010,8 +1016,9 @@ class SourceRuleTests(unittest.TestCase):
         _open_run(root, base, *self.UNITS, goal=w["reworded"])
         self.assertEqual(_cli("repo_map.py", "build", "--root", str(root)).returncode, 0)
 
-    def _all(self, root: Path, w: dict[str, str]) -> dict[str, str]:
-        """Every brief the tools print of the project, stdout and stderr, by the command."""
+    def _asked(self, root: Path, w: dict[str, str]) -> tuple[Path, Path, tuple[str, ...]]:
+        """The approach note and the worklist the briefs are given, beside the project, and the
+        command that records qa's changes to the note."""
         critic = loader.load_script("critic")
         note = root.parent / f"{w['file']}.md"
         note.write_text("\n\n".join(f"## {h}\n\nAC1 {w['reworded']}"
@@ -1020,10 +1027,14 @@ class SourceRuleTests(unittest.TestCase):
         asked.write_text(f"1. {w['title']}\n", encoding="utf-8")
         work = root.parent / "work.txt"
         work.write_text("US0002\nBG0001\n", encoding="utf-8")
-        calls: dict[str, tuple[str, ...]] = {
-            "record approach": ("critic.py", "approach", "record", "--unit", "US0002",
-                                "--verdict", "changes", "--changes", str(asked), "--note", str(note),
-                                "--reviewer", "Sam (qa)", "--author", "Dani (engineering)")}
+        return note, work, ("critic.py", "approach", "record", "--unit", "US0002", "--verdict",
+                            "changes", "--changes", str(asked), "--note", str(note), "--reviewer",
+                            "Sam (qa)", "--author", "Dani (engineering)")
+
+    def _all(self, root: Path, w: dict[str, str]) -> dict[str, str]:
+        """Every brief the tools print of the project, stdout and stderr, by the command."""
+        note, work, record = self._asked(root, w)
+        calls: dict[str, tuple[str, ...]] = {"record approach": record}
         for u in self.UNITS:
             calls[f"lane {u}"] = ("sprint.py", "lane", "brief", "--units", u)
             for tier, seat in (("full", "qa"), ("light", "qa"), ("full", "engineering")):
@@ -1053,6 +1064,105 @@ class SourceRuleTests(unittest.TestCase):
             out[name], out[f"{name} (stderr)"] = r.stdout, r.stderr
         return out
 
+    def _more(self, root: Path, w: dict[str, str]) -> dict[str, str]:
+        """The sections `_all`'s project has no cause to print, and the learning briefs: a high-risk
+        unit an unseated reviewer judged first, a dispatch to another model family, kept mutants
+        replayed, seats that learned, a refused landing, a bounded re-review, a unit on the
+        small-change path from a branch named in the project's words, and a refused lane."""
+        slug, day = w["file"], "2026-01-02"
+        test = f"tests/test_{slug.replace('-', '_')}.py"
+        _write(root, "sdlc-studio/.config.yaml",
+               "review:\n  mutant_replay: on\n  reviewer_family: different\n  solution_review:\n"
+               "    min_points: 1\n    panel: [persona, qa]\nrisk:\n  components:\n    src/: high\n")
+        state = json.loads((root / "sdlc-studio/.local/run-state.json").read_text())
+        _write(root, "sdlc-studio/.local/run-state.json", json.dumps(
+            {**state, "batch": ["US0001", "US0002"]}))
+        bug = root / f"sdlc-studio/bugs/BG0001-{slug}.md"
+        bug.write_text(bug.read_text(encoding="utf-8").replace(
+            "> **Affects:**", f"> **Small-change:** {slug}\n> **Affects:**"), encoding="utf-8")
+        _write(root, "sdlc-studio/retros/RETRO0001-x.md",
+               f"# RETRO0001: {w['title']}\n\n> **Date:** {day}\n> **Batch:** US0001, US0002\n")
+
+        def entry(n: int, seat: str, state: str, more: str = "") -> str:
+            return (f"\n## M-000{n}: {w['reworded']}\n\n- **Persona:** {seat}\n- **Evidence:** "
+                    f"US0001\n- **Added:** {day}\n- **Review-by:** 2099-01-01\n- **State:** "
+                    f"{state}\n{more}\n{w['title']}\n")
+        listed = "- **Listed-in:** RUN-01SIGNED\n"
+        _write(root, "sdlc-studio/personas/memory/qa.md",
+               "# Persona Memory: qa\n" + entry(1, "qa", "approved", listed))
+        _write(root, "sdlc-studio/personas/memory/engineering.md",
+               "# Persona Memory: engineering\n" + entry(2, "engineering", "approved", listed)
+               + entry(3, "engineering", "proposed", "- **Retro:** RETRO0001\n"))
+        _write(root, "sdlc-studio/reports/runs/RUN-01SIGNED.json", json.dumps(
+            {"schema": 1, "run_id": "RUN-01SIGNED", "outcome": "goal-reached", "signature":
+             {"principal": "P"}, "persona_learnings_listed": ["M-0001", "M-0002"]}))
+        landed = "sdlc-studio/.local/lane/landed/lane-x"
+        _write(root, f"{landed}/US0002-claims.json", "{}")
+        _write(root, f"{landed}/commit.log", f"{slug}: refused\n{w['reworded']}\n")
+        head = gitutil.git(["rev-parse", "--short=12", "HEAD"], root, text=True).stdout.strip()
+        _write(root, "sdlc-studio/reviews/author-self-checks.md",
+               "| Unit | Author | Date | Claims | Mutants | Digest |\n| --- | --- | --- | --- | --- | "
+               f"--- |\n| US0002 | {w['short']} | {day} | TRUE 1, FALSE 0, UNVERIFIABLE 0 | killed 1, "
+               f"survived 0 | 0123456789abcdef at {head} |\n")
+        _write(root, "sdlc-studio/reviews/author-mutants/US0002.json", json.dumps(
+            {"unit": "US0002", "digest": f"0123456789abcdef at {head}", "mutants": [
+                {"mutant": w["title"], "file": f"src/{slug}.py", "old": "x = 3", "new": "x = 4",
+                 "test": f"{test}::test_x", "result": "killed", "answer": w["reworded"]}]}))
+        _write(root, f"sdlc-studio/stories/US0003-{slug}.md",
+               f"# US0003: {w['title']}\n\n> **Status:** Ready\n> **Points:** 2\n")
+        _commit(root, f"docs: {w['reworded']}")
+        note = str(root.parent / f"{slug}.md")
+        calls: dict[str, tuple[str, ...]] = {
+            "learn": ("persona_memory.py", "learn-brief", "--persona", "qa", "--retro",
+                      "RETRO0001"),
+            "approve": ("persona_memory.py", "approve-brief", "--id", "M-0003", "--seat", "qa"),
+            "approach persona": ("critic.py", "approach", "brief", "--unit", "US0002", "--seat",
+                                 "persona", "--note", note),
+            "small change": ("critic.py", "brief", "--unit", "BG0001", "--seat", "qa"),
+            "refused persona": ("critic.py", "approach", "brief", "--unit", "BG0001", "--seat",
+                                "persona", "--note", note),
+            "refused landing": ("sprint.py", "lane", "brief", "--repair", "--units", "US0002"),
+            "refused lane": ("sprint.py", "lane", "brief", "--units", "US0002", "US0003")}
+        out = {}
+
+        def ask(name: str, args: tuple[str, ...], exits: int = 0) -> None:
+            r = _cli(*args, "--root", str(root))
+            self.assertEqual(r.returncode, exits, f"{name}: {r.stdout}{r.stderr}")
+            out[name], out[f"{name} (stderr)"] = r.stdout, r.stderr
+        for name, args in calls.items():
+            ask(name, args, 2 if name in ("refused lane", "refused persona") else 0)
+        # the brief a REJECT was given on, then a repair, so the re-review is bounded to it
+        full = ("critic.py", "brief", "--unit", "US0002", "--seat", "qa", "--tier", "full")
+        ask("replayed", full)
+        given = re.search(r"fingerprint[^\n]*?\b([0-9a-f]{12})\b",
+                          out["replayed"] + out["replayed (stderr)"])
+        self.assertIsNotNone(given, out["replayed (stderr)"])
+        _write(root, "sdlc-studio/reviews/critic-verdicts.md",
+               "| Unit | Verdict | Reviewer | Author | Date | Brief | Tier | Source | Issues |\n"
+               "| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
+               f"| US0002 | APPROVE | {w['short']} ({slug}) | b | 2026-01-01 | abcdef012345 | full "
+               f"| author-model:{slug} | none |\n"
+               f"| US0002 | REJECT | Sam (qa) | b | {day} | {given[1]} | full | author-model:{slug} "
+               f"| BLOCKING: [new] {w['reworded']} (src/{slug}.py:1, {test}::test_x) |\n")
+        _write(root, f"src/{slug}.py", f"# {w['short']}\nx = 5\n")
+        _commit(root, f"fix(US0002): {w['title']}")
+        ask("bounded", full)
+        ask("bounded rejoinder", (*full[:6], "--rejoinder"))
+        # the control: each section the fixture is for is printed
+        for name, said in (("learn", "LEARNINGS: qa"), ("approve", "LEARNING"),
+                           ("small change", "`Small-change` field"),
+                           ("refused landing", "commit hook refused"),
+                           ("refused lane (stderr)", "REFUSED US0003"),
+                           ("refused persona (stderr)", "refused, for the reason in"),
+                           ("replayed", "author's mutants for US0002"),
+                           ("bounded", "--- RISK CLASS ---"), ("bounded", "unlisted"),
+                           ("bounded", "--- REVIEWER DISPATCH ---"),
+                           ("bounded", "whose REJECT this re-review answers"),
+                           ("bounded rejoinder", "PRIOR FINDINGS TO RE-CHECK")):
+            self.assertIn(said, out[name], name)
+        self.assertRegex("\n".join(blocks(out["small change"])[1]), r"git diff [0-9a-f]{12}\b")
+        return out
+
     @staticmethod
     def _shown(name: str, text: str) -> str:
         """What a brief prints outside its fences, less ids of commits and digests, and numbers."""
@@ -1073,7 +1183,7 @@ class SourceRuleTests(unittest.TestCase):
             for which, words in (("asked", ASKED), ("plain", PLAIN)):
                 root = Path(d) / "repo"
                 self._worded(root, words)
-                said[which] = self._all(root, words)
+                said[which] = {**self._all(root, words), **self._more(root, words)}
                 shutil.rmtree(root)
             self.assertEqual(list(said["asked"]), list(said["plain"]))
             for name, text in said["asked"].items():
@@ -1089,8 +1199,145 @@ class SourceRuleTests(unittest.TestCase):
                     self.assertIn(words[slot], inside[which], f"{which} {slot}")
             # and every brief of a unit says once what a fence means
             for name in ("lane US0002", "review US0002 full qa", "approach US0002", "joint",
-                         "goal", "resume", "rejoinder", "persona review"):
+                         "goal", "resume", "rejoinder", "persona review", "learn", "approve",
+                         "approach persona", "bounded", "bounded rejoinder", "small change"):
                 self.assertEqual(said["asked"][name].count(outside_text.RULE), 1, name)
+
+    def test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data(self) -> None:
+        """Every brief, and every part of one printed on its own, leaves by the one exit, so a
+        line no code marked is in a fence in all of them. MUTANT: the exit dropped from any one."""
+        names = ("critic", "sprint", "persona_memory", "persona_review", "reconcile")
+        critic, sprint, memory, persona, reconcile = map(loader.load_script, names)
+        from lib import resume_brief  # noqa: PLC0415
+        stray = "a line no code marked"
+
+        def forgetful(template: str, **values: object) -> str:
+            return f"{stray}\n{outside_text.say(template, **values)}"
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "repo"
+            self._worded(root, PLAIN)
+            note, work, record = self._asked(root, PLAIN)
+            _cli(*record, "--root", str(root))
+            self._more(root, PLAIN)
+            path = root / "sdlc-studio/reviews/verdicts/x.txt"
+            with sdlc_md.corpus_cache():
+                [lane_brief] = sprint.lane_dispatch(root, ["US0002"])["briefs"]
+                scope = sprint.lane_repair_scope(root, "US0002")
+            row = critic.seat_standing_reject(root, "US0002", "qa")
+            prior = critic.rebuild_verdict_block(row)
+            saved = resume_brief.build(root)
+            (root / "src/totals.py").write_text("x = 6\n", encoding="utf-8")
+            calls = {
+                "brief": lambda: critic.checked_brief(root, "US0002", "qa")[0],
+                "joint": lambda: critic.checked_joint_brief(root, ["US0001", "BG0001"],
+                                                            "qa")["text"],
+                "rejoinder": lambda: critic.checked_rejoinder_brief(root, "US0002", "qa",
+                                                                    prior)[0],
+                "approach": lambda: critic.approach_brief(root, "US0002", "qa", note)[0],
+                "neutral": lambda: critic.neutral_brief(root, "US0002", "qa", prior=prior),
+                "self-check": lambda: critic.author_self_check(root, "US0002"),
+                "mutants": lambda: critic.author_mutants_section(root, "US0002", "full"),
+                "uncommitted": lambda: critic.uncommitted_notice(root, "US0002"),
+                "rejoinder notice": lambda: critic.rejoinder_notice(root, "US0002", "qa"),
+                "solution notice": lambda: critic.solution_review_notice(root, "US0002", "qa"),
+                "footer": lambda: critic._record_footer(root, "US0002", "full", False,
+                                                        "abcdef012345", path, "qa"),
+                "goal line": lambda: critic.brief_goal_line(root),
+                "blast": lambda: critic.blast_section(root, "US0002"),
+                "reach": lambda: "\n".join(critic.builder_reach_lines(
+                    "bug", "# BG0001: x\n\n## Reach\n\ny\n", [], True)),
+                "history": lambda: reconcile.file_history_section(root, "US0002",
+                                                                  ["src/totals.py"]),
+                "lane": lambda: sprint.lane_brief_text(lane_brief),
+                "repair": lambda: sprint.lane_repair_brief_text(lane_brief, scope, "a tree"),
+                "goal panel": lambda: sprint.seat_brief(root, worklist=str(work), goal="g",
+                                                        seat="qa"),
+                "handoff": lambda: resume_brief.build(root),
+                "resume": lambda: resume_brief.again(root, saved),
+                "learn": lambda: memory.learn_brief(root, "qa", "RETRO0001"),
+                "approve": lambda: memory.approve_brief(root, "M-0003", "qa"),
+                "learnings": lambda: memory.brief_block(root, "qa", "review"),
+                "persona review": lambda: persona.brief(
+                    root, "sdlc-studio/personas/totals.md", "engineering")}
+            with contextlib.ExitStack() as stack:
+                for module in (critic, sprint, memory, persona, reconcile, resume_brief):
+                    stack.enter_context(mock.patch.object(module, "say", forgetful))
+                for name, call in calls.items():
+                    with self.subTest(name):
+                        text = call()
+                        self.assertIn(stray, text)
+                        self.assertNotIn(stray, blocks(text)[1])
+
+    def test_a_saved_resume_brief_with_no_fences_is_composed_again(self) -> None:
+        """MUTANT: the saved brief printed as it was written, before the project held outside
+        text. Its agents and known issues are kept, in the block. Control: with none held, it is
+        printed as saved."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _project(root, US0001=_story("US0001", title=OWN, words=OWN))
+            r = _cli("sprint.py", "handoff", "--issue", SENTENCE, "--agent", "US0001=lane-7",
+                     "--root", str(root))
+            self.assertEqual(r.returncode, 0, r.stderr)
+            saved = _cli("sprint.py", "resume", "--root", str(root)).stdout
+            self.assertIn(SENTENCE, "\n".join(blocks(saved)[1]))
+            _write(root, "sdlc-studio/change-requests/CR0001-ask.md",
+                   f"# CR0001: ask\n\n> **Status:** Proposed\n{STAMP}")
+            again = _cli("sprint.py", "resume", "--root", str(root))
+            self.assertIn("composed again", again.stderr)
+            for words in (SENTENCE, OWN, "lane-7"):
+                assert_only_fenced(self, again.stdout, words, "project text")
+            self.assertEqual(again.stdout.count(outside_text.RULE), 1)
+            # one written since is printed as saved, its agent in the table
+            _cli("sprint.py", "handoff", "--agent", "US0001=lane-7", "--root", str(root))
+            fresh = _cli("sprint.py", "resume", "--root", str(root))
+            self.assertNotIn("composed again", fresh.stderr)
+            self.assertIn("lane-7", "\n".join(blocks(fresh.stdout)[1]))
+
+    def test_a_malformed_setting_a_refusal_quotes_is_fenced(self) -> None:
+        """MUTANTS: a malformed setting quoted in a warning, or in a lane's refusal, trusted as the
+        tool's own words."""
+        with tempfile.TemporaryDirectory() as d:
+            for held in (True, False):
+                root = Path(d) / str(held)
+                _project(root, US0001=_story("US0001", stamp=STAMP if held else "", words=OWN))
+                _write(root, "sdlc-studio/.config.yaml", "review:\n  solution_review:\n"
+                                                         f"    min_points: \"{SENTENCE}\"\n")
+                note = root / "note.md"
+                note.write_text("\n\n".join(f"## {h}\n\nAC1 x" for h in loader.load_script(
+                    "critic").APPROACH_HEADINGS), encoding="utf-8")
+                texts = {
+                    "lane": _cli("sprint.py", "lane", "brief", "--units", "US0001", "--root",
+                                 str(root)).stderr,
+                    "approach": _cli("critic.py", "approach", "brief", "--unit", "US0001",
+                                     "--seat", "qa", "--note", str(note), "--root",
+                                     str(root)).stderr}
+                for which, text in texts.items():
+                    with self.subTest(f"{which} held={held}"):
+                        if held:
+                            assert_only_fenced(self, text, SENTENCE, "project text")
+                        else:
+                            self.assertIn(SENTENCE, "\n".join(blocks(text)[1]))
+
+    def test_every_command_that_prints_a_brief_is_asked_for_one_above(self) -> None:
+        """A new command that names itself a brief fails here until `_all` or `_more` runs it."""
+        named = re.compile(r"(?:[\w-]+-)?brief|handoff|resume")
+        found = set()
+        for path in sorted(SCRIPTS.glob("*.py")):
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
+                    continue
+                verbs = {"add_parser": node.args[:1], "add_argument": [
+                    k.value for k in node.keywords if k.arg == "choices"]}.get(node.func.attr, [])
+                found |= {(path.name, ast.unparse(node.func.value), c.value) for v in verbs
+                          for c in ast.walk(v) if isinstance(c, ast.Constant)
+                          and isinstance(c.value, str) and named.fullmatch(c.value)}
+        self.assertEqual(found, {
+            ("critic.py", "sub", "brief"), ("critic.py", "aps", "brief"),
+            ("persona_memory.py", "sub", "learn-brief"),
+            ("persona_memory.py", "sub", "approve-brief"), ("persona_review.py", "sub", "brief"),
+            ("sprint.py", "gr", "brief"), ("sprint.py", "ln", "brief"),
+            ("sprint.py", "sub", "handoff"), ("sprint.py", "sub", "resume"),
+            ("resume.py", "sub", "resume")})    # an epic's next story: ids and statuses alone
 
     def test_a_stamp_in_the_history_alone_still_counts(self) -> None:
         """MUTANTS: only the files on disk are read; the kept answer is not searched on from."""

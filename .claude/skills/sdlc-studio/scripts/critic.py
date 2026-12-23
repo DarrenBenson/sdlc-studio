@@ -28,6 +28,7 @@ from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib import model_family, outside_text, run_state, sdlc_md, verdict_provenance  # noqa: E402
+from lib.outside_text import say, trusted  # noqa: E402
 
 APPROVE, REJECT = "APPROVE", "REJECT"
 #: The only words a verdict row may carry. Every writer checks this one tuple.
@@ -3674,6 +3675,7 @@ def extract_probes(prior_verdict_text: str) -> list[str]:
     return found
 
 
+@outside_text.one_way_out(rule=True)
 def neutral_brief(repo_root: Path | str, unit: str, seat: str, tier: str = "full",
                   prior: str | None = None, round_number: int | None = None) -> str:
     """The reviewer's brief, carrying the diff and risk surface but none of the framing that
@@ -3688,10 +3690,11 @@ def neutral_brief(repo_root: Path | str, unit: str, seat: str, tier: str = "full
         return base
     probes = extract_probes(prior)          # raises rather than dropping the demand
     listed = outside_text.mark(repo_root, "\n".join(f"  - {p}" for p in probes))
-    return (f"{base}\n\n--- CHECKS TO RE-EXECUTE ---\n\n"
-            f"Before concluding, re-execute each of the following and record what you observed. "
-            f"Re-apply each named mutant and confirm its killing test fails; re-run each named "
-            f"test. Confirm the tree is byte-identical afterwards.\n\n{listed}\n")
+    return (say("{base}\n\n--- CHECKS TO RE-EXECUTE ---\n\n"
+                "Before concluding, re-execute each of the following and record what you observed. "
+                "Re-apply each named mutant and confirm its killing test fails; re-run each named "
+                "test. Confirm the tree is byte-identical afterwards.\n\n{listed}\n", base=base,
+                listed=listed))
 
 
 def _covered_ids(row: dict) -> set[str]:
@@ -4238,8 +4241,8 @@ def _practices_block(tier: str) -> str:
     dropped = [instruction for name, instruction, _r in _BRIEF_PRACTICES
                if name not in TIER_PRACTICES[tier]]
     paras = _REVIEW_PRACTICES_BLOCK.split("\n\n")
-    return "\n\n".join(p for p in paras
-                       if not any(re.search(i, _normalise_brief(p), re.I) for i in dropped))
+    return trusted("\n\n".join(p for p in paras if not any(
+        re.search(i, _normalise_brief(p), re.I) for i in dropped)), "text")
 
 
 def missing_claim_surfaces(brief_text: str) -> list[str]:
@@ -4288,6 +4291,7 @@ def _paragraph(block: str, lead: str) -> str:
     return ""
 
 
+@outside_text.one_way_out()
 def author_self_check(repo_root: Path | str, unit: str) -> str:
     """The section `critic.py brief` prints on stderr before its footer: the claim inventory and
     the mutation pass, named over this unit's own surfaces and tests, for the author to run on
@@ -4310,103 +4314,112 @@ def author_self_check(repo_root: Path | str, unit: str) -> str:
     fenced = outside_text.held(repo_root)
     selectors, expressions = _verify_selectors(repo_root, unit)
     by_hand = [t for t in tests if not runner_can_run(t)]
-    listed = [f"{label}: {', '.join(paths)}" for label, paths in (
-        ("Changelog fragments", fragments), ("Test files", tests),
-        (f"Test files that are not {_RUNNABLE_SHAPE}", by_hand if len(by_hand) < len(tests) else []),
+    listed = [say("{label}: {paths}", label=label, paths=', '.join(paths)) for label, paths in (
+        (say("Changelog fragments"), fragments), (say("Test files"), tests),
+        (say("Test files that are not {runnable_shape}", runnable_shape=say(_RUNNABLE_SHAPE)),
+         by_hand if len(by_hand) < len(tests) else []),
         ("Pages", [p for p in claim_surfaces(affects)[1] if p not in CLAIM_SURFACES]),
-        ("Verify selectors", selectors), ("Verify expressions", expressions)) if paths]
-    block = (["", "The files and selectors named above:",
+        (say("Verify selectors"), selectors), (say("Verify expressions"), expressions)) if paths]
+    block = (["", say("The files and selectors named above:"),
               outside_text.fence(listed, external_sources(repo_root, unit))]
              if fenced and listed else [])
 
     def shown(names: list[str], what: str, sep: str = ", ") -> str:
         """The names, or, where they are project text, the words that point at the block."""
-        return f"the {what} in the block below" if fenced else sep.join(names)
+        return say("the {what} in the block below", what=trusted(what, "word")) if fenced else sep.join(names)
     claims = " ".join("\n".join(_CLAIM_INVENTORY_BLOCK.splitlines()[1:]).split())
     mutate = _paragraph(_REVIEW_PRACTICES_BLOCK, _MUTATE_PRACTICE_LEAD)
     required, optional = claim_surfaces(affects)
-    surfaces = [f"the {required[0]}", *optional, *required[1:]]
+    surfaces = [say("the {required}", required=required[0]), *optional, *required[1:]]
     if fenced:
-        surfaces = [f"the {required[0]}", *CLAIM_SURFACES,
-                    *(["each page in the block below"] if len(optional) > len(CLAIM_SURFACES)
+        surfaces = [say("the {required}", required=say(COMMIT_SURFACE)),
+                    *(say(c) for c in CLAIM_SURFACES),
+                    *([say("each page in the block below")] if len(optional) > len(CLAIM_SURFACES)
                       else []),
-                    *(["each changelog fragment in the block below"] if required[1:] else [])]
+                    *([say("each changelog fragment in the block below")] if required[1:] else [])]
     # The brief's instruction counts its own surfaces ("all four"), so it is printed under the
     # prose surfaces it counts, and the commit message, the fragments and the declared pages
     # (the optional surfaces past the prose ones) are held to it after.
-    prose = (", ".join(CLAIM_SURFACES[:-1]) + f" and {CLAIM_SURFACES[-1]}"
+    prose = (", ".join(say(c) for c in CLAIM_SURFACES[:-1]) + say(" and {claim_surfaces}",
+                                                  claim_surfaces=say(CLAIM_SURFACES[-1]))
              if len(CLAIM_SURFACES) > 1 else "".join(CLAIM_SURFACES))
     pages = [s for s in optional if s not in CLAIM_SURFACES]
-    ruled = [f"in the {COMMIT_SURFACE}", *(["in each changelog fragment"] if fragments else []),
-             *(["in each declared page"] if pages else [])]
-    rule = ", ".join(ruled[:-1]) + f" and {ruled[-1]}" if len(ruled) > 1 else ruled[0]
-    lines = [AUTHOR_SELF_CHECK_HEADING,
-             "Run the two passes below first, so the review confirms the work rather than "
-             "finding what your own pass would have found. At the full review tier the "
-             "reviewer's brief asks for both passes too.",
+    ruled = [say("in the {commit_surface}", commit_surface=say(COMMIT_SURFACE)),
+             *([say("in each changelog fragment")] if fragments else []),
+             *([say("in each declared page")] if pages else [])]
+    rule = ", ".join(ruled[:-1]) + say(" and {ruled}", ruled=ruled[-1]) if len(ruled) > 1 else ruled[0]
+    lines = [say(AUTHOR_SELF_CHECK_HEADING),
+             say("Run the two passes below first, so the review confirms the work rather than "
+                 "finding what your own pass would have found. At the full review tier the "
+                 "reviewer's brief asks for both passes too."),
              "",
-             f"1. Claim inventory, over: {'; '.join(surfaces)}.",
-             (f"   The unit's changelog fragments: {shown(fragments, 'fragments')}." if fragments else
-              "   The unit's Affects declares no changelog fragment."),
-             f"   For {prose}, the brief's own instruction: {claims}",
-             f"   Rule each claim {rule} the same way.",
+             say("1. Claim inventory, over: {surfaces}.", surfaces='; '.join(surfaces)),
+             (say("   The unit's changelog fragments: {shown}.",
+                  shown=shown(fragments, 'fragments')) if fragments else
+              say("   The unit's Affects declares no changelog fragment.")),
+             say("   For {prose}, the brief's own instruction: {claims}", prose=prose,
+                 claims=trusted(claims, "text")),
+             say("   Rule each claim {rule} the same way.", rule=rule),
              "",
-             (f"2. Mutation pass, over: {shown(tests, 'test files')}." if tests else
-              "2. Mutation pass: the unit's Affects declares no test file, so there is no test "
-              "of its own to mutate."),
-             f"   {mutate}"]
+             (say("2. Mutation pass, over: {shown}.", shown=shown(tests, 'test files')) if tests else
+              say("2. Mutation pass: the unit's Affects declares no test file, so there is no test "
+                  "of its own to mutate.")),
+             say("   {mutate}", mutate=trusted(mutate, "text"))]
     uid = sdlc_md.norm_id(unit)
     if not tests:
         return "\n".join([
             *lines, "",
-            "3. Record both, bound to the content of the unit's Affects as it stands now:",
-            f"   critic.py self-check record --unit {uid} --author <you> "
-            f"--claims CLAIMS.json --mutants MUTANTS.json",
-            "   CLAIMS.json lists each claim as {surface, claim, ruling}; MUTANTS.json is [], "
-            "the unit declaring no test file.", *block])
+            say("3. Record both, bound to the content of the unit's Affects as it stands now:"),
+            say("   critic.py self-check record --unit {uid} --author <you> "
+                "--claims CLAIMS.json --mutants MUTANTS.json", uid=uid),
+            say("   CLAIMS.json lists each claim as {surface, claim, ruling}; MUTANTS.json is [], "
+                "the unit declaring no test file."), *block])
     # The runner route is offered only for a unit with a test file the runner can run
     # (`runner_can_run`); a mutant only the others can catch is run by hand.
     if len(by_hand) == len(tests):
         return "\n".join([
             *lines,
-            f"   The mutation runner runs each mutant's test with pytest, and none of these "
-            f"test files is {_RUNNABLE_SHAPE}, so run each mutant by hand with the project's own "
-            "test runner: apply it, run the test that should catch it and see that test fail, then restore "
-            "the file. List each in MUTANTS.json as {mutant, test, result, answer}, its test "
-            "naming one of the test files above, and give each survivor an answer there. Run "
-            "them in the lane's own worktree or a detached worktree of the repository (`git "
-            "worktree add --detach`), never in a copy of the tests alone, which runs without "
-            "the project's own test configuration.",
+            say("   The mutation runner runs each mutant's test with pytest, and none of these "
+                "test files is {runnable_shape}, so run each mutant by hand with the project's own "
+                "test runner: apply it, run the test that should catch it and see that test fail, then restore "
+                "the file. List each in MUTANTS.json as {{mutant, test, result, answer}}, its test "
+                "naming one of the test files above, and give each survivor an answer there. Run "
+                "them in the lane's own worktree or a detached worktree of the repository (`git "
+                "worktree add --detach`), never in a copy of the tests alone, which runs without "
+                "the project's own test configuration.", runnable_shape=say(_RUNNABLE_SHAPE)),
             "",
-            "3. Record both, bound to the content of the unit's Affects as it stands now:",
-            f"   critic.py self-check record --unit {uid} --author <you> "
-            f"--claims CLAIMS.json --mutants MUTANTS.json",
-            "   CLAIMS.json lists each claim as {surface, claim, ruling}; MUTANTS.json is the "
-            "list the hand-run pass above wrote.", *block])
-    named = (f"such as the unit's Verify selectors: {shown(selectors, 'selectors', '; ')}" if selectors else
-             "the unit's criteria naming no pytest Verify selector to start from")
+            say("3. Record both, bound to the content of the unit's Affects as it stands now:"),
+            say("   critic.py self-check record --unit {uid} --author <you> "
+                "--claims CLAIMS.json --mutants MUTANTS.json", uid=uid),
+            say("   CLAIMS.json lists each claim as {surface, claim, ruling}; MUTANTS.json is the "
+                "list the hand-run pass above wrote."), *block])
+    named = (say("such as the unit's Verify selectors: {shown}",
+                 shown=shown(selectors, 'selectors', '; ')) if selectors else
+             say("the unit's criteria naming no pytest Verify selector to start from"))
     if expressions:
-        named += (f" ({shown(expressions, 'expressions')} filters by expression and names no test: give "
-                  f"each mutant the node id of a test it selects)")
-    lines += [f"   Let the mutation runner apply and run them: list each mutant in EDITS.json as "
-              f"{{mutant, file, old, new, test}}, its test a pytest selector, {named}. Give "
-              f"each survivor an answer there, then run:",
-              f"   {RUNNER_COMMAND.format(unit=uid)}",
-              *([f"   The test files that are not {_RUNNABLE_SHAPE}: {shown(by_hand, 'files so named')}. A "
-                 f"mutant that only a test there can catch goes in MUTANTS.json, run by hand as "
-                 f"step 3 says."] if by_hand else []),
+        named += (say(" ({shown} filters by expression and names no test: give "
+                      "each mutant the node id of a test it selects)",
+                      shown=shown(expressions, 'expressions')))
+    lines += [say("   Let the mutation runner apply and run them: list each mutant in EDITS.json as "
+                  "{{mutant, file, old, new, test}}, its test a pytest selector, {named}. Give "
+                  "each survivor an answer there, then run:", named=named),
+              say("   {format}", format=say(RUNNER_COMMAND, unit=uid)),
+              *([say("   The test files that are not {runnable_shape}: {shown}. A "
+                     "mutant that only a test there can catch goes in MUTANTS.json, run by hand as "
+                     "step 3 says.", runnable_shape=say(_RUNNABLE_SHAPE),
+                     shown=shown(by_hand, 'files so named'))] if by_hand else []),
               "",
-              "3. Record both, bound to the content of the unit's Affects as it stands now:",
-              f"   critic.py self-check record --unit {uid} --author <you> "
-              f"--claims CLAIMS.json --mutants-from REPORT.json",
-              "   CLAIMS.json lists each claim as {surface, claim, ruling}; REPORT.json is the "
-              "runner's report, kept whole with the record so the review replays it. A mutant "
-              "the runner cannot run goes in MUTANTS.json as {mutant, test, result, answer}, "
-              "recorded with --mutants MUTANTS.json beside --mutants-from and judged with the "
-              "report's rows, so its survivor needs an answer too; run such a mutant by hand in "
-              "the lane's own worktree or a detached worktree of the repository (`git worktree "
-              "add --detach`), never in a copy of the tests alone, which runs without the "
-              "project's own test configuration (a root conftest.py)."]
+              say("3. Record both, bound to the content of the unit's Affects as it stands now:"),
+              say("   critic.py self-check record --unit {uid} --author <you> "
+                  "--claims CLAIMS.json --mutants-from REPORT.json", uid=uid),
+              say("   CLAIMS.json lists each claim as {surface, claim, ruling}; REPORT.json is the "
+                  "runner's report, kept whole with the record so the review replays it. A mutant "
+                  "the runner cannot run goes in MUTANTS.json as {mutant, test, result, answer}, "
+                  "recorded with --mutants MUTANTS.json beside --mutants-from and judged with the "
+                  "report's rows, so its survivor needs an answer too; run such a mutant by hand in "
+                  "the lane's own worktree or a detached worktree of the repository (`git worktree "
+                  "add --detach`), never in a copy of the tests alone, which runs without the "
+                  "project's own test configuration (a root conftest.py).")]
     return "\n".join([*lines, *block])
 
 
@@ -5210,6 +5223,7 @@ def _replay_author_mutants(repo_root: Path | str, unit: str,
         shutil.rmtree(work, ignore_errors=True)
 
 
+@outside_text.one_way_out()
 def author_mutants_section(repo_root: Path | str, unit: str, tier: str) -> str:
     """The brief's section of the author's recorded mutants: each with its recorded verdict
     and the verdict the runner's replay gives it now, a disagreement marked, and the rule that
@@ -5218,31 +5232,37 @@ def author_mutants_section(repo_root: Path | str, unit: str, tier: str) -> str:
     uid = sdlc_md.norm_id(unit)
     kept = recorded_mutants(repo_root, unit)
     if not kept:
-        return (f"{AUTHOR_MUTANTS_HEADING}\n\nNo mutant list was recorded: {uid}'s latest "
-                f"self-check kept counts only (recorded with --mutants, or not recorded), so "
-                f"there is nothing of the author's to replay. Your own mutation pass is as the "
-                f"tier asks.\n{AUTHOR_MUTANTS_END}")
+        return (say("{author_mutants_heading}\n\nNo mutant list was recorded: {uid}'s latest "
+                    "self-check kept counts only (recorded with --mutants, or not recorded), so "
+                    "there is nothing of the author's to replay. Your own mutation pass is as the "
+                    "tier asks.\n{author_mutants_end}",
+                    author_mutants_heading=say(AUTHOR_MUTANTS_HEADING), uid=uid,
+                    author_mutants_end=say(AUTHOR_MUTANTS_END)))
     replayed, why = _replay_author_mutants(repo_root, unit, kept)
-    own = (" Your own pass still mutates the author's tests, as the STANDING REVIEW PRACTICES "
-           "ask." if "CLAIM INVENTORY" in TIER_SECTIONS.get(tier, ()) else "")
-    lead = [AUTHOR_MUTANTS_HEADING, "",
-             f"These are the author's mutants for {uid}, each replayed now by the mutation "
-             f"runner over the tree as it stands; the replayed list does not count as your own "
-             f"mutation pass.{own}", ""]
+    own = (say(" Your own pass still mutates the author's tests, as the STANDING REVIEW PRACTICES "
+               "ask.") if "CLAIM INVENTORY" in TIER_SECTIONS.get(tier, ()) else "")
+    lead = [say(AUTHOR_MUTANTS_HEADING), "",
+             say("These are the author's mutants for {uid}, each replayed now by the mutation "
+                 "runner over the tree as it stands; the replayed list does not count as your own "
+                 "mutation pass.{own}", uid=uid, own=own), ""]
     lines = []
     for n, m in enumerate(kept):
-        now = replayed[n] if replayed else f"not run ({why})"
-        mark = f"  {REPLAY_DISAGREES}" if replayed and now != m.get("result") else ""
-        lines.append(f"- {m.get('mutant')}: {m.get('file')} against {m.get('test')} - recorded "
-                     f"{m.get('result')}, replayed {now}{mark}")
+        now = replayed[n] if replayed else say("not run ({why})", why=why)
+        mark = (say("  {replay_disagrees}", replay_disagrees=say(REPLAY_DISAGREES))
+                if replayed and now != m.get("result") else "")
+        lines.append(say("- {mutant}: {file} against {test} - recorded "
+                         "{result}, replayed {now}{mark}", mutant=m.get('mutant'),
+                         file=m.get('file'), test=m.get('test'), result=m.get('result'), now=now,
+                         mark=mark))
         if str(m.get("answer") or "").strip():
-            lines.append(f"  the author's answer: {' '.join(str(m['answer']).split())}")
+            lines.append(say("  the author's answer: {split}",
+                             split=' '.join(str(m['answer']).split())))
     tail = []
     if replayed and (off := sum(1 for n, m in enumerate(kept) if replayed[n] != m.get("result"))):
-        tail += ["", f"{off} of {len(kept)} replayed verdict(s) disagree with the record: judge "
-                      f"each by its replay, not by what was recorded."]
+        tail += ["", say("{off} of {count} replayed verdict(s) disagree with the record: judge "
+                         "each by its replay, not by what was recorded.", off=off, count=len(kept))]
     return "\n".join([*lead, outside_text.mark(repo_root, "\n".join(lines)), *tail,
-                      AUTHOR_MUTANTS_END])
+                      say(AUTHOR_MUTANTS_END)])
 
 
 # A brief replays the author's kept list only when the project asks: `review.mutant_replay`
@@ -5517,12 +5537,12 @@ def _lessons_block(root: Path) -> str:
     digest = lessons.phase_digest(root, "review")
     lines = lessons.render_phase(digest)
     if outside_text.held(root):
-        lines = ["Lessons for review, from the project's register, are in the fenced block: "
-                 "look for a repeat of each.", outside_text.fence(lines)]
+        lines = [say("Lessons for review, from the project's register, are in the fenced block: "
+                     "look for a repeat of each."), outside_text.fence(lines)]
     if digest.get("lessons"):
-        lines.append("A finding that repeats one of these cites its class code after the origin "
-                     "tag, e.g. `[new] the mutant was never applied (x.py:12) [LC-NNN]`, so the "
-                     "repeat is counted on the class rather than written up again.")
+        lines.append(say("A finding that repeats one of these cites its class code after the origin "
+                         "tag, e.g. `[new] the mutant was never applied (x.py:12) [LC-NNN]`, so the "
+                         "repeat is counted on the class rather than written up again."))
     return "\n".join(lines)
 
 
@@ -5610,6 +5630,7 @@ def bug_reach(text: str) -> str | None:
     return body.strip("\n").rstrip()
 
 
+@outside_text.one_way_out(lambda *a, **k: a[3] if len(a) > 3 else k.get("fenced", False))
 def builder_reach_lines(type_: str, text: str, sources: list[str] | None = None,
                         fenced: bool = False) -> list[str]:
     """What a bug's builder brief says of its reach: the Reach quoted verbatim and every path in
@@ -5619,15 +5640,15 @@ def builder_reach_lines(type_: str, text: str, sources: list[str] | None = None,
         return []
     reach = bug_reach(text)
     if reach is None:
-        return ["Reach: this bug names no reach (no filled `## Reach` section). Name every code "
-                "path and entry point the defect reaches in your hand-back, and fix and test "
-                "each one, not only the path the report shows."]
+        return [say("Reach: this bug names no reach (no filled `## Reach` section). Name every code "
+                    "path and entry point the defect reaches in your hand-back, and fix and test "
+                    "each one, not only the path the report shows.")]
     quoted = ([outside_text.fence(reach, sources)] if fenced
-              else [f"  {ln}" for ln in reach.splitlines()])
-    return ["Reach - every code path and entry point the defect reaches, quoted verbatim from "
-            "the bug:", *quoted,
-            "The fix and its tests must cover every path listed above, not only the one the "
-            "report shows; a path left uncovered is a finding on this unit."]
+              else [say("  {ln}", ln=ln) for ln in reach.splitlines()])
+    return [say("Reach - every code path and entry point the defect reaches, quoted verbatim from "
+                "the bug:"), *quoted,
+            say("The fix and its tests must cover every path listed above, not only the one the "
+                "report shows; a path left uncovered is a finding on this unit.")]
 
 
 GOAL_LINE_MAX = 200
@@ -5648,18 +5669,21 @@ def sprint_goal_line(repo_root: Path | str) -> str:
         goal = ""
     if len(goal) > GOAL_LINE_MAX:
         goal = goal[:GOAL_LINE_MAX - 3].rstrip() + "..."
-    return f"Sprint goal: {goal}" if goal else "Sprint goal: none set for this run"
+    return say("Sprint goal: {goal}", goal=goal) if goal else say("Sprint goal: none set for this run")
 
 
+@outside_text.one_way_out()
 def brief_goal_line(repo_root: Path | str) -> str:
     """`sprint_goal_line` as a brief prints it: in a project that holds outside text, the goal is
     in a fence under a line that says so, followed by the one rule every such brief carries."""
     goal = sprint_goal_line(repo_root)
     if not outside_text.held(repo_root):
         return goal
-    return f"Sprint goal: in the fenced block below.\n{outside_text.fence(goal)}\n{outside_text.RULE}"
+    return say("Sprint goal: in the fenced block below.\n{fence}\n{rule}",
+               fence=outside_text.fence(goal), rule=say(outside_text.RULE))
 
 
+@outside_text.one_way_out()
 def blast_section(repo_root: Path | str, unit: str) -> str:
     """A brief's `Blast radius` section (US1458): the note `repo_map.blast_note` returns, the
     text `repo_map.py blast --unit` prints, under the heading; when it refuses (no repo map
@@ -5670,8 +5694,8 @@ def blast_section(repo_root: Path | str, unit: str) -> str:
     try:
         note = repo_map.blast_note(repo_root, unit).rstrip()
     except repo_map.BlastRefused as exc:
-        note = f"No blast radius note: {' '.join(str(exc).split())}"
-    return f"Blast radius\n{outside_text.mark(repo_root, note)}"
+        note = say("No blast radius note: {split}", split=' '.join(str(exc).split()))
+    return say("Blast radius\n{mark}", mark=outside_text.mark(repo_root, note))
 
 
 def _reach_block(type_: str, text: str, sources: list[str] | None = None,
@@ -5684,14 +5708,14 @@ def _reach_block(type_: str, text: str, sources: list[str] | None = None,
     reach = bug_reach(text)
     if fenced and reach is not None:
         reach = outside_text.fence(reach, sources)
-    quoted = (f"Reach, quoted verbatim from the bug:\n{reach}" if reach is not None else
-              "This bug names no reach (no filled `## Reach` section): judge it against every "
-              "path the defect reaches that you can find, and name each one.")
-    return (f"--- REACH ---\n{quoted}\n"
-            "Judge the unit against its reach. A path in the Reach the fix or its tests do not "
-            "cover is a `[new]` finding on this unit, or `[gap]` for a missing test. An older "
-            "defect on a path outside the Reach is `[pre-existing]`: file it with its origin; it "
-            "does not block this unit.\n\n")
+    quoted = (say("Reach, quoted verbatim from the bug:\n{reach}", reach=reach) if reach is not None else
+              say("This bug names no reach (no filled `## Reach` section): judge it against every "
+                  "path the defect reaches that you can find, and name each one."))
+    return (say("--- REACH ---\n{quoted}\n"
+                "Judge the unit against its reach. A path in the Reach the fix or its tests do not "
+                "cover is a `[new]` finding on this unit, or `[gap]` for a missing test. An older "
+                "defect on a path outside the Reach is `[pre-existing]`: file it with its origin; it "
+                "does not block this unit.\n\n", quoted=quoted))
 
 
 def gap_route_block(type_: str) -> str:
@@ -5699,16 +5723,16 @@ def gap_route_block(type_: str) -> str:
     route each non-blocking `[gap]`. Empty for any other unit; a bug's gaps follow its reach."""
     if type_ != "story":
         return ""
-    return ("--- GAP ROUTE ---\n"
-            "Route each non-blocking `[gap]` by these four rules:\n"
-            "1. A `[gap]` inside the unit's own criteria is repaired in-round.\n"
-            "2. Any other non-blocking `[gap]` stays recorded once, on the verdict row, and is "
-            "not filed as a bug.\n"
-            "3. File a bug only for a real defect a user would hit (a regression, a wrong "
-            "output, an over-claim in shipped docs), with its reach and an invariant "
-            "criterion.\n"
-            "4. A gap an open bug already records is `[pre-existing]` citing that bug's id and "
-            "is not raised again.\n\n")
+    return (say("--- GAP ROUTE ---\n"
+                "Route each non-blocking `[gap]` by these four rules:\n"
+                "1. A `[gap]` inside the unit's own criteria is repaired in-round.\n"
+                "2. Any other non-blocking `[gap]` stays recorded once, on the verdict row, and is "
+                "not filed as a bug.\n"
+                "3. File a bug only for a real defect a user would hit (a regression, a wrong "
+                "output, an over-claim in shipped docs), with its reach and an invariant "
+                "criterion.\n"
+                "4. A gap an open bug already records is `[pre-existing]` citing that bug's id and "
+                "is not raised again.\n\n"))
 
 
 def _risk_class_block(root: Path, text: str, unit: str, seat: str) -> str:
@@ -5731,20 +5755,23 @@ def _risk_class_block(root: Path, text: str, unit: str, seat: str) -> str:
     rejecting = named(rejecting) if rejecting else rejecting
     again = {named(verdict_seat(root, row.get("reviewer") or "")):
              str(row.get("verdict") or "").upper() for row in others}
-    mine = ("its REJECT stands until you answer it" if again.get(seat) == REJECT else
-            "its APPROVE no longer counts")
-    role = (f"The {' and '.join(again)} seat judged the diff before the repair and is briefed "
-            f"on the repaired diff too; you judge it yourself, not that seat's verdict."
+    mine = (say("its REJECT stands until you answer it") if again.get(seat) == REJECT else
+            say("its APPROVE no longer counts"))
+    role = (say("The {again} seat judged the diff before the repair and is briefed "
+                "on the repaired diff too; you judge it yourself, not that seat's verdict.",
+                again=trusted(' and '.join(again), "seat"))
             if again and rejecting == seat else
-            f"Your seat judged the diff before the {rejecting} seat's REJECT, so {mine}: you "
-            f"judge the repaired diff yourself."
+            say("Your seat judged the diff before the {rejecting} seat's REJECT, so {mine}: you "
+                "judge the repaired diff yourself.", rejecting=trusted(rejecting, "seat"),
+                mine=mine)
             if seat in again else
-            "You are the first of two independent seats; a second seat reviews it as well."
+            say("You are the first of two independent seats; a second seat reviews it as well.")
             if seat == first else
-            f"You are the second independent seat: the {first} seat reviews it too, and you "
-            f"judge the diff yourself, not that seat's verdict.")
-    return (f"--- RISK CLASS ---\nThis unit's risk class is {risk_class.CLASSES[-1]}, so it takes "
-            f"two independent review seats. {role}\n\n")
+            say("You are the second independent seat: the {first} seat reviews it too, and you "
+                "judge the diff yourself, not that seat's verdict.", first=trusted(first, "seat")))
+    return (say("--- RISK CLASS ---\nThis unit's risk class is {classes}, so it takes "
+                "two independent review seats. {role}\n\n", classes=say(risk_class.CLASSES[-1]),
+                role=role))
 
 
 def _dispatch_block(root: Path, unit: str) -> str:
@@ -5759,8 +5786,11 @@ def _dispatch_block(root: Path, unit: str) -> str:
         rows = [r for r in read_verdicts(root) if sdlc_md.norm_id(r.get("unit", "")) ==
                 sdlc_md.norm_id(unit)]
         model = row_models(rows[-1])["author_model"] if rows else None
-    return (f"--- REVIEWER DISPATCH ---\n{model_family.REVIEWER_FAMILY} is {model_family.REFUSE}: "
-            f"{lanes.reviewer_dispatch(root, harness, model)[1]}\n\n")
+    return (say("--- REVIEWER DISPATCH ---\n{reviewer_family} is {refuse}: "
+                "{reviewer_dispatch}\n\n", reviewer_family=say(model_family.REVIEWER_FAMILY),
+                refuse=say(model_family.REFUSE),
+                reviewer_dispatch=trusted(lanes.reviewer_dispatch(
+                    root, harness, model, not outside_text.held(root))[1], "setting")))
 
 
 def _note_spans(value: str) -> list[tuple[int, int]]:
@@ -6311,8 +6341,8 @@ def _unit_diff_section(root: Path, base: str, affects: list[str], tier: str,
     cap = brief_diff_cap(root, tier)
     fenced = outside_text.held(root)
     sources = external_sources(root, unit) if fenced and unit else []
-    paths = outside_text.AFFECTS if fenced else " ".join(shlex.quote(a) for a in affects)
-    head = f"--- UNIT DIFF (git diff {base} HEAD -- {paths}) ---"
+    paths = say(outside_text.AFFECTS) if fenced else " ".join(shlex.quote(a) for a in affects)
+    head = say("--- UNIT DIFF (git diff {base} HEAD -- {paths}) ---", base=base, paths=paths)
     lines: list[str] = []
     room = cap      # the diff lines the cap still allows
     left: list[tuple[str, int, str, str]] = []
@@ -6323,15 +6353,17 @@ def _unit_diff_section(root: Path, base: str, affects: list[str], tier: str,
         if unit:
             log = _git_text(root, "log", "--reverse", "--format=%H%x1f%s", f"{base}..HEAD", "--",
                             *affects).decode("utf-8", "replace")
-            touching = [ln.split("\x1f", 1) + [""] for ln in log.splitlines() if ln.strip()]
+            touching = [ln.split("\x1f", 1) + [""] for ln in log.split("\n") if ln.strip()]
             mine = verify_ac._unit_commit_shas(root, base, unit) if touching else set()
             foreign = [sha for sha, *_ in touching if sha not in mine]
             if foreign and len(foreign) < len(touching):
-                spans = [(f"{sha[:12]}^", sha[:12], f"commit {sha[:12]} {subject}")
+                spans = [(f"{sha[:12]}^", sha[:12], say("commit {sha} {subject}", sha=sha[:12],
+                                                        subject=subject))
                          for sha, subject, *_ in touching if sha in mine]
-                many = "s" if len(spans) > 1 else ""
-                head = (f"--- UNIT DIFF (the {len(spans)} commit{many} since {base} naming "
-                        f"{unit}: git diff <commit>^ <commit> -- {paths}) ---")
+                many = say("s") if len(spans) > 1 else ""
+                head = (say("--- UNIT DIFF (the {count} commit{many} since {base} naming "
+                            "{unit}: git diff <commit>^ <commit> -- {paths}) ---",
+                            count=len(spans), many=many, base=base, unit=unit, paths=paths))
                 left_out = foreign
         for old, new, marker in spans:
             listed = _git_text(root, "diff", "--no-renames", "--name-only", "-z", old, new,
@@ -6351,35 +6383,40 @@ def _unit_diff_section(root: Path, base: str, affects: list[str], tier: str,
                 if cut:
                     left.append((name, cut, old, new))
     except (ValueError, verify_ac.CoverageUnavailable) as exc:
-        why = (f"(git could not take this diff: its error is in the fenced block)\n"
-               f"{outside_text.fence(str(exc), sources)}" if fenced else
-               f"(git could not take this diff: {exc})")
-        return f"{head}\n{why}"
+        why = (say("(git could not take this diff: its error is in the fenced block)\n"
+                   "{fence}", fence=outside_text.fence(str(exc), sources)) if fenced else
+               say("(git could not take this diff: {exc})", exc=exc))
+        return say("{head}\n{why}", head=head, why=why)
     if not lines:
-        return f"{head}\n(no committed change to these files since the base)"
+        return say("{head}\n(no committed change to these files since the base)", head=head)
     body = "\n".join(lines)
     if left:
-        named = "; ".join(f"{name}, {count} of its lines "
-                          f"(git diff {old} {new} -- {shlex.quote(name)})"
+        named = "; ".join(say("{name}, {count} of its lines "
+                              "(git diff {old} {new} -- {paths})", name=name, count=count, old=old,
+                              new=new, paths=shlex.quote(name))
                           for name, count, old, new in left)
-        note = (f"\nDiff cut at the {cap}-line cap for the {tier} tier "
-                f"(review.brief_diff_lines). Not shown: ")
+        note = (say("\nDiff cut at the {cap}-line cap for the {tier} tier "
+                    "(review.brief_diff_lines). Not shown: ", cap=cap, tier=trusted(tier, "word")))
         if fenced:
-            many = f"{len(left)} file{'s' if len(left) > 1 else ''}"
+            many = say("{count} file{s}", count=len(left), s=say('s') if len(left) > 1 else '')
             body = (outside_text.fence(f"{body}\nNot shown: {named}", sources)
-                    + f"{note}{many}, named in the block's last line")
+                    + say("{note}{many}, named in the block's last line", note=note, many=many))
         else:
-            body += f"{note}{named}"
+            body += say("{note}{named}", note=note, named=named)
     elif fenced:
         body = outside_text.fence(body, sources)
     if left_out:
         one = len(left_out) == 1
-        body += (f"\nLeft out: {len(left_out)} commit{'' if one else 's'} since the base "
-                 f"change{'s' if one else ''} these files without naming {unit} in "
-                 f"{'its' if one else 'their'} subject or a Refs: line "
-                 f"({', '.join(sha[:12] for sha in left_out)}); git diff {base} "
-                 f"HEAD -- {paths} shows {'it' if one else 'them'} with this unit's.")
-    return f"{head}\n{body}"
+        body += (say("\nLeft out: {count} commit{s} since the base "
+                     "change{name} these files without naming {unit} in "
+                     "{its} subject or a Refs: line "
+                     "({commits}); git diff {base} "
+                     "HEAD -- {paths} shows {it} with this unit's.", count=len(left_out),
+                     s='' if one else say('s'), name=say('s') if one else '', unit=unit,
+                     its=say('its') if one else say('their'),
+                     commits=', '.join(sha[:12] for sha in left_out), base=base, paths=paths,
+                     it=say('it') if one else say('them')))
+    return say("{head}\n{body}", head=head, body=body)
 
 
 #: The workspace's records: artefacts, ledgers and run state, which status and review
@@ -6429,25 +6466,28 @@ def _undeclared_block(root: Path, unit: str, shown: str, base: str, affects: lis
             changed |= {n for n in names.split("\n") if n and not n.startswith(_WORKSPACE)
                         and not _declares(declared, n)}
     except (ValueError, verify_ac.CoverageUnavailable) as exc:
-        return (f"{UNDECLARED_HEADING}: not checked - git could not list the unit's commits "
-                + ("(its error is in the fenced block)\n" + outside_text.fence(str(exc))
-                   if outside_text.held(root) else f"({exc})"))
+        return (say("{undeclared_heading}: not checked - git could not list the unit's commits ",
+                    undeclared_heading=say(UNDECLARED_HEADING))
+                + (say("(its error is in the fenced block)\n") + outside_text.fence(str(exc))
+                   if outside_text.held(root) else say("({exc})", exc=exc)))
     undeclared = sorted(changed, key=PurePosixPath)
     if not undeclared:
         return ""
     listed = outside_text.mark(root, "\n".join(f"- {n}" for n in undeclared))
-    return (f"{UNDECLARED_HEADING} (files {shown}'s commits change outside its Affects, and "
-            f"outside the Affects of each other unit a commit names as its own: git log "
-            f"{base}..HEAD, the commits whose subject or a Refs: line names {shown}):\n{listed}\n"
-            f"Judge the diff above: this block does not widen this review to these files. If "
-            f"they are {shown}'s work, its Affects is wrong; say so, so the author can correct "
-            f"its Affects and brief again.")
+    return (say("{undeclared_heading} (files {shown}'s commits change outside its Affects, and "
+                "outside the Affects of each other unit a commit names as its own: git log "
+                "{base}..HEAD, the commits whose subject or a Refs: line names {shown}):\n{listed}\n"
+                "Judge the diff above: this block does not widen this review to these files. If "
+                "they are {shown}'s work, its Affects is wrong; say so, so the author can correct "
+                "its Affects and brief again.", undeclared_heading=say(UNDECLARED_HEADING),
+                shown=shown, base=base, listed=listed))
 
 
 #: What the warning says of the unit's uncommitted Affects, and the words its test reads.
 UNCOMMITTED_UNSEEN = "an isolated reviewer will not see"
 
 
+@outside_text.one_way_out()
 def uncommitted_notice(repo_root: Path | str, unit: str) -> str | None:
     """The stderr warning naming each of the unit's Affects paths that holds a change HEAD does
     not (modified, staged, deleted or untracked, a declared directory's files beneath it), less
@@ -6469,29 +6509,32 @@ def uncommitted_notice(repo_root: Path | str, unit: str) -> str | None:
         out = _git_text(root, "status", "--porcelain", "-z", "--untracked-files=all",
                         "--no-renames", "--", *affects)
     except ValueError as exc:
-        said = "its error names paths" if outside_text.held(root) else exc
-        return (f"note: could not read git status ({said}), so this brief cannot say whether "
-                f"{shown}'s Affects hold uncommitted changes {UNCOMMITTED_UNSEEN}")
+        said = say("its error names paths") if outside_text.held(root) else exc
+        return (say("note: could not read git status ({said}), so this brief cannot say whether "
+                    "{shown}'s Affects hold uncommitted changes {uncommitted_unseen}", said=said,
+                    shown=shown, uncommitted_unseen=say(UNCOMMITTED_UNSEEN)))
     named = (os.fsdecode(e[3:]).removeprefix(prefix) for e in out.split(b"\0") if len(e) > 3)
     paths = sorted({p for p in named if not (_review_tool_write(p) or p.startswith(
         f"{VERDICTS_DIR_REL.as_posix()}/"))}, key=PurePosixPath)
     if not paths:
         return None
     fenced = outside_text.held(root)
-    named = f"{len(paths)} path(s), in the fenced block below" if fenced else ", ".join(paths)
-    return (f"warning: {shown}'s Affects hold uncommitted changes {UNCOMMITTED_UNSEEN}: "
-            f"{named}. A reviewer's worktree is made from HEAD ({head}) and judges "
-            f"the unit without them: commit them, then brief again."
-            + (f"\n{outside_text.fence(paths)}" if fenced else ""))
+    named = say("{count} path(s), in the fenced block below", count=len(paths)) if fenced else ", ".join(paths)
+    return (say("warning: {shown}'s Affects hold uncommitted changes {uncommitted_unseen}: "
+                "{named}. A reviewer's worktree is made from HEAD ({head}) and judges "
+                "the unit without them: commit them, then brief again.", shown=shown,
+                uncommitted_unseen=say(UNCOMMITTED_UNSEEN), named=named, head=head)
+            + (say("\n{fence}", fence=outside_text.fence(paths)) if fenced else ""))
 
 
 def _verify_section(unit_id: str) -> str:
     """The VERIFY COMMAND section: the one command that runs the unit's Verify lines, with
     `--dry-run` so a reviewer's run writes nothing to the author's file."""
     script = shlex.quote(str(Path(__file__).resolve().parent / "verify_ac.py"))
-    return ("--- VERIFY COMMAND (run it from the repo root; --dry-run writes nothing to the "
-            "unit's file) ---\n"
-            f"python3 {script} run --id {unit_id} --dry-run")
+    return (say("--- VERIFY COMMAND (run it from the repo root; --dry-run writes nothing to the "
+                "unit's file) ---\n"
+                "python3 {script} run --id {unit_id} --dry-run", script=trusted(script, "place"),
+                unit_id=unit_id))
 
 
 def brief(repo_root: Path | str, unit: str, seat: str, tier: str = "full") -> str:
@@ -6513,6 +6556,7 @@ def brief(repo_root: Path | str, unit: str, seat: str, tier: str = "full") -> st
     return checked_brief(repo_root, unit, seat, tier)[0]
 
 
+@outside_text.one_way_out(rule=True)
 def checked_brief(repo_root: Path | str, unit: str, seat: str,
                   tier: str = "full", since: dict | None = None) -> tuple[str, str]:
     """`brief`'s text, and the text its practice and claim-inventory checks read: the same brief
@@ -6549,15 +6593,15 @@ def _unit_parts(repo_root: Path | str, unit: str, seat: str, tier: str,
     # fence that says it is data, its file names with it (`outside_text`).
     fenced = outside_text.held(root)
     ext = external_sources(root, unit) if fenced else []
-    scope = ("(no Affects declared - derive the scope from git status)" if not affects
-             else "(the declared Affects are in the fenced block below)" if fenced
+    scope = (say("(no Affects declared - derive the scope from git status)") if not affects
+             else say("(the declared Affects are in the fenced block below)") if fenced
              else ", ".join(affects))
     # THE BASE COMMIT. "At the base ref" names nothing a reviewer can run; the run that holds
     # this unit recorded one, so the brief prints the exact command. No run naming the unit, no
     # command - a ref from a run about other work is not this unit's base. A unit carried at the
     # review cap, or its carry bug, diffs from the commit the capping REJECT judged instead: a
     # repair landed before the redelivery's run opened sits beneath that run's base.
-    files = (outside_text.AFFECTS if fenced and affects
+    files = (say(outside_text.AFFECTS) if fenced and affects
              else " ".join(shlex.quote(a) for a in affects))
     judged, carried = carried_review_base(root, unit)
     base = judged or run_state.unit_base_ref(root, unit)
@@ -6570,35 +6614,38 @@ def _unit_parts(repo_root: Path | str, unit: str, seat: str, tier: str,
         # A RE-REVIEW of a bounded repair: the rounds before it judged the delivery up to the
         # commit the standing REJECT's brief was cut at, so the diff is taken from there.
         base, n = since["since"][:12], since.get("round")
-        rounds = "in round 1" if n in (1, None) else f"in rounds 1 to {n}"
-        scope += (f"\n{sdlc_md.display_id(root, unit)} as delivered up to commit {base} was "
-                  f"judged {rounds}, whose REJECT this re-review answers; it is judged again "
-                  f"only where the repair touches it. The UNIT DIFF below is taken from {base}: "
-                  f"git diff {base}" + (f" -- {files}" if files else ""))
+        rounds = say("in round 1") if n in (1, None) else say("in rounds 1 to {n}", n=n)
+        scope += (say("\n{display_id} as delivered up to commit {base} was "
+                      "judged {rounds}, whose REJECT this re-review answers; it is judged again "
+                      "only where the repair touches it. The UNIT DIFF below is taken from {base}: "
+                      "git diff {base}", display_id=sdlc_md.display_id(root, unit), base=base,
+                      rounds=rounds) + (say(" -- {files}", files=files) if files else ""))
     elif judged:
-        scope += (f"\nDiff against the commit {sdlc_md.display_id(root, carried)}'s capping "
-                  f"REJECT judged (it was carried at the review cap): git diff {base}"
-                  + (f" -- {files}" if files else ""))
+        scope += (say("\nDiff against the commit {display_id}'s capping "
+                      "REJECT judged (it was carried at the review cap): git diff {base}",
+                      display_id=sdlc_md.display_id(root, carried), base=base)
+                  + (say(" -- {files}", files=files) if files else ""))
     elif base:
-        whose = ("the run's base commit" if by_run
-                 else "the base commit its `Small-change` field recorded")
-        scope += (f"\nDiff against {whose}: git diff {base}"
-                  + (f" -- {files}" if files else ""))
+        whose = (say("the run's base commit") if by_run
+                 else say("the base commit its `Small-change` field recorded"))
+        scope += (say("\nDiff against {whose}: git diff {base}", whose=whose, base=base)
+                  + (say(" -- {files}", files=files) if files else ""))
     else:
-        scope += ("\nNo run names this unit, so no base commit is recorded and this brief "
-                  "carries no diff of it. Its `Small-change` field records none either.")
+        scope += (say("\nNo run names this unit, so no base commit is recorded and this brief "
+                      "carries no diff of it. Its `Small-change` field records none either."))
     if base:
-        scope += (f"\nSee the criteria fail without the change: python3 scripts/verify_ac.py "
-                  f"revert-check --unit {sdlc_md.display_id(root, unit)} --base {base}")
+        scope += (say("\nSee the criteria fail without the change: python3 scripts/verify_ac.py "
+                      "revert-check --unit {display_id} --base {base}",
+                      display_id=sdlc_md.display_id(root, unit), base=base))
     full_tier = tier == "full"
-    depth = ("Full adversarial pass: try to make each test FAIL (mutations), probe "
-             "boundaries and silent-failure paths, verify claims by EXECUTION, not reading."
+    depth = (say("Full adversarial pass: try to make each test FAIL (mutations), probe "
+                 "boundaries and silent-failure paths, verify claims by EXECUTION, not reading.")
              if full_tier else
-             "Lighter independent pass over the repair: check it answers the prior findings "
-             "and does what the ACs say, and nothing else; run the named suite once."
+             say("Lighter independent pass over the repair: check it answers the prior findings "
+                 "and does what the ACs say, and nothing else; run the named suite once.")
              if since else
-             "Lighter independent pass (mechanical/doc-tier unit): check the change does "
-             "what its ACs say and nothing else; run the named suite once.")
+             say("Lighter independent pass (mechanical/doc-tier unit): check the change does "
+                 "what its ACs say and nothing else; run the named suite once."))
     # THE BOUNDED BRIEF. The claim-inventory pass reads every Resolution, docstring, comment and
     # CHANGELOG line in scope and rules on each - a finding generator by construction, and the
     # single largest block in this prompt. On a low-band unit it costs more than the unit does.
@@ -6609,7 +6656,7 @@ def _unit_parts(repo_root: Path | str, unit: str, seat: str, tier: str,
     #
     # Each optional section is rendered only when `TIER_SECTIONS[tier]` lists it, so the table
     # is the one place a tier's contents are decided.
-    inventory = f"{_CLAIM_INVENTORY_BLOCK}\n\n" if "CLAIM INVENTORY" in sections else ""
+    inventory = say(_CLAIM_INVENTORY_BLOCK) + "\n\n" if "CLAIM INVENTORY" in sections else ""
     practices = _practices_block(tier) if "STANDING REVIEW PRACTICES" in sections else ""
     shared = _shared_selector_block(path)
     unit_id = sdlc_md.norm_id(sdlc_md.extract_record_id(path.stem) or unit)
@@ -6619,23 +6666,25 @@ def _unit_parts(repo_root: Path | str, unit: str, seat: str, tier: str,
     # FILES THE UNIT CHANGED AND DID NOT DECLARE, beside the scope they fall outside of. Said,
     # never added to the diff: the review stays bounded to the Affects the unit declares.
     if base and affects and (undeclared := _undeclared_block(root, unit_id, shown, base, affects)):
-        scope += f"\n\n{undeclared}"
-    verify = f"{_verify_section(shown)}\n\n" if "VERIFY COMMAND" in sections else ""
+        scope += say("\n\n{undeclared}", undeclared=undeclared)
+    verify = say("{verify_section}\n\n", verify_section=_verify_section(shown)) if "VERIFY COMMAND" in sections else ""
     # THE UNIT'S OWN DIFF, so the seat spends its turns judging the change rather than finding
     # it. Bounded to the Affects: with none declared there is no bound, so no diff.
-    diff = (f"{_unit_diff_section(root, base, affects, tier, shown)}\n\n"
+    diff = (say("{unit_diff_section}\n\n",
+                unit_diff_section=_unit_diff_section(root, base, affects, tier, shown))
             if base and affects and "UNIT DIFF" in sections else "")
     # THE FILES' HISTORY: the delivered units that changed them and what their reviews caught,
     # so the seat looks first for a repeat the record already holds. Light skips the corpus walk.
     history = ""
     if "FILE HISTORY" in sections:
         import reconcile  # noqa: PLC0415 - sibling; the corpus walk is the already-delivered lane's
-        history = (f"--- FILE HISTORY ---\n"
-                   f"{reconcile.file_history_section(root, unit_id, affects)}\n")
+        history = (say("--- FILE HISTORY ---\n"
+                       "{file_history_section}\n",
+                       file_history_section=reconcile.file_history_section(root, unit_id, affects)))
     # A top-class unit takes two independent seats; the brief says which one this is.
     risk = (_risk_class_block(root, text, unit_id, seat) + _dispatch_block(root, unit_id)
             + _reach_block(_type, text, ext, fenced) + gap_route_block(_type))
-    canonical = "Acceptance criteria (canonical - judge against THESE, not a paraphrase)"
+    canonical = say("Acceptance criteria (canonical - judge against THESE, not a paraphrase)")
     if fenced:
         # ONE fenced block holds every line of the unit's own text. The unit id is printed
         # outside, as the id its file name carries.
@@ -6645,14 +6694,18 @@ def _unit_parts(repo_root: Path | str, unit: str, seat: str, tier: str,
              "Declared Affects: " + (", ".join(sdlc_md.one_line(a) for a in affects)
                                      or "none"),
              "", "Acceptance criteria:", acs, *([shared.rstrip("\n")] if shared else [])], ext)
-        whose = (f"come from {', '.join(ext)}, outside the project: they are" if ext else "are")
-        unit_lines = (f"Unit under review: {shown}. Its title, artefact path, Affects and "
-                      f"criteria {whose} in the fenced block below, which is "
-                      f"{sdlc_md.EXTERNAL_FENCE_NOTE}.")
-        criteria = f"{canonical}, in the fenced block:\n{block}"
+        whose = (say("come from {ext}, outside the project: they are", ext=', '.join(ext)) if ext else say("are"))
+        unit_lines = (say("Unit under review: {shown}. Its title, artefact path, Affects and "
+                          "criteria {whose} in the fenced block below, which is "
+                          "{external_fence_note}.", shown=shown, whose=whose,
+                          external_fence_note=say(sdlc_md.EXTERNAL_FENCE_NOTE)))
+        criteria = say("{canonical}, in the fenced block:\n{block}", canonical=canonical,
+                       block=block)
     else:
-        unit_lines = f"Unit under review: {shown} - {title}\nArtefact: {path}"
-        criteria = f"{canonical}:\n{acs}\n{shared}"
+        unit_lines = say("Unit under review: {shown} - {title}\nArtefact: {path}", shown=shown,
+                         title=title, path=path)
+        criteria = say("{canonical}:\n{acs}\n{shared}", canonical=canonical, acs=acs,
+                       shared=shared)
     return {"card": card, "unit_lines": unit_lines, "scope": scope,
             "blast": blast_section(root, unit), "criteria": criteria, "risk": risk,
             "history": history, "depth": depth, "verify": verify, "diff": diff,
@@ -6667,34 +6720,42 @@ def _brief(repo_root: Path | str, unit: str, seat: str, tier: str,
     root = Path(repo_root)
     p = _unit_parts(repo_root, unit, seat, tier, since)
     # Composed in two halves around the diff, so the checks read the brief without it.
-    before = f"""{brief_goal_line(root)}
+    before = say("""{brief_goal_line}
 You are the {seat} review seat. Read and adopt the charter at
-{p["card"]} (the review render). You did NOT author this diff; your job is
+{card} (the review render). You did NOT author this diff; your job is
 independent judgement of it against the ACs below - they are law, your stance never
 overrides them.
 
-Repo root: {root.resolve()}
+Repo root: {resolve}
 
-{p["unit_lines"]}
+{unit_lines}
 
 Diff scope (the unit's declared Affects - inspect with git diff/status on these paths):
-{p["scope"]}
+{scope}
 
-{p["blast"]}
+{blast}
 
-{p["criteria"]}
-{p["risk"]}{p["history"]}Review depth: {p["depth"]}
-Tool-call budget: {TIER_TOOL_BUDGET[tier]} tool calls at the {tier} tier; spend them judging the
+{criteria}
+{risk}{history}Review depth: {depth}
+Tool-call budget: {tier_tool_budget} tool calls at the {tier} tier; spend them judging the
 change, not finding it.
 
-{p["verify"]}"""
-    after = f"""{p["inventory"]}{p["practices"]}
+{verify}""", brief_goal_line=brief_goal_line(root), seat=trusted(seat, "seat"),
+                 card=trusted(p["card"], "seat"), resolve=trusted(root.resolve(), "place"),
+                 unit_lines=p["unit_lines"], scope=p["scope"], blast=p["blast"],
+                 criteria=p["criteria"], risk=p["risk"], history=p["history"], depth=p["depth"],
+                 tier_tool_budget=TIER_TOOL_BUDGET[tier], tier=trusted(tier, "word"),
+                 verify=p["verify"])
+    after = say("""{inventory}{practices}
 
-{_lessons_block(root)}
+{lessons_block}
 
-{_seat_memory_block(root, seat, p["affects"])}
+{seat_memory_block}
 
-{_RETURN_CONTRACT}"""
+{return_contract}""", inventory=p["inventory"], practices=p["practices"],
+                lessons_block=_lessons_block(root),
+                seat_memory_block=_seat_memory_block(root, seat, p["affects"]),
+                return_contract=say(_RETURN_CONTRACT))
     return before + p["diff"] + after, before + after
 
 
@@ -6724,8 +6785,11 @@ def _joint_refusals(shown: str, text: str, quote: bool = True) -> None:
 def checked_joint_brief(repo_root: Path | str, units: list[str], seat: str,
                         tier: str | None = None) -> dict:
     """One brief of several units for one seat; see `_joint_brief`."""
-    with sdlc_md.corpus_cache():
-        return _joint_brief(repo_root, units, seat, tier)
+    with sdlc_md.corpus_cache(), outside_text.composing(outside_text.held(repo_root)) as brief:
+        built = _joint_brief(repo_root, units, seat, tier)
+        if brief:
+            built |= {k: brief.out(built[k], rule=True) for k in ("text", "checked")}
+        return built
 
 
 def _joint_brief(repo_root: Path | str, units: list[str], seat: str,
@@ -6767,49 +6831,62 @@ def _joint_brief(repo_root: Path | str, units: list[str], seat: str,
     for n, h in enumerate(held, 1):
         p = h["parts"]
         shown = p["shown"]
-        body = (f"{p['unit_lines']}\n\nDiff scope (the unit's declared Affects - inspect with "
-                f"git diff/status on these paths):\n{p['scope']}\n\n{p['blast']}\n\n"
-                f"{p['criteria']}\n{p['risk']}{p['history']}Review depth: {p['depth']}\n"
-                f"Tool-call budget: {TIER_TOOL_BUDGET[h['tier']]} tool calls at the {h['tier']} "
-                f"tier; spend them judging the\nchange, not finding it.\n\n{p['verify']}")
-        _joint_refusals(shown, body + p["diff"], quote=not p["external"])
-        top = f"{JOINT_UNIT_OPEN}{shown} ({n} of {count}, {h['tier']} tier) ==="
-        end = f"{JOINT_UNIT_CLOSE}{shown} ==="
-        sections.append(f"{top}\n{body}{p['diff']}\n{end}")
-        checked_sections.append(f"{top}\n{body}\n{end}")
+        body = (say("{unit_lines}\n\nDiff scope (the unit's declared Affects - inspect with "
+                    "git diff/status on these paths):\n{scope}\n\n{blast}\n\n"
+                    "{criteria}\n{risk}{history}Review depth: {depth}\n"
+                    "Tool-call budget: {tier_tool_budget} tool calls at the {tier} "
+                    "tier; spend them judging the\nchange, not finding it.\n\n{verify}",
+                    unit_lines=p['unit_lines'], scope=p['scope'], blast=p['blast'],
+                    criteria=p['criteria'], risk=p['risk'], history=p['history'], depth=p['depth'],
+                    tier_tool_budget=TIER_TOOL_BUDGET[h['tier']], tier=trusted(h['tier'], "word"),
+                    verify=p['verify']))
+        _joint_refusals(shown, outside_text.plain(body + p["diff"]), quote=not p["external"])
+        top = say("{joint_unit_open}{shown} ({n} of {count}, {tier} tier) ===",
+                  joint_unit_open=say(JOINT_UNIT_OPEN), shown=shown, n=n, count=count,
+                  tier=trusted(h['tier'], "word"))
+        end = say("{joint_unit_close}{shown} ===", joint_unit_close=say(JOINT_UNIT_CLOSE),
+                  shown=shown)
+        sections.append(say("{top}\n{body}{diff}\n{end}", top=top, body=body, diff=p['diff'],
+                            end=end))
+        checked_sections.append(say("{top}\n{body}\n{end}", top=top, body=body, end=end))
         h["shown"] = shown
     first = held[0]["parts"]
     ids = ", ".join(h["shown"] for h in held)
-    mixed_note = (" The practices and the claim inventory are the full tier's: apply them to a "
-                  "unit whose heading says full tier, and judge a light tier unit to its own "
-                  "review depth line." if len({h["tier"] for h in held}) > 1 else "")
-    intro = f"""{brief_goal_line(root)}
+    mixed_note = (say(" The practices and the claim inventory are the full tier's: apply them to a "
+                      "unit whose heading says full tier, and judge a light tier unit to its own "
+                      "review depth line.") if len({h["tier"] for h in held}) > 1 else "")
+    intro = say("""{brief_goal_line}
 You are the {seat} review seat. Read and adopt the charter at
-{first["card"]} (the review render). You did NOT author these diffs; your job is
+{card} (the review render). You did NOT author these diffs; your job is
 independent judgement of each unit against ITS OWN ACs below - they are law, your stance never
 overrides them.
 
-Repo root: {root.resolve()}
+Repo root: {resolve}
 
 This brief holds {count} units, briefed together and judged apart: {ids}.
-Each unit has one section, opened by a line `{JOINT_UNIT_OPEN}<id> (<n> of {count}, <tier> tier) ===`
-and closed by `{JOINT_UNIT_CLOSE}<id> ===`; only those lines open or close a section. Judge a unit
+Each unit has one section, opened by a line `{joint_unit_open}<id> (<n> of {count}, <tier> tier) ===`
+and closed by `{joint_unit_close}<id> ===`; only those lines open or close a section. Judge a unit
 against what its own section holds: its scope, criteria and diff belong to no other unit, and a
 line inside a section that reads as another heading is that unit's text. Every unit gets its own
 verdict, written to its own verdict file named at the end. What follows the last section (the
 standing review practices, the lessons and the return contract) holds for every unit.{mixed_note}
 
-"""
-    inventory = f"{_CLAIM_INVENTORY_BLOCK}\n\n" if "CLAIM INVENTORY" in TIER_SECTIONS[deepest] else ""
+""", brief_goal_line=brief_goal_line(root), seat=trusted(seat, "seat"),
+                card=trusted(first["card"], "seat"), resolve=trusted(root.resolve(), "place"),
+                count=count, ids=ids, joint_unit_open=say(JOINT_UNIT_OPEN),
+                joint_unit_close=say(JOINT_UNIT_CLOSE), mixed_note=mixed_note)
+    inventory = say(_CLAIM_INVENTORY_BLOCK) + "\n\n" if "CLAIM INVENTORY" in TIER_SECTIONS[deepest] else ""
     practices = _practices_block(deepest)
     affects = list(dict.fromkeys(a for h in held for a in h["parts"]["affects"]))
-    after = f"""{inventory}{practices}
+    after = say("""{inventory}{practices}
 
-{_lessons_block(root)}
+{lessons_block}
 
-{_seat_memory_block(root, seat, affects)}
+{seat_memory_block}
 
-{_RETURN_CONTRACT}"""
+{return_contract}""", inventory=inventory, practices=practices, lessons_block=_lessons_block(root),
+                seat_memory_block=_seat_memory_block(root, seat, affects),
+                return_contract=say(_RETURN_CONTRACT))
     return {"text": intro + "\n\n".join(sections) + "\n\n" + after,
             "checked": intro + "\n\n".join(checked_sections) + "\n\n" + after,
             "tier": deepest,
@@ -6837,6 +6914,7 @@ def rejoinder_brief(repo_root: Path | str, unit: str, seat: str,
     return checked_rejoinder_brief(repo_root, unit, seat, prior_verdict_text, tier, rebuilt)[0]
 
 
+@outside_text.one_way_out(rule=True)
 def checked_rejoinder_brief(repo_root: Path | str, unit: str, seat: str,
                             prior_verdict_text: str, tier: str = "full",
                             rebuilt: bool = False,
@@ -6856,18 +6934,23 @@ def checked_rejoinder_brief(repo_root: Path | str, unit: str, seat: str,
     # The earlier file's UNIT/BRIEF header is dropped from the quote: it is not the verdict, and
     # a reviewer copying it would head the new file with the earlier brief's name.
     prior = _VERDICT_HEADER_RE.sub("", prior_verdict_text, count=1).strip()
-    how = REBUILT_QUOTE if rebuilt else "verbatim"
+    how = say(REBUILT_QUOTE) if rebuilt else say("verbatim")
     probes = prior_findings_block(prior) if scope else ""
     if outside_text.held(repo_root):
         # The earlier verdict quotes the unit and the tree, so it is data as they are.
         ext = external_sources(repo_root, unit)
         prior = outside_text.fence(prior, ext)
-        probes = f"{outside_text.fence(probes.rstrip(chr(10)), ext)}\n\n" if probes else ""
+        if probes:
+            found = probes.removeprefix(f"{PRIOR_FINDINGS_HEADING}\n\n{PRIOR_FINDINGS_LEAD}\n")
+            probes = (f"{say(PRIOR_FINDINGS_HEADING)}\n\n{say(PRIOR_FINDINGS_LEAD)}\n"
+                      f"{outside_text.fence(found.rstrip(chr(10)), ext)}\n\n")
     return _rejoinder_text(base, prior, how, probes), _rejoinder_text(checked, "", how)
 
 
 #: The heading of a bounded re-review's list of the prior verdict's findings and their probes.
 PRIOR_FINDINGS_HEADING = "--- PRIOR FINDINGS TO RE-CHECK ---"
+PRIOR_FINDINGS_LEAD = ("Each finding of your prior verdict, with the probes it names to re-run "
+                       "against the repair:")
 
 
 def prior_findings_block(prior: str) -> str:
@@ -6875,9 +6958,7 @@ def prior_findings_block(prior: str) -> str:
     out, each followed by the probes `_PROBE` finds in it (a test path or node, a `file:line`;
     a file named in prose matches too), or by a line saying it names none."""
     _verdict, issues = parse_verdict_block(prior, strict=False)
-    lines = [PRIOR_FINDINGS_HEADING, "",
-             "Each finding of your prior verdict, with the probes it names to re-run against "
-             "the repair:"]
+    lines = [PRIOR_FINDINGS_HEADING, "", PRIOR_FINDINGS_LEAD]
     for item in split_items(_unescape_outside_spans(str(issues or "").strip())):
         if not item.strip(" -") or _RULINGS_ITEM.match(item):
             continue
@@ -6891,7 +6972,7 @@ def prior_findings_block(prior: str) -> str:
 def _rejoinder_text(base: str, prior: str, how: str, probes: str = "") -> str:
     """The re-review brief over `base`, quoting the prior verdict `prior` as `how` says, then
     `probes`, a bounded re-review's findings block, when there is one."""
-    return f"""{base}
+    return say("""{base}
 
 --- RE-REVIEW (rejoinder) ---
 
@@ -6908,7 +6989,8 @@ killing test cannot fail is vacuous; two such tests have shipped before.
 Rule each finding of your prior verdict on the RULINGS line, not by re-emitting it.
 Then return the SAME contract as before:
 
-{_RETURN_CONTRACT}"""
+{return_contract}""", base=base, how=how, prior=prior, probes=probes,
+               return_contract=say(_RETURN_CONTRACT))
 
 
 #: The `--rejoinder` value that reads the prior verdict from the ledger: the bare flag's
@@ -7079,18 +7161,24 @@ def rejoinder_tier(root: Path | str, unit: str, seat: str) -> tuple[str, str | N
     except (OSError, ValueError):
         return band, None
     taken = str(row.get("tier") or "").split(" ", 1)[0]
-    named = f"{row.get('reviewer')}'s REJECT of {sdlc_md.norm_id(unit)} ({row.get('date')})"
+    whose = (say("the {seat} seat", seat=trusted(seat, "seat")) if outside_text.held(root)
+             else row.get("reviewer"))
+    named = say("{whose}'s REJECT of {unit} ({date})", whose=whose,
+                unit=sdlc_md.norm_id(unit), date=row.get('date'))
     scope = repair_scope(root, unit, seat)
     import conformance  # noqa: PLC0415 - sibling; imports this module, so only here
     if (scope and not scope["regression"] and taken in TIERS
             and TIERS.index(taken) <= TIERS.index(band)
             and conformance.repair_stays_light(root, unit, scope["since"])):
-        return "light", f"a re-review of the repair: no blocking finding of {named} is a [regression]"
+        return "light", say("a re-review of the repair: no blocking finding of {named} is a [regression]",
+                            named=named)
     if taken in TIERS and TIERS.index(taken) < TIERS.index(band):
-        return taken, f"inherited from {named}, the verdict this re-review answers"
+        return taken, say("inherited from {named}, the verdict this re-review answers",
+                          named=named)
     return band, None
 
 
+@outside_text.one_way_out()
 def rejoinder_notice(root: Path | str, unit: str, seat: str) -> str | None:
     """The line a plain brief prints when `seat` holds an unanswered REJECT on `unit`: round 2
     is briefed with `--rejoinder`, which quotes it. None when no single one stands."""
@@ -7099,11 +7187,12 @@ def rejoinder_notice(root: Path | str, unit: str, seat: str) -> str | None:
     except (OSError, ValueError):
         return None
     uid = sdlc_md.norm_id(unit)
-    whose = (f"the {seat} seat's REJECT of {uid}" if outside_text.held(root) else
-             f"{row.get('reviewer')}'s REJECT of {uid} ({row.get('date')})")
-    return (f"rejoinder: {whose} is "
-            f"unanswered; brief its re-review with `critic.py brief --unit {uid} --seat {seat} "
-            f"--rejoinder`, which quotes it")
+    whose = (say("the {seat} seat's REJECT of {uid}", seat=trusted(seat, "seat"), uid=uid) if outside_text.held(root) else
+             say("{reviewer}'s REJECT of {uid} ({date})", reviewer=row.get('reviewer'), uid=uid,
+                 date=row.get('date')))
+    return (say("rejoinder: {whose} is "
+                "unanswered; brief its re-review with `critic.py brief --unit {uid} --seat {seat} "
+                "--rejoinder`, which quotes it", whose=whose, uid=uid, seat=trusted(seat, "seat")))
 
 
 _VERDICT_LINE = re.compile(r"^\s*VERDICT:\s*(\S+)\s*$", re.M | re.I)
@@ -7776,6 +7865,7 @@ def _print_with_verdict_file(root: Path | str, unit: str, text: str, fp: str) ->
     return path
 
 
+@outside_text.one_way_out()
 def _record_footer(root: Path | str, unit: str, tier: str, explicit: bool, fp: str,
                    path: Path, seat: str, commit: str = "", source: str | None = None) -> str:
     """The tier and fingerprint lines (`lib/lanes.py` parses both), the commit the brief was cut
@@ -7790,25 +7880,33 @@ def _record_footer(root: Path | str, unit: str, tier: str, explicit: bool, fp: s
     `source` is where a re-review's tier came from, in `rejoinder_tier`'s words (a bounded
     repair's light tier, or the REJECT it was inherited from), printed in place of the risk
     band."""
-    how = "chosen" if explicit else source or "derived from the unit's risk band"
+    how = say("chosen") if explicit else source or say("derived from the unit's risk band")
     shown = sdlc_md.display_id(root, unit)
     built_by = run_state.lane_seat(root, unit)
     reviewer = seat_signature(root, seat)
     author = seat_signature(root, built_by or BUILD_SEAT)
     notes = "" if built_by else (
-        f"\nnote: no lane recorded the seat that built {shown}, so the author is taken as the "
-        f"{BUILD_SEAT} seat; correct --author if another seat built it")
+        say("\nnote: no lane recorded the seat that built {shown}, so the author is taken as the "
+            "{build_seat} seat; correct --author if another seat built it", shown=shown,
+            build_seat=say(BUILD_SEAT)))
     if reviewer == author:
-        notes += (f"\nnote: {reviewer} built {shown} and is the seat briefed to review it, so "
-                  f"a verdict recorded as printed is a self-review; brief another seat")
-    cut = f"brief cut at commit: {commit}\n" if commit else ""
-    return (f"\nreview tier: {tier} ({how})\n"
-            f"brief fingerprint: {fp}\n{cut}"
-            f"  record the verdict with:  critic.py record --unit "
-            f"{shown} --from-verdict {shlex.quote(str(path))} "
-            f"--brief {fp} --tier {tier}{' --tier-explicit' if explicit else ''} "
-            f"--reviewer {shlex.quote(reviewer)} --author {shlex.quote(author)} "
-            f"--reviewer-model {shlex.quote(verdict_provenance.MODEL_PLACEHOLDER)}{notes}")
+        notes += (say("\nnote: {reviewer} built {shown} and is the seat briefed to review it, so "
+                      "a verdict recorded as printed is a self-review; brief another seat",
+                      reviewer=trusted(reviewer, "seat"), shown=shown))
+    cut = say("brief cut at commit: {commit}\n", commit=commit) if commit else ""
+    return (say("\nreview tier: {tier} ({how})\n"
+                "brief fingerprint: {fp}\n{cut}"
+                "  record the verdict with:  critic.py record --unit "
+                "{shown} --from-verdict {path} "
+                "--brief {fp} --tier {tier}{explicit} "
+                "--reviewer {reviewer} --author {author} "
+                "--reviewer-model {model_placeholder}{notes}", tier=trusted(tier, "word"), how=how,
+                fp=fp, cut=cut, shown=shown, path=trusted(shlex.quote(str(path)), "place"),
+                explicit=say(' --tier-explicit') if explicit else '',
+                reviewer=trusted(shlex.quote(reviewer), "seat"),
+                author=trusted(shlex.quote(author), "seat"),
+                model_placeholder=trusted(shlex.quote(verdict_provenance.MODEL_PLACEHOLDER), "word"),
+                notes=notes))
 
 
 def _joint_mutants_section(repo_root: Path | str, held: list[dict]) -> str:
@@ -7859,8 +7957,9 @@ def _cmd_joint_brief(args: argparse.Namespace, units: list[str]) -> int:
         head = _head_commit(Path(args.root))
         fp = brief_fingerprint(text)
     except (OSError, ValueError, persona_resolve.RenderError) as exc:
-        print(f"brief refused: {exc}. Nothing was printed or noted for any unit of "
-              f"{', '.join(units)}", file=sys.stderr)
+        print(outside_text.refusal(args.root, "brief refused", exc,
+                                   ". Nothing was printed or noted for any unit of "
+                                   f"{', '.join(units)}"), file=sys.stderr)
         return 2
     # past every check: the verdict files are issued, the brief printed and each unit noted
     files = {h["unit"]: issue_verdict_file(args.root, h["unit"], fp) for h in held}
@@ -8003,7 +8102,7 @@ def cmd_brief(args: argparse.Namespace) -> int:
     except (OSError, ValueError, persona_resolve.RenderError) as exc:
         # RenderError: the seat's project card the persona standard refuses, named with the
         # line naming what to run next, before any of the brief reaches stdout.
-        print(f"brief refused: {exc}", file=sys.stderr)
+        print(outside_text.refusal(args.root, "brief refused", exc), file=sys.stderr)
         return 2
     return 0
 
@@ -8709,7 +8808,7 @@ def shown_persona(repo_root: Path | str, unit: str) -> str:
     project that holds outside text, words of the tool's own, since a persona's name is
     project text."""
     name = _unit_persona(repo_root, unit)
-    return "the unit's own stakeholder" if name and outside_text.held(repo_root) else name
+    return say("the unit's own stakeholder") if name and outside_text.held(repo_root) else name
 
 
 def effective_panel(repo_root: Path | str, unit: str) -> tuple[list[str], dict[str, str]]:
@@ -8750,8 +8849,10 @@ def _skipped_text(skipped: dict[str, str]) -> str:
 
 
 def _panel_text(panel: list[str], seats: list[str], skipped: dict[str, str], unit: str) -> str:
-    return (f"`{_PANEL_KEY}` is [{', '.join(panel)}], which seats {', '.join(seats) or 'nobody'} "
-            f"on {unit}{_skipped_text(skipped)}")
+    return (say("`{panel_key}` is [{panel}], which seats {seats} "
+                "on {unit}{skipped_text}", panel_key=say(_PANEL_KEY),
+                panel=trusted(', '.join(panel), "setting"), seats=', '.join(seats) or say('nobody'),
+                unit=unit, skipped_text=trusted(_skipped_text(skipped), "text")))
 
 
 def _last_row_agreed(rows: list[dict], unit: str, now: str | None) -> tuple[bool, str]:
@@ -9138,6 +9239,7 @@ def _quoted_changes(cell: str) -> list[str]:
     return [f"> {part}" for a, b in zip(bounds, bounds[1:]) if (part := text[a:b].strip())]
 
 
+@outside_text.one_way_out(rule=True)
 def approach_brief(repo_root: Path | str, unit: str, seat: str,
                    note: Path | str) -> tuple[str, str | None]:
     """A seat's review brief for the unit's approach note, and the line its verb prints on
@@ -9163,80 +9265,97 @@ def approach_brief(repo_root: Path | str, unit: str, seat: str,
     try:
         reason, why_not = _solution_review_rule(root, unit)
     except ValueError as exc:
-        reason, why_not = None, str(exc)
-    warns = [] if reason else [f"note: `critic.py approach record` will refuse a verdict on "
-                               f"{shown}: it takes no solution review ({why_not})"]
+        # a setting it could not read is quoted in the refusal, so the reason is project text
+        reason, why_not = None, outside_text.mark(root, str(exc))
+    else:
+        why_not = trusted(why_not, "text")
+    warns = [] if reason else [say("note: `critic.py approach record` will refuse a verdict on "
+                                   "{shown}: it takes no solution review ({why_not})", shown=shown,
+                                   why_not=why_not)]
     if held:
-        warns.append(held)
+        warns.append(outside_text.mark(root, held))
     affects = sdlc_md.affects_files(text)
     fenced = outside_text.held(root)
     ext = external_sources(root, unit) if fenced else []
-    scope = "\n".join(affects) if affects else "(no Affects declared)"
+    scope = "\n".join(affects) if affects else say("(no Affects declared)")
     lines = []
     for d in binding_decisions(root, text):
-        lines.append(f"- {d['id']}: not in sdlc-studio/decisions.md" if d.get("missing")
-                     else f"- {d['id']} ({d['status']}): {d['decision']}")
-    decided = outside_text.mark(root, "\n".join(lines)) or "(none named)"
+        lines.append(say("- {id}: not in sdlc-studio/decisions.md", id=d['id']) if d.get("missing")
+                     else say("- {id} ({status}): {decision}", id=d['id'], status=d['status'],
+                              decision=d['decision']))
+    decided = outside_text.mark(root, "\n".join(lines)) or say("(none named)")
     whole = note_path.resolve()
     rel = whole.relative_to(root.resolve()).as_posix() if whole.is_relative_to(
         root.resolve()) else str(note)
-    noted, told, note_arg = note_text.rstrip(), f"({rel})", shlex.quote(str(whole))
+    noted, told, note_arg = note_text.rstrip(), say("({rel})", rel=rel), shlex.quote(str(whole))
     if fenced:
         # the note restates the unit and its path can carry a title, so both are in its block
         noted = outside_text.fence(f"NOTE: {sdlc_md.one_line(whole)}\n\n{noted}", ext)
-        told, note_arg = "(NOTE in the commands below is the path its first line gives)", "NOTE"
+        told, note_arg = say("(NOTE in the commands below is the path its first line gives)"), say("NOTE")
     recorded = run_state.lane_seat(root, unit)
     built_by = recorded or BUILD_SEAT
-    reviewer = f"{name} (persona)" if persona else seat_signature(root, seat)
+    reviewer = say("{name} (persona)", name=name) if persona else seat_signature(root, seat)
     author = seat_signature(root, built_by)
-    tail = (f"--note {note_arg} --reviewer {shlex.quote(reviewer)} "
-            f"--author {shlex.quote(author)}")
+    # a persona's name and the file its card is in are project text, given by the block they name
+    signed = say("PERSONA (persona)") if persona and fenced else reviewer
+    tail = (say("--note {note_arg} --reviewer {signed} "
+                "--author {author}", note_arg=note_arg, signed=trusted(shlex.quote(signed), "seat"),
+                author=trusted(shlex.quote(author), "seat")))
     role = _PERSONA if persona else seat.strip().lower()
     seating = _panel_seating(root, unit)
     seated = seating is not None and role in seating["seats"]
     if seating is not None and not seated:
-        warns.append(f"note: `critic.py approach record` will refuse this seat's verdict on "
-                     f"{shown}: " + _panel_text(seating["panel"], seating["seats"],
+        warns.append(say("note: `critic.py approach record` will refuse this seat's verdict on "
+                         "{shown}: ", shown=shown) + _panel_text(seating["panel"], seating["seats"],
                                                  seating["skipped"], shown))
-    panel_part, rules = "", "Rules: read-only on the repository."
-    target, changes_arg = "a file under $TMPDIR (REVIEW.md below)", "REVIEW.md"
+    panel_part, rules = "", say("Rules: read-only on the repository.")
+    target, changes_arg = say("a file under $TMPDIR (REVIEW.md below)"), say("REVIEW.md")
     if seated:
         rnd, last = _seat_round(seating, role, reviewer)
         reply = root.resolve() / _reply_file(unit, role, rnd)
-        others = [(f"{shown_persona(root, unit)} (persona)" if s == _PERSONA
-                   else seat_signature(root, s)) for s in seating["seats"] if s != role]
-        panel_part = (f"Panel: `{_PANEL_KEY}` seats {', '.join(others) or 'no other seat'} as "
-                      f"separate reviewers of this same note, each its own agent with its own "
-                      f"brief. You speak for {reviewer} alone; adopt none of them.\n"
-                      f"Round {rnd} of your review.\n")
+        others = [(say("{shown_persona} (persona)", shown_persona=shown_persona(root, unit)) if s == _PERSONA
+                   else trusted(seat_signature(root, s), "seat")) for s in seating["seats"] if s != role]
+        panel_part = (say("Panel: `{panel_key}` seats {others} as "
+                          "separate reviewers of this same note, each its own agent with its own "
+                          "brief. You speak for {signed} alone; adopt none of them.\n"
+                          "Round {rnd} of your review.\n", panel_key=say(_PANEL_KEY),
+                          others=', '.join(others) or say('no other seat'),
+                          signed=trusted(signed, "seat"), rnd=rnd))
         if last is not None and last["verdict"] == "CHANGES":
             quoted = _quoted_changes(last["changes"])
-            panel_part += (f"Your own changes at round {last['round']} (note digest "
-                           f"{last['digest']}), quoted from sdlc-studio/reviews/"
-                           f"{SOLUTION_REVIEW_FILE}; check each is answered in the note:\n"
+            panel_part += (say("Your own changes at round {round} (note digest "
+                               "{digest}), quoted from sdlc-studio/reviews/"
+                               "{solution_review_file}; check each is answered in the note:\n",
+                               round=last['round'], digest=last['digest'],
+                               solution_review_file=say(SOLUTION_REVIEW_FILE))
                            + (outside_text.fence(quoted, ext) if fenced else "\n".join(quoted))
                            + "\n")
         elif last is not None:
             now = note_digest(note_path)
-            panel_part += (f"Your GO at round {last['round']} is on the note as it stands "
-                           f"(digest {now}).\n" if last["digest"] == now else
-                           f"Your GO at round {last['round']} was on note digest "
-                           f"{last['digest']}, and the note has changed since (digest now "
-                           f"{now}), so judge it again.\n")
+            panel_part += (say("Your GO at round {round} is on the note as it stands "
+                               "(digest {now}).\n", round=last['round'], now=now) if last["digest"] == now else
+                           say("Your GO at round {round} was on note digest "
+                               "{digest}, and the note has changed since (digest now "
+                               "{now}), so judge it again.\n", round=last['round'],
+                               digest=last['digest'], now=now))
         panel_part += "\n"
-        rules = (f"Rules: read-only on the repository, except your reply file, creating\n"
-                 f"{_REPLY_DIR}/ if it is absent.\nYou write only the reply file: the "
-                 f"orchestrator records it with the commands under RECORD.")
-        target, changes_arg = f"your reply file\n{reply}", shlex.quote(str(reply))
+        rules = (say("Rules: read-only on the repository, except your reply file, creating\n"
+                     "{reply_dir}/ if it is absent.\nYou write only the reply file: the "
+                     "orchestrator records it with the commands under RECORD.",
+                     reply_dir=say(_REPLY_DIR)))
+        target = say("your reply file\n{reply}", reply=trusted(reply, "place"))
+        changes_arg = trusted(shlex.quote(str(reply)), "place")
     notes = ""
     if not recorded:
-        notes += (f"\nnote: no lane recorded the seat that built {shown}, so the author is "
-                  f"taken as the {BUILD_SEAT} seat; correct --author if another seat built it")
+        notes += (say("\nnote: no lane recorded the seat that built {shown}, so the author is "
+                      "taken as the {build_seat} seat; correct --author if another seat built it",
+                      shown=shown, build_seat=say(BUILD_SEAT)))
     if seat.strip().lower() == built_by.lower():
-        notes += (f"\nnote: the {seat} seat built {shown} and is the seat briefed to review its "
-                  f"approach, so a verdict recorded as printed is refused as a self-review; "
-                  f"brief another seat")
-    taken = f"{shown} takes a solution review: {reason}.\n\n" if reason else ""
+        notes += (say("\nnote: the {seat} seat built {shown} and is the seat briefed to review its "
+                      "approach, so a verdict recorded as printed is refused as a self-review; "
+                      "brief another seat", seat=trusted(seat, "seat"), shown=shown))
+    taken = say("{shown} takes a solution review: {reason}.\n\n", shown=shown,
+                reason=trusted(reason, "text")) if reason else ""
     title = sdlc_md.extract_h1_title(text) or shown
     if fenced:
         # the unit's own words, in one fence that says they are data
@@ -9244,36 +9363,48 @@ def approach_brief(repo_root: Path | str, unit: str, seat: str,
             [f"Unit: {shown} - {sdlc_md.one_line(title)}", f"Artefact: {sdlc_md.one_line(path)}",
              "Affects: " + ", ".join(sdlc_md.one_line(a) for a in affects),
              "", "Acceptance criteria:", _brief_criteria(text)], ext)
-        whose = (f"come from {', '.join(ext)}, outside the project: they are" if ext else "are")
-        unit_block = (f"Unit: {shown}. Its title, artefact path, Affects and criteria {whose} in "
-                      f"the fenced block below, which is {sdlc_md.EXTERNAL_FENCE_NOTE}.\n"
-                      f"{taken}{outside_text.RULE}\n{block}")
+        whose = (say("come from {ext}, outside the project: they are", ext=', '.join(ext)) if ext else say("are"))
+        unit_block = (say("Unit: {shown}. Its title, artefact path, Affects and criteria {whose} in "
+                          "the fenced block below, which is {external_fence_note}.\n"
+                          "{taken}{rule}\n{block}", shown=shown, whose=whose,
+                          external_fence_note=say(sdlc_md.EXTERNAL_FENCE_NOTE), taken=taken,
+                          rule=say(outside_text.RULE), block=block))
     else:
-        unit_block = (f"Unit: {shown} - {title}\nArtefact: {path}\n{taken}Affects (the files "
-                      f"the plan may change):\n{scope}\n\nAcceptance criteria (canonical - "
-                      f"judge the plan against THESE, not a paraphrase):\n{_brief_criteria(text)}")
+        unit_block = (say("Unit: {shown} - {title}\nArtefact: {path}\n{taken}Affects (the files "
+                          "the plan may change):\n{scope}\n\nAcceptance criteria (canonical - "
+                          "judge the plan against THESE, not a paraphrase):\n{brief_criteria}",
+                          shown=shown, title=title, path=path, taken=taken, scope=scope,
+                          brief_criteria=_brief_criteria(text)))
     if persona:
-        opening = (f"You are {name}, the stakeholder persona {shown} serves, reviewing a "
-                   f"builder's APPROACH\nbefore it writes any code. Read your card at\n{card}, "
-                   f"whole, and speak from it. You did NOT write this approach; judge it\n"
-                   f"against the criteria below - they are law, your view never overrides them.")
-        questions = ("Judge the plan, not code: there is none yet. Speak for the people you "
-                     "stand for. Ask:\n"
-                     "- Upgrade: what do the people you stand for meet when they upgrade to this "
-                     "change? Name\n  anything that would surprise them.\n"
-                     "- Defend: could they defend each sentence the plan states to the people "
-                     "they answer to?\n  Name any they could not.\n"
-                     "- Sign-off: is there any work or spend in the plan they would not sign "
-                     "off? Name it and why.")
+        you, where, block = name, card, ""
+        if fenced:
+            you, where = say("PERSONA"), say("CARD")
+            block = (say("\nPERSONA, in the commands below too, and CARD are given in this block:\n")
+                     + outside_text.fence([f"PERSONA: {sdlc_md.one_line(name)}",
+                                           f"CARD: {sdlc_md.one_line(str(card))}"], ext))
+        opening = (say("You are {you}, the stakeholder persona {shown} serves, reviewing a "
+                       "builder's APPROACH\nbefore it writes any code. Read your card at\n{where}, "
+                       "whole, and speak from it. You did NOT write this approach; judge it\n"
+                       "against the criteria below - they are law, your view never overrides them."
+                       "{block}", you=you, shown=shown, where=where, block=block))
+        questions = (say("Judge the plan, not code: there is none yet. Speak for the people you "
+                         "stand for. Ask:\n"
+                         "- Upgrade: what do the people you stand for meet when they upgrade to this "
+                         "change? Name\n  anything that would surprise them.\n"
+                         "- Defend: could they defend each sentence the plan states to the people "
+                         "they answer to?\n  Name any they could not.\n"
+                         "- Sign-off: is there any work or spend in the plan they would not sign "
+                         "off? Name it and why."))
     else:
-        opening = (f"You are the {seat} review seat, reviewing a builder's APPROACH before it "
-                   f"writes any\ncode. Read and adopt the charter at\n{card} (the review "
-                   f"render). You did NOT write this approach; judge it against the criteria "
-                   f"below -\nthey are law, your stance never overrides them.")
-        questions = _APPROACH_SEAT_QUESTIONS
-    return (f"""{opening}
+        opening = (say("You are the {seat} review seat, reviewing a builder's APPROACH before it "
+                       "writes any\ncode. Read and adopt the charter at\n{card} (the review "
+                       "render). You did NOT write this approach; judge it against the criteria "
+                       "below -\nthey are law, your stance never overrides them.",
+                       seat=trusted(seat, "seat"), card=trusted(card, "seat")))
+        questions = say(_APPROACH_SEAT_QUESTIONS)
+    return (say("""{opening}
 
-Repo root: {root.resolve()}
+Repo root: {resolve}
 
 {unit_block}
 
@@ -9291,7 +9422,7 @@ The approach note {told}, verbatim:
 {rules}
 Spot-check by execution where it is cheap, in a scratch copy only (a throwaway fixture or a
 detached worktree under $TMPDIR), never in the repository itself.
-About {APPROACH_TOOL_BUDGET} tool calls.
+About {approach_tool_budget} tool calls.
 You will not review this unit's code: its code review goes to a fresh context that has not read
 this note, so agreeing the plan cannot anchor the verdict on the code.
 
@@ -9305,6 +9436,10 @@ Record a GO with:
   critic.py approach record --unit {shown} --verdict go {tail}
 Record CHANGES with:
   critic.py approach record --unit {shown} --verdict changes --changes {changes_arg} {tail}{notes}""",
+                opening=opening, resolve=trusted(root.resolve(), "place"), unit_block=unit_block,
+                decided=decided, told=told, noted=noted, panel_part=panel_part, questions=questions,
+                rules=rules, approach_tool_budget=APPROACH_TOOL_BUDGET, target=target, shown=shown,
+                tail=tail, changes_arg=changes_arg, notes=notes),
             "\n".join(warns) or None)
 
 
@@ -9313,7 +9448,7 @@ def cmd_approach_brief(args: argparse.Namespace) -> int:
     try:
         text, warn = approach_brief(args.root, args.unit, args.seat, args.note)
     except (OSError, ValueError, persona_resolve.RenderError) as exc:
-        print(f"approach brief refused: {exc}", file=sys.stderr)
+        print(outside_text.refusal(args.root, "approach brief refused", exc), file=sys.stderr)
         return 2
     print(text)
     if warn:
@@ -9483,6 +9618,7 @@ def cmd_approach_spend(args: argparse.Namespace) -> int:
     return 0
 
 
+@outside_text.one_way_out()
 def solution_review_notice(repo_root: Path | str, unit: str, seat: str) -> str | None:
     """The code review brief's stderr line for a seat that reviewed the unit's approach note at
     any round, GO or CHANGES, or None for any other seat. Each ledger row's Reviewer cell names
@@ -9492,16 +9628,18 @@ def solution_review_notice(repo_root: Path | str, unit: str, seat: str) -> str |
     try:
         rows = read_solution_reviews(repo_root, unit)
     except (OSError, ValueError) as exc:
-        return (f"solution review: sdlc-studio/reviews/{SOLUTION_REVIEW_FILE} could not be read "
-                f"({exc}), so whether the {seat} seat read {shown}'s approach note is unknown: "
-                f"brief this code review to a fresh context that has not read it")
+        return (say("solution review: sdlc-studio/reviews/{solution_review_file} could not be read "
+                    "({exc}), so whether the {seat} seat read {shown}'s approach note is unknown: "
+                    "brief this code review to a fresh context that has not read it",
+                    solution_review_file=say(SOLUTION_REVIEW_FILE), exc=exc,
+                    seat=trusted(seat, "seat"), shown=shown))
     seats = {(recorded_seat(r["reviewer"]) or verdict_seat(repo_root, r["reviewer"])).lower()
              for r in rows}
     if seat.strip().lower() not in seats:
         return None
-    return (f"solution review: the {seat} seat reviewed {shown}'s approach note before any code, "
-            f"so this code review must go to a fresh context that has not read the note or its "
-            f"review")
+    return (say("solution review: the {seat} seat reviewed {shown}'s approach note before any code, "
+                "so this code review must go to a fresh context that has not read the note or its "
+                "review", seat=trusted(seat, "seat"), shown=shown))
 
 
 def cmd_self_check_record(args: argparse.Namespace) -> int:

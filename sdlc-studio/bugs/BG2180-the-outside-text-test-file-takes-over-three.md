@@ -47,4 +47,4 @@ Work out the outside text once per project in the test, and look up only the shi
 | 2026-12-23 | sdlc-studio | Filed |
 | 2026-12-23 | Claude (v6.8 cut run) | Groomed: each criterion given its test |
 | 2026-12-23 | Claude (v6.8 cut run) | Round 1 repair: a held run of one word is cut out again, and AC3 names that test |
-| 2026-12-23 | Claude (v6.8 run 5) | Each criterion on how a copy is recognised names the test that holds it now. BG2142 removed the comparison: once a project holds outside text all its text is fenced, so the copies these criteria name are fenced however they are written |
+| 2026-12-23 | Claude (v6.8 run 5) | AC3's fix went with the comparison it sped up, which BG2142 removed. AC1 and AC2 still hold: the file is timed again under BG2142, and its time is back at its first figure |

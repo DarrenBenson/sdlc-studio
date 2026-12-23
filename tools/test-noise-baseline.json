@@ -489,6 +489,7 @@
  "test_orchestration_frictions": 0,
  "test_orchestrator_guidance": 0,
  "test_orchestrator_handover": 0,
+ "test_outside_text": 0,
  "test_partial_clause_verdict": 0,
  "test_partial_skip_release_gate_count": 0,
  "test_persona_gen": 0,

@@ -33,6 +33,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib import conventions, outside_text, risk_class, sdlc_md  # noqa: E402
+from lib.outside_text import say  # noqa: E402
 
 # The default sweep, DERIVED from `sdlc_md.ARTIFACT_TYPES` - never hand-listed. A type
 # missing from this list is a type NO reconcile path can census: detect, apply,
@@ -2490,6 +2491,7 @@ def blocking_findings(rows: list[dict], unit_id: str) -> list[str]:
     return list(found)
 
 
+@outside_text.one_way_out()
 def file_history_section(repo_root: Path | str, unit_id: str, affects: list[str], *,
                          corpus: list[dict] | None = None) -> str:
     """The brief's history section: the prior units that changed the unit's files and the blocking
@@ -2506,7 +2508,7 @@ def _file_history_section(root: Path, unit_id: str, affects: list[str],
                           corpus: list[dict] | None) -> str:
     """`file_history_section`'s body, run with the corpus cache open."""
     import critic  # noqa: PLC0415 - lazy: critic owns the verdict ledger's reader
-    none = f"{_HISTORY_NONE}\n"
+    none = say(_HISTORY_NONE) + "\n"
     if not critic.verdicts_path(root).is_file():
         return none
     units = file_history(root, unit_id, affects, corpus=corpus)
@@ -2523,7 +2525,8 @@ def _file_history_section(root: Path, unit_id: str, affects: list[str],
                      f"{', '.join(u['shared'])}")
         lines += found
     body = "\n".join(lines)
-    return f"{_HISTORY_LEAD}\n{outside_text.fence(body, sources) if outside_text.held(root) else body}\n"
+    shown = outside_text.fence(body, sources) if outside_text.held(root) else body
+    return f"{say(_HISTORY_LEAD)}\n{shown}\n"
 
 
 #: The section as rendered: one of its two exact heading lines, its entry lines, then a blank

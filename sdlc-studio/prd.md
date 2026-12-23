@@ -720,6 +720,7 @@ own `urllib`, and the soft runtime tools are listed in §1.
 | `XDG_DATA_HOME` | Where the OpenCode data directory is looked for | No | `~/.local/share` |
 | `GIT_CONFIG_GLOBAL` | Git's own: the global config file the author identity is read from, alone, when set | No | unset |
 | `GIT_INDEX_FILE` | Git's own: the index a commit hook reads and stages | No | set by git |
+| `GIT_DIR` | Git's own: the repository git opens. A brief that finds it set and cannot open that repository reads the project as holding outside text | No | set by git |
 | `PYTHONPATH` | Extended, never replaced, when the verify lane and the gate run a child under a temporary first entry | No | unset |
 | `PATH` | Extended, never replaced, by `command_audit.py examples`, which puts a directory of stub harness CLIs at the head of PATH for the whole scratch run: the seeding steps (`init.py run`, `artifact.py new`) and every example's child run under it; otherwise read as the host sets it | No | the host's own |
 | `PYTEST_ADDOPTS` | Extended, never replaced, by `migrate.py` while it collects a project's tests, with `-p no:cacheprovider`, and restored after | No | unset |
@@ -958,6 +959,7 @@ none.
 | 2026-12-22 | 6.8.0 | What 6.8 ships (BG2156): eight Feature Inventory rows (the small-change path, outside text as data, the reviewer's model and family, joint briefs and review dispatch, the release verify modes, the two lints, the host-load probe and the plugin packages), `agents.harnesses` on the Lean subagent definitions row, their keys in the flags table, and the release gate's CI read in Security and External Services |
 | 2026-12-22 | 6.8.0 | BG2162: the release-gate rows say that CI reuse never applies under `--full` and that `tag-check` refuses a green that used it, and name the due full run |
 | 2026-12-23 | 6.8.0 | Release cut (US1485): the Version field, the Coverage note and the Feature Inventory baseline read v6.8.0 as cut, plus the 6.9 work on `main`, and the release-cut row names `record-green --elsewhere` (BG2172) |
+| 2026-12-23 | 6.8.0 | BG2142: the Environment Variables table gains `GIT_DIR`, which decides whether a history that will not open is one the project has |
 
 ---
 

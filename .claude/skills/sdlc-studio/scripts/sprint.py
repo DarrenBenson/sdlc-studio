@@ -54,6 +54,7 @@ from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib import outside_text, persona_goals, run_state, sdlc_md  # noqa: E402
+from lib.outside_text import say, trusted, whole  # noqa: E402
 import config  # noqa: E402  (sibling - routing block for tier enrichment)
 import lessons  # noqa: E402  (sibling - the still-valid lessons digest carried in the plan)
 import reconcile  # noqa: E402  (sibling - reconcile before plan)
@@ -3245,11 +3246,13 @@ def lane_question_line(unit: str, home_isolated: bool = False) -> str:
     """The one QUESTION obligation of `unit`'s brief: the file, its two fields, the stop before
     staging, and the hold `sprint lane land` puts on the unit until the question is answered."""
     first, second = LANE_QUESTION_FIELDS
-    return (f"QUESTION: a sibling of this unit's own defect class outside its Affects, without "
-            f"which a criterion would be false, stops the build before staging: write "
-            f"{lane_question_path(unit, home_isolated)} with two fields, `{first}` and "
-            f"`{second}`, stage nothing and hand back QUESTION. `sprint lane land` holds the "
-            f"unit until the question is answered.")
+    return (say("QUESTION: a sibling of this unit's own defect class outside its Affects, without "
+                "which a criterion would be false, stops the build before staging: write "
+                "{lane_question_path} with two fields, `{first}` and "
+                "`{second}`, stage nothing and hand back QUESTION. `sprint lane land` holds the "
+                "unit until the question is answered.",
+                lane_question_path=trusted(lane_question_path(unit, home_isolated), "place"),
+                first=trusted(first, "word"), second=trusted(second, "word")))
 
 
 def lane_obligations(home_isolated: bool) -> list[str]:
@@ -3427,7 +3430,10 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
             refused.append({"id": contract["id"],
                             "refusal": f"{contract['id']}"
                                        + ("" if fenced else f" ({Path(contract['path']).name})")
-                                       + f": its solution review cannot be decided - {exc}"})
+                                       + ": its solution review cannot be decided"
+                                       + (", for the reason in the fenced block\n"
+                                          + outside_text.fence(str(exc)) if fenced
+                                          else f" - {exc}")})
             continue
         home = lane_home_isolated(contract["text"])
         sources = outside[uid]
@@ -3559,25 +3565,30 @@ def _tier_brief_line(brief: dict) -> str:
     declares no model for a role is never told one: the line names no id it did not declare."""
     setting = brief.get("role_tiers")
     if setting is None:  # the dispatch stamps None for a setting `sprint plan` refuses
-        return ("Model tier: routing.roles is not valid and `sprint plan` refuses it - spawn "
-                "every role on the session's own model until it is fixed.")
+        return (say("Model tier: routing.roles is not valid and `sprint plan` refuses it - spawn "
+                    "every role on the session's own model until it is fixed."))
     roles = ("repair" if brief.get("repair") else "builder", "reviewer")
     parts, unmapped, inherit = [], [], []
     for role in roles:
         row = setting["roles"][role]
         if row["model"]:
-            parts.append(f"the {role} on the {row['tier']} tier (model {row['model']})")
+            parts.append(say("the {role} on the {tier} tier (model {model})",
+                             role=trusted(role, "word"), tier=trusted(row['tier'], "setting"),
+                             model=trusted(row['model'], "setting")))
         else:
             inherit.append(role)
             if row["tier"]:
-                unmapped.append(f"the {role} is mapped to the {row['tier']} tier but "
-                                f"routing.models declares no model for it")
-    text = "Model tier: spawn " + (", ".join(parts) if parts else "no role on a mapped tier")
-    text += "".join(f"; {note}" for note in unmapped)
+                unmapped.append(say("the {role} is mapped to the {tier} tier but "
+                                    "routing.models declares no model for it",
+                                    role=trusted(role, "word"),
+                                    tier=trusted(row['tier'], "setting")))
+    text = say("Model tier: spawn ") + (", ".join(parts) if parts else say("no role on a mapped tier"))
+    text += "".join(say("; {note}", note=note) for note in unmapped)
     if inherit:
-        text += (f"; the {' and '.join(inherit)} inherit{'s' if len(inherit) == 1 else ''} "
-                 f"the session's model")
-    return text + " (routing.roles) - pass each to the agent spawn."
+        text += (say("; the {inherit} inherit{s} "
+                     "the session's model", inherit=trusted(' and '.join(inherit), "word"),
+                     s=say('s') if len(inherit) == 1 else ''))
+    return text + say(" (routing.roles) - pass each to the agent spawn.")
 
 
 def _effort_brief_line(brief: dict) -> str:
@@ -3586,20 +3597,22 @@ def _effort_brief_line(brief: dict) -> str:
     built before the setting existed carries no `effort` and reads as inherit."""
     effort = brief.get("effort", {})
     if effort is None:
-        return ("Effort: routing.effort is not valid and `sprint plan` refuses it - dispatch the "
-                "builder and its reviewer at the session's own effort until it is fixed.")
+        return (say("Effort: routing.effort is not valid and `sprint plan` refuses it - dispatch the "
+                    "builder and its reviewer at the session's own effort until it is fixed."))
     builder = effort.get("builder", EFFORT_INHERIT)
     reviewer = effort.get("reviewer", EFFORT_INHERIT)
     kind = effort.get("kind")
-    source = f"routing.effort, the {kind} kind" if kind else "routing.effort"
+    source = say("routing.effort, the {kind} kind", kind=trusted(kind, "word")) if kind else "routing.effort"
     if builder == reviewer == EFFORT_INHERIT:
-        return ("Effort: dispatch the builder and its reviewer at the session's own effort "
-                f"({source if kind else 'routing.effort is not set'}).")
+        return (say("Effort: dispatch the builder and its reviewer at the session's own effort "
+                    "({source}).", source=source if kind else say('routing.effort is not set')))
 
     def at(value: str) -> str:
-        return "the session's own effort" if value == EFFORT_INHERIT else f"{value} effort"
-    return (f"Effort: dispatch the builder at {at(builder)} and its reviewer at {at(reviewer)} "
-            f"({source}) - pass each to the agent spawn.")
+        return say("the session's own effort") if value == EFFORT_INHERIT else say("{value} effort",
+                                                                              value=trusted(value, "setting"))
+    return (say("Effort: dispatch the builder at {at} and its reviewer at {at2} "
+                "({source}) - pass each to the agent spawn.", at=at(builder), at2=at(reviewer),
+                source=source))
 
 
 #: The line `git commit` prints for a commit it made, `[<branch> <sha>] <subject>`: a landing's
@@ -3754,28 +3767,37 @@ def lane_repair_text(scope: dict, sources: list[str] | None = None,
     def quote(body: str) -> list[str]:
         return [outside_text.fence(body.splitlines(), sources)] if fenced else [body]
     unit = scope["unit"]
-    out = [f"--- REPAIR: what this repair of {unit} answers, quoted verbatim ---",
-           "Carry only the blocking fix and the pins that kill it, and file the rest."]
+    out = [say("--- REPAIR: what this repair of {unit} answers, quoted verbatim ---", unit=unit),
+           say("Carry only the blocking fix and the pins that kill it, and file the rest.")]
     if ref := scope.get("refusal"):
         body = ref["output"] if ref["output"].endswith("\n") else ref["output"] + "\n"
-        out += [f"The landing's refusal: the commit hook refused the landing of "
-                f"{ref['landing']}. Its output, byte for byte, from {ref['log']}:",
-                "----- begin commit.log -----",
-                *(quote(body) if fenced else [body + "----- end commit.log -----"])]
+        whose, at = ((say("the unit's lane"), say("its log")) if fenced else
+                     (ref["landing"], ref["log"]))
+        out += [say("The landing's refusal: the commit hook refused the landing of "
+                    "{whose}. Its output, byte for byte, from {at}:", whose=whose, at=at),
+                say("----- begin commit.log -----"),
+                *(quote(say("Landing: {landing}\nLog: {log}\n{body}", landing=ref['landing'],
+                            log=ref['log'], body=body)) if fenced else [body + say("----- end commit.log -----")])]
         if fenced:
-            out.append("----- end commit.log -----")
+            out.append(say("----- end commit.log -----"))
     if rej := scope.get("reject"):
-        bound = "" if rej["bound"] else (" (the row is bound to no verdict file, so its ledger "
-                                         "cell is quoted)")
-        whose = "" if fenced else f" recorded {rej['date']} by {rej['reviewer']},"
-        out += [f"The REJECT this repair answers:{whose} "
-                f"verbatim from {rej['source']}{bound}:", "ISSUES:", *quote(rej["issues"] or "none")]
+        bound = "" if rej["bound"] else (say(" (the row is bound to no verdict file, so its ledger "
+                                             "cell is quoted)"))
+        whose = "" if fenced else say(" recorded {date} by {reviewer},", date=rej['date'],
+                                      reviewer=rej['reviewer'])
+        issues = rej["issues"] or "none"
+        out += [say("The REJECT this repair answers:{whose} verbatim from {source}{bound}:",
+                    whose=whose, bound=bound,
+                    source=say("the record the block names") if fenced else rej["source"]),
+                say("ISSUES:"),
+                *quote(f"Source: {rej['source']}\n{issues}" if fenced else issues)]
         if rej["bound"]:
-            out += ["BLOCKING (every finding here blocks the unit; an issue above that is not "
-                    "here does not):", *quote(rej["blocking"] or "none")]
+            out += [say("BLOCKING (every finding here blocks the unit; an issue above that is not "
+                        "here does not):"), *quote(rej["blocking"] or "none")]
     return "\n".join(out)
 
 
+@outside_text.one_way_out(lambda brief, *_: bool(brief.get("external")), rule=True)
 def lane_repair_brief_text(brief: dict, scope: dict | None, worktree: str | None) -> str:
     """The brief a unit's builder is handed, as `lane brief` (with --repair for a repair) prints
     it and `lane run` passes it: the unit's brief (`lane_brief_text`), then, for a repair, the repair section
@@ -3786,7 +3808,10 @@ def lane_repair_brief_text(brief: dict, scope: dict | None, worktree: str | None
     if scope:
         outside = brief.get("external")
         out.append(lane_repair_text(scope, (outside or {}).get("sources"), bool(outside)))
-    if worktree:
+    if worktree and brief.get("external"):
+        # its path and branch are named in the project's words
+        out += ["", say("The unit's kept worktree, in the fenced block:"), outside_text.fence(worktree)]
+    elif worktree:
         out += ["", worktree]
     return "\n".join(out)
 
@@ -3832,24 +3857,28 @@ def _lane_seat_lines(brief: dict) -> list[str]:
     """The lines of a lane brief that name the lane, the seat, the effort and the model tier."""
     lines: list[str] = []
     if brief.get("home_isolated"):
-        lines.append(f"Lane: the main checkout, not a worktree - {brief['id']} declares "
-                     f"`{LANE_ISOLATION_FIELD}: {LANE_HOME}`: its tests set a temporary HOME, "
-                     f"which a worktree-isolated agent's command check refuses. Build it in the "
-                     f"main checkout and run it as the wave's last lane, with every other lane's "
-                     f"commit held until its own is made.")
+        lines.append(say("Lane: the main checkout, not a worktree - {id} declares "
+                         "`{lane_isolation_field}: {lane_home}`: its tests set a temporary HOME, "
+                         "which a worktree-isolated agent's command check refuses. Build it in the "
+                         "main checkout and run it as the wave's last lane, with every other lane's "
+                         "commit held until its own is made.", id=brief['id'],
+                         lane_isolation_field=say(LANE_ISOLATION_FIELD), lane_home=say(LANE_HOME)))
     card, role = brief.get("seat_card"), brief.get("seat") or "engineering"
-    lines.append(f"Seat: adopt the work render of the {role} seat card {card} - it frames "
-                 f"how you build and never overrides the criteria above." if card else
-                 f"Seat: no {role} seat card resolves (neither the project nor the skill "
-                 "carries one) - build from the criteria alone.")
+    lines.append(say("Seat: adopt the work render of the {role} seat card {card} - it frames "
+                     "how you build and never overrides the criteria above.",
+                     role=trusted(role, "word"), card=trusted(card, "seat")) if card else
+                 say("Seat: no {role} seat card resolves (neither the project nor the skill "
+                     "carries one) - build from the criteria alone.", role=trusted(role, "word")))
     if brief.get("builder"):
-        lines.append(f"Building seat: {brief['builder']} - the review brief's record command "
-                     f"names it as the unit's author.")
+        lines.append(say("Building seat: {builder} - the review brief's record command "
+                         "names it as the unit's author.",
+                         builder=trusted(brief['builder'], "seat")))
     lines.append(_effort_brief_line(brief))
     lines.append(_tier_brief_line(brief))
     return lines
 
 
+@outside_text.one_way_out(lambda brief, *_: bool(brief.get("external")), rule=True)
 def lane_brief_text(brief: dict) -> str:
     """One lane's brief as the text handed to whoever (or whatever) picks the unit up: the
     criteria it is held to, its Affects, a bug's reach, the base to build on and the
@@ -3937,75 +3966,86 @@ def _fenced_lane_brief_text(brief: dict) -> str:
     project is inside a fence marked as data, the unit's files and title with it, and the lines
     around the fences are the tool's own, with ids, hashes and numbers."""
     outside, uid = brief["external"], brief["id"]
-    sources, note = outside.get("sources") or [], sdlc_md.EXTERNAL_FENCE_NOTE
+    sources = outside.get("sources") or []
     affects, criteria = brief.get("affects") or [], brief["criteria"]
-    data = [f"Path: {sdlc_md.one_line(brief.get('path') or 'path unknown')}",
-            f"Acceptance criteria ({len(criteria)}):"]
+    data = [say("Path: {path}", path=sdlc_md.one_line(brief.get('path') or 'path unknown')),
+            say("Acceptance criteria ({count}):", count=len(criteria))]
     for crit in criteria:
-        declared = crit["verifier"] or ("NONE DECLARED - this criterion proves nothing until "
-                                        "one is authored")
-        data += [f"  {sdlc_md.one_line(crit['ac'])}: {sdlc_md.one_line(crit['title'])}",
-                 f"    Verify: {sdlc_md.one_line(declared)}"]
+        declared = crit["verifier"] or (say("NONE DECLARED - this criterion proves nothing until "
+                                            "one is authored"))
+        data += [say("  {ac}: {title}", ac=sdlc_md.one_line(crit['ac']),
+                     title=sdlc_md.one_line(crit['title'])),
+                 say("    Verify: {declared}", declared=sdlc_md.one_line(declared))]
     if affects:
-        data += [f"Affects ({len(affects)}):", *(f"  {sdlc_md.one_line(a)}" for a in affects)]
-    whose = f", whose text comes from {', '.join(sources)}, outside the project" if sources else ""
-    lines = [brief.get("goal_line") or "Sprint goal: none set for this run", f"Unit: {uid}{whose}",
-             f"Acceptance criteria ({len(criteria)}) - these are the contract, in the fenced "
-             f"block below ({note}):",
-             (f"Affects ({len(affects)}) - the files this unit changes, and the only ones its "
-              f"commit stages, in the fenced block:" if affects else
-              "Affects: NONE DECLARED - declare the files this unit changes before building it."),
+        data += [say("Affects ({count}):", count=len(affects)),
+                 *(say("  {a}", a=sdlc_md.one_line(a)) for a in affects)]
+    whose = say(", whose text comes from {sources}, outside the project",
+                sources=', '.join(sources)) if sources else ""
+    lines = [whole(brief["goal_line"]) if brief.get("goal_line") else
+             say("Sprint goal: none set for this run"),
+             say("Unit: {uid}{whose}", uid=uid, whose=whose),
+             say("Acceptance criteria ({count}) - these are the contract, in the fenced "
+                 "block below ({note}):", count=len(criteria),
+                 note=say(sdlc_md.EXTERNAL_FENCE_NOTE)),
+             (say("Affects ({count}) - the files this unit changes, and the only ones its "
+                  "commit stages, in the fenced block:", count=len(affects)) if affects else
+              say("Affects: NONE DECLARED - declare the files this unit changes before building it.")),
              outside_text.fence(data, sources)]
     if brief.get("blast"):
-        lines.append(brief["blast"])
-    lines.extend(brief.get("reach") or [])
+        lines.append(whole(brief["blast"]))
+    lines.extend(whole(ln) for ln in brief.get("reach") or [])
     if base := brief.get("base"):
         # a branch is named in the project's words, so the commit alone is named here
-        lines.append(f"Base: build on commit {base['commit']}, the main worktree's tip when this "
-                     f"brief was printed: before building, run `git merge --ff-only "
-                     f"{base['commit']}` in your worktree unless its HEAD is {base['commit']} or "
-                     f"a descendant of it.")
+        lines.append(say("Base: build on commit {commit}, the main worktree's tip when this "
+                         "brief was printed: before building, run `git merge --ff-only "
+                         "{commit}` in your worktree unless its HEAD is {commit} or "
+                         "a descendant of it.", commit=base['commit']))
     lines += _lane_seat_lines(brief)
     facts = _trd_lines(brief)
-    lines.append("TRD constraints on the components this unit touches: in the fenced block."
+    lines.append(say("TRD constraints on the components this unit touches: in the fenced block.")
                  if facts else TRD_NO_CONSTRAINTS)
     for seam in brief.get("seams") or []:
         other = ", ".join(u for u in seam["units"] if u != uid)
-        owned = (f"owned by {', '.join(seam['owners'])}" if seam.get("owners")
-                 else "NOBODY states what the other must not regress - you are the first "
-                      "actor who can")
-        lines.append(f"Seam with {other}: you both touch {len(seam['shared'])} file(s), named in "
-                     f"the fenced block. {owned}.")
-        facts.append(f"Files shared with {other}: {', '.join(seam['shared'])}")
+        owned = (say("owned by {owners}", owners=', '.join(seam['owners'])) if seam.get("owners")
+                 else say("NOBODY states what the other must not regress - you are the first "
+                          "actor who can"))
+        lines.append(say("Seam with {other}: you both touch {count} file(s), named in "
+                         "the fenced block. {owned}.", other=other, count=len(seam['shared']),
+                         owned=owned))
+        facts.append(say("Files shared with {other}: {shared}", other=other,
+                         shared=', '.join(seam['shared'])))
     proof = brief.get("proof") or {}
     if not proof.get("available"):
-        lines.append("Proof obligations: UNDERIVABLE, for the reason in the fenced block")
-        facts.append(f"Proof obligations: {proof.get('why') or 'unknown'}")
+        lines.append(say("Proof obligations: UNDERIVABLE, for the reason in the fenced block"))
+        facts.append(say("Proof obligations: {why}", why=proof.get('why') or say('unknown')))
     elif proof.get("obligations"):
-        lines.append(f"Proof this unit owes (from the plan's test strategy): "
-                     f"{len(proof['obligations'])} kind(s), named in the fenced block")
-        facts.append(f"Proof this unit owes: {', '.join(proof['obligations'])}")
+        lines.append(say("Proof this unit owes (from the plan's test strategy): "
+                         "{count} kind(s), named in the fenced block",
+                         count=len(proof['obligations'])))
+        facts.append(say("Proof this unit owes: {obligations}",
+                         obligations=', '.join(proof['obligations'])))
     else:
-        lines.append("Proof this unit owes: none beyond its own acceptance criteria")
+        lines.append(say("Proof this unit owes: none beyond its own acceptance criteria"))
     if facts:
         lines.append(outside_text.fence(facts))
     if brief.get("history"):
-        lines += ["", LANE_PRIOR_ART, *brief["history"].splitlines(), ""]
-    lines.append("Obligations on this lane:")
-    lines.extend(f"  - {ob}" for ob in brief.get("obligations", ()))
-    lines.append(f"  - {lane_question_line(uid, bool(brief.get('home_isolated')))}")
+        lines += ["", say(LANE_PRIOR_ART), whole(brief["history"]).rstrip("\n"), ""]
+    lines.append(say("Obligations on this lane:"))
+    lines.extend(say("  - {ob}", ob=trusted(ob, "text")) for ob in brief.get("obligations", ()))
+    lines.append(say("  - {lane_question_line}",
+                     lane_question_line=lane_question_line(uid, bool(brief.get('home_isolated')))))
     if brief.get("lessons_of"):
-        lines.append(f"Build lessons: see the block printed with {brief['lessons_of']} above; it "
-                     f"applies to this unit too.")
+        lines.append(say("Build lessons: see the block printed with {lessons_of} above; it "
+                         "applies to this unit too.", lessons_of=brief['lessons_of']))
     else:
-        lines += ["Build lessons, from the project's register, in the fenced block: do not "
-                  "repeat them.",
+        lines += [say("Build lessons, from the project's register, in the fenced block: do not "
+                      "repeat them."),
                   outside_text.fence(lessons.render_lane(brief.get("lessons")
                                                          or {"phase": "build"}))]
     if review := brief.get("solution_review"):
         lines += ["", *_solution_review_lines(uid, review, outside)]
     if brief.get("self_check"):
-        lines += ["", brief["self_check"]]
+        lines += ["", whole(brief["self_check"])]
     lines += ["", *_lane_builder_commands(uid, affects, brief.get("points"),
                                           main_checkout=bool(brief.get("home_isolated")),
                                           approach=review["note"] if review else None,
@@ -4069,12 +4109,15 @@ def _approach_hold(note: str) -> tuple[str, str]:
     from lib import lanes  # noqa: PLC0415 - one key for the brief and the landing
     folder = str(PurePosixPath(note).parent)
     if folder != lanes.APPROACH_HAND_IN.as_posix():
-        return f"{folder}/{LANE_HAND_OFF}", ""
-    return (f"{folder}/{LANE_HAND_OFF}",
-            f" Keep both in {folder}/ at your worktree's top, untracked, not ignored and never "
-            f"staged: a worktree whose status shows nothing may be removed by the harness when "
-            f"you hand back, with anything under the ignored {LANE_HAND_IN}/, and `sprint lane "
-            f"land` clears the folder once its files are kept.")
+        return say("{folder}/{lane_hand_off}", folder=trusted(folder, "place"),
+                   lane_hand_off=say(LANE_HAND_OFF)), ""
+    return (say("{folder}/{lane_hand_off}", folder=trusted(folder, "place"),
+                lane_hand_off=say(LANE_HAND_OFF)),
+            say(" Keep both in {folder}/ at your worktree's top, untracked, not ignored and never "
+                "staged: a worktree whose status shows nothing may be removed by the harness when "
+                "you hand back, with anything under the ignored {lane_hand_in}/, and `sprint lane "
+                "land` clears the folder once its files are kept.", folder=trusted(folder, "place"),
+                lane_hand_in=say(LANE_HAND_IN)))
 
 
 def _panel_relay_state(root: Path, uid: str, rows: list[dict]) -> dict:
@@ -4119,67 +4162,80 @@ def _panel_relay_lines(uid: str, review: dict, outside: dict | None = None) -> l
     import critic  # noqa: PLC0415 - deferred sibling; one splitter for a CHANGES cell
     note, panel = review["note"], review["panel"]
     digest = panel["digest"]
-    out = ["--- SOLUTION REVIEW ---", f"{uid} takes a solution review: {review['reason']}.",
-           "Its panel, `review.solution_review.panel`, in panel order, each seat its own agent "
-           "and its own review:"]
+    out = [say("--- SOLUTION REVIEW ---"), say("{uid} takes a solution review: {reason}.", uid=uid,
+                                          reason=trusted(review['reason'], "text")),
+           say("Its panel, `review.solution_review.panel`, in panel order, each seat its own agent "
+               "and its own review:")]
     revise: list[str] = []
     waits: list[str] = []
     rounds: list[str] = []
     for entry in panel["seats"]:
         seat, row = entry["seat"], entry["row"]
-        who = f"{entry['name']} (persona)" if seat == "persona" else seat
+        # the name is the tool's own words wherever the project holds outside text
+        # (`critic.shown_persona`)
+        who = (say("{name} (persona)", name=trusted(entry["name"], "text"))
+               if seat == "persona" else trusted(seat, "seat"))
         if row is None:
-            out.append(f"- {who}: awaiting a review")
+            out.append(say("- {who}: awaiting a review", who=who))
             waits.append(who)
             continue
-        rounds.append(f"{who} at round {row['round']}")
+        rounds.append(say("{who} at round {round}", who=who, round=row['round']))
         current = row["digest"] == digest
-        where = (f"on note digest {digest}" if current
-                 else f"against an earlier note digest, {row['digest']}")
+        where = (say("on note digest {digest}", digest=digest) if current
+                 else say("against an earlier note digest, {digest}", digest=row['digest']))
         if row["verdict"] == "GO":
-            out.append(f"- {who}: GO at round {row['round']} {where}"
-                       + ("" if current else f"; asked for again on {digest}"))
+            out.append(say("- {who}: GO at round {round} {where}", who=who, round=row['round'],
+                           where=where)
+                       + ("" if current else say("; asked for again on {digest}", digest=digest)))
             if not current:
                 waits.append(who)
             continue
         quoted = critic._quoted_changes(row["changes"])
-        out.append(f"- {who}: CHANGES at round {row['round']} {where}"
-                   + (":" if current else f"; its review of the note at {digest} is awaited:"))
+        out.append(say("- {who}: CHANGES at round {round} {where}", who=who, round=row['round'],
+                       where=where)
+                   + (say(":") if current else say("; its review of the note at {digest} is awaited:",
+                                              digest=digest)))
         # a seat's changes quote the unit, so in a project holding outside text they are data
         out += [outside_text.fence(quoted, outside.get("sources"))] if outside else quoted
         if not current:
             waits.append(who)
             continue
         items = [m.group(1) for q in quoted if (m := re.match(r"> (\d+)[.)] ", q))]
-        revise += [f"{seat} {n}" for n in items] or [who]
-    out += [f"- {seat}: skipped, {why}" for seat, why in panel["skipped"].items()]
+        revise += [say("{seat} {n}", seat=trusted(seat, "seat"), n=n) for n in items] or [who]
+    out += [say("- {seat}: skipped, {why}", seat=trusted(seat, "seat"), why=trusted(why, "text"))
+            for seat, why in panel["skipped"].items()]
     if digest and panel["read"] == "note":
-        out.append(f"The note's digest now is {digest}, read from the note the ledger names.")
+        out.append(say("The note's digest now is {digest}, read from the note the ledger names.",
+                       digest=digest))
     elif digest:
-        out.append(f"No note the ledger names is on disk, so the note's latest text is read "
-                   f"from the ledger alone as digest {digest}, which cannot see a revision no "
-                   f"seat has reviewed.")
+        out.append(say("No note the ledger names is on disk, so the note's latest text is read "
+                       "from the ledger alone as digest {digest}, which cannot see a revision no "
+                       "seat has reviewed.", digest=digest))
     if panel["agreed"]:
-        return [*out, f"The approach is agreed: every seat on the panel has a GO against note "
-                      f"digest {digest} ({', '.join(rounds)}). Build to {note} as agreed.",
-                f"Editing the note voids every GO: each is bound to {digest}, and `sprint lane "
-                f"land` refuses a note whose digest is not {digest}."]
+        return [*out, say("The approach is agreed: every seat on the panel has a GO against note "
+                          "digest {digest} ({rounds}). Build to {note} as agreed.", digest=digest,
+                          rounds=', '.join(rounds), note=trusted(note, "place")),
+                say("Editing the note voids every GO: each is bound to {digest}, and `sprint lane "
+                    "land` refuses a note whose digest is not {digest}.", digest=digest)]
     hand_off, keep = _approach_hold(note)
-    hold = (f"Do none of the steps below this section (running the criteria, the self-check "
-            f"passes, the hand-in files, staging) until every seat on the panel has a GO on the "
-            f"note as it stands. Instead write {hand_off} saying the "
-            f"approach awaits review, stage nothing, and hand back HANDOFF.{keep}")
+    hold = (say("Do none of the steps below this section (running the criteria, the self-check "
+                "passes, the hand-in files, staging) until every seat on the panel has a GO on the "
+                "note as it stands. Instead write {hand_off} saying the "
+                "approach awaits review, stage nothing, and hand back HANDOFF.{keep}",
+                hand_off=trusted(hand_off, "place"), keep=keep))
     if not panel["seats"]:
-        return [*out, f"{panel['why']}: no GO can settle its approach, so `sprint lane land` "
-                      f"refuses it.", hold]
+        return [*out, say("{why}: no GO can settle its approach, so `sprint lane land` "
+                          "refuses it.", why=trusted(panel['why'], "text")), hold]
     if revise:
-        return [*out, f"Revise {note} to answer, under the heading each changes, "
-                      f"{', '.join(revise)}, naming the seat and the item; editing the note "
-                      f"voids every GO on it, so each seat reviews the revised note.", hold]
+        return [*out, say("Revise {note} to answer, under the heading each changes, "
+                          "{revise}, naming the seat and the item; editing the note "
+                          "voids every GO on it, so each seat reviews the revised note.",
+                          note=trusted(note, "place"), revise=', '.join(revise)), hold]
     if not rounds:
         write = _solution_review_lines(uid, {**review, "panel": None, "latest": None})[2]
         return [*out, write, hold]
-    return [*out, f"The note at digest {digest} awaits the review of: {', '.join(waits)}.",
+    return [*out, say("The note at digest {digest} awaits the review of: {waits}.", digest=digest,
+                      waits=', '.join(waits)),
             hold]
 
 
@@ -4192,31 +4248,37 @@ def _solution_review_lines(uid: str, review: dict, outside: dict | None = None) 
         return _panel_relay_lines(uid, review, outside)
     import critic  # noqa: PLC0415 - deferred sibling; the note's headings are critic's own
     note, latest = review["note"], review.get("latest")
-    head = ["--- SOLUTION REVIEW ---", f"{uid} takes a solution review: {review['reason']}."]
+    head = [say("--- SOLUTION REVIEW ---"), say("{uid} takes a solution review: {reason}.", uid=uid,
+                                           reason=trusted(review['reason'], "text"))]
     hand_off, keep = _approach_hold(note)
-    hold = (f"Do none of the steps below this section (running the criteria, the self-check "
-            f"passes, the hand-in files, staging) until a GO is recorded on the note. Instead "
-            f"write {hand_off} saying the approach awaits review, stage "
-            f"nothing, and hand back HANDOFF.{keep}")
+    hold = (say("Do none of the steps below this section (running the criteria, the self-check "
+                "passes, the hand-in files, staging) until a GO is recorded on the note. Instead "
+                "write {hand_off} saying the approach awaits review, stage "
+                "nothing, and hand back HANDOFF.{keep}", hand_off=trusted(hand_off, "place"),
+                keep=keep))
     if latest and latest["verdict"] == "GO":
-        return [*head, f"The approach is agreed: GO at round {latest['round']} against note "
-                       f"digest {latest['digest']}. Build to {note} as agreed.",
-                "Editing the note voids this GO: it is bound to that digest, so a changed note "
-                "needs a new solution review before it is built to."]
+        return [*head, say("The approach is agreed: GO at round {round} against note "
+                           "digest {digest}. Build to {note} as agreed.", round=latest['round'],
+                           digest=latest['digest'], note=trusted(note, "place")),
+                say("Editing the note voids this GO: it is bound to that digest, so a changed note "
+                    "needs a new solution review before it is built to.")]
     if latest:
         # Quoted, so a reply that reads as an instruction stays the reviewer's text; the
         # ledger's cell holds one line.
-        return [*head, f"The solution review at round {latest['round']} asked for changes to "
-                       f"the approach (note digest {latest['digest']}):",
+        return [*head, say("The solution review at round {round} asked for changes to "
+                           "the approach (note digest {digest}):", round=latest['round'],
+                           digest=latest['digest']),
                 *([outside_text.fence([latest["changes"]], outside.get("sources"))] if outside
-                  else [f"> {latest['changes']}"]),
-                f"Revise {note} to answer each change, as the note for the next round.", hold]
-    headings = ", ".join(f"`## {h}`" for h in critic.APPROACH_HEADINGS)
-    return [*head, f"Before any code or test, write your approach note to {note} under five "
-                   f"headings, {headings}: how you read each criterion's key terms; the change, "
-                   f"function by function; the existing tests and pages that read each file you "
-                   f"change; per criterion id, the test you will write and the mutant it must "
-                   f"kill; and each sentence you will state, with how you will check it.", hold]
+                  else [say("> {changes}", changes=latest['changes'])]),
+                say("Revise {note} to answer each change, as the note for the next round.",
+                    note=trusted(note, "place")), hold]
+    headings = ", ".join(say("`## {h}`", h=trusted(h, "word")) for h in critic.APPROACH_HEADINGS)
+    return [*head, say("Before any code or test, write your approach note to {note} under five "
+                       "headings, {headings}: how you read each criterion's key terms; the change, "
+                       "function by function; the existing tests and pages that read each file you "
+                       "change; per criterion id, the test you will write and the mutant it must "
+                       "kill; and each sentence you will state, with how you will check it.",
+                       note=trusted(note, "place"), headings=headings), hold]
 
 
 #: Where a lane hands its work in, relative to the project root: the commit message and the
@@ -4269,12 +4331,15 @@ def _hand_in_self_check(text: str | None, uid: str) -> str | None:
         return text
     claims, mutants = _lane_hand_in_files(uid)
     report = _lane_report_file(uid)
-    note = f"   Write them to {claims} and {mutants}; do not record them yourself."
+    note = say("   Write them to {claims} and {mutants}; do not record them yourself.",
+               claims=trusted(claims, "place"), mutants=trusted(mutants, "place"))
     if "--mutants-from" in text:
-        note = (f"   Write the claims to {claims}; the runner command above writes its report "
-                f"to {report}, which `sprint lane land` records through --mutants-from (a "
-                f"mutant the runner cannot run goes in {mutants}, which it records beside the "
-                f"report through --mutants). Do not record them yourself.")
+        note = (say("   Write the claims to {claims}; the runner command above writes its report "
+                    "to {report}, which `sprint lane land` records through --mutants-from (a "
+                    "mutant the runner cannot run goes in {mutants}, which it records beside the "
+                    "report through --mutants). Do not record them yourself.",
+                    claims=trusted(claims, "place"), report=trusted(report, "place"),
+                    mutants=trusted(mutants, "place")))
     names = {"CLAIMS.json": claims.rsplit("/", 1)[-1], "MUTANTS.json": mutants.rsplit("/", 1)[-1],
              "REPORT.json": report}
     out = []
@@ -4286,21 +4351,24 @@ def _hand_in_self_check(text: str | None, uid: str) -> str | None:
         for placeholder, name in names.items():
             ln = ln.replace(placeholder, name)
         out.append(ln)
-    return "\n".join(out)
+    # only the tool's own words for its own file names were changed, so it is still released
+    return type(text)("\n".join(out))
 
 
 def _lane_budget_line(uid: str, points: int | None) -> str:
     """The lane's call budget and the hand-off rule that holds at it."""
-    rule = (f"at the budget, stop: write {LANE_HAND_IN}/{LANE_HAND_OFF} with what is done, the "
-            f"criteria left, the next step and the files touched, stage what you have, and "
-            f"return")
+    rule = (say("at the budget, stop: write {lane_hand_in}/{lane_hand_off} with what is done, the "
+                "criteria left, the next step and the files touched, stage what you have, and "
+                "return", lane_hand_in=say(LANE_HAND_IN), lane_hand_off=say(LANE_HAND_OFF)))
     budget = lane_call_budget(points)
     if budget is None:
-        return (f"  Budget: NONE DERIVED - {uid} declares no Points, so no call budget follows; "
-                f"size it before building it.")
-    unit = "point" if points == 1 else "points"
-    return (f"  Budget: {budget} tool calls ({LANE_CALLS_FIXED} + {points} {unit} x "
-            f"{LANE_CALLS_PER_POINT} per point); {rule}.")
+        return (say("  Budget: NONE DERIVED - {uid} declares no Points, so no call budget follows; "
+                    "size it before building it.", uid=uid))
+    unit = say("point") if points == 1 else say("points")
+    return (say("  Budget: {budget} tool calls ({lane_calls_fixed} + {points} {unit} x "
+                "{lane_calls_per_point} per point); {rule}.", budget=budget,
+                lane_calls_fixed=LANE_CALLS_FIXED, points=points, unit=unit,
+                lane_calls_per_point=LANE_CALLS_PER_POINT, rule=rule))
 
 
 def lane_total_line(briefs: list[dict]) -> str:
@@ -4342,13 +4410,13 @@ def _commit_message_rules(uid: str, affects) -> list[str]:
     """
     own = set(changelog.fragment_names(uid))
     has_fragment = any(str(a).strip() in own for a in affects or [])
-    rule = (f"stage changelog.d/{uid}.md, its Affects fragment" if has_fragment else
-                 f"{uid} names no changelog.d/{uid}.md fragment in its Affects, so end the message with "
-                 f"the line `Changelog: none - <reason>`")
-    return [f"    Commit message rules (the message-refs lane refuses a land without them): "
-            f"{rule}; and when the subject names any other work-item id, add one "
-            f"`Refs: <id>` trailer per id that owns a staged file, or `Mentions: <id>` for an "
-            f"id that owns none."]
+    rule = (say("stage changelog.d/{uid}.md, its Affects fragment", uid=uid) if has_fragment else
+                 say("{uid} names no changelog.d/{uid}.md fragment in its Affects, so end the message with "
+                     "the line `Changelog: none - <reason>`", uid=uid))
+    return [say("    Commit message rules (the message-refs lane refuses a land without them): "
+                "{rule}; and when the subject names any other work-item id, add one "
+                "`Refs: <id>` trailer per id that owns a staged file, or `Mentions: <id>` for an "
+                "id that owns none.", rule=rule)]
 
 
 def _claim_surface_rules(required: list[str], affects: list[str]) -> str:
@@ -4358,25 +4426,27 @@ def _claim_surface_rules(required: list[str], affects: list[str]) -> str:
     `CHANGELOG`), and a `.py` path is never a surface."""
     fragments = required[1:]
     if fragments:
-        fragment = (f"a claim from {', '.join(fragments)} is required"
+        fragment = (say("a claim from {fragments} is required", fragments=', '.join(fragments))
                     if len(fragments) == 1 else
-                    f"a claim from each of {', '.join(fragments)} is required")
-        rule = f"{fragment}"
+                    say("a claim from each of {fragments} is required",
+                        fragments=', '.join(fragments)))
+        rule = say("{fragment}", fragment=fragment)
     elif any(a.rstrip("/") == "changelog.d" for a in affects):
-        rule = ("the changelog.d/ fragment path is not a surface here; the changelog claim "
-                "uses `CHANGELOG`")
+        rule = (say("the changelog.d/ fragment path is not a surface here; the changelog claim "
+                    "uses `CHANGELOG`"))
     else:
-        rule = "no fragment is declared, so the changelog claim uses `CHANGELOG`"
-    return f"  Claim-surface rules: {rule}; a .py path is never a claim surface."
+        rule = say("no fragment is declared, so the changelog claim uses `CHANGELOG`")
+    return say("  Claim-surface rules: {rule}; a .py path is never a claim surface.", rule=rule)
 
 
 def _lane_hand_back_line() -> str:
     """The closing line of a builder's commands: which agent to spawn, and the cap on what it
     returns, so the hand-in files, not the return, carry the detail (US1456)."""
-    return (f"  Hand-back: spawn the builder as `sdlc-builder` (`general-purpose` only on a harness "
-            f"with no agent config); it hands back in at most three lines and about 120 words - "
-            f"the unit, the outcome and the hand-in path - and writes any further detail to the "
-            f"hand-in files under {LANE_HAND_IN}/, not into its return.")
+    return (say("  Hand-back: spawn the builder as `sdlc-builder` (`general-purpose` only on a harness "
+                "with no agent config); it hands back in at most three lines and about 120 words - "
+                "the unit, the outcome and the hand-in path - and writes any further detail to the "
+                "hand-in files under {lane_hand_in}/, not into its return.",
+                lane_hand_in=say(LANE_HAND_IN)))
 
 
 def _lane_builder_commands(uid: str, affects: list[str], points: int | None = None,
@@ -4404,70 +4474,80 @@ def _lane_builder_commands(uid: str, affects: list[str], points: int | None = No
     required, optional = critic.claim_surfaces(affects)
     tests = [a for a in affects if file_finding.is_test_path(a)]
     by_hand = bool(tests) and not any(critic.runner_can_run(t) for t in tests)
-    mutation = ([f"    {mutants} - the mutation pass above, run by hand, each as {{mutant, test, "
-                 f"result, answer}}, which `sprint lane land` records through --mutants"]
+    mutation = ([say("    {mutants} - the mutation pass above, run by hand, each as {{mutant, test, "
+                     "result, answer}}, which `sprint lane land` records through --mutants",
+                     mutants=trusted(mutants, "place"))]
                 if by_hand else
-                [f"    {_lane_report_file(uid)} - the mutation pass above, the report the runner "
-                 f"command writes there, which `sprint lane land` records through --mutants-from",
-                 f"    {mutants} - for a mutant the runner cannot run, recorded beside the report "
-                 f"through --mutants, or for a unit with no test file, the mutation pass by hand, "
-                 f"each as {{mutant, test, result, answer}}"])
-    test_rule = ("one of the unit's Affects test files, by its path or as `path::name`"
-                 if by_hand else "a `path::name` in one of the unit's Affects test files")
+                [say("    {lane_report_file} - the mutation pass above, the report the runner "
+                     "command writes there, which `sprint lane land` records through --mutants-from",
+                     lane_report_file=trusted(_lane_report_file(uid), "place")),
+                 say("    {mutants} - for a mutant the runner cannot run, recorded beside the report "
+                     "through --mutants, or for a unit with no test file, the mutation pass by hand, "
+                     "each as {{mutant, test, result, answer}}", mutants=trusted(mutants, "place"))])
+    test_rule = (say("one of the unit's Affects test files, by its path or as `path::name`")
+                 if by_hand else say("a `path::name` in one of the unit's Affects test files"))
     surfaces = [*required, *optional]
     if outside:
-        surfaces = [required[0], *critic.CLAIM_SURFACES,
-                    *(["each changelog fragment and page in the block below, by its path"]
+        surfaces = [say(critic.COMMIT_SURFACE), *(say(c) for c in critic.CLAIM_SURFACES),
+                    *([say("each changelog fragment and page in the block below, by its path")]
                       if len(surfaces) > 1 + len(critic.CLAIM_SURFACES) else [])]
-    lines = [f"Then, for {uid} (the scripts are in {SKILL_ROOT / 'scripts'}):",
+    lines = [say("Then, for {uid} (the scripts are in {skill_root}):", uid=uid,
+                 skill_root=trusted(SKILL_ROOT / 'scripts', "place")),
              # dry: a builder's run writes nothing into the unit's own file, outside its Affects
-             f"  Run its criteria: verify_ac.py run --id {uid} --dry-run",
-             f"  Hand in, under {LANE_HAND_IN}/ at the project root:",
-             f"    {claims} - the claim inventory above, each as {{surface, claim, ruling}}",
-             *([f"    {approach} - the approach note, "
+             say("  Run its criteria: verify_ac.py run --id {uid} --dry-run", uid=uid),
+             say("  Hand in, under {lane_hand_in}/ at the project root:",
+                 lane_hand_in=say(LANE_HAND_IN)),
+             say("    {claims} - the claim inventory above, each as {{surface, claim, ruling}}",
+                 claims=trusted(claims, "place")),
+             *([say("    {approach} - the approach note, ", approach=trusted(approach, "place"))
                 + ("" if approach.startswith(f"{LANE_HAND_IN}/") else
-                   "at your worktree's top, outside the folder above, ")
-                + "written first under its five headings and agreed by a GO before any code"]
+                   say("at your worktree's top, outside the folder above, "))
+                + say("written first under its five headings and agreed by a GO before any code")]
                if approach else []),
              *mutation,
-             f"    The values the record accepts, word for word, and no others - surface: "
-             f"{'; '.join(surfaces)}; ruling: {', '.join(critic.CLAIM_RULINGS)}, "
-             f"bare, the evidence in the claim; result: {', '.join(critic.MUTANT_RESULTS)}"
-             + (f"; each mutant's test: {test_rule}, "
-                f"{'the test files in the block below' if outside else ', '.join(tests)}"
+             say("    The values the record accepts, word for word, and no others - surface: "
+                 "{surfaces}; ruling: {claim_rulings}, "
+                 "bare, the evidence in the claim; result: {mutant_results}",
+                 surfaces='; '.join(surfaces),
+                 claim_rulings=trusted(', '.join(critic.CLAIM_RULINGS), "word"),
+                 mutant_results=trusted(', '.join(critic.MUTANT_RESULTS), "word"))
+             + (say("; each mutant's test: {test_rule}, "
+                    "{tests}", test_rule=test_rule,
+                    tests=say('the test files in the block below') if outside else ', '.join(tests))
                 if tests else ""),
-             f"    {LANE_HAND_IN}/commit-msg.txt - the commit message, naming {uid} in its "
-             f"subject, written last",
+             say(f"    {LANE_HAND_IN}/commit-msg.txt - the commit message, naming {{uid}} in its "
+                 "subject, written last", uid=uid),
              *_commit_message_rules(uid, affects),
              (_claim_surface_rules(required, affects) if not outside or not required[1:] else
-              "  Claim-surface rules: a claim from each changelog fragment in the block below is "
-              "required; a .py path is never a claim surface."),
-             f"  Before handing back, stage your changes and run `python3 "
-             f"{SKILL_ROOT / 'scripts'}/gate.py --root . --suite-decision --staged`, the "
-             f"commit hook's own selection: run every module it selects, not only the unit's "
-             f"own."]
-    add = f"    git add -- {' '.join(shlex.quote(p) for p in affects)}"
+              say("  Claim-surface rules: a claim from each changelog fragment in the block below is "
+                  "required; a .py path is never a claim surface.")),
+             say("  Before handing back, stage your changes and run `python3 "
+                 "{skill_root}/gate.py --root . --suite-decision --staged`, the "
+                 "commit hook's own selection: run every module it selects, not only the unit's "
+                 "own.", skill_root=trusted(SKILL_ROOT / 'scripts', "place"))]
+    add = say("    git add -- {paths}", paths=' '.join(shlex.quote(p) for p in affects))
     pages = [p for p in optional if p not in critic.CLAIM_SURFACES]
     staged = [outside_text.fence([
         *(f"{label}: {', '.join(paths)}" for label, paths in
           (("Changelog fragments", required[1:]), ("Pages", pages), ("Test files", tests)) if paths),
-        add.strip()], outside.get("sources"))] if outside else [add]
+        outside_text.plain(add).strip()], outside.get("sources"))] if outside else [add]
     if not affects:
-        lines.append(f"  Stage: {uid} declares no Affects, so there is no path to stage - "
-                     f"declare them first.")
+        lines.append(say("  Stage: {uid} declares no Affects, so there is no path to stage - "
+                         "declare them first.", uid=uid))
     elif main_checkout:
-        lines += [f"  Stage exactly the Affects above in the main checkout, and stop - `sprint "
-                  f"lane land` lands only a worktree, so the orchestrator commits them, with "
-                  f"{uid} in the commit subject:", *staged]
+        lines += [say("  Stage exactly the Affects above in the main checkout, and stop - `sprint "
+                      "lane land` lands only a worktree, so the orchestrator commits them, with "
+                      "{uid} in the commit subject:", uid=uid), *staged]
     else:
-        lines += [f"  Stage exactly the Affects above, and stop - `sprint lane land` commits "
-                  f"them, with {uid} in the commit subject:", *staged]
+        lines += [say("  Stage exactly the Affects above, and stop - `sprint lane land` commits "
+                      "them, with {uid} in the commit subject:", uid=uid), *staged]
     if main_checkout:
-        return [*lines, f"  Do not commit and do not record the self-check: the orchestrator "
-                        f"commits from {LANE_HAND_IN}/ and records it.",
+        return [*lines, say("  Do not commit and do not record the self-check: the orchestrator "
+                            "commits from {lane_hand_in}/ and records it.",
+                            lane_hand_in=say(LANE_HAND_IN)),
                 _lane_budget_line(uid, points), _lane_hand_back_line()]
-    return [*lines, f"  Do not commit and do not record the self-check: `sprint lane land` "
-                    f"commits from {LANE_HAND_IN}/.",
+    return [*lines, say("  Do not commit and do not record the self-check: `sprint lane land` "
+                        "commits from {lane_hand_in}/.", lane_hand_in=say(LANE_HAND_IN)),
             _lane_budget_line(uid, points), _lane_hand_back_line()]
 
 
@@ -11065,6 +11145,11 @@ def _worktree_behind(root) -> str:
         return ""
     head, tip = (_git(root, "rev-parse", "--short", r) for r in ("HEAD", ref))
     branch = ref.removeprefix("refs/heads/")
+    if outside_text.held(root):
+        return (f"WARNING this worktree's HEAD {head.stdout.strip()} is not a descendant of "
+                f"{tip.stdout.strip()}, the main worktree's tip, so the unit briefed here may be "
+                f"older than the one there: run `git merge --ff-only {tip.stdout.strip()}` in "
+                f"this worktree, then brief it again")
     return (f"WARNING this worktree's HEAD {head.stdout.strip()} is not a descendant of "
             f"{branch} at {tip.stdout.strip()} in the main worktree {main}, so the unit briefed "
             f"here may be older than the one there: run `git merge --ff-only {branch}` in this "
@@ -12508,7 +12593,8 @@ def cmd_lane(args: argparse.Namespace) -> int:
         except persona_resolve.RenderError as exc:
             # The building seat's project card the persona standard refuses: no brief is
             # issued and nothing is recorded, and the shipped card does not stand in.
-            print(f"sprint lane {args.action} refused: {exc}", file=sys.stderr)
+            print(outside_text.refusal(root, f"sprint lane {args.action} refused", exc),
+                  file=sys.stderr)
             return 2
         if args.action == "run" and dispatch["refused"]:
             for ref in dispatch["refused"]:
@@ -16061,30 +16147,33 @@ def _compose_seat_brief(plan: dict, goal: str | None, injected: dict | None = No
     ungroomed = bd.get("ungroomed") or []
     clusters = bd.get("clusters") or []
     end = plan.get("reachable_end_state") or {}
-    goal_line = f"Sprint Goal: {goal or '(none set)'}"
+    goal_line = say("Sprint Goal: {goal}", goal=goal or say('(none set)'))
     lines = [*([] if fenced else [goal_line]),
-             f"Batch: {plan.get('count', 0)} unit(s), order={plan.get('order', '?')}"]
+             say("Batch: {count} unit(s), order={order}", count=plan.get('count', 0),
+                 order=trusted(plan.get('order', '?'), "given"))]
     if ungroomed:
         ids = ", ".join(str(u.get("id", "?")) for u in ungroomed)
-        lines.append(f"Placeholder/ungroomed ACs: {ids} - unauthored acceptance criteria the "
-                     f"first live review must not read as specified")
+        lines.append(say("Placeholder/ungroomed ACs: {ids} - unauthored acceptance criteria the "
+                         "first live review must not read as specified", ids=ids))
     else:
-        lines.append("Placeholder/ungroomed ACs: none - every unit is groomed")
+        lines.append(say("Placeholder/ungroomed ACs: none - every unit is groomed"))
     if clusters:
         joined = "; ".join(", ".join(c.get("units", [])) for c in clusters)
-        lines.append(f"Shared-file clusters (NOT independently parallel): {joined}")
+        lines.append(say("Shared-file clusters (NOT independently parallel): {joined}",
+                         joined=joined))
     else:
-        lines.append("Shared-file clusters: none")
-    told = [f"Reachable end state: {end.get('state', '?')} - {end.get('basis', '')}",
+        lines.append(say("Shared-file clusters: none"))
+    told = [say("Reachable end state: {state} - {basis}", state=end.get('state', '?'),
+                basis=end.get('basis', '')),
             *(served or [])]
     # The failure classes injected at review, and only those: the review is the pass most likely
     # to catch a repeat, so it must know what has been repeating. An absence is reported too - a
     # reviewer who is not told there are none assumes they were given them.
     told.extend(lessons.render_phase(injected or {"phase": "review"}))
     if fenced:
-        return "\n".join(["The Sprint Goal, what it serves, the reachable end state and the "
-                          "lessons for review are in the fenced block below.",
-                          outside_text.RULE, *lines, outside_text.fence([goal_line, *told])])
+        return "\n".join([say("The Sprint Goal, what it serves, the reachable end state and the "
+                              "lessons for review are in the fenced block below."),
+                          say(outside_text.RULE), *lines, outside_text.fence([goal_line, *told])])
     return "\n".join(lines + told)
 
 
@@ -16175,6 +16264,7 @@ def _persisted_plan_is_stale(root: Path, plan: dict) -> str | None:
     return None
 
 
+@outside_text.one_way_out(rule=True)
 def seat_brief(repo_root: Path | str, worklist: str | None = None,
                goal: str | None = None, seat: str | None = None,
                include_low: bool = False) -> str:
@@ -16200,12 +16290,14 @@ def seat_brief(repo_root: Path | str, worklist: str | None = None,
     if not current:
         return body
     if card is not None:
-        return (f"You are the {seat} review seat. Read and adopt the charter at\n{card} (the "
-                f"review render). It frames how you read the goal and the batch below; they are "
-                f"the record, and your stance never overrides them.\n\n{body}")
-    return (f"{body}\nReview seats: {', '.join(persona_resolve.seat_roster(root))} - this brief "
-            f"frames none of them; brief each through its own card with "
-            f"`sprint.py goal-review brief --seat <role>`.")
+        return (say("You are the {seat} review seat. Read and adopt the charter at\n{card} (the "
+                    "review render). It frames how you read the goal and the batch below; they are "
+                    "the record, and your stance never overrides them.\n\n{body}",
+                    seat=trusted(seat, "seat"), card=trusted(card, "seat"), body=body))
+    return (say("{body}\nReview seats: {seat_roster} - this brief "
+                "frames none of them; brief each through its own card with "
+                "`sprint.py goal-review brief --seat <role>`.", body=body,
+                seat_roster=trusted(', '.join(persona_resolve.seat_roster(root)), "seat")))
 
 
 def _seat_brief_body(root: Path, worklist: str | None, goal: str | None,
@@ -16349,10 +16441,10 @@ def cmd_goal_review(args) -> int:
                               include_low=getattr(args, "include_low", False))
         except (persona_resolve.UnknownSeat, persona_resolve.RenderError) as exc:
             # RenderError: the seat's project card the persona standard refuses.
-            print(f"goal-review brief refused: {exc}", file=sys.stderr)
+            print(outside_text.refusal(root, "goal-review brief refused", exc), file=sys.stderr)
             return 2
         except (OSError, ValueError) as exc:  # a batch no plan could read
-            print(f"goal-review brief refused: {exc}", file=sys.stderr)
+            print(outside_text.refusal(root, "goal-review brief refused", exc), file=sys.stderr)
             return 2
         print(text)
         return 0
@@ -17020,6 +17112,15 @@ def cmd_resume(args: argparse.Namespace) -> int:
         return 2
     if fresh_session_check(root, "resume"):
         return 2
+    if outside_text.held(root) and not resume_brief.is_fenced(text):
+        try:
+            text = resume_brief.again(root, text)
+        except resume_brief.ResumeError as exc:
+            print(f"resume: {exc}", file=sys.stderr)
+            return 2
+        brief = resume_brief.parse(text)
+        print("resume: the saved brief was written before this project was read as holding text "
+              "from outside it, so it is composed again here", file=sys.stderr)
     print(text, end="" if text.endswith("\n") else "\n")
     print()
     print(f"resume: next action (rung {step.rung}, {step.kind}): {step.text}")
