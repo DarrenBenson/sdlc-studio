@@ -15,7 +15,7 @@ ran in, so the table cannot show it; CR0743 adds that record.
 ## The runs
 
 <!-- BEGIN GENERATED -->
-The newest report this page covers is RPT0070, signed at 2026-12-21T09:03:55Z.
+The newest report this page covers is RPT0074, signed at 2026-12-23T07:36:27Z.
 
 Each column reads one field of the report its row names:
 
@@ -31,6 +31,10 @@ Each column reads one field of the report its row names:
 
 | Run | Report | Goal verdict | Verdict note | Dollars per point | Model | Harness | Hours to signature | Signed by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| RUN-01MAGDKE | RPT0074 | Judged achieved | - | $1.63 | claude-opus-5-6 | claude | 0.0 | Darren Benson (entered under delegation, authorised by decision D0743) |
+| RUN-01MAESWE | RPT0073 | Judged partial | The four held approvals are complete. Every copy of six or more words that the reviewers could build is fenced and every small change closes only on the code its review read, but a paraphrase cannot be detected and BG2175 lets an edit made before a run takes the unit go unread | $2.30 | claude-opus-5-6 | claude | 0.1 | Darren Benson (entered under delegation, authorised by decision D0743) |
+| RUN-01MAE0K0 | RPT0072 | Judged partial | The small-change path runs end to end (US1047 to US1051), a unit's own outside text is fenced and refused unnamed (US1391 to US1393), and the report states each reviewer model family (US1242). The three goal seats judged it partial: another external unit's text reaches a brief through FILE HISTORY (BG2142), a small fix can close over code changed after its approval (BG2143), and most of this run's reviews record no model (BG2144). US1219, US1240, US1241 and BG2108 still owe a second approval. US1241 AC4's wording is the coordinator's provisional pick, not Darren's ruling | $1.38 | claude-haiku-5-5, claude-opus-5-6, claude-sonnet-5-5, claude-sonnet-5-6 | claude | 0.0 | Darren Benson (entered under delegation, authorised by decision D0743) |
+| RUN-01MABYM7 | RPT0071 | Judged partial | Native agents render from one source (US1477-US1479) and the evidence lane records dated runs, with Copilot CLI and Codex recorded as not run because they are not installed here. The plugin goal is not met: the Claude Code plugin loads no skill from a checkout without symlinks (BG2120) and US1474/US1475 return to the backlog; the reviewer-family follow-ons (US1240-US1242) and US1421 were not built because builder worktrees were refused on this host. US1473's AC3 was reworded under a provisional pick made for Darren Benson while he was away, not his ruling. | $1.69 | claude-opus-5-5, claude-sonnet-5-5 | claude | 0.0 | Darren Benson (entered under delegation, authorised by decision D0743) |
 | RUN-01MAAV49 | RPT0070 | Judged partial | Every planned unit but US1473 landed Done or Fixed on independent review and the bugs open at the start are all fixed, but the push gate has not judged main: devserver1 was unreachable all run and the local boundary suite ran agentbox01 out of memory, and five new Low bugs (BG2105, BG2108 to BG2111) were filed and carried. | $0.8331 | claude-opus-5-5, claude-sonnet-5-5 | not recorded | 0.0 | Darren Benson |
 | RUN-01MA5K5R | RPT0069 | Judged partial | 18 of 20 units Fixed; BG2087 and BG2095 carried (to BG2099, Fixed, and BG2101); four Low bugs open, under the bar of ten; three seats judged the clause partial | $2.49 | claude-opus-5-5, claude-sonnet-5-5 | not recorded | 0.0 | Darren Benson (entered under delegation, authorised by decision D0737) |
 | RUN-01MA2AYC | RPT0068 | Judged achieved | - | $2.29 | claude-opus-5-5, claude-sonnet-5-5 | not recorded | 0.0 | Darren Benson (entered under delegation, authorised by decision D0733) |
