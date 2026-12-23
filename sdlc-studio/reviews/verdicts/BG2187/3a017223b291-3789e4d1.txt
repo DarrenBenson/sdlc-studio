@@ -1,0 +1,8 @@
+UNIT: BG2187
+BRIEF: 3a017223b291-3789e4d1
+VERDICT: REJECT
+ISSUES: [new] AC1 is not met, the dispatch still prints a brief command that is refused for want of a seat card (sprint.py:12184). `known` is read from `critic._seat_cards`, which takes any role a legacy `personas/amigos` card declares, while `critic.py brief` finds a legacy card only by the file name `<seat>.md`. Executed: with `personas/amigos/kim.md` declaring role `security` and a REJECT from `x (security)`, the dispatch prints `critic.py brief --unit US0901 --seat security`, which exits 2 with "no seat card for 'security'", the bug's own refusal. 2ec962db8 printed it too, and it is on this bug's Reach. `persona_resolve.seat_roster` alone would wrongly drop `amigos/security.md`, which the brief accepts, so the resolver the brief uses should be the one asked;
+[pre-existing] a seat whose project card breaks the persona standard, such as one with no review render, also gets a command that exits 2. The seat is real and the refusal names the card and its repair, so it does not hold this unit (persona_resolve.py `_judge`);
+[gap] no test holds a project's own seat: reading `known` from the shipped seats alone leaves the class green, and would then say a `security` reviewer names no seat (sprint.py:12184, test_sprint.py:20288)
+BLOCKING: [new] AC1 is not met, the dispatch still prints a brief command that is refused for want of a seat card
+RULINGS: The reported case is fixed: a REJECT from `Sam` prints who must approve the repair and no command, alone, beside a qa REJECT and with a second reviewer who names no seat, and the line goes once Sam approves. Always treating the reviewer as a seat turns the new test red. The class passes unmutated, 11 tests.

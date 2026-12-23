@@ -1,0 +1,7 @@
+UNIT: BG2186
+BRIEF: 1a7c3a5bb6ec-0b4ec260
+VERDICT: APPROVE
+ISSUES: [gap] when a refused move's verdict cannot be withdrawn because the ledger lock times out, the row stands with its model unknown and the model warning is not printed (transition.py:2179). The command does name the row, say it still stands and tell the reader to remove it, so it is not silent. Shown with an injected lock timeout;
+[pre-existing] `critic.py record` and `artifact.py close` leave a row with an unknown model and no warning when a capped REJECT is written and its carry then fails: record returns on CarryFailed before the warning (critic.py:8646-8649), and close catches only ValueError (artifact.py:1956). Shown with an injected carry failure, outside this bug's Reach, and this commit does not touch either
+BLOCKING: none
+RULINGS: Executed through `transition.py set`: a move that fails after its status write with an OSError, a KeyboardInterrupt, a RuntimeError or a ValueError keeps the row and warns exactly once, as do a successful move, a failed carry, and both failures together. A refused move withdraws the row and warns of nothing. With the condition always false or always true a test goes red, and the class passes unmutated, 8 tests.

@@ -1,6 +1,6 @@
 # BG2185: A copy of outside text with curly quotes or non-breaking hyphens is not fenced, and the page does not say so
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/reference-story.md, .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py, changelog.d/BG2185.md
@@ -34,10 +34,13 @@ Fold typographic quotes, apostrophes and hyphens to their plain forms on both si
 
 - [ ] **AC1 (invariant)** A copy that differs from outside text only in typographic quotes or hyphens is fenced
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_in_typographic_marks_is_fenced
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC2** The behaviour described is corrected: `critic.external_quoted` compares words, and an apostrophe or hyphen swapped for its typographic twin (U+2019, `&rsquo;`, U+2011) changes the word.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_in_typographic_marks_is_fenced
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC3** The proposed fix lands, pinned by a test: Fold typographic quotes, apostrophes and hyphens to their plain forms on both sides before the words are compared.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_dash_between_words_ends_a_word
+  - **Verified:** yes (2026-12-23)
 
 ## Revision History
 

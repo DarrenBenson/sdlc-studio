@@ -1,0 +1,16 @@
+{
+  "unit": "BG2186",
+  "digest": "86e5f621dbb3baf9 at 3e108ca51191",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5low4/BG2186-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "a kept row is not warned of",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "if _status_on_disk(args.root, aid) != start:  # past",
+      "new": "if False:  # past",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_a_close_that_fails_with_its_row_kept_warns",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

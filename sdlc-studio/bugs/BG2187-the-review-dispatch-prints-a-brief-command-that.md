@@ -45,3 +45,4 @@ For a reviewer with no seat, say that their REJECT stands and name them, and pri
 | --- | --- | --- |
 | 2026-12-23 | sdlc-studio | Filed |
 | 2026-12-23 | Claude (v6.8 cut run) | Groomed: each criterion given its test |
+| 2026-12-23 | Claude (v6.8 cut run) | Round 1 repair: the dispatch asks the resolver the brief uses, so a role only a legacy card declares prints no command |

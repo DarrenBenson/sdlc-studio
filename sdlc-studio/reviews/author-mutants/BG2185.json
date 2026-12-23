@@ -1,7 +1,7 @@
 {
   "unit": "BG2185",
-  "digest": "299b0e9cef734721 at 2ec962db89d2",
-  "report": "sdlc-studio/.local/lane/landed/lane-r5low3/BG2185-mutation-edits.json",
+  "digest": "6acf220ad11ce60e at 3e108ca51191",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5low4/BG2185-mutation-edits.json",
   "mutants": [
     {
       "mutant": "the marks are compared as they are written",
@@ -13,18 +13,27 @@
       "answer": ""
     },
     {
-      "mutant": "an en dash inside a word ends it",
+      "mutant": "one twin is left out",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "_EN_DASH_WITHIN.sub(\"-\", plain)",
-      "new": "plain",
+      "old": "\\u02bb\\u02bc",
+      "new": "\\u02bc",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_in_typographic_marks_is_fenced",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "the page does not name a mark left out",
+      "mutant": "an en dash inside a word is a hyphen",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "\"\\u058a\\u2010\\u2011",
+      "new": "\"\\u2013\\u058a\\u2010\\u2011",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_dash_between_words_ends_a_word",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the page does not name the dash limit",
       "file": ".claude/skills/sdlc-studio/reference-story.md",
-      "old": " Nor is an apostrophe or a hyphen left out of a\nword.",
+      "old": ", or a dash put in a hyphen's place",
       "new": "",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_in_typographic_marks_is_fenced",
       "result": "killed",

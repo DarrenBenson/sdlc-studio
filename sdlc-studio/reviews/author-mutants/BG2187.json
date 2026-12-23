@@ -1,0 +1,16 @@
+{
+  "unit": "BG2187",
+  "digest": "42b1d9f92dd0104d at 3e108ca51191",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5low4/BG2187-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the reviewer's id is printed as a seat",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "\"named\": seat in known",
+      "new": "\"named\": True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_a_reject_from_no_seat_prints_no_brief_command",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

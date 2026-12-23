@@ -1,6 +1,6 @@
 # BG2186: A close that fails after its status write keeps an unknown reviewer model and does not warn
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py, changelog.d/BG2186.md
@@ -33,10 +33,13 @@ Warn wherever the row is kept: after the attempt, for each id whose verdict row 
 
 - [ ] **AC1 (invariant)** A verdict row left with an unknown model is always warned of by the command that wrote it
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_a_close_that_fails_with_its_row_kept_warns
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC2** The behaviour described is corrected: `transition.py set --verdict` warns of an unknown reviewer model when the move succeeds or only its carry fails.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_a_close_that_fails_with_its_row_kept_warns
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC3** The proposed fix lands, pinned by a test: Warn wherever the row is kept: after the attempt, for each id whose verdict row still stands.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_a_close_that_fails_with_its_row_kept_warns
+  - **Verified:** yes (2026-12-23)
 
 ## Revision History
 
