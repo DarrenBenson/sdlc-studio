@@ -1,6 +1,6 @@
 # BG2157: The unknown reviewer model warning names a remedy that cannot correct the row
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/verdict_provenance.py, .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py, changelog.d/BG2157.md
@@ -34,10 +34,13 @@ Say that the flag belongs on the next record, or give a route that corrects the 
 
 - [ ] **AC1 (invariant)** A warning never names a remedy that is refused or that spends a review round
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_the_warning_names_no_step_the_ledger_refuses
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC2** The behaviour described is corrected: The warning prints after the verdict row is written and says to name the model with `critic.py record --reviewer-model <id>`.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_the_warning_names_no_step_the_ledger_refuses
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC3** The proposed fix lands, pinned by a test: Say that the flag belongs on the next record, or give a route that corrects the row without a new round.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_the_warning_names_no_step_the_ledger_refuses
+  - **Verified:** yes (2026-12-23)
 
 ## Revision History
 

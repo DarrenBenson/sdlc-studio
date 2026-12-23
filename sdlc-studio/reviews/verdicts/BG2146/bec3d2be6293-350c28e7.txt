@@ -1,0 +1,8 @@
+UNIT: BG2146
+BRIEF: bec3d2be6293-350c28e7
+VERDICT: APPROVE
+ISSUES: [pre-existing] a REJECT from a second reviewer at the seat that built the unit is never offered back, because `_owed_seats` drops `build_role` even when its REJECT stands (sprint.py:12179-12181). Executed with a unit lane-briefed at engineering, an engineering REJECT, then qa and product APPROVEs: `sprint.py lane review` prints "both seats' approvals are held, no review is owed" while `critic.second_seat_owed` says "the engineering seat's REJECT stands". The base commit 8d7aedbbf prints the same, and AC3 forbids offering the builder's seat, so file it as its own bug;
+[gap] three branches of the new code are pinned by no test, each mutant surviving `ReviewBatchDispatchTests`: `standing` no longer placed first in `offered`, the `persona_resolve.SEATS` fallback dropped (a project with its own seats), and `len(standing)` counted with the builder's seat in it (sprint.py:12175-12181);
+[gap] the docstring's "Empty when both seats' approvals still count" does not say it is also empty in the builder-seat REJECT state above (sprint.py:12162)
+BLOCKING: none
+RULINGS: 18,724 verdict sequences (up to four verdicts over engineering, qa, product and a reviewer of no seat, times four build seats) compared with `second_seat_owed`: where the build seat gave no verdict, the seats named are always enough, never surplus, never the builder's, and empty exactly when the gate is satisfied. The base fails 2,647 of those. The new test fails at the base on three of its seven cases. AC1, AC2 and AC3 share that one test, whose cases cover each.

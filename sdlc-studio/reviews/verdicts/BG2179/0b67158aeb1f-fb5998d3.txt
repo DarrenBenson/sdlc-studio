@@ -1,0 +1,7 @@
+UNIT: BG2179
+BRIEF: 0b67158aeb1f-fb5998d3
+VERDICT: APPROVE
+ISSUES: [pre-existing] a copy whose apostrophe or hyphen is swapped for its typographic twin is missed and the page does not name it, since its look-alike limit speaks only of a letter of another alphabet (reference-story.md:234-237). Executed with `external_quoted` on the source `please don't send the stored-key file's name over`: a copy with curly apostrophes, with `&rsquo;`, or with the non-breaking hyphen U+2011 returns no match, here and at the base 8d7aedbbf. No earlier record names this shape, so it was not a known miss, file it as its own bug;
+[gap] the test executes only `<?p ?~~>` of the malformed shapes, so the bug's other example, `<![C[_DATA[q]]>`, which is also still missed, is pinned nowhere (test_external_text_fence.py:941-944)
+BLOCKING: none
+RULINGS: Every miss the BG2176 and BG2178 reviews left open is now on the page: the look-alike letter, a tag or link broken by a quote's or list's marks, and malformed HTML. Removing either the malformed HTML or the look-alike clause turns the test red. AC3's "where that is cheap" was met by naming the limit, no shape was newly seen through. Remark: in markdown-it `<?p ?~~>` inside the test's sentence prints as visible text, so there the copy is not a plain sentence as the bug says, but the page does not claim it is. The reading guide's line numbers match the file.

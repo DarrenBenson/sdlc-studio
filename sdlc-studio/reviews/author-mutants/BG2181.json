@@ -1,0 +1,16 @@
+{
+  "unit": "BG2181",
+  "digest": "3ddc2e0a9deab2f1 at cacdedbe7b87",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5low/BG2181-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "a bare off is the default",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "value = \"off\" if value is False else",
+      "new": "value = default if value is False else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_setting.py::ReviewerFamilyTests::test_an_unrecognised_value_is_refused_not_read_as_off",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

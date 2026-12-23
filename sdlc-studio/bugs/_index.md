@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 14 |
+| Open | 12 |
 | In Progress | 0 |
-| Fixed | 1687 |
+| Fixed | 1691 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2182** |
+| **Total** | **2184** |
 
 ## All Bugs
 
@@ -398,7 +398,7 @@
 | [BG2143](BG2143-a-small-fix-closes-on-an-approval-given.md) | A small fix closes on an approval given before its code changed again, with its criterion never run | Fixed | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2144](BG2144-a-verdict-file-written-from-a-script-records.md) | A verdict file written from a script records its reviewer model as unknown | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2145](BG2145-an-unrelated-production-commit-after-a-small-fix.md) | An unrelated production commit after a small fix starts pushes the fix off the short path | Fixed | Low | 2026-12-22 | 2026-12-22 |
-| [BG2146](BG2146-the-review-dispatch-misstates-which-seats-a-high.md) | The review dispatch misstates which seats a high-risk unit still owes in two rare states | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2146](BG2146-the-review-dispatch-misstates-which-seats-a-high.md) | The review dispatch misstates which seats a high-risk unit still owes in two rare states | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2147](BG2147-a-release-s-evidence-pack-leaves-out-every.md) | A release's evidence pack leaves out every fix that took the small-change path, and does not say so | Fixed | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2148](BG2148-ci-reuse-lets-the-release-verify-pass-a.md) | CI reuse lets the release verify pass a story with no verifier or a deleted test | Fixed | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2149](BG2149-a-high-risk-unit-closes-on-one-review.md) | A high-risk unit closes on one review seat through the small-change path | Fixed | Medium | 2026-12-22 | 2026-12-22 |
@@ -409,7 +409,7 @@
 | [BG2154](BG2154-three-refusals-on-an-unreadable-record-have-no.md) | Three refusals on an unreadable record have no test that fails without them | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2155](BG2155-no-persona-or-seat-card-has-a-recorded.md) | No persona or seat card has a recorded review, and nothing records that they were deferred | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2156](BG2156-the-prd-trd-tsd-and-help-pages-do.md) | The PRD, TRD, TSD and help pages do not describe what 6.8 ships | Fixed | Low | 2026-12-22 | 2026-12-22 |
-| [BG2157](BG2157-the-unknown-reviewer-model-warning-names-a-remedy.md) | The unknown reviewer model warning names a remedy that cannot correct the row | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2157](BG2157-the-unknown-reviewer-model-warning-names-a-remedy.md) | The unknown reviewer model warning names a remedy that cannot correct the row | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2158](BG2158-a-rejected-small-change-that-is-repaired-and.md) | A rejected small change that is repaired and approved has no review round left for a second seat | Fixed | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2159](BG2159-the-gate-host-s-release-gate-can-run.md) | The gate host's release gate can run changed-only, and its green is recorded with no mode | Fixed | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2160](BG2160-bg2142-did-not-converge-in-review-round-2.md) | BG2142 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
@@ -431,11 +431,13 @@
 | [BG2176](BG2176-a-copy-of-outside-text-with-invisible-characters.md) | A copy of outside text with invisible characters inside its words prints outside the fence | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2177](BG2177-the-small-change-page-says-any-undeclared-file.md) | The small-change page says any undeclared file rules a change out, and the check counts production files only | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2178](BG2178-bg2176-did-not-converge-in-review-round-2.md) | BG2176 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
-| [BG2179](BG2179-the-outside-text-page-states-its-limits-and.md) | The outside-text page states its limits and leaves out malformed HTML | Open | Low | 2026-12-23 | 2026-12-23 |
+| [BG2179](BG2179-the-outside-text-page-states-its-limits-and.md) | The outside-text page states its limits and leaves out malformed HTML | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2180](BG2180-the-outside-text-test-file-takes-over-three.md) | The outside-text test file takes over three times as long as it did before run 5's last fixes | Open | Low | 2026-12-23 | 2026-12-23 |
-| [BG2181](BG2181-the-reviewer-family-setting-reads-off-as-any.md) | The reviewer family setting reads off as any, though the page says such a value is refused | Open | Low | 2026-12-23 | 2026-12-23 |
+| [BG2181](BG2181-the-reviewer-family-setting-reads-off-as-any.md) | The reviewer family setting reads off as any, though the page says such a value is refused | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2182](BG2182-two-routes-that-record-a-review-cannot-name.md) | Three routes that record a review cannot name its model, and two do not say so | Open | Low | 2026-12-23 | 2026-12-23 |
 | [BG2183](BG2183-a-small-change-closes-on-criteria-that-were.md) | A small change closes on criteria that were changed after its review approved it | Open | Low | 2026-12-23 | 2026-12-23 |
+| [BG2184](BG2184-the-review-dispatch-says-no-review-is-owed.md) | The review dispatch says no review is owed while a REJECT from the builder's own seat stands | Open | Low | 2026-12-23 | 2026-12-23 |
+| [BG2185](BG2185-a-copy-of-outside-text-with-curly-quotes.md) | A copy of outside text with curly quotes or non-breaking hyphens is not fenced, and the page does not say so | Open | Low | 2026-12-23 | 2026-12-23 |
 
 ## Archived Releases
 

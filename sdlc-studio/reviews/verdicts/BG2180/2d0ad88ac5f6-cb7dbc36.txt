@@ -1,0 +1,8 @@
+UNIT: BG2180
+BRIEF: 2d0ad88ac5f6-cb7dbc36
+VERDICT: REJECT
+ISSUES: [regression] a held run of one word is never cut out as the tools' own, so the speed-up changes which text is fenced (critic.py:6093-6096). `pairs` holds `run[:2]`, a one-word tuple for such a run, which no pair of shipped words equals, and `_runs` gives one when a short title or finding is otherwise letters before quotes. Executed: with an external story titled `'b' or 'f'`, `external_sources` of an unrelated project story titled `Save or load a widget and close it` returns `[]` at 6fe8952ab and `['US0001']` at cacdedbe7, so any unit saying `or` is taken as external, and with the title `'b' 'f' status` each line of the project's own text saying `status` is put in a fence. A one-word run needs its own lookup, with a test;
+[gap] the word cache on `_part_words` is pinned by no test: with `lru_cache` removed the AC1 test stays green (critic.py:5959);
+[gap] AC2 and AC3 name a test that does not hold the once-per-source reading: with `corpus_cache()` taken off its first loop it still passes, in 55 s (test_external_text_fence.py:886)
+BLOCKING: [regression] a held run of one word is never cut out as the tools' own
+RULINGS: Apart from one-word runs no change was found. Over the same source files `_shipped_words` is identical at both commits, and 50 real artefacts each taken as external gave identical runs and identical fenced output over five texts each. The whole file passed, 29 tests in 211 s with other work running, and reading the shipped text fell from 1.36 s to 0.70 s, so the changelog's figures hold. Cutting every run, or none, turns the AC1 test red.

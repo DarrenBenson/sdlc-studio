@@ -1,0 +1,16 @@
+{
+  "unit": "BG2157",
+  "digest": "73540800399fc576 at cacdedbe7b87",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5low/BG2157-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the warning asks for the same verdict again",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/verdict_provenance.py",
+      "old": "This row stays as it is: give `--reviewer-model <id>` with the \"\n            f\"next verdict you record\")",
+      "new": "Name it with `critic.py record --reviewer-model <id>` \"\n            f\"\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_the_warning_names_no_step_the_ledger_refuses",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

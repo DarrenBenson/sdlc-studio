@@ -1,0 +1,34 @@
+{
+  "unit": "BG2146",
+  "digest": "1485a30d5d00a0d1 at cacdedbe7b87",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5low/BG2146-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "only the first pair is offered",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "second_review_seat(root, build_role),\n               *review_seats(root)[0], *persona_resolve.SEATS]",
+      "new": "second_review_seat(root, build_role)]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_the_seats_owed_are_those_the_closing_gate_still_needs",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a surplus seat is asked",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "for seat in seats[:max(short, len([x for x in standing if x != build_role]))]:",
+      "new": "for seat in seats[:2]:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_the_seats_owed_are_those_the_closing_gate_still_needs",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a standing REJECT is left out",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "for seat in seats[:max(short, len([x for x in standing if x != build_role]))]:",
+      "new": "for seat in seats[:short]:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_the_seats_owed_are_those_the_closing_gate_still_needs",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

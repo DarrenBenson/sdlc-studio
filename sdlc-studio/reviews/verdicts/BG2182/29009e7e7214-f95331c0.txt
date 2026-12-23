@@ -1,0 +1,8 @@
+UNIT: BG2182
+BRIEF: 29009e7e7214-f95331c0
+VERDICT: REJECT
+ISSUES: [new] `artifact.py close` and `transition.py set` write `--reviewer-model` into the row unchecked, where `critic.py record` holds it to a plain id (artifact.py:1951, transition.py:2130, the check at critic.py:8534-8541). Executed on both closes: `--reviewer-model '<model id>'`, the placeholder a brief prints, records the model as `<model` with no warning, against AC1, where `record` writes `unknown` and warns. `'claude opus 5'` records `claude`, and `'gpt-5 family-waiver:D9'` records a family waiver D9 nobody gave. With `reviewer_family: different`, `'gpt-5.4 author-model:claude-x'` passes the family check. `record` refuses each of these three with nothing written;
+[gap] `transition.py set` warns before the gated move, so a refused close says the model "is recorded as unknown" and "This row stays as it is" when no row is left (transition.py:2131-2134). Executed with `--status Done` on an unverified story: exit 1, the warning printed, the ledger empty;
+[gap] the test does not assert the warning on the `lane accept` route: with the line that passes record's warnings on disabled it stays green (lib/lanes.py:2318)
+BLOCKING: [new] `artifact.py close` and `transition.py set` write `--reviewer-model` into the row unchecked
+RULINGS: With a plain id all three commands record it, and without one all three warn. Dropping the flag, the source or the warning on either close, or the flag on `lane accept`, turns the test red. `lane accept` goes through `critic.py record`, so its value is checked. A dry run writes nothing.

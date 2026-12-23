@@ -1,0 +1,7 @@
+UNIT: BG2181
+BRIEF: c7e1c6676429-ac07be58
+VERDICT: APPROVE
+ISSUES: [pre-existing] `cross_family: no` and `cross_family: false` are still taken as `off` without a word, since YAML gives the same False for all three (critic.py:666). It was so at the base, it leaves the check at its default, and AC3 prescribes taking False as `off`;
+[gap] an unquoted `no` or `false` under `reviewer_family` is refused with a message that says the value is 'off', a word the operator did not write (critic.py:666)
+BLOCKING: none
+RULINGS: Executed 20 spellings of each setting at the base and at the commit: only `off`, `Off`, `OFF`, `no` and `false` under `reviewer_family` changed, from recorded to refused. `critic.py brief`, `artifact.py close` and `transition.py set` refuse `off` as they refuse a misspelt value, with no traceback. Reading False as the default again turns the AC1 test red, and refusing False for both settings turns the AC2 control red too.

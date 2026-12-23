@@ -1,0 +1,7 @@
+UNIT: BG2157
+BRIEF: f3b8009d984d-11cc61bc
+VERDICT: APPROVE
+ISSUES: [gap] the docstring and the fragment say that recording a verdict again is refused or spends a review round, which is not so for a typed APPROVE: executed twice with `critic.py record --verdict APPROVE`, the second time with `--reviewer-model`, it exits 0, writes a second row that names the model and stays at round 1 (verdict_provenance.py:245-246, changelog.d/BG2157.md:3). The printed warning makes no such claim and is true;
+[gap] the test covers the bound file only, so the typed REJECT recorded again as round 2, step 3 of the bug, is asserted nowhere in it (test_verdict_reviewer_model.py:190-205)
+BLOCKING: none
+RULINGS: The warning now prints "This row stays as it is" and gives the flag for the next verdict. A bound file recorded again is refused and a typed REJECT recorded again is round 2 and escalates, and the text sends nobody to either. Restoring the old wording turns the test red. All three callers (critic.py, artifact.py, transition.py) print this one text, and each takes the flag.

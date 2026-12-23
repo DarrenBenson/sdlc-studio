@@ -1,6 +1,6 @@
 # BG2179: The outside-text page states its limits and leaves out malformed HTML
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/reference-story.md, .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py, changelog.d/BG2179.md
@@ -35,10 +35,13 @@ Name malformed HTML among the limits on the page, and see through the shapes fou
 
 - [ ] **AC1 (invariant)** The page names every shape of copy the comparison is known to miss
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_the_page_names_what_is_not_seen_through
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC2** The behaviour described is corrected: `reference-story.md` says a copy of outside text is compared as it reads once rendered and names what is not seen through.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_the_page_names_what_is_not_seen_through
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC3** The proposed fix lands, pinned by a test: Name malformed HTML among the limits on the page, and see through the shapes found where that is cheap.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_the_page_names_what_is_not_seen_through
+  - **Verified:** yes (2026-12-23)
 
 ## Revision History
 

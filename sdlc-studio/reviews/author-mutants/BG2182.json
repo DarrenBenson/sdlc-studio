@@ -1,0 +1,52 @@
+{
+  "unit": "BG2182",
+  "digest": "93e24d1c1b29744f at cacdedbe7b87",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5low/BG2182-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "lane accept drops the flag",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "models += [\"--reviewer-model\", reviewer_model]",
+      "new": "models += []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_every_recording_command_can_name_the_model",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the artifact close drops the flag",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "source = critic._with_models(\"-\", None, getattr(args, \"reviewer_model\", None), None)",
+      "new": "source = \"-\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_every_recording_command_can_name_the_model",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the artifact close does not warn",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "if warning := verdict_provenance.unknown_model_warning(args.id, source):",
+      "new": "if warning := None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_every_recording_command_can_name_the_model",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the transition drops the flag",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "brief=brief, source=source,",
+      "new": "brief=brief,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_every_recording_command_can_name_the_model",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the transition does not warn",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "if warning := verdict_provenance.unknown_model_warning(aid, source):",
+      "new": "if warning := None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_every_recording_command_can_name_the_model",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

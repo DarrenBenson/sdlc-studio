@@ -1,6 +1,6 @@
 # BG2181: The reviewer family setting reads off as any, though the page says such a value is refused
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_setting.py, changelog.d/BG2181.md
@@ -32,10 +32,13 @@ Take False as `off` and let each setting judge that word: `cross_family` takes i
 
 - [ ] **AC1 (invariant)** A family setting holding a word outside its own list is refused, however YAML reads the word
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_setting.py::ReviewerFamilyTests::test_an_unrecognised_value_is_refused_not_read_as_off
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC2** The behaviour described is corrected: `review.reviewer_family` takes `any` or `different`, and `reference-config.md` says a value outside that is refused.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_setting.py::ReviewerFamilyTests::test_a_bare_off_turns_the_cross_family_check_off
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC3** The proposed fix lands, pinned by a test: Take False as `off` and let each setting judge that word: `cross_family` takes it and `reviewer_family` refuses it.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_setting.py::ReviewerFamilyTests::test_an_unrecognised_value_is_refused_not_read_as_off
+  - **Verified:** yes (2026-12-23)
 
 ## Revision History
 
