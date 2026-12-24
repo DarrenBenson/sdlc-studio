@@ -1,12 +1,12 @@
 # Change Request Index
 
-**Last Updated:** 2026-12-23
+**Last Updated:** 2026-12-24
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Proposed | 12 |
+| Proposed | 13 |
 | Approved | 0 |
 | In Progress | 55 |
 | Complete | 603 |
@@ -14,7 +14,7 @@
 | Deferred | 16 |
 | Superseded | 76 |
 | Blocked | 0 |
-| **Total** | **799** |
+| **Total** | **800** |
 
 ## All Changes
 
@@ -135,6 +135,7 @@
 | [CR-0797](CR0797-prevent-or-retire-lesson-lc-039-rehearse-the.md) | Prevent or retire lesson LC-039 (rehearse the commit's own selection) | Proposed | Medium | Improvement | 2026-12-23 | -- |
 | [CR-0798](CR0798-prevent-or-retire-lesson-lc-069-a-supported.md) | Prevent or retire lesson LC-069 (a supported state change is tested through every consumer) | Proposed | Medium | Improvement | 2026-12-23 | -- |
 | [CR-0799](CR0799-prevent-or-retire-lesson-lc-068-pin-the.md) | Prevent or retire lesson LC-068 (pin the sentence an upgrade note exists to say) | Proposed | Medium | Improvement | 2026-12-23 | -- |
+| [CR-0800](CR0800-print-everything-an-agent-reads-through-one-function.md) | Print everything an agent reads through one function, so command output marks a stranger's words as a brief does | Proposed | Medium | Improvement | 2026-12-24 | -- |
 
 ## Archived Releases
 

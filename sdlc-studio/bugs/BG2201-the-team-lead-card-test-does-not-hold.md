@@ -1,6 +1,6 @@
 # BG2201: The team lead card test does not hold what its Evidence section says
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** tools/tests/test_persona_coherence.py
@@ -32,6 +32,7 @@ Hold the section word for word in the test, as the End goals are held.
 
 - [ ] **AC1 (invariant)** A change to what the team lead's Evidence section says, or a second section put inside it, fails US1146 AC7's test
   - **Verify:** pytest tools/tests/test_persona_coherence.py::TwoPrimaryCastTests::test_jonahs_cast_lines_name_the_declared_primary_and_nothing_else_changes
+  - **Verified:** yes (2026-12-24)
 
 ## Revision History
 

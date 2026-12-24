@@ -1,6 +1,6 @@
 # BG2195: The first brief in a new checkout waits about 13 seconds for the history search
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/outside_text.py, .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py
@@ -32,8 +32,10 @@ Let a linked worktree start from the answer the main checkout keeps, when that a
 
 - [ ] **AC1 (invariant)** A linked worktree does not search again the commits the main checkout has already searched, and gives the same answer
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_a_linked_worktree_starts_from_its_main_checkouts_answer
+  - **Verified:** yes (2026-12-24)
 - [ ] **AC2 (invariant)** An answer that another search gave, or whose commit is no ancestor of the worktree's own, is not taken
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_an_answer_that_does_not_cover_the_history_is_not_taken
+  - **Verified:** yes (2026-12-24)
 
 ## Revision History
 

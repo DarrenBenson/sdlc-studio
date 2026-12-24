@@ -1,6 +1,6 @@
 # BG2205: An unreadable seats folder is passed over for the shipped card
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/persona_resolve.py, .claude/skills/sdlc-studio/scripts/tests/test_persona_resolve.py
@@ -33,6 +33,7 @@ List the folder with a call that raises when it cannot be read, as the legacy lo
 
 - [ ] **AC1 (invariant)** A seat is never briefed from the shipped card while the project's `personas/seats/` folder cannot be listed: the lookup stops with the error, as it does for the legacy folder
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_persona_resolve.py::ResolutionTests::test_an_unreadable_seats_folder_is_an_error_not_the_shipped_card
+  - **Verified:** yes (2026-12-24)
 
 ## Revision History
 

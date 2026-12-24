@@ -1,6 +1,6 @@
 # BG2189: The review dispatch crashes on a reviewer id too long to be a file name
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/persona_resolve.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
@@ -33,6 +33,7 @@ Read an id that cannot be a file name as one with no seat card.
 
 - [ ] **AC1 (invariant)** The dispatch answers for every reviewer id the ledger holds, one too long to be a file name included, and says that no seat card has that name
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_a_reject_from_no_seat_prints_no_brief_command
+  - **Verified:** yes (2026-12-24)
 
 ## Revision History
 

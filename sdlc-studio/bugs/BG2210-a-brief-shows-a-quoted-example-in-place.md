@@ -1,6 +1,6 @@
 # BG2210: A brief shows a quoted example in place of the criteria when a fence holds the heading first
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/small_change.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py
@@ -34,10 +34,13 @@ Find the heading by the runner's walk, which passes over fenced lines, and read 
 
 - [ ] **AC1 (invariant)** A brief shows every criterion the runner runs, whatever the page quotes in a code fence
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic.py::BriefCriteriaTests::test_a_quoted_heading_never_stands_for_the_criteria .claude/skills/sdlc-studio/scripts/tests/test_critic.py::BriefCriteriaTests::test_the_first_heading_is_shown_only_when_it_says_more
+  - **Verified:** yes (2026-12-24)
 - [ ] **AC2** A page with no criteria heading outside a fence, or a fence that never closes, still has its criteria shown
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic.py::BriefCriteriaTests::test_a_page_with_no_heading_outside_a_fence_still_shows_its_criteria
+  - **Verified:** yes (2026-12-24)
 - [ ] **AC3** The small-change digest reads what the brief shows: any change to it is refused, and what a run or a close writes is none
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_every_way_the_criteria_change_is_refused .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_what_a_run_and_a_close_write_is_no_change .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_a_clause_the_brief_showed_is_compared_whatever_the_headings
+  - **Verified:** yes (2026-12-24)
 
 ## Revision History
 

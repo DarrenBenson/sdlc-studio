@@ -1,6 +1,6 @@
 # BG2206: A review card that cannot be read is passed over, and its folder ends in a traceback
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/persona_resolve.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_persona_resolve.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
@@ -35,6 +35,7 @@ Raise one error the callers already refuse, naming the file, for a card or a fol
 
 - [ ] **AC1 (invariant)** A seat whose project card may be in a file or folder that cannot be read is refused in a line that names it, never briefed from the shipped card and never ended in a traceback
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_persona_resolve.py::ResolutionTests::test_a_card_that_cannot_be_read_is_refused_in_a_line_that_names_it
+  - **Verified:** yes (2026-12-24)
 
 ## Revision History
 

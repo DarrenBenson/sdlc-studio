@@ -1,6 +1,6 @@
 # BG2207: A test of a new artefact type fails when another test module has loaded `file_finding` again
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_init.py
@@ -33,6 +33,7 @@ Replace the function on the module `init` holds.
 
 - [ ] **AC1 (invariant)** The test holds `init` to the shipped table whichever test modules were loaded before it
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_init.py::IssueTypeTests::test_a_new_type_is_covered_without_editing_init
+  - **Verified:** yes (2026-12-24)
 
 ## Revision History
 

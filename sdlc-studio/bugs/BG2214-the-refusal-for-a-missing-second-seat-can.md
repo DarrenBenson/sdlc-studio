@@ -1,6 +1,6 @@
 # BG2214: The refusal for a missing second seat can ask for a ruling where another seat could judge without one
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py
@@ -34,8 +34,10 @@ Have `_small_change_seat_owed` try every seat the author did not hold and that h
 
 - [ ] **AC1 (invariant)** A refusal that asks for a review names a seat with a round left wherever one that can answer it has one
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_every_seat_the_author_did_not_hold_is_tried_before_a_ruling
+  - **Verified:** yes (2026-12-24)
 - [ ] **AC2** By the steps above, the refusal names the qa seat and no ruling, and the unit closes on that seat's approval
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_the_second_seat_owed_is_one_with_a_round_left
+  - **Verified:** yes (2026-12-24)
 
 ## Revision History
 

@@ -1,6 +1,6 @@
 # BG2193: The review brief prints its revert-check command with a path most projects do not have
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/small_change.py, .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/lib/sdlc_md.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_several_units.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_runbook.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py

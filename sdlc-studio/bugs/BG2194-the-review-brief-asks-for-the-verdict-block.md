@@ -1,6 +1,6 @@
 # BG2194: The review brief asks for the verdict block back and later says not to return it
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py, .claude/skills/sdlc-studio/scripts/tests/test_brief_code_span_warning.py, .claude/skills/sdlc-studio/scripts/tests/test_verdict_trailing_prose.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py

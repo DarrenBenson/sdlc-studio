@@ -1,6 +1,6 @@
 # BG2208: A small change whose only criteria heading sits in a code fence can drop a clause after approval
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/small_change.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py
@@ -34,8 +34,10 @@ Read the criteria wherever they sit when no heading outside a fence opens a sect
 
 - [ ] **AC1 (invariant)** Every clause a review brief shows under the criteria is part of the record a small change's close is held to, whatever headings the page has
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_a_clause_the_brief_showed_is_compared_whatever_the_headings
+  - **Verified:** yes (2026-12-24)
 - [ ] **AC2** What a run or a close writes, and a note under another heading, is still no change
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_what_a_run_and_a_close_write_is_no_change .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_a_clause_the_brief_showed_is_compared_whatever_the_headings
+  - **Verified:** yes (2026-12-24)
 
 ## Revision History
 

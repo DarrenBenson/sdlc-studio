@@ -1,6 +1,6 @@
 # BG2183: A small change closes on criteria that were changed after its review approved it
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/small_change.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py, .claude/skills/sdlc-studio/reference-sprint.md
@@ -35,10 +35,13 @@ Keep a digest of the criteria on the verdict row, as the code is kept, and refus
 
 - [ ] **AC1 (invariant)** A small change closes only on the criteria its approving review read: any other wording, check or line under them is refused, whether it changed after the approval or while the reviewer read
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_a_criterion_weakened_after_approval_is_refused .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_every_way_the_criteria_change_is_refused .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_criteria_changed_while_the_reviewer_read_are_refused .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_the_digest_reads_what_the_runner_reads .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_a_unit_with_no_code_to_record_is_held_to_its_criteria
+  - **Verified:** yes (2026-12-24)
 - [ ] **AC2** What a run or a close writes is no change: a stamp, its evidence, a tick or a blank line leaves the approval standing
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_what_a_run_and_a_close_write_is_no_change
+  - **Verified:** yes (2026-12-24)
 - [ ] **AC3** An approval that holds no record of the criteria is refused with its remedy, and two seats count only when both read the same criteria
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_an_approval_with_no_record_of_the_criteria_is_refused .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_two_seats_must_judge_the_same_criteria
+  - **Verified:** yes (2026-12-24)
 
 ## Revision History
 

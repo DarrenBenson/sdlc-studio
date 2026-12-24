@@ -1,6 +1,6 @@
 # BG2204: A brief stops with a traceback when the run state file is cut short
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py
@@ -34,6 +34,7 @@ Catch `RunStateError` where critic.py runs a verb, and print its message as one 
 
 - [ ] **AC1 (invariant)** No critic.py verb prints a traceback for a run state that is not valid JSON: it exits 2 with one line naming the file and the repair
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_no_verb_prints_a_traceback_over_a_run_state_cut_short
+  - **Verified:** yes (2026-12-24)
 
 ## Revision History
 

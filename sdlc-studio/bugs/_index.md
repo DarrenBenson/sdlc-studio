@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 28 |
+| Open | 9 |
 | In Progress | 0 |
-| Fixed | 1705 |
+| Fixed | 1727 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2214** |
+| **Total** | **2217** |
 
 ## All Bugs
 
@@ -418,7 +418,7 @@
 | [BG2163](BG2163-bg2147-did-not-converge-in-review-round-2.md) | BG2147 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2164](BG2164-bg2150-did-not-converge-in-review-round-2.md) | BG2150 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2165](BG2165-two-runs-opened-in-the-same-second-are.md) | Two runs opened in the same second are read back in a random order | Fixed | Low | 2026-12-22 | 2026-12-22 |
-| [BG2166](BG2166-a-high-risk-small-fix-that-both-seats.md) | A high-risk small fix that both seats reject once cannot close without a ruling | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2166](BG2166-a-high-risk-small-fix-that-both-seats.md) | A high-risk small fix that both seats reject once cannot close without a ruling | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2167](BG2167-a-brief-fences-the-project-s-own-japanese.md) | A brief fences the project's own Japanese text when it shares one six-letter word with outside text | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2168](BG2168-bg2158-did-not-converge-in-review-round-2.md) | BG2158 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2169](BG2169-bg2160-did-not-converge-in-review-round-2.md) | BG2160 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
@@ -435,39 +435,42 @@
 | [BG2180](BG2180-the-outside-text-test-file-takes-over-three.md) | The outside-text test file takes over three times as long as it did before run 5's last fixes | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2181](BG2181-the-reviewer-family-setting-reads-off-as-any.md) | The reviewer family setting reads off as any, though the page says such a value is refused | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2182](BG2182-two-routes-that-record-a-review-cannot-name.md) | Three routes that record a review cannot name its model, and two do not say so | Fixed | Low | 2026-12-23 | 2026-12-23 |
-| [BG2183](BG2183-a-small-change-closes-on-criteria-that-were.md) | A small change closes on criteria that were changed after its review approved it | Open | Low | 2026-12-23 | 2026-12-23 |
+| [BG2183](BG2183-a-small-change-closes-on-criteria-that-were.md) | A small change closes on criteria that were changed after its review approved it | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2184](BG2184-the-review-dispatch-says-no-review-is-owed.md) | The review dispatch says no review is owed while a REJECT from the builder's own seat stands | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2185](BG2185-a-copy-of-outside-text-with-curly-quotes.md) | A copy of outside text with curly quotes or non-breaking hyphens is not fenced, and the page does not say so | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2186](BG2186-a-close-that-fails-after-its-status-write.md) | A close that fails after its status write keeps an unknown reviewer model and does not warn | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2187](BG2187-the-review-dispatch-prints-a-brief-command-that.md) | The review dispatch prints a brief command that is refused when the rejecting reviewer names no seat | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2188](BG2188-a-review-kept-after-its-carry-fails-does.md) | A review kept after its carry fails does not warn that its model is unknown on two routes | Fixed | Low | 2026-12-23 | 2026-12-23 |
-| [BG2189](BG2189-the-review-dispatch-crashes-on-a-reviewer-id.md) | The review dispatch crashes on a reviewer id too long to be a file name | Open | Low | 2026-12-23 | 2026-12-23 |
+| [BG2189](BG2189-the-review-dispatch-crashes-on-a-reviewer-id.md) | The review dispatch crashes on a reviewer id too long to be a file name | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2190](BG2190-the-evidence-pack-gives-a-unit-two-reports.md) | The evidence pack gives a unit two reports delivered the same heading twice | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2191](BG2191-a-test-of-bg2087-s-changelog-text-fails.md) | A test of BG2087's changelog text fails once a release cut moves the fragments | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2192](BG2192-two-tests-let-a-warning-they-cause-through.md) | Two tests let a warning they cause through to a passing run's output | Fixed | Low | 2026-12-23 | 2026-12-23 |
-| [BG2193](BG2193-the-review-brief-prints-its-revert-check-command.md) | The review brief prints its revert-check command with a path most projects do not have | Open | Low | 2026-12-23 | 2026-12-23 |
-| [BG2194](BG2194-the-review-brief-asks-for-the-verdict-block.md) | The review brief asks for the verdict block back and later says not to return it | Open | Low | 2026-12-23 | 2026-12-23 |
-| [BG2195](BG2195-the-first-brief-in-a-new-checkout-waits.md) | The first brief in a new checkout waits about 13 seconds for the history search | Open | Low | 2026-12-23 | 2026-12-23 |
+| [BG2193](BG2193-the-review-brief-prints-its-revert-check-command.md) | The review brief prints its revert-check command with a path most projects do not have | Fixed | Low | 2026-12-23 | 2026-12-23 |
+| [BG2194](BG2194-the-review-brief-asks-for-the-verdict-block.md) | The review brief asks for the verdict block back and later says not to return it | Fixed | Low | 2026-12-23 | 2026-12-23 |
+| [BG2195](BG2195-the-first-brief-in-a-new-checkout-waits.md) | The first brief in a new checkout waits about 13 seconds for the history search | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2196](BG2196-the-persona-check-passes-a-seat-card-that.md) | The persona check passes a seat card that calls a cast member by the wrong role without the word persona | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2197](BG2197-an-epic-that-a-plan-test-spec-or.md) | An epic that a plan, test spec or change request names as its Epic is owed a close for good | Fixed | Low | 2026-12-23 | 2026-12-23 |
-| [BG2198](BG2198-a-review-brief-gives-the-wrong-source-or.md) | A review brief gives the wrong source, or an unclear one, for a small change's base commit | Open | Low | 2026-12-23 | 2026-12-23 |
+| [BG2198](BG2198-a-review-brief-gives-the-wrong-source-or.md) | A review brief gives the wrong source, or an unclear one, for a small change's base commit | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2199](BG2199-an-epic-whose-children-are-accounted-for-in.md) | An epic whose children are accounted for in different ways stays owed a close until a retro names it | Open | Low | 2026-12-23 | 2026-12-23 |
 | [BG2200](BG2200-bg2142-did-not-converge-in-review-round-2.md) | BG2142 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-24 | 2026-12-24 |
-| [BG2201](BG2201-the-team-lead-card-test-does-not-hold.md) | The team lead card test does not hold what its Evidence section says | Open | Low | 2026-12-24 | 2026-12-24 |
-| [BG2202](BG2202-a-unit-written-by-hand-under-an-outside.md) | A unit written by hand under an outside request runs its shell checks | Open | Low | 2026-12-24 | 2026-12-24 |
-| [BG2203](BG2203-a-title-holding-a-provenance-field-takes-the.md) | A title holding a Provenance field takes the external stamp off, so the verify runner executes that story's shell line | Open | High | 2026-12-24 | 2026-12-24 |
-| [BG2205](BG2205-an-unreadable-seats-folder-is-passed-over-for.md) | An unreadable seats folder is passed over for the shipped card | Open | Low | 2026-12-24 | -- |
-| [BG2207](BG2207-a-test-of-a-new-artefact-type-fails.md) | A test of a new artefact type fails when another test module has loaded `file_finding` again | Open | Low | 2026-12-24 | -- |
-| [BG2208](BG2208-a-small-change-whose-only-criteria-heading-sits.md) | A small change whose only criteria heading sits in a code fence can drop a clause after approval | Open | Low | 2026-12-24 | -- |
-| [BG2210](BG2210-a-brief-shows-a-quoted-example-in-place.md) | A brief shows a quoted example in place of the criteria when a fence holds the heading first | Open | Low | 2026-12-24 | -- |
-| [BG2204](BG2204-a-brief-stops-with-a-traceback-when-the.md) | A brief stops with a traceback when the run state file is cut short | Open | Low | 2026-12-24 | -- |
-| [BG2206](BG2206-a-review-card-that-cannot-be-read-is.md) | A review card that cannot be read is passed over, and its folder ends in a traceback | Open | Low | 2026-12-24 | -- |
-| [BG2212](BG2212-six-messages-name-a-skill-script-by-a.md) | Six messages name a skill script by a path that does not open from the project's top | Open | Low | 2026-12-24 | -- |
-| [BG2217](BG2217-the-page-the-command-audit-writes-names-its.md) | The page the command audit writes names its script by a path that does not open from the project's top | Open | Low | 2026-12-24 | -- |
-| [BG2214](BG2214-the-refusal-for-a-missing-second-seat-can.md) | The refusal for a missing second seat can ask for a ruling where another seat could judge without one | Open | Low | 2026-12-24 | -- |
-| [BG2215](BG2215-a-page-once-marked-by-two-origins-that.md) | A page once marked by two origins that disagree is not remembered as outside text after it is cleared | Open | Low | 2026-12-24 | -- |
-| [BG2216](BG2216-the-persona-review-commands-stop-with-a-traceback.md) | The persona review commands stop with a traceback where the personas folder cannot be read | Open | Low | 2026-12-24 | -- |
-| [BG2219](BG2219-a-story-whose-request-is-on-no-file.md) | A story whose request is on no file runs its shell checks | Open | Low | 2026-12-24 | -- |
+| [BG2201](BG2201-the-team-lead-card-test-does-not-hold.md) | The team lead card test does not hold what its Evidence section says | Fixed | Low | 2026-12-24 | 2026-12-24 |
+| [BG2202](BG2202-a-unit-written-by-hand-under-an-outside.md) | A unit written by hand under an outside request runs its shell checks | Fixed | Low | 2026-12-24 | 2026-12-24 |
+| [BG2203](BG2203-a-title-holding-a-provenance-field-takes-the.md) | A title holding a Provenance field takes the external stamp off, so the verify runner executes that story's shell line | Fixed | High | 2026-12-24 | 2026-12-24 |
+| [BG2205](BG2205-an-unreadable-seats-folder-is-passed-over-for.md) | An unreadable seats folder is passed over for the shipped card | Fixed | Low | 2026-12-24 | -- |
+| [BG2207](BG2207-a-test-of-a-new-artefact-type-fails.md) | A test of a new artefact type fails when another test module has loaded `file_finding` again | Fixed | Low | 2026-12-24 | -- |
+| [BG2208](BG2208-a-small-change-whose-only-criteria-heading-sits.md) | A small change whose only criteria heading sits in a code fence can drop a clause after approval | Fixed | Low | 2026-12-24 | -- |
+| [BG2210](BG2210-a-brief-shows-a-quoted-example-in-place.md) | A brief shows a quoted example in place of the criteria when a fence holds the heading first | Fixed | Low | 2026-12-24 | -- |
+| [BG2204](BG2204-a-brief-stops-with-a-traceback-when-the.md) | A brief stops with a traceback when the run state file is cut short | Fixed | Low | 2026-12-24 | -- |
+| [BG2206](BG2206-a-review-card-that-cannot-be-read-is.md) | A review card that cannot be read is passed over, and its folder ends in a traceback | Fixed | Low | 2026-12-24 | -- |
+| [BG2212](BG2212-six-messages-name-a-skill-script-by-a.md) | Six messages name a skill script by a path that does not open from the project's top | Fixed | Low | 2026-12-24 | -- |
+| [BG2217](BG2217-the-page-the-command-audit-writes-names-its.md) | The page the command audit writes names its script by a path that does not open from the project's top | Fixed | Low | 2026-12-24 | -- |
+| [BG2214](BG2214-the-refusal-for-a-missing-second-seat-can.md) | The refusal for a missing second seat can ask for a ruling where another seat could judge without one | Fixed | Low | 2026-12-24 | -- |
+| [BG2215](BG2215-a-page-once-marked-by-two-origins-that.md) | A page once marked by two origins that disagree is not remembered as outside text after it is cleared | Fixed | Low | 2026-12-24 | -- |
+| [BG2216](BG2216-the-persona-review-commands-stop-with-a-traceback.md) | The persona review commands stop with a traceback where the personas folder cannot be read | Fixed | Low | 2026-12-24 | -- |
+| [BG2219](BG2219-a-story-whose-request-is-on-no-file.md) | A story whose request is on no file runs its shell checks | Fixed | Low | 2026-12-24 | -- |
+| [BG2209](BG2209-a-run-state-file-damaged-in-a-way.md) | A run state file damaged in a way JSON allows still stops a brief with a traceback | Open | Low | 2026-12-24 | -- |
+| [BG2211](BG2211-a-verify-run-can-make-its-own-approval.md) | A verify run can make its own approval stale where a Unicode line separator stands before a heading mark | Open | Low | 2026-12-24 | -- |
+| [BG2213](BG2213-the-github-sync-tests-print-26-lines-of.md) | The GitHub sync tests print 26 lines of what they are testing on a passing run | Open | Low | 2026-12-24 | -- |
 
 ## Archived Releases
 

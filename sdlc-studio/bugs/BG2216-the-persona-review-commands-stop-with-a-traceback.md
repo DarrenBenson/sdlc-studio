@@ -1,6 +1,6 @@
 # BG2216: The persona review commands stop with a traceback where the personas folder cannot be read
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/persona_resolve.py, .claude/skills/sdlc-studio/scripts/persona_review.py, .claude/skills/sdlc-studio/scripts/persona_gen.py, .claude/skills/sdlc-studio/scripts/persona_memory.py, .claude/skills/sdlc-studio/scripts/validate.py, .claude/skills/sdlc-studio/scripts/tests/test_persona_resolve.py
@@ -35,6 +35,7 @@ Ask once, before any command lists cards, whether each folder of cards can be re
 
 - [ ] **AC1 (invariant)** No command of `persona_review.py`, `persona_gen.py`, `persona_memory.py`, nor `validate.py personas`, `seats` or `serves`, ends in a traceback for a folder of cards it cannot read, or passes over the cards in it: each exits 2 with a line naming the folder
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_persona_resolve.py::UnreadableFolderTests::test_each_command_that_lists_cards_names_the_folder_it_cannot_read
+  - **Verified:** yes (2026-12-24)
 
 ## Revision History
 

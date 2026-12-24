@@ -1,6 +1,6 @@
 # BG2203: A title holding a Provenance field takes the external stamp off, so the verify runner executes that story's shell line
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** High
 > **Points:** 5
 > **Affects:** .claude/skills/sdlc-studio/reference-story.md, .claude/skills/sdlc-studio/reference-verify.md, .claude/skills/sdlc-studio/scripts/artifact.py, .claude/skills/sdlc-studio/scripts/backlog_triage.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/file_finding.py, .claude/skills/sdlc-studio/scripts/lib/sdlc_md.py, .claude/skills/sdlc-studio/scripts/migrate.py, .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/refine.py, .claude/skills/sdlc-studio/scripts/small_change.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_reconcile_risk_class.py, .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py, .claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py, .claude/skills/sdlc-studio/scripts/tests/test_trust_fields.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py, .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/triage.py, .claude/skills/sdlc-studio/scripts/triage_noise.py, .claude/skills/sdlc-studio/scripts/verify_ac.py, tools/test-noise-baseline.json, .claude/skills/sdlc-studio/scripts/lib/conventions.py, .claude/skills/sdlc-studio/scripts/tests/test_conventions.py
@@ -42,12 +42,16 @@ A link in a stamped body (Parent, Epic, RFC, Decomposed-into, a supersession) is
 
 - [ ] **AC1 (invariant)** Nothing else in a file takes its external stamp off: `verify_ac.py run` and `revert-check` run no shell line of a stamped story, and the lane and review briefs fence its text, whatever its title, body or a second stamp says
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_trust_fields.py::StampTests
+  - **Verified:** yes (2026-12-24)
 - [ ] **AC2** In a stamped artefact, no title or body supplies a field, a recorded decision override included, but for a size its header has not; in any artefact a title's field never comes before the real one, and a page with no stamp and no field in its title reads as it did, however it is laid out
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_trust_fields.py::HeaderFieldTests
+  - **Verified:** yes (2026-12-24)
 - [ ] **AC3** An artefact made from a stamped one keeps the stamp: a batch item, a bug carried at the review cap, a consolidated Low finding, a triaged Issue's bugs, a refined request's epic, new or shared, and its stories; and no field value a command writes into a stamped artefact is read as a second field
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_trust_fields.py::CarriedStampTests
+  - **Verified:** yes (2026-12-24)
 - [ ] **AC4** Where no shell may run, a pytest, jest, vitest or go line runs only in its plain form, test files of the project and a test name, and any other option or target is blocked; a grep or file line reads paths inside the project alone; no command collects the tests of a blocked line, and for any story a selector that starts with a dash is never handed to pytest as an option
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_trust_fields.py::RunnerOptionTests
+  - **Verified:** yes (2026-12-24)
 
 ## Revision History
 

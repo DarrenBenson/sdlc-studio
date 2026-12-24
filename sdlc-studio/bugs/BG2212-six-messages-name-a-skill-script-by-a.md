@@ -1,6 +1,6 @@
 # BG2212: Six messages name a skill script by a path that does not open from the project's top
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/lessons.py, .claude/skills/sdlc-studio/scripts/retro.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py, .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py, .claude/skills/sdlc-studio/scripts/tests/test_lessons.py, .claude/skills/sdlc-studio/scripts/tests/test_retro.py
@@ -36,8 +36,10 @@ Print each through `sdlc_md.script_command`, as BG2193 does, and widen its test 
 
 - [ ] **AC1 (invariant)** No message of a shipped script names a next step by a path short of the script, with `python3` or without
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py::SmallChangeStartTests::test_start_moves_the_unit_and_records_its_base
+  - **Verified:** yes (2026-12-24)
 - [ ] **AC2** The archive advice of `reconcile.py detect` runs as printed from the project's top
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py::SmallChangeStartTests::test_the_archive_advice_runs_as_printed_from_the_projects_top
+  - **Verified:** yes (2026-12-24)
 
 ## Revision History
 

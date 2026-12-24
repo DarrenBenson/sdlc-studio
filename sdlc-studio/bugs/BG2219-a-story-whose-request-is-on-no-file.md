@@ -1,6 +1,6 @@
 # BG2219: A story whose request is on no file runs its shell checks
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py,.claude/skills/sdlc-studio/scripts/gate.py,.claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py,.claude/skills/sdlc-studio/reference-verify.md,.claude/skills/sdlc-studio/reference-scripts-verify.md,.claude/skills/sdlc-studio/help/arguments.md,.claude/skills/sdlc-studio/help/gate.md,.claude/skills/sdlc-studio/scripts/tests/test_gate.py,.claude/skills/sdlc-studio/scripts/refine.py,.claude/skills/sdlc-studio/scripts/tests/test_trust_fields.py
@@ -33,6 +33,7 @@ Count a request that no file carries as an outside one, and say so in the refusa
 
 - [ ] **AC1 (invariant)** A Verify line of a story whose `Delivers` names a request that no file carries, in the story's own project or the one the command is run from, is held as one of a stamped story is, and the refusal says so
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py::ProvenanceStampTests::test_a_story_whose_request_is_not_here_is_read_as_outside_text
+  - **Verified:** yes (2026-12-24)
 
 ## Revision History
 

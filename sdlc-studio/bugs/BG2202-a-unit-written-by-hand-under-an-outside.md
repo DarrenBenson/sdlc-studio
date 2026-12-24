@@ -1,6 +1,6 @@
 # BG2202: A unit written by hand under an outside request runs its shell checks
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_trust_fields.py, .claude/skills/sdlc-studio/reference-verify.md, .claude/skills/sdlc-studio/reference-scripts-verify.md, .claude/skills/sdlc-studio/help/gate.md, .claude/skills/sdlc-studio/help/arguments.md
@@ -35,10 +35,13 @@ Let `shell_allowed_for` ask the same question the brief's fence asks: is the uni
 
 - [ ] **AC1 (invariant)** A Verify line of a unit that delivers a stamped request is held as one of a stamped unit is: it runs, and its tests are collected, only as BG2203 allows, or with `--allow-external`
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py::ProvenanceStampTests::test_a_story_that_delivers_a_stamped_request_is_read_as_outside_text
+  - **Verified:** yes (2026-12-24)
 - [ ] **AC2** The same holds for a story named by its path, judged by the revert check, or measured for line coverage, from a folder outside its project
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_trust_fields.py::StampTests::test_a_command_run_from_elsewhere_holds_a_story_of_an_outside_request
+  - **Verified:** yes (2026-12-24)
 - [ ] **AC3** A unit whose requests carry no stamp runs its checks as before
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py::ProvenanceStampTests::test_a_story_that_delivers_a_stamped_request_is_read_as_outside_text
+  - **Verified:** yes (2026-12-24)
 
 ## Revision History
 

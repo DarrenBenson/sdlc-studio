@@ -1,6 +1,6 @@
 # BG2166: A high-risk small fix that both seats reject once cannot close without a ruling
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py
@@ -35,10 +35,13 @@ Let a seat judge code another seat's REJECT made new, or have the transition's r
 
 - [ ] **AC1 (invariant)** The next step a refused transition prints is one the ledger will accept: where the seat it asks for has no round left, it says the verdict needs a ruling, and the record with that ruling is taken; a seat that still has a round is sent to with no mention of one
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_the_step_a_refusal_names_is_one_the_ledger_takes
+  - **Verified:** yes (2026-12-24)
 - [ ] **AC2** A refusal for code that moved, or after a review by the author, names a seat with a round left where any seat the author did not hold has one
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_a_refusal_for_moved_code_or_a_self_review_asks_a_seat_with_a_round .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_every_seat_the_author_did_not_hold_is_tried_before_a_ruling
+  - **Verified:** yes (2026-12-24)
 - [ ] **AC3** A unit whose own reviewer rejected it at the cap is told the same
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_a_unit_rejected_at_the_cap_is_sent_back_with_a_ruling
+  - **Verified:** yes (2026-12-24)
 
 ## Revision History
 

@@ -1,6 +1,6 @@
 # BG2217: The page the command audit writes names its script by a path that does not open from the project's top
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/command_audit.py, .claude/skills/sdlc-studio/scripts/tests/test_command_audit.py, sdlc-studio/reviews/command-audit.md
@@ -34,6 +34,7 @@ Name the script by its path from the project's top, as the other generated pages
 
 - [ ] **AC1 (invariant)** The page the audit writes names the command that refreshes it by a path that opens from the project's top, and by no path of one machine
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_command_audit.py::RealRepoAuditTests::test_the_page_names_a_command_that_opens_from_the_projects_top
+  - **Verified:** yes (2026-12-24)
 
 ## Revision History
 

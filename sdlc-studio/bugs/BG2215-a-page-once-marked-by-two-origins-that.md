@@ -1,6 +1,6 @@
 # BG2215: A page once marked by two origins that disagree is not remembered as outside text after it is cleared
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/outside_text.py, .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py
@@ -34,6 +34,7 @@ Search the history for every origin field and let the reader judge each version,
 
 - [ ] **AC1 (invariant)** A page read as outside text because its header gives two origins that disagree is found in the history too, once it was committed, wherever a commit added or took out one of the two
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_two_origins_that_disagreed_are_found_once_cleared
+  - **Verified:** yes (2026-12-24)
 
 ## Revision History
 
