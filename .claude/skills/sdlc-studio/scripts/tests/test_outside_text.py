@@ -144,6 +144,35 @@ class HistoryTests(unittest.TestCase):
                     _git(top, "clone", "-q", "-b", "main", str(top), str(clone))
                     self.assertEqual((stamped, [first]), self._commits_searched(clone / at))
 
+    def test_a_project_that_cannot_keep_its_answer_searches_once_a_process(self) -> None:
+        """BG2220. A directory with no workspace, and a workspace whose `.local` cannot be made.
+        MUTANTS: the answer is not held; it is held for one project and given for another; it is
+        given once the history has moved on, or been rewritten. Control: another process searches for itself."""
+        for name, stamped in (("never", False), ("did", True)):
+            top = self._repo(name, stamped=stamped)
+            (top / "sdlc-studio" / ".local").write_text("", encoding="utf-8")
+            (top / "src").mkdir()
+            head = _git(top, "rev-parse", "HEAD")
+            for root, want in ((top / "src", False), (top, stamped)):
+                with self.subTest(name=name, root=root.name):
+                    self.assertEqual((want, [head]), self._commits_searched(root))
+                    self.assertEqual((want, []), self._commits_searched(root))
+                    ask = ("import sys; sys.path.insert(0, sys.argv[1]); from lib import outside_text as o; "
+                           "real = o._searched; o._searched = lambda r, c: print(c) or real(r, c); "
+                           "o.held(sys.argv[2]); o.held(sys.argv[2])")
+                    said = subprocess.run([sys.executable, "-c", ask, str(SCRIPTS), str(root)],
+                                          capture_output=True, text=True, check=True).stdout
+                    self.assertEqual([head], said.split())
+        _write(top, ASK, STAMPED)
+        later = _commit(top, "docs: take another request in")
+        (top / ASK).unlink()
+        last = _commit(top, "docs: drop it")
+        self.assertNotEqual(later, last)
+        self.assertEqual((True, [f"{head}..{last}"]), self._commits_searched(top))
+        _git(top, "checkout", "-q", "--orphan", "other")
+        other = _commit(top, "docs: another history")
+        self.assertEqual((False, [other]), self._commits_searched(top))
+
     def test_an_answer_that_does_not_cover_the_history_is_not_taken(self) -> None:
         """BG2195. MUTANTS: an answer kept by another search is taken, from the project's own file
         or the main checkout's; one of a commit that is no ancestor is lent."""

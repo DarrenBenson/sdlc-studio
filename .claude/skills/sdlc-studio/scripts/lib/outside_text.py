@@ -135,23 +135,31 @@ def _no_commit_yet(root: Path) -> bool:
     return cp.returncode == 0 and not cp.stdout.strip() and not cp.stderr.strip()
 
 
+#: The answers of the projects whose `.local/` could not take them, by the project's path: a
+#: directory with no workspace, or a tree that cannot be written. They last as long as the process.
+_UNWRITTEN: dict[str, dict] = {}
+
+
 def _kept(root: Path) -> dict:
-    """The answer kept under `.local/`, or {}. One that is there and cannot be read may have been
-    that a stamp was seen, so it is read as that."""
+    """The answer kept under `.local/`, or the one this process holds in its place, or {}. A file
+    that is there and cannot be read may have been that a stamp was seen, so it is read as that."""
     path = root / CACHE_REL
     if not os.path.lexists(path):
-        return {}
+        return _UNWRITTEN.get(str(root.resolve()), {})
     kept = sdlc_md.read_json(path, None)
     return kept if isinstance(kept, dict) else {"seen": True}
 
 
 def _keep(root: Path, answer: dict) -> None:
-    """Keep `answer` under `.local/`; a tree that cannot be written is searched again next time."""
+    """Keep `answer` under `.local/`, or for as long as this process runs where it cannot be
+    written there, so that one command searches a history once. The next command searches again."""
     path = root / CACHE_REL
     if path.parent.parent.is_dir():
         with contextlib.suppress(OSError):
             path.parent.mkdir(exist_ok=True)
             sdlc_md.atomic_write(path, json.dumps(answer) + "\n")
+            return
+    _UNWRITTEN[str(root.resolve())] = answer
 
 
 def _main_checkout(root: Path) -> Path | None:

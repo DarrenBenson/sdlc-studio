@@ -28,8 +28,8 @@
 
 - **Given** the Product seat's scenario
 - **When** it names the Primary persona
-- **Then** it is Maya Okafor (no "Sam the new shopper", no shopping-app ground truth)
-- **Verify:** shell sh -c 'grep -q "Maya Okafor" sdlc-studio/personas/seats/product.md && ! grep -q "new shopper" sdlc-studio/personas/seats/product.md'
+- **Then** it is Abena Osei (no "Sam the new shopper", no shopping-app ground truth)
+- **Verify:** shell sh -c 'grep -q "Abena Osei" sdlc-studio/personas/seats/product.md && ! grep -q "new shopper" sdlc-studio/personas/seats/product.md'
 - **Verified:** yes (2026-07-16)
 
 ### AC3: Seat resolution is warning-free
@@ -47,3 +47,4 @@
 | 2026-07-16 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-07-16 | Claude Fable 5 | ACs written and delivered (CR0292; layout half via migrate --apply) |
 | 2026-09-26 | US0940 | AC3 re-pointed: the warning is a stderr line, and the line read stdout too, where the engineering charter's own text now says 'retired'; it reads stderr alone, for all three seats the Given names, and fails when a resolution fails |
+| 2026-12-24 | Claude (v6.8 run 5) | BG2221: AC2 names Abena Osei, the Primary since US1146 (D0436), where it named Maya Okafor, who is now Secondary; the card's worked example names Abena since BG2155 |

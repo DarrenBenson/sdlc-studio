@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 9 |
+| Open | 11 |
 | In Progress | 0 |
 | Fixed | 1727 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2217** |
+| **Total** | **2219** |
 
 ## All Bugs
 
@@ -471,6 +471,8 @@
 | [BG2209](BG2209-a-run-state-file-damaged-in-a-way.md) | A run state file damaged in a way JSON allows still stops a brief with a traceback | Open | Low | 2026-12-24 | -- |
 | [BG2211](BG2211-a-verify-run-can-make-its-own-approval.md) | A verify run can make its own approval stale where a Unicode line separator stands before a heading mark | Open | Low | 2026-12-24 | -- |
 | [BG2213](BG2213-the-github-sync-tests-print-26-lines-of.md) | The GitHub sync tests print 26 lines of what they are testing on a passing run | Open | Low | 2026-12-24 | -- |
+| [BG2220](BG2220-a-seat-card-resolved-in-a-repository-with.md) | A seat card resolved in a repository with no workspace searches the whole history each time | Open | Low | 2026-12-24 | 2026-12-24 |
+| [BG2221](BG2221-us0178-s-second-criterion-still-asks-the-product.md) | US0178's second criterion still asks the product seat card to name Maya Okafor | Open | Low | 2026-12-24 | 2026-12-24 |
 
 ## Archived Releases
 
