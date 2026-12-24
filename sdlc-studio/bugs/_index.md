@@ -1,6 +1,6 @@
 # Bug Index
 
-**Last Updated:** 2026-12-23
+**Last Updated:** 2026-12-24
 
 ## Summary
 
@@ -8,12 +8,12 @@
 | --- | --- |
 | Open | 14 |
 | In Progress | 0 |
-| Fixed | 1703 |
+| Fixed | 1704 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2198** |
+| **Total** | **2199** |
 
 ## All Bugs
 
@@ -405,7 +405,7 @@
 | [BG2150](BG2150-a-unit-a-run-delivered-is-excused-from.md) | A unit a run delivered is excused from its sprint close by an old Small-change field | Fixed | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2151](BG2151-five-shipped-pages-say-gate-py-release-runs.md) | Five shipped pages say gate.py --release runs every story, but it is changed-only by default | Fixed | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2152](BG2152-the-changed-only-release-verify-leaves-out-stories.md) | The changed-only release verify leaves out stories that a change does reach | Open | Low | 2026-12-22 | 2026-12-22 |
-| [BG2153](BG2153-an-upgrade-leaves-a-project-s-agent-cards.md) | An upgrade leaves a project's agent cards at their old text and says nothing | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2153](BG2153-an-upgrade-leaves-a-project-s-agent-cards.md) | An upgrade leaves a project's agent cards at their old text and says nothing | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2154](BG2154-three-refusals-on-an-unreadable-record-have-no.md) | Three refusals on an unreadable record have no test that fails without them | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2155](BG2155-no-persona-or-seat-card-has-a-recorded.md) | No persona or seat card has a recorded review, and nothing records that they were deferred | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2156](BG2156-the-prd-trd-tsd-and-help-pages-do.md) | The PRD, TRD, TSD and help pages do not describe what 6.8 ships | Fixed | Low | 2026-12-22 | 2026-12-22 |
@@ -452,6 +452,7 @@
 | [BG2197](BG2197-an-epic-that-a-plan-test-spec-or.md) | An epic that a plan, test spec or change request names as its Epic is owed a close for good | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2198](BG2198-a-review-brief-gives-the-wrong-source-or.md) | A review brief gives the wrong source, or an unclear one, for a small change's base commit | Open | Low | 2026-12-23 | 2026-12-23 |
 | [BG2199](BG2199-an-epic-whose-children-are-accounted-for-in.md) | An epic whose children are accounted for in different ways stays owed a close until a retro names it | Open | Low | 2026-12-23 | 2026-12-23 |
+| [BG2200](BG2200-bg2142-did-not-converge-in-review-round-2.md) | BG2142 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-24 | 2026-12-24 |
 
 ## Archived Releases
 

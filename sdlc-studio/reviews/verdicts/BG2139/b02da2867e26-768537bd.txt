@@ -1,0 +1,6 @@
+UNIT: BG2139
+BRIEF: b02da2867e26-768537bd
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: CLOSED: "AC1 and AC3 are not met: words of a commit subject print outside the fence". The same probe, a foreign commit whose subject is split by U+2028, now prints "Left out: 1 commit since the base changes these files ... (0a26ec1108fd)" at the full and the light tier, with the right count and no word of the subject outside a fence. AC2 holds: 50 outputs with no stamp are identical to 9d2bfc7e6, less timestamps and random file suffixes. The three criteria pass (`verify_ac.py run --id BG2139 --dry-run`). The sentence that tells a reader to run fenced Verify lines as written is judged on BG2142

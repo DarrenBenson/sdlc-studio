@@ -1,0 +1,6 @@
+UNIT: BG2153
+BRIEF: b18098f316bc-12fc5d0a
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: This pass covers only what moved from fc0218188 to 32af7b811: one message in migrate.py, one test case and AC6's wording. Everything else stands as judged at fc0218188 and was not probed again. "`migrate` misdescribes a linked harness card that somebody edited": CLOSED, the message now says the card is missing or differs, and to keep any edits at the far end. "no test holds a linked harness card with edits": CLOSED, taking `linked` out of the condition at init.py:225 survived before and now fails AC6's test. "AC6 says a card missing behind a link is named": CLOSED, AC6 now names a missing harness card only, which agrees with AC2 and with what the code did when probed at fc0218188. test_migrate and test_init give 118 passed, the seven criteria pass in a dry run, and the worktree was unchanged after the mutant. The full suite was not run.

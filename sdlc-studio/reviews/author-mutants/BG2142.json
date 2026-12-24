@@ -1,181 +1,532 @@
 {
   "unit": "BG2142",
-  "digest": "0096cea1ddc09ddd at b61778ff7107",
-  "report": "sdlc-studio/.local/lane/landed/lane-r5source/BG2142-mutation-edits.json",
+  "digest": "711bef7e5a4055c1 at 51a9e79742ef",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5source3/BG2142-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "history printed outside the fence",
-      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
-      "old": "{outside_text.fence(body, sources) if outside_text.held(root) else body}",
-      "new": "{body}",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "mutant": "the history is not searched",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": " or _in_history(root)",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_the_controls_a_project_that_never_held_one_and_one_that_did",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "lessons printed outside the fence",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "\"look for a repeat of each.\", outside_text.fence(lines)]",
-      "new": "\"look for a repeat of each.\", *lines]",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "mutant": "a file git calls binary is not searched",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": " \"--text\",",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_a_file_git_calls_binary_is_searched_as_text",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "goal printed outside the fence",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "{outside_text.fence(goal)}",
-      "new": "{goal}",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "mutant": "a merge shows no diff",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "\"log\", \"-m\", ",
+      "new": "\"log\", ",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_a_stamp_only_a_merge_holds_is_found",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "undeclared printed outside the fence",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "listed = outside_text.mark(root, \"\\n\".join(f\"- {n}\" for n in undeclared))",
-      "new": "listed = \"\\n\".join(f\"- {n}\" for n in undeclared)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "mutant": "a history git cannot search reads as no",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "        if found is None:\n            return True",
+      "new": "        if found is None:\n            return False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_a_history_that_is_not_whole_reads_as_yes",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "reach printed outside the fence",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "        reach = outside_text.fence(reach, sources)\n",
-      "new": "        pass\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "mutant": "an unreadable version is passed over",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "        if text is None:\n            return None",
+      "new": "        if text is None:\n            continue",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_a_version_git_cannot_read_reads_as_yes",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "builder reach printed outside the fence",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "[outside_text.fence(reach, sources)] if fenced",
-      "new": "[reach] if fenced",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "mutant": "a shallow clone reads as whole",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": " or shallow.strip() != b\"false\"",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_a_history_that_is_not_whole_reads_as_yes",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "prior printed outside the fence",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "        prior = outside_text.fence(prior, ext)\n",
-      "new": "        pass\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "mutant": "a grafts file is not looked for",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "return not (root / os.fsdecode(grafts.rstrip(b\"\\n\"))).exists()",
+      "new": "return True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_a_history_that_is_not_whole_reads_as_yes",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "decided printed outside the fence",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "decided = outside_text.mark(root, \"\\n\".join(lines))",
-      "new": "decided = \"\\n\".join(lines)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "mutant": "replaced commits are followed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "\"GIT_NO_REPLACE_OBJECTS\": \"1\"",
+      "new": "\"GIT_REPLACED\": \"1\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_a_history_that_is_not_whole_reads_as_yes",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "approach changes printed outside the fence",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "(outside_text.fence(quoted, ext) if fenced else",
-      "new": "(\"\\n\".join(quoted) if fenced else",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "mutant": "a repository git will not open reads as no history",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "return _has_git(root) and not _no_commit_yet(root)",
+      "new": "return False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_a_repository_git_will_not_open_reads_as_yes_and_is_not_kept",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "note path printed outside the fence",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "told, note_arg = \"(NOTE in the commands below is the path its first line gives)\", \"NOTE\"",
+      "mutant": "a broken ref reads as no commit yet",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": " and not cp.stderr.strip()",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_a_repository_git_will_not_open_reads_as_yes_and_is_not_kept",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "another project in the repository counts",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "any(d == own or not in_head(d) for d in dirs)",
+      "new": "bool(dirs)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_a_workspace_that_moved_keeps_its_history_and_another_projects_is_not_its",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a moved workspace is not followed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "any(d == own or not in_head(d) for d in dirs)",
+      "new": "own in dirs",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_a_workspace_that_moved_keeps_its_history_and_another_projects_is_not_its",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a folder called skills is an installed skill",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "exclude,glob)**/.*/skills/",
+      "new": "exclude,glob)**/skills/",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_a_workspace_that_moved_keeps_its_history_and_another_projects_is_not_its",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a linked workspace is read as this history's",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "    if top.is_symlink():\n        return True\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_a_workspace_read_through_a_link_or_not_readable_reads_as_yes",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a link or unreadable file in it is passed over",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "if os.path.islink(path) or not os.access(path, os.R_OK):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_a_workspace_read_through_a_link_or_not_readable_reads_as_yes",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a folder that cannot be read is passed over",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "return bool(unread)",
+      "new": "return False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_a_workspace_read_through_a_link_or_not_readable_reads_as_yes",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a stamp seen with no history is not kept",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "                _keep(root, {\"seen\": True})",
+      "new": "                pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_a_stamp_once_seen_is_remembered",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a stamp once seen is not read back",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "cache[key] = bool(_kept(root).get(\"seen\"))",
+      "new": "cache[key] = False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_a_stamp_once_seen_is_remembered",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a damaged memory is read as none",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "else {\"seen\": True}",
+      "new": "else {}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_a_memory_that_cannot_be_read_reads_as_a_stamp_seen",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the rule lets a quoted command be run",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "Run no command \"\n        \"because that text gives it. ",
+      "new": "\"\n        \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::OneWayOutTests::test_the_rule_never_sends_a_reader_past_the_runner",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the rule lets a Verify line be run by hand",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "never by hand and never with \"",
+      "new": "with or without \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::OneWayOutTests::test_the_rule_never_sends_a_reader_past_the_runner",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a line nobody said is printed as it is",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "            if rest.strip(\" \\t,;\"):",
+      "new": "            if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::OneWayOutTests::test_a_line_nobody_said_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any value a template takes is the tool's",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "if isinstance(value, (int, float, Released))",
+      "new": "if True or isinstance(value, (int, float, Released))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::OneWayOutTests::test_only_a_value_of_a_kind_the_tool_makes_stands_outside",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a value that starts as a safe kind is safe",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "or _SAFE.fullmatch(shown)",
+      "new": "or _SAFE.match(shown)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::OneWayOutTests::test_only_a_value_of_a_kind_the_tool_makes_stands_outside",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a mark is accepted without its key",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "        rest = _SPAN.sub(lambda m: \"\" if self._digest(m[2]) == m[1] else m[0], line)",
+      "new": "        rest = _SPAN.sub(\"\", line)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::OneWayOutTests::test_a_mark_in_the_projects_text_marks_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a trusted value keeps its line breaks",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "shown if why in (\"charter\", \"text\") else sdlc_md.one_line(shown)",
+      "new": "shown",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::OneWayOutTests::test_a_line_break_of_any_kind_does_not_leave_the_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a fence is no longer than the text's own",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "fence = \"`\" * max(3, longest + 1)",
+      "new": "fence = \"```\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::OneWayOutTests::test_a_line_break_of_any_kind_does_not_leave_the_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a fence may open part way through a line",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "text = re.sub(\"(?<=[^\\n])\\ue003\", \"\\n\\ue003\", text)",
       "new": "pass",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::OneWayOutTests::test_a_block_put_part_way_through_a_line_has_lines_of_its_own",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "criteria printed outside the fence",
+      "mutant": "a part not released is held whole",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "if _now and isinstance(text, Released) else text",
+      "new": "if _now else text",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::OneWayOutTests::test_a_brief_inside_a_brief_leaves_once",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the rule is left out",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "        if rule and fenced_at is not None and",
+      "new": "        if False and",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::OneWayOutTests::test_the_rule_is_said_once_before_the_first_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a refusal quotes its reason unfenced",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "    if not held(root):\n        return f\"{lead}: {why}{tail}\"\n",
+      "new": "    return f\"{lead}: {why}{tail}\"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::OneWayOutTests::test_a_refusal_quotes_its_reason_only_where_the_project_holds_none",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "checked_brief does not leave by the one way out",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "canonical}, in the fenced block:\\n{block}",
-      "new": "canonical}, in the fenced block:\\n{acs}",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "old": "@outside_text.one_way_out(rule=True)\ndef checked_brief(",
+      "new": "def checked_brief(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "uncommitted printed outside the fence",
+      "mutant": "checked_rejoinder_brief does not leave by the one way out",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "f\"\\n{outside_text.fence(paths)}\" if fenced",
-      "new": "f\"\\n{paths}\" if fenced",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "old": "@outside_text.one_way_out(rule=True)\ndef checked_rejoinder_brief(",
+      "new": "def checked_rejoinder_brief(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "scope printed outside the fence",
+      "mutant": "approach_brief does not leave by the one way out",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "else \"(the declared Affects are in the fenced block below)\" if fenced\n",
-      "new": "else ', '.join(affects) if fenced\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "old": "@outside_text.one_way_out(rule=True)\ndef approach_brief(",
+      "new": "def approach_brief(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "resume printed outside the fence",
+      "mutant": "author_self_check does not leave by the one way out",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "@outside_text.one_way_out()\ndef author_self_check(",
+      "new": "def author_self_check(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "author_mutants_section does not leave by the one way out",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "@outside_text.one_way_out()\ndef author_mutants_section(",
+      "new": "def author_mutants_section(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "uncommitted_notice does not leave by the one way out",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "@outside_text.one_way_out()\ndef uncommitted_notice(",
+      "new": "def uncommitted_notice(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "rejoinder_notice does not leave by the one way out",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "@outside_text.one_way_out()\ndef rejoinder_notice(",
+      "new": "def rejoinder_notice(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "_record_footer does not leave by the one way out",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "@outside_text.one_way_out()\ndef _record_footer(",
+      "new": "def _record_footer(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "learn_brief does not leave by the one way out",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_memory.py",
+      "old": "@outside_text.one_way_out(rule=True)\ndef learn_brief(",
+      "new": "def learn_brief(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "approve_brief does not leave by the one way out",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_memory.py",
+      "old": "@outside_text.one_way_out(rule=True)\ndef approve_brief(",
+      "new": "def approve_brief(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "brief does not leave by the one way out",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_review.py",
+      "old": "@outside_text.one_way_out(rule=True)\ndef brief(",
+      "new": "def brief(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lane_brief_text does not leave by the one way out",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "@outside_text.one_way_out(lambda brief, *_: bool(brief.get(\"external\")), rule=True)\ndef lane_brief_text(",
+      "new": "def lane_brief_text(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "neutral_brief does not leave by the one way out",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "@outside_text.one_way_out(rule=True)\ndef neutral_brief(",
+      "new": "def neutral_brief(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "solution_review_notice does not leave by the one way out",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "@outside_text.one_way_out()\ndef solution_review_notice(",
+      "new": "def solution_review_notice(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "blast_section does not leave by the one way out",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "@outside_text.one_way_out()\ndef blast_section(",
+      "new": "def blast_section(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "brief_goal_line does not leave by the one way out",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "@outside_text.one_way_out()\ndef brief_goal_line(",
+      "new": "def brief_goal_line(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "builder_reach_lines does not leave by the one way out",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "@outside_text.one_way_out(lambda *a, **k: a[3] if len(a) > 3 else k.get(\"fenced\", False))\ndef builder_reach_lines(",
+      "new": "def builder_reach_lines(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "file_history_section does not leave by the one way out",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "@outside_text.one_way_out()\ndef file_history_section(",
+      "new": "def file_history_section(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "brief_block does not leave by the one way out",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_memory.py",
+      "old": "@outside_text.one_way_out()\ndef brief_block(",
+      "new": "def brief_block(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "seat_brief does not leave by the one way out",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "@outside_text.one_way_out(rule=True)\ndef seat_brief(",
+      "new": "def seat_brief(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "build does not leave by the one way out",
       "file": ".claude/skills/sdlc-studio/scripts/lib/resume_brief.py",
-      "old": "\"## Project text\", \"\", outside_text.fence(\"\\n\".join(",
-      "new": "\"## Project text\", \"\", (\"\\n\".join(",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "old": "@outside_text.one_way_out(rule=True)\ndef build(",
+      "new": "def build(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "goal panel printed outside the fence",
+      "mutant": "lane_repair_brief_text does not leave by the one way out",
       "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "outside_text.fence([goal_line, *told])",
-      "new": "goal_line, *told",
+      "old": "@outside_text.one_way_out(lambda brief, *_: bool(brief.get(\"external\")), rule=True)\ndef lane_repair_brief_text(",
+      "new": "def lane_repair_brief_text(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a joint brief does not leave by the one way out",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "outside_text.composing(outside_text.held(repo_root)) as brief",
+      "new": "outside_text.composing(False) as brief",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a missing workspace reads as one that cannot be read",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "    if not top.exists():\n        return False\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_a_repository_git_will_not_open_reads_as_yes_and_is_not_kept",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a persona is named outside the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "return say(\"the unit's own stakeholder\") if name and outside_text.held(repo_root) else name",
+      "new": "return trusted(name, \"seat\")",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "lane criteria printed outside the fence",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "             outside_text.fence(data, sources)]",
-      "new": "             *data]",
+      "mutant": "an unseated reviewer is named by its row",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "return who if not outside_text.held(root) or who in known else \"unlisted\"",
+      "new": "return who",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "lane facts printed outside the fence",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "        lines.append(outside_text.fence(facts))",
-      "new": "        lines += facts",
+      "mutant": "a branch in the project's words is the base",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if fenced and base and not re.fullmatch(r\"[0-9a-f]{7,64}\", base):",
+      "new": "    if False:",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "lane lessons printed outside the fence",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "                  outside_text.fence(lessons.render_lane(brief.get(\"lessons\")\n                                                         or {\"phase\": \"build\"}))]",
-      "new": "                  *lessons.render_lane(brief.get(\"lessons\") or {\"phase\": \"build\"})]",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "branch printed outside the fence",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "Base: build on commit {base['commit']}",
-      "new": "Base: build on {base['branch']} at commit {base['commit']}",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "json printed outside the fence",
+      "mutant": "the lane JSON is not split",
       "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
       "old": "    if not outside_text.held(root):\n        return dispatch\n",
       "new": "    return dispatch\n",
@@ -184,56 +535,227 @@
       "answer": ""
     },
     {
-      "mutant": "repair printed outside the fence",
+      "mutant": "a refused lane names the file",
       "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "return [outside_text.fence(body.splitlines(), sources)] if fenced else [body]",
-      "new": "return [body]",
+      "old": "                                        if fenced else contract[\"refusal\"])})",
+      "new": "                                        if False else contract[\"refusal\"])})",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "persona review printed outside the fence",
-      "file": ".claude/skills/sdlc-studio/scripts/persona_review.py",
-      "old": "found = outside_text.fence(f\"CARD: {rel}\\n{found}\")",
-      "new": "pass",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "blast printed outside the fence",
+      "mutant": "a refused brief names the card",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "return f\"Blast radius\\n{outside_text.mark(repo_root, note)}\"",
-      "new": "return f\"Blast radius\\n{note}\"",
+      "old": "outside_text.refusal(args.root, \"approach brief refused\", exc)",
+      "new": "f\"approach brief refused: {exc}\"",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "the history is not searched",
+      "mutant": "a saved brief with no fences is printed as it was",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if outside_text.held(root) and not resume_brief.is_fenced(text):",
+      "new": "    if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_saved_resume_brief_with_no_fences_is_composed_again",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a setting quoted in a warning is the tool's",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "reason, why_not = None, outside_text.mark(root, str(exc))",
+      "new": "reason, why_not = None, trusted(exc, \"text\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_malformed_setting_a_refusal_quotes_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a setting quoted in a lane refusal is not fenced",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "                                          + outside_text.fence(str(exc)) if fenced\n",
+      "new": "                                          + str(exc) if fenced\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_malformed_setting_a_refusal_quotes_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a line beside a brief has no way out",
       "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
-      "old": " or _in_history(root)",
+      "old": "return one_way_out(lambda: held(root))(make)()",
+      "new": "return make()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "approach_panel does not leave by the one way out",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "@outside_text.one_way_out()\ndef approach_panel(",
+      "new": "def approach_panel(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "review_dispatch_text does not leave by the one way out",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "@outside_text.one_way_out()\ndef review_dispatch_text(",
+      "new": "def review_dispatch_text(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "action_line does not leave by the one way out",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/resume_brief.py",
+      "old": "@outside_text.one_way_out()\ndef action_line(",
+      "new": "def action_line(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a framing leaves without the rule",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_resolve.py",
+      "old": "outside_text.held(root), rule=True)",
+      "new": "outside_text.held(root))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the reviewer a landing resumes is quoted",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if outside_text.held(root_top):\n        # one line",
+      "new": "    if False:\n        # one line",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the dispatch JSON names its authors as the tool",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if not outside_text.held(root):\n        return batches\n",
+      "new": "    return batches\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the dispatch names its authors unfenced",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "                   outside_text.fence(authors)] if held else",
+      "new": "                   trusted(authors, \"given\")] if held else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the roster prints the path of the note",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "whole = say(\"NOTE\") if fenced else shlex.quote(str(note_path.resolve()))",
+      "new": "whole = trusted(shlex.quote(str(note_path.resolve())), \"given\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the next action holds an odd id",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/resume_brief.py",
+      "old": "kind=trusted(step.kind, \"word\"), text=step.text)\n\n\ndef next_action",
+      "new": "kind=trusted(step.kind, \"word\"), text=trusted(step.text, \"text\"))\n\n\ndef next_action",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no saved brief is cut again",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if not outside_text.held(root_top):\n        return done\n",
+      "new": "    return done\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_brief_saved_before_the_project_held_outside_text_is_cut_again",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an answered brief is cut again",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "                    or drive._written(drive._verdict_file(text))):",
+      "new": "                    or False):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_brief_saved_before_the_project_held_outside_text_is_cut_again",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a fenced brief is cut again",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "(noted or {}).get(\"fenced\")",
+      "new": "False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_brief_saved_before_the_project_held_outside_text_is_cut_again",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a brief cut again takes a new time",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "            os.utime(path, ns=(at.st_atime_ns, at.st_mtime_ns))\n",
       "new": "",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_stamp_in_the_history_alone_still_counts",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_brief_saved_before_the_project_held_outside_text_is_cut_again",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a history git cannot search reads as no",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
-      "old": "    if found is None:\n        return True",
-      "new": "    if found is None:\n        return False",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_history_git_cannot_search_is_read_as_holding_outside_text",
+      "mutant": "a brief that cannot be cut again is left",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "                _unbrief(root_top, unit, f\"the brief saved",
+      "new": "                str(f\"the brief saved",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_brief_saved_before_the_project_held_outside_text_is_cut_again",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a shallow clone reads as searched",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
-      "old": "None in texts or cut_short",
-      "new": "None in texts",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_history_git_cannot_search_is_read_as_holding_outside_text",
+      "mutant": "a handover names the old brief",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "    lanes.refence(root, resume_brief.batch(root))\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_brief_saved_before_the_project_held_outside_text_is_cut_again",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drive hands on the old brief",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "    lanes.refence(root, [unit])\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_brief_saved_before_the_project_held_outside_text_is_cut_again",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "handoff names the old brief",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    lanes.refence(root, resume_brief.batch(root))\n    try:\n        text = resume_brief.build(",
+      "new": "    try:\n        text = resume_brief.build(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_brief_saved_before_the_project_held_outside_text_is_cut_again",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "resume names the old brief",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    lanes.refence(root, resume_brief.batch(root))\n    try:\n        step = ",
+      "new": "    try:\n        step = ",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_brief_saved_before_the_project_held_outside_text_is_cut_again",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the dispatch names the old brief",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if lanes.refence(root, [r[\"unit\"] for b in batches for r in b[\"units\"]]):",
+      "new": "    if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_brief_saved_before_the_project_held_outside_text_is_cut_again",
       "result": "killed",
       "answer": ""
     }

@@ -1,40 +1,58 @@
 {
   "unit": "BG2139",
-  "digest": "93604d9aa6bb392c at b61778ff7107",
-  "report": "sdlc-studio/.local/lane/landed/lane-r5source/BG2139-mutation-edits.json",
+  "digest": "b995703f1f00ca27 at c72b500820fc",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5source2/BG2139-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "diff printed outside the fence",
+      "mutant": "checked_brief does not leave by the one way out",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "        body = outside_text.fence(body, sources)\n",
-      "new": "        pass\n",
+      "old": "@outside_text.one_way_out(rule=True)\ndef checked_brief(",
+      "new": "def checked_brief(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "author_self_check does not leave by the one way out",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "@outside_text.one_way_out()\ndef author_self_check(",
+      "new": "def author_self_check(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "uncommitted_notice does not leave by the one way out",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "@outside_text.one_way_out()\ndef uncommitted_notice(",
+      "new": "def uncommitted_notice(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_section_that_forgets_to_say_what_it_is_comes_out_as_data",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a branch in the project's words is the base",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if fenced and base and not re.fullmatch(r\"[0-9a-f]{7,64}\", base):",
+      "new": "    if False:",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "self-check printed outside the fence",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "return f\"the {what} in the block below\" if fenced else sep.join(names)",
-      "new": "return sep.join(names)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "diff head printed outside the fence",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "paths = outside_text.AFFECTS if fenced else",
-      "new": "paths = ",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "stage printed outside the fence",
+      "mutant": "a refused lane names the file",
       "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "add.strip()], outside.get(\"sources\"))] if outside else [add]",
-      "new": "add.strip()], outside.get(\"sources\")), add] if outside else [add]",
+      "old": "                                        if fenced else contract[\"refusal\"])})",
+      "new": "                                        if False else contract[\"refusal\"])})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a refused brief names the card",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "outside_text.refusal(args.root, \"approach brief refused\", exc)",
+      "new": "f\"approach brief refused: {exc}\"",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence",
       "result": "killed",
       "answer": ""

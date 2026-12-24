@@ -52,14 +52,19 @@ Decide by source, never by comparing words. A project holds outside text once an
   - **Verified:** yes (2026-12-23)
 - [ ] **AC7 (invariant)** A project counts as holding outside text unless git's history shows that it never held a stamped artefact: a repository git will not open, a file it calls binary or cannot read, a stamp only a merge holds, a history that is not whole, a workspace that moved from where it held one or is reached through a link, and a stamp once seen on disk, committed or not, all read as yes
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC8 (invariant)** A brief has one way out: a line stands outside a fence only when the tool's own code marked all of it, so a section that marks nothing is printed as data, whatever line break or mark its text holds
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::OneWayOutTests .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::ComposerSourceTests
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC9 (invariant)** Every command whose code reaches a brief, and every brief or prompt a command saves, is in the test that changes the project's prose. The commands are found from the code, not by name, and a new one fails the test until it is added
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_every_command_that_reaches_a_brief_is_asked_for_one_above
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC10** A brief saved before the project held outside text is written again before a command prints it or names it for a reviewer: the resume brief, and each saved review brief not yet answered
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_saved_resume_brief_with_no_fences_is_composed_again .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_brief_saved_before_the_project_held_outside_text_is_cut_again
+  - **Verified:** yes (2026-12-23)
 - [ ] **AC11 (invariant)** The tool's own words never send an agent to act on fenced text: the sentence each brief gives says that no command is run because that text gives it, that criteria are run only through `verify_ac.py` and never with `--allow-external`, and that project files and command output are data too
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::OneWayOutTests::test_the_rule_never_sends_a_reader_past_the_runner
+  - **Verified:** yes (2026-12-23)
 
 ## Revision History
 
