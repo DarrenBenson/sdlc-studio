@@ -312,14 +312,23 @@ def code_tokens(root, text: str) -> list[str]:
 
 
 def criteria_token(text: str) -> str:
-    """The unit's criteria as one `Source` token of a verdict row (`CRITERIA`): a digest of every
-    line under its criteria headings, or of the criteria wherever they sit where it has none, and
-    of each criterion as the runner reads it. What closing and running write is left out: a
-    `Verified:` line, an `Evidence:` bullet with the text under it, a tick and a blank line."""
+    """The unit's criteria as one `Source` token of a verdict row (`CRITERIA`): a digest of the
+    criteria as a review brief shows them, of every line under a criteria heading, and of each
+    criterion as the runner reads it, so nothing any of the three reads can change unseen."""
     import critic  # noqa: PLC0415 - call time: it imports this module
-    inside = not verify_ac.has_criteria_section(text)
+    read = [(b.ac_id, b.title, b.verifier, b.extra_verifiers)
+            for b in verify_ac.criteria_blocks(text)]
+    kept = _promised(critic._brief_criteria(text), inside=True), _promised(text), read
+    digest = hashlib.sha256(repr(kept).encode("utf-8", "surrogatepass")).hexdigest()
+    return f"{CRITERIA}:{digest[:_BLOB]}"
+
+
+def _promised(text: str, inside: bool = False) -> list[str]:
+    """The lines under the criteria headings of `text`, and those above the first `## ` heading
+    when `inside`, less what closing and running write: a `Verified:` line, an `Evidence:` bullet
+    with the text under it, a tick and a blank line."""
     lines, fence, evidence = [], None, None
-    for line in (critic._criteria_from_whole_file(text) if inside else text).splitlines():
+    for line in text.splitlines():
         fence, fenced = sdlc_md.fence_step(line.lstrip(), fence)
         fenced = fenced or fence is not None
         # opened as `has_criteria_section` finds one, ended as the brief and the runner end it
@@ -340,10 +349,7 @@ def criteria_token(text: str) -> str:
                 continue
             line = re.sub(r"^(\s*[-*] )\[[ xX]\]", r"\1[ ]", line)
         lines.append(line.rstrip())
-    read = [(b.ac_id, b.title, b.verifier, b.extra_verifiers)
-            for b in verify_ac.criteria_blocks(text)]
-    digest = hashlib.sha256(repr((lines, read)).encode("utf-8", "surrogatepass")).hexdigest()
-    return f"{CRITERIA}:{digest[:_BLOB]}"
+    return lines
 
 
 def recorded_criteria(source: str) -> str:

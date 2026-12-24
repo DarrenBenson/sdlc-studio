@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 18 |
+| Open | 19 |
 | In Progress | 0 |
 | Fixed | 1705 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2204** |
+| **Total** | **2205** |
 
 ## All Bugs
 
@@ -458,6 +458,7 @@
 | [BG2203](BG2203-a-title-holding-a-provenance-field-takes-the.md) | A title holding a Provenance field takes the external stamp off, so the verify runner executes that story's shell line | Open | High | 2026-12-24 | 2026-12-24 |
 | [BG2205](BG2205-an-unreadable-seats-folder-is-passed-over-for.md) | An unreadable seats folder is passed over for the shipped card | Open | Low | 2026-12-24 | -- |
 | [BG2207](BG2207-a-test-of-a-new-artefact-type-fails.md) | A test of a new artefact type fails when another test module has loaded `file_finding` again | Open | Low | 2026-12-24 | -- |
+| [BG2208](BG2208-a-small-change-whose-only-criteria-heading-sits.md) | A small change whose only criteria heading sits in a code fence can drop a clause after approval | Open | Low | 2026-12-24 | -- |
 
 ## Archived Releases
 

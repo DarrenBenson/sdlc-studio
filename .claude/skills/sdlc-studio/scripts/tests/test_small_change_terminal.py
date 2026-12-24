@@ -859,6 +859,29 @@ class ApprovedCriteriaTests(_Fixture):
         self.assertNotEqual(token(_BUG), token(seen.replace(
             "    here\n", "    - **Verify:** grep -q . src/app.py\n")))
 
+    def test_a_clause_the_brief_showed_is_compared_whatever_the_headings(self) -> None:
+        """BG2208, by its own steps: the only criteria heading sits in a code fence, so the runner
+        reads no criterion and the brief shows what follows. MUTANTS: what the brief shows is left
+        out; a criteria heading in a later fence opens a section; one written with a tab does not.
+        Control: the clause put back closes, and a note under a later heading is no criterion."""
+        token = loader.load_script("small_change").criteria_token
+        self._page("## Acceptance Criteria\n\n", "```text\n## Acceptance Criteria\n```\n\n")
+        self._page("- **AC1:**", "- [x] **AC1:**")
+        self._page("  - **Verify:** grep -q fixed src/app.py\n", "  - at the start\n")
+        self._run("verify_ac.py", "run", "--id", "BG0001")
+        self._approve()
+        self._closes()
+        shown = self._page("  - at the start\n", "")
+        self._run("verify_ac.py", "run", "--id", "BG0001")
+        self._refused(self.MOVED)
+        self.bug.write_text(shown, encoding="utf-8")
+        self._run("verify_ac.py", "run", "--id", "BG0001")
+        self._closes()
+        noted = _BUG + "\n## Notes\n\n```\n## Acceptance Criteria\n```\n\na note\n"
+        self.assertEqual(token(noted), token(noted.replace("a note", "another")))
+        tabbed = _BUG + "\n## Notes\n\nx\n\n##\tAcceptance Criteria, more\n\nIt ends.\n"
+        self.assertNotEqual(token(tabbed), token(tabbed.replace("It ends", "It may end")))
+
     def test_an_approval_with_no_record_of_the_criteria_is_refused(self) -> None:
         """A row written before the criteria were kept. MUTANT: it passes. Control: a second
         approval closes the unit. The record's own token is the last, whatever source it was
