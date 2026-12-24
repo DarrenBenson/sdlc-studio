@@ -690,7 +690,13 @@ class IssueTypeTests(unittest.TestCase):
 
         The per-type index template is a separate shipped asset, so its lookup is stubbed here -
         what is under test is whether init DERIVES its tree from the table or restates it."""
-        real_template = file_finding.index_template_path
+        import importlib.util
+        # another test module may have loaded `file_finding` again: here one has, so the function
+        # replaced must be the one `init` holds, whatever name `sys.modules` gives it (BG2207)
+        spec = importlib.util.spec_from_file_location("file_finding", file_finding.__file__)
+        again = importlib.util.module_from_spec(spec)
+        held = init.file_finding
+        real_template = held.index_template_path
 
         def _stub(type_: str) -> Path:
             return real_template("bug" if type_ == "widget" else type_)
@@ -698,7 +704,9 @@ class IssueTypeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, \
                 mock.patch.dict(sdlc_md.ARTIFACT_TYPES,
                                 {"widget": ("sdlc-studio/widgets", "WG")}), \
-                mock.patch.object(file_finding, "index_template_path", _stub):
+                mock.patch.dict(sys.modules, {"file_finding": again}), \
+                mock.patch.object(held, "index_template_path", _stub):
+            spec.loader.exec_module(again)
             repo = Path(d)
             init.init(repo)
             self.assertTrue((repo / "sdlc-studio" / "widgets").is_dir(),
