@@ -592,12 +592,21 @@ class TwoPrimaryCastTests(unittest.TestCase):
         """US1146 AC7 (D0446: the product seat's dissent). Mutants: the team lead's `- **Primary:**`
         line still pointing at the founder-engineer's card, or naming her; his served or
         ceremony clause naming anyone but the shipped Primary; any other line of his card
-        changed from GOALS_BASE, End goals included, so O6-O9 keep their citations."""
+        changed from GOALS_BASE, End goals included, so O6-O9 keep their citations. The one
+        `## Evidence` section D0749 allows is taken out before the comparison, so a second
+        added section, that section moved, or a line changed beside it still fails."""
         shipped, _ = shipped_and_tooling()
         self.assertTrue(shipped, "no shipped-skill Primary to expect")
         primary_card = dict(primary_cards())[shipped]
         base = committed_text(GOALS_BASE, TEAM_LEAD_CARD).splitlines()
         now = TEAM_LEAD_CARD.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(now.count("## Evidence"), 1, "not one Evidence section on the card")
+        start = now.index("## Evidence")
+        rule = next((i for i in range(start + 1, len(now)) if re.match(r"#|---$", now[i])), len(now))
+        self.assertEqual(now[rule:rule + 1], ["---"],
+                         "the Evidence section is not the last one before the closing cast lines")
+        self.assertIn("D0436", "\n".join(now[start:rule]), "the Evidence section cites no D0436")
+        del now[start:rule]
         self.assertEqual(end_goal_items("\n".join(now)), end_goal_items("\n".join(base)),
                          f"the team lead's End goals differ from {GOALS_BASE}")
         cast = [i for i, line in enumerate(now) if line.startswith("- **Primary:**")]

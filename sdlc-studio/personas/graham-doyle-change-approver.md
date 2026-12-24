@@ -50,8 +50,8 @@ by what a run leaves behind, not by anything he operates.
 - **No approval on every change.** He approves a release at the board; a sign-off he must give
   inside each run is declined (RFC0063 Non-Goals).
 - **His End goals are not standing criteria.** D0437 expected them to be, and that part was not
-  built (D0619). A `Verify:` line would have a goal of his checked at the goal review; none of his
-  carries one.
+  built (D0619). A `Verify:` line would have the goal review list a goal of his as one it can
+  check; none of his carries one.
 
 ## Evidence
 

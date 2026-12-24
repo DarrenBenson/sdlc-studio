@@ -63,6 +63,13 @@ one at a time as the team's PR habits absorb them. Months later a new skill rele
 `migrate` converts what is mechanical, reports the three calls that need his judgement, and the
 workspace stays consistent while the team keeps shipping.
 
+## Evidence
+
+- End goals 1 to 4: D0436, which keeps Jonah a Secondary and has the PRD outcomes O6 to O9 cite
+  them, one each.
+- The card itself: D0436. Who he is, his team and his codebase are the maintainer's picture of an
+  adopting team, not drawn from a recorded interview.
+
 ---
 
 - **Primary:** see `abena-osei-head-of-engineering.md` - Abena Osei is the shipped skill's Primary; Jonah is served, but never at Abena's expense; a feature that helps Jonah by adding ceremony for Abena is declined.
