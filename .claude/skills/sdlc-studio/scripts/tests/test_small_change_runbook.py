@@ -246,7 +246,7 @@ class SmallChangeRunbookTests(unittest.TestCase):
         unit the check rules out, and a check that cannot run each print no such line and leave
         the plan's exit code alone."""
         line = ("small-change path: BG0001 passes the small-change check, so it can skip the "
-                "run: python3 scripts/small_change.py start --unit BG0001")
+                f"run: {sprint.sdlc_md.script_command('small_change.py')} start --unit BG0001")
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
             self._unit(root, 1, "src/a.py")

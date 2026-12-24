@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/small_change.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_several_units.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/small_change.py, .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/lib/sdlc_md.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_several_units.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_runbook.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py
 > **Origin:** gap (US1049)
 > **Evidence:** found while running BG2142's second repair as a reviewer in a trial project, 2026-12-23; critic.py:6641
 > **Created:** 2026-12-23
@@ -31,12 +31,17 @@ Print the command with the path the brief's own criteria command uses.
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** Every command a brief or a small change prints runs as printed from the project's top
-- [ ] **AC2** The behaviour described is corrected: The review brief's line 'See the criteria fail without the change' names `python3 scripts/verify_ac.py revert-check`.
-- [ ] **AC3** The proposed fix lands, pinned by a test: Print the command with the path the brief's own criteria command uses.
+- [ ] **AC1 (invariant)** Every command that `small_change.py start` prints names a script that opens from the project's top, and no brief, refused small-change close or plan prints the short `scripts/` form
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py::SmallChangeStartTests::test_start_moves_the_unit_and_records_its_base
+  - **Verified:** yes (2026-12-23)
+- [ ] **AC2** The brief's revert-check line gives the same path as its command for running the criteria
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_several_units.py
+  - **Verified:** yes (2026-12-23)
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-23 | sdlc-studio | Filed |
+| 2026-12-23 | Claude (v6.8 run 5) | Criteria written against the fix; Affects extended to what it touches |
+| 2026-12-24 | Claude (v6.8 run 5) | Test only: the third rehearsal's suite refused the test's hand-copied list of four scripts, so it now reads every shipped script |

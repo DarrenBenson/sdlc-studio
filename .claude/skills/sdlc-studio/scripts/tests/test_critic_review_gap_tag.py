@@ -229,7 +229,7 @@ class GapTagTests(_Fixture):
         clause cut; the APPROVE clause wrapped to open a line with VERDICT:."""
         root, _fp = self.fixture()
         out = _brief(root).stdout
-        start = out.index("Return EXACTLY")
+        start = out.index("The VERDICT block, in EXACTLY this form")
         contract = out[start:out.index("RULINGS:", start)]
         self.assertEqual([], critic._VERDICT_LINE.findall(contract),
                          "a contract line reads as a verdict line when echoed")

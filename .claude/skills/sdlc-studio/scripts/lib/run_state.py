@@ -2753,9 +2753,12 @@ def unit_run_base_ref(repo_root: Path | str, unit: str) -> str:
     naming the unit does (`archived`). A run whose batch does not name the unit is never read -
     its ref is about other work, and a run that dropped the unit names it no longer. The current run's own archived copy, kept from a close it was
     reopened after, is not read either: the live record has replaced it.
-    A unit back on the small-change path after an ended run delivered it may be measured from
-    that run's base, though a later run names it (`unit_base_ref`): then that base is given here.
     """
+    return str(_run_of_unit(repo_root, unit).get(BASE_REF) or "")
+
+
+def _run_of_unit(repo_root: Path | str, unit: str) -> dict:
+    """The record `unit_run_base_ref` reads its ref from, or an empty one."""
     want = sdlc_md.norm_id(unit)
 
     def names(state: dict) -> bool:
@@ -2764,18 +2767,12 @@ def unit_run_base_ref(repo_root: Path | str, unit: str) -> str:
     try:
         state = read(repo_root) or {}
     except RunStateError:
-        return ""     # unreadable is reported by the run's own readers; here it is "no run names it"
+        return {}     # unreadable is reported by the run's own readers; here it is "no run names it"
     if not names(state):
         current = state.get("run_id")
         state = next((rec for rec in reversed(archived(repo_root))
                       if names(rec) and rec.get("run_id") != current), {})
-    found = sdlc_md.find_by_id(Path(repo_root), unit)
-    text = sdlc_md.read_text_safe(found[0]) if found else ""
-    runs = delivered_mark(text)[1] if sdlc_md.extract_field(text, SMALL_CHANGE_FIELD) else []
-    delivering = _base_of_run(repo_root, runs[-1]) if runs else ""
-    if delivering and delivering == unit_base_ref(repo_root, unit):
-        return delivering
-    return str(state.get(BASE_REF) or "")
+    return state
 
 
 #: The unit field `small_change.py start` writes: the commit a small change is measured against.
@@ -2830,6 +2827,13 @@ def unit_base_ref(repo_root: Path | str, unit: str) -> str:
     report read it here, so they agree about a unit's base, except a unit carried at the review cap,
     whose brief diffs from the commit the capping REJECT judged and prints that commit in its
     revert-check command."""
+    return unit_base(repo_root, unit)[0]
+
+
+def unit_base(repo_root: Path | str, unit: str) -> tuple[str, str]:
+    """`unit_base_ref`'s answer and where it came from: the id of the run whose base it is, or the
+    name of the unit's field that recorded it. Both are "" when there is no base, and the second also where the
+    run's record holds no id."""
     try:
         state = read(repo_root) or {}
     except RunStateError:
@@ -2837,15 +2841,15 @@ def unit_base_ref(repo_root: Path | str, unit: str) -> str:
     held = ""
     if state.get("outcome") == RUNNING and batch_holds(state, unit):
         held = str(state.get(BASE_REF) or "")
-    own, on_path = _base_outside_the_run(repo_root, unit)
+    own, source, on_path = _base_outside_the_run(repo_root, unit)
     if held and not (on_path and _strictly_precedes(Path(repo_root), own, held)):
-        return held
-    return own
+        return held, str(state.get("run_id") or "")
+    return own, source
 
 
-def _base_outside_the_run(repo_root: Path | str, unit: str) -> tuple[str, bool]:
-    """The base `unit` has when no open run holds it, and whether it is on the small-change path:
-    it carries the field and is not delivered."""
+def _base_outside_the_run(repo_root: Path | str, unit: str) -> tuple[str, str, bool]:
+    """The base `unit` has when no open run holds it, where it came from (`unit_base`), and whether
+    it is on the small-change path: it carries the field and is not delivered."""
     found = sdlc_md.find_by_id(Path(repo_root), unit)
     field, delivered, base, runs = "", False, "", []
     if found:
@@ -2856,11 +2860,17 @@ def _base_outside_the_run(repo_root: Path | str, unit: str) -> tuple[str, bool]:
         base, runs = delivered_mark(text)
     on_path = bool(field) and not delivered
     if on_path and not runs:
-        return field, on_path
-    run = (_base_of_run(repo_root, runs[-1]) or base) if runs else unit_run_base_ref(repo_root, unit)
+        return field, SMALL_CHANGE_FIELD, on_path
+    if runs:
+        run, source = _base_of_run(repo_root, runs[-1]), runs[-1]
+        if not run:
+            run, source = base, SMALL_CHANGE_DELIVERED
+    else:
+        record = _run_of_unit(repo_root, unit)
+        run, source = str(record.get(BASE_REF) or ""), str(record.get("run_id") or "")
     if field and not (run and _strictly_precedes(Path(repo_root), field, run)):
-        return field, on_path
-    return run, on_path
+        return field, SMALL_CHANGE_FIELD, on_path
+    return run, source if run else "", on_path
 
 
 def _strictly_precedes(root: Path, older: str, newer: str) -> bool:

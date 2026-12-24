@@ -571,10 +571,10 @@ def cmd_start(args: argparse.Namespace) -> int:
     if note:
         print(note)
     print("Next:\n"
-          f"  python3 scripts/small_change.py check --unit {uid}\n"
-          f"  python3 scripts/verify_ac.py run --id {uid}\n"
-          f"  python3 scripts/verify_ac.py revert-check --unit {uid} --base {sha}\n"
-          f"  python3 scripts/transition.py set {uid} <Fixed or Done>")
+          f"  {sdlc_md.script_command('small_change.py')} check --unit {uid}\n"
+          f"  {sdlc_md.script_command('verify_ac.py')} run --id {uid}\n"
+          f"  {sdlc_md.script_command('verify_ac.py')} revert-check --unit {uid} --base {sha}\n"
+          f"  {sdlc_md.script_command('transition.py')} set {uid} <Fixed or Done>")
     return 0
 
 

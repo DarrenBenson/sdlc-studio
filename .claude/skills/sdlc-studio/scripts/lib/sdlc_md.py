@@ -15,6 +15,7 @@ import functools
 import json
 import os
 import re
+import shlex
 import sys
 import unicodedata
 from datetime import datetime, timezone
@@ -3212,6 +3213,12 @@ def alias_map(repo_root) -> dict[str, str]:
                 if m:
                     out[norm_id(f"GH{m.group(0)}")] = canonical
     return out
+
+
+def script_command(name: str) -> str:
+    """`python3` and the whole path of the skill's script `name`, for a command a reader runs as
+    printed: `scripts/<name>` opens only from the skill's own folder."""
+    return "python3 " + shlex.quote(str(Path(__file__).resolve().parent.parent / name))
 
 
 def find_by_id(repo_root, rec_id: str):

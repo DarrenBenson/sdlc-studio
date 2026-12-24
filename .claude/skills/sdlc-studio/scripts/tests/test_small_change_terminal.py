@@ -30,6 +30,8 @@ _BUG = ("# BG0001: a small fix\n\n> **Status:** Open\n> **Severity:** Low\n"
 class _Fixture(unittest.TestCase):
     """BG0001 taken down the path, its fix committed and its criterion run green."""
 
+    author = "builder (engineering)"
+
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -1047,17 +1049,26 @@ class SecondSeatRoundTests(_Fixture):
 
     _config, _refused = SecondSeatTests._config, SecondSeatTests._refused
 
-    def _record(self, reviewer: str, verdict: str = "APPROVE") -> subprocess.CompletedProcess:
+    def _record(self, reviewer: str, verdict: str = "APPROVE", ruling: str = ""
+                ) -> subprocess.CompletedProcess:
         self._cut_brief(reviewer)
         issues = ("--issues", "[new] it is wrong") if verdict == "REJECT" else ()
+        issues += ("--ruling", ruling) if ruling else ()
         return self._run("critic.py", "record", "--unit", "BG0001", "--verdict", verdict,
-                         "--reviewer", reviewer, "--author", "builder (engineering)",
+                         "--reviewer", reviewer, "--author", self.author,
                          "--tier", "full", *issues)
 
     def _recorded(self, *verdicts: tuple[str, str]) -> None:
         for reviewer, verdict in verdicts:
             proc = self._record(reviewer, verdict)
             self.assertEqual(0, proc.returncode, self._out(proc))
+
+    def _grant(self) -> None:
+        (self.root / "sdlc-studio" / "decisions.md").write_text(
+            "# Decisions\n\n| ID | Decision | Rationale | Status | Supersedes | Date |\n"
+            "| --- | --- | --- | --- | --- | --- |\n"
+            "| D0001 | BG0001 gets one more round. | Repaired. | accepted | -- | 2026-12-24 |\n",
+            encoding="utf-8")
 
     def test_a_second_seat_records_after_the_first_used_both_rounds(self) -> None:
         """AC1, by the bug's own steps at the default cap. MUTANT: the cap counts the unit's
@@ -1072,6 +1083,112 @@ class SecondSeatRoundTests(_Fixture):
         self._recorded(("lee (product)", "APPROVE"))
         proc = self._set()
         self.assertEqual(0, proc.returncode, self._out(proc))
+
+    def test_the_step_a_refusal_names_is_one_the_ledger_takes(self) -> None:
+        """BG2166, by its own steps: the refusal sends the unit to a seat with no round left, so it
+        says a ruling is needed, and the record with that ruling is taken. MUTANTS: the ruling is
+        never named, or is named while the seat still has a round."""
+        self._config()
+        self.assertNotIn("--ruling", self._refused("have a different reviewer judge it"))
+        self._recorded(("sam (qa)", "REJECT"), ("sam (qa)", "APPROVE"))
+        self.assertNotIn("--ruling", self._refused("the product seat is owed"))
+        self._recorded(("lee (product)", "REJECT"))
+        self.assertNotIn("--ruling", self._refused("have a different reviewer judge it"))
+        (self.root / "src" / "app.py").write_text("fixed again\n", encoding="utf-8")
+        self._commit("fix(BG0001): again")
+        self._verify()
+        self._recorded(("lee (product)", "APPROVE"))
+        self._refused("the qa seat is owed", "no review round left", "`--ruling <decision id>`",
+                      "grants BG0001 one more round")
+        self.assertEqual(2, self._record("sam (qa)").returncode)
+        self._grant()
+        proc = self._record("sam (qa)", ruling="D0001")
+        self.assertEqual(0, proc.returncode, self._out(proc))
+        proc = self._set()
+        self.assertEqual(0, proc.returncode, self._out(proc))
+
+    def test_a_unit_rejected_at_the_cap_is_sent_back_with_a_ruling(self) -> None:
+        """MUTANT: only the second seat's refusal names it."""
+        self._config()
+        self._recorded(("sam (qa)", "REJECT"), ("sam (qa)", "REJECT"))
+        self._refused("have a different reviewer judge it", "`--ruling <decision id>`")
+
+    def test_every_seat_the_author_did_not_hold_is_tried_before_a_ruling(self) -> None:
+        """BG2166. MUTANTS: only the first seat and one second seat are tried, so a ruling is asked
+        for while a third seat has its rounds; the author's own seat is named; the seats a project
+        declares are not tried."""
+        cases = (("builder (qa)", ("engineering",), "product", {}),
+                 ("dev", ("qa", "engineering"), "product", {}),
+                 ("dev", ("qa", "ops"), "security", {"ops": "Ola Berg", "security": "Kim Dahl"}))
+        for author, spent, want, own in cases:
+            with self.subTest(author=author, own=own):
+                self.tearDown()
+                self.setUp()
+                self.author = author
+                for role, name in own.items():
+                    card = self.root / "sdlc-studio" / "personas" / "seats" / f"{role}.md"
+                    card.parent.mkdir(parents=True, exist_ok=True)
+                    card.write_text(f"<!-- role: {role} -->\n# {name} - {role}\n", encoding="utf-8")
+                for name in spent:
+                    who = own.get(name, "sam")
+                    self._recorded((f"{who} ({name})", "REJECT"), (f"{who} ({name})", "APPROVE"))
+                (self.root / "src" / "app.py").write_text("fixed again\n", encoding="utf-8")
+                self._commit("fix(BG0001): again")
+                self._verify()
+                self.assertNotIn("--ruling", self._refused(
+                    "changed since the approval", f"brief --unit BG0001 --seat {want}`"))
+                self._recorded((f"{own.get(want, 'lee')} ({want})", "APPROVE"))
+                proc = self._set()
+                self.assertEqual(0, proc.returncode, self._out(proc))
+
+    def test_a_refusal_for_moved_code_or_a_self_review_asks_a_seat_with_a_round(self) -> None:
+        """BG2166. A step asked of no one in particular names a seat the author did not hold, one
+        with a round left where there is one. MUTANTS: the first seat is always named; the seat of
+        the last verdict is asked, the author's own included; the ruling is never named; the
+        rejecting reviewer of a carried unit is told of a ruling the ledger does not ask for."""
+        def moved(said: str) -> None:
+            (self.root / "src" / "app.py").write_text(said, encoding="utf-8")
+            self._commit("fix(BG0001): again")
+            self._verify()
+
+        # a standard unit: the qa seat has spent its rounds, the product seat has not
+        self._recorded(("sam (qa)", "REJECT"), ("sam (qa)", "APPROVE"))
+        moved("fixed again\n")
+        self.assertNotIn("--ruling", self._refused("changed since the approval",
+                                                   "brief --unit BG0001 --seat product`"))
+        self._recorded(("lee (product)", "REJECT"), ("lee (product)", "APPROVE"))
+        moved("fixed once more\n")
+        self._refused("changed since the approval", "brief --unit BG0001 --seat qa`",
+                      "`--ruling <decision id>`")
+        self.assertEqual(2, self._record("sam (qa)").returncode)
+        self._grant()
+        proc = self._record("sam (qa)", ruling="D0001")
+        self.assertEqual(0, proc.returncode, self._out(proc))
+        proc = self._set()
+        self.assertEqual(0, proc.returncode, self._out(proc))
+        # the author's own verdicts are at the cap, the seat it is sent to has both rounds
+        self.tearDown()
+        self.setUp()
+        self._recorded(("builder (engineering)", "REJECT"), ("builder (engineering)", "APPROVE"))
+        self.assertNotIn("--ruling", self._refused("brief --unit BG0001 --seat qa`"))
+        self._recorded(("sam (qa)", "APPROVE"))
+        proc = self._set()
+        self.assertEqual(0, proc.returncode, self._out(proc))
+        # a unit carried at the cap: the ledger takes its rejecting reviewer's APPROVE
+        self.tearDown()
+        self.setUp()
+        self._recorded(("sam (qa)", "REJECT"), ("sam (qa)", "REJECT"))
+        self._refused("brief --unit BG0001 --seat qa`", "`--ruling <decision id>`")
+        (self.bug.parent / "BG0009-carry.md").write_text(_BUG.replace("BG0001", "BG0009"),
+                                                         encoding="utf-8")
+        state = self.root / "sdlc-studio" / ".local" / "run-state.json"
+        state.write_text(json.dumps({
+            "schema": 1, "run_id": "RUN-A", "started_at": "2026-10-01T08:00:00Z",
+            "outcome": "stopped", "batch": [], "batch_changes": [
+                {"action": "drop", "id": "BG0001", "at": "2026-10-01T09:00:00Z",
+                 "reason": "carried at the review cap: BG0009"}]}), encoding="utf-8")
+        self.assertNotIn("--ruling", self._refused("brief --unit BG0001 --seat qa`"))
+        self._recorded(("sam (qa)", "APPROVE"))
 
     def test_each_seat_keeps_its_own_cap_and_a_run_counts_as_before(self) -> None:
         """AC2. MUTANTS: outside a run nothing is refused; the other seat's verdict hands the

@@ -4903,7 +4903,7 @@ def cmd_dispose(args) -> int:
     print(f"\n{len(rows)} finding(s): {n_filed} filed, {n_fixed} fixed in-sprint, "
           f"{n_declined} declined, {left} undecided")
     if left:
-        print("file each with scripts/file_finding.py, record it fixed in-sprint "
+        print(f"file each with {sdlc_md.script_command('file_finding.py')} file, record it fixed in-sprint "
               "('fixed-in: <sha or unit>'), or decline it with a reason "
               "('declined: <why>') - all three are green, silence is not")
     return 1 if left else 0

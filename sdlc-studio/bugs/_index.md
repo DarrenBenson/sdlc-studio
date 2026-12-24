@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 20 |
+| Open | 24 |
 | In Progress | 0 |
 | Fixed | 1705 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2206** |
+| **Total** | **2210** |
 
 ## All Bugs
 
@@ -460,6 +460,10 @@
 | [BG2207](BG2207-a-test-of-a-new-artefact-type-fails.md) | A test of a new artefact type fails when another test module has loaded `file_finding` again | Open | Low | 2026-12-24 | -- |
 | [BG2208](BG2208-a-small-change-whose-only-criteria-heading-sits.md) | A small change whose only criteria heading sits in a code fence can drop a clause after approval | Open | Low | 2026-12-24 | -- |
 | [BG2210](BG2210-a-brief-shows-a-quoted-example-in-place.md) | A brief shows a quoted example in place of the criteria when a fence holds the heading first | Open | Low | 2026-12-24 | -- |
+| [BG2204](BG2204-a-brief-stops-with-a-traceback-when-the.md) | A brief stops with a traceback when the run state file is cut short | Open | Low | 2026-12-24 | -- |
+| [BG2206](BG2206-a-review-card-that-cannot-be-read-is.md) | A review card that cannot be read is passed over, and its folder ends in a traceback | Open | Low | 2026-12-24 | -- |
+| [BG2212](BG2212-six-messages-name-a-skill-script-by-a.md) | Six messages name a skill script by a path that does not open from the project's top | Open | Low | 2026-12-24 | -- |
+| [BG2217](BG2217-the-page-the-command-audit-writes-names-its.md) | The page the command audit writes names its script by a path that does not open from the project's top | Open | Low | 2026-12-24 | -- |
 
 ## Archived Releases
 

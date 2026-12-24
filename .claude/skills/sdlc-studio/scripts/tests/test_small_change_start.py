@@ -2,8 +2,12 @@
 change is measured against as one `Small-change` field, refusing what the path cannot hold."""
 from __future__ import annotations
 
+import ast
 import contextlib
 import io
+import re
+import shlex
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -13,6 +17,7 @@ SCR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SCR))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gitutil  # noqa: E402
+import reconcile  # noqa: E402
 import small_change  # noqa: E402
 
 # test-census-subject: .claude/skills/sdlc-studio/scripts/small_change.py
@@ -76,6 +81,29 @@ class SmallChangeStartTests(unittest.TestCase):
         for command in ("small_change.py check", "verify_ac.py run", "verify_ac.py revert-check",
                         "transition.py set"):
             self.assertIn(command, out)
+        # BG2193: each runs as printed from the project's top. MUTANT: a path short of the script
+        scripts = re.findall(r"^  python3 (\S+) ", out, re.M)
+        self.assertEqual(len(scripts), 4)
+        for script in scripts:
+            self.assertTrue(Path(script).is_absolute() and Path(script).is_file(), script)
+        # nor does a brief, a refused close or a plan print the short form
+        shipped = sorted(Path(__file__).resolve().parent.parent.glob("*.py"))
+        self.assertIn("critic.py", [path.name for path in shipped])
+        for path in shipped:
+            self.assertNotIn("python3 scripts/", path.read_text(encoding="utf-8"), path.name)
+            # BG2212: nor the bare form. A path in a docstring or an example names a file
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if isinstance(node, ast.Constant) and isinstance(node.value, str) \
+                        and "\n    " not in node.value:
+                    self.assertNotRegex(node.value, r"(?:^|: | with )scripts/\w+\.py\b", path.name)
+
+    def test_the_archive_advice_runs_as_printed_from_the_projects_top(self) -> None:
+        """BG2212, by its own steps. MUTANT: the short form, which opens nothing there."""
+        advice = reconcile.index_bloat_advisory("bug", self.tmp, {"live_terminal_rows": 99})
+        command = shlex.split(re.search(r"(python3 \S+ archive) ", advice).group(1))
+        done = subprocess.run([*command, "--help"], cwd=self.tmp, capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("--release", done.stdout)
 
     def test_a_request_is_refused_until_refined(self) -> None:
         root = _project(self.tmp)

@@ -189,7 +189,7 @@ class CarriedReviewBaseTests(unittest.TestCase):
                             "--tier", "light")
         self.assertEqual(0, rc, err)
         self.assertIn(f"--- UNIT DIFF (git diff {judged} HEAD -- src/a.py) ---", out)
-        self.assertNotIn("Diff against the run's base commit", out)
+        self.assertNotIn("Diff against the base commit of", out)
 
     def test_a_note_that_records_no_commit_carries_at_the_commit_checked_out(self) -> None:
         """The second fallback the docstring and the changelog name: a note that names the

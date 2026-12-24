@@ -23,7 +23,8 @@ Shell-backed verbs are gated by story provenance and --no-shell (the trust bound
 
 Trust boundary (verifiers run against possibly-untrusted content):
   - Shell-backed verbs (shell/eval/http/fallback) run only when `allow_shell` is set;
-    story provenance `external` disables them unless `--allow-external` is passed.
+    a story stamped `Provenance: external`, or delivering a request so stamped, does not run
+    them unless `--allow-external` is passed.
   - The `http` verb has a scheme floor enforced in every mode - only http/https, so a
     `file://`/`ftp://`/`gopher://` SSRF target is refused. Setting SDLC_VERIFY_HTTP_HOSTS
     (comma-separated) turns on restricted mode: a target host outside the allow-list is
@@ -829,8 +830,8 @@ def _run_eval(expr: str, timeout: int, cwd: Path, start: float) -> VerifierResul
                           f"score={score} threshold={threshold}", duration, score=score)
 
 
-_SHELL_DISABLED_MSG = ("shell execution disabled (--no-shell, or the story is stamped "
-                       "Provenance: external) - use a structured DSL verb, or pass "
+_SHELL_DISABLED_MSG = ("shell execution disabled (--no-shell, or the story, or a request it "
+                       "delivers, is stamped Provenance: external) - use a structured DSL verb, or pass "
                        "--allow-external to run this story's shell verifiers")
 
 
@@ -899,13 +900,15 @@ def _option_refusal(kind: str, argv: list[str]) -> str | None:
     return None
 
 
-def refusal(text: str, line: str, cwd=None, *, allow_shell: bool = True,
+def refusal(text: str, line: str, cwd=None, path: Path | None = None, *, allow_shell: bool = True,
             allow_external: bool = False) -> str | None:
     """Why `line`, a Verify line of the story `text`, may be neither run nor collected, or None. It is
     None for the project's own story, and else what `_option_refusal` says of its command. Asked
     wherever a story's line is run or its selector is looked up, since collecting a test file
-    runs that file."""
-    if shell_allowed_for(text, allow_shell=allow_shell, allow_external=allow_external):
+    runs that file. `cwd` is the project, the working directory when None, and `path` the story's
+    file, where there is one (`shell_allowed_for`)."""
+    if shell_allowed_for(text, cwd or ".", path, allow_shell=allow_shell,
+                         allow_external=allow_external):
         return None
     try:
         kind, argv = _build_command(line, cwd=cwd, globs=False)
@@ -2156,7 +2159,7 @@ def unevaluable_stamps(path: Path, cwd=None) -> list[dict]:
         if head not in _COLLECTABLE or _is_manual(block.verifier):
             continue
         _target, test_file = _selector_target(block.verifier, cwd)
-        if not test_file or refusal(text, block.verifier, cwd):
+        if not test_file or refusal(text, block.verifier, cwd, path):
             continue
         here = (Path(cwd) / test_file if cwd else Path(test_file))
         if not here.exists():
@@ -2193,7 +2196,8 @@ def unresolvable_stamps(path: Path, cwd=None) -> list[dict]:
     for block in criteria_blocks(text):
         if (block.verified_state or "").strip().lower() != "yes" or not block.verifier:
             continue
-        if not refusal(text, block.verifier, cwd) and selector_resolves(block.verifier, cwd) is False:
+        if (not refusal(text, block.verifier, cwd, path)
+                and selector_resolves(block.verifier, cwd) is False):
             out.append({"ac": block.ac_id, "verifier": block.verifier,
                         "record": sdlc_md.extract_record_id(path.stem) or path.stem})
     return out
@@ -2205,7 +2209,7 @@ def dead_k_term_stamps(path: Path, cwd=None) -> list[dict]:
     text = sdlc_md.read_text_safe(path)
     for block in criteria_blocks(text):
         if ((block.verified_state or "").strip().lower() != "yes" or not block.verifier
-                or refusal(text, block.verifier, cwd)):
+                or refusal(text, block.verifier, cwd, path)):
             continue
         terms = dead_k_terms(block.verifier, cwd)
         if terms:
@@ -2391,7 +2395,7 @@ def duplicate_verifiers(paths) -> list[dict]:
         text = sdlc_md.read_text_safe(p)  # a corrupt story must not abort the duplicate scan
         rec = sdlc_md.extract_record_id(p.stem) or p.stem
         for block in criteria_blocks(text):
-            if not block.verifier or refusal(text, block.verifier):
+            if not block.verifier or refusal(text, block.verifier, path=p):
                 continue
             expr = dup_group_key(block.verifier)
             if _is_manual(expr):
@@ -2910,7 +2914,8 @@ def _batch_lines(paths: list[Path], allow_shell: bool, allow_external: bool) -> 
     """Every Verify line of the stories in `paths` that `refusal` lets run."""
     return [line for path in paths for text in (_read_body(path),)
             for block in criteria_blocks(text) for line in block.verifiers
-            if not refusal(text, line, allow_shell=allow_shell, allow_external=allow_external)]
+            if not refusal(text, line, path=path, allow_shell=allow_shell,
+                           allow_external=allow_external)]
 
 
 def pytest_batch_targets(paths: list[Path], *, allow_shell: bool = True,
@@ -3515,9 +3520,22 @@ def artefact_texts(root: Path) -> list[tuple[Path, str]]:
             for p, text in sdlc_md.iter_artifact_files(type_, root) if text]
 
 
-def shell_allowed_for(text: str, *, allow_shell: bool = True,
+def _project_of(path: Path) -> Path | None:
+    """The project an artefact's file belongs to: the folder that holds its `sdlc-studio/`."""
+    for here in (Path(os.path.abspath(path)), Path(path).resolve()):    # as named, then its target
+        for folder in here.parents:
+            if folder.name == "sdlc-studio":
+                return folder.parent
+    return None
+
+
+def shell_allowed_for(text: str, root: Path | str = ".", path: Path | None = None, *, allow_shell: bool = True,
                       allow_external: bool = False) -> bool:
-    """May a `shell` verifier in THIS artefact's text be executed?
+    """May a `shell` verifier in THIS artefact's text be executed? Not without `allow_external`
+    when the artefact is stamped external, or delivers a request that is, which is what makes a
+    brief count it as outside text (`critic.external_provenance`). The request is looked for in the
+    project at `root` and, given the artefact's `path`, in the project that file is in: a command
+    may be given a story of another project than the one it is run from.
 
     The technical control behind the documented trust boundary: externally ingested content
     must not reach a shell just because a workflow copied it into an artefact. This is the ONE
@@ -3525,7 +3543,11 @@ def shell_allowed_for(text: str, *, allow_shell: bool = True,
     `shell` verifier on an external-provenance story that the authoritative runner refused,
     passing a criterion the project's own verifier failed.
     """
-    return allow_shell and (allow_external or not is_external(text))
+    if not allow_shell or allow_external:
+        return allow_shell
+    import critic  # noqa: PLC0415 - sibling; it reads what a unit delivers
+    projects = {Path(root)} | ({_project_of(path)} - {None} if path else set())
+    return not (is_external(text) or any(critic.outside_requests(p, text)[0] for p in projects))
 
 def run_lines(verifiers: list[str], run, *, every: bool = False) -> list[tuple]:
     """Run a criterion's Verify lines in order through `run(line)`; `[(line, result), ...]`.
@@ -3695,7 +3717,7 @@ def verify_story(
     report = StoryReport(path=str(story_path), ac_count=len(blocks),
                          ac_fingerprint=ac_fingerprint(text),
                          code=_small_change_code(repo_root, text))
-    story_allow_shell = shell_allowed_for(text, allow_shell=allow_shell,
+    story_allow_shell = shell_allowed_for(text, repo_root, story_path, allow_shell=allow_shell,
                                           allow_external=allow_external)
     pending: list = []  # (block, new_state) - applied bottom-up after the loop
     restamped: set[int] = set()  # heading lines whose evidence goes with the old stamp
@@ -4316,7 +4338,8 @@ def coverage_report(root, unit_path: Path, unit: str, *, base_ref: str | None = 
         except ValueError:
             untraced.append(expr); continue
         if kind in _TRACED_VERBS and isinstance(argv, list) and not refusal(
-                text, expr, root, allow_shell=allow_shell, allow_external=allow_external):
+                text, expr, root, unit_path, allow_shell=allow_shell,
+                allow_external=allow_external):
             selectors.append(argv[1:])
         else:
             untraced.append(expr)
@@ -5563,7 +5586,7 @@ def cmd_lint(args: argparse.Namespace) -> int:
                     flagged += 1
                     print(f"{p.name}: {expr!r}\n    -> live-identifier: {hit}")
             markdown_only = (lint_markdown_evidence(expr, repo_root)
-                             if authoring and not refusal(text, expr, repo_root) else None)
+                             if authoring and not refusal(text, expr, repo_root, p) else None)
             if markdown_only:
                 refused += 1
                 print(f"{p.name}: {expr!r}\n    -> REFUSED: {markdown_only}")
@@ -5897,7 +5920,7 @@ def _stamped_test_files(paths, cwd=None):
             line = block.verifier or ""
             if ((block.verified_state or "").strip().lower() != "yes" or not line.split()
                     or line.split(None, 1)[0].lower() not in _COLLECTABLE or _is_manual(line)
-                    or refusal(text, line, cwd)):
+                    or refusal(text, line, cwd, path)):
                 continue
             named = [_selector_target(line, cwd)[1]]
             try:
@@ -6434,7 +6457,7 @@ def revert_check(root, unit: str, base_ref: str | None = None, *,
         return result
 
     exempt = revert_exemptions(text)
-    story_allow_shell = shell_allowed_for(text, allow_shell=allow_shell)
+    story_allow_shell = shell_allowed_for(text, root, allow_shell=allow_shell)
     criteria: list[dict] = []
     to_run: list[tuple] = []
     for block in criteria_blocks(text):
@@ -6675,8 +6698,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="block shell-backed verifiers (shell/eval/http); run only structured "
                         "DSL verbs - for CI over less-trusted content")
     r.add_argument("--allow-external", dest="allow_external", action="store_true",
-                   help="run shell verifiers even on stories stamped `Provenance: external` "
-                        "(off by default - the trust boundary)")
+                   help="run shell verifiers even on stories stamped `Provenance: external`, or "
+                        "delivering a request so stamped (off by default - the trust boundary)")
     r.add_argument("--allow-shell-fallback", dest="allow_shell_fallback", action="store_true",
                    help="legacy: treat an unrecognised Verify line as a shell command "
                         "(off by default - unrecognised lines are invalid verifiers)")

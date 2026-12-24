@@ -204,9 +204,9 @@ def _single_oracle(root: Path, uid: str, tier: str, base: str) -> str:
              "its ACs say and nothing else; run the named suite once.")
     history = (f"--- FILE HISTORY ---\n{reconcile.file_history_section(root, uid, affects)}\n"
                if full else "")
-    scope = (f"{', '.join(affects)}\nDiff against the run's base commit: git diff {base} -- "
-             f"{' '.join(affects)}\nSee the criteria fail without the change: python3 "
-             f"scripts/verify_ac.py revert-check --unit {uid} --base {base}")
+    scope = (f"{', '.join(affects)}\nDiff against the base commit of RUN-A: git diff {base} -- "
+             f"{' '.join(affects)}\nSee the criteria fail without the change: "
+             f"{sdlc_md.script_command('verify_ac.py')} revert-check --unit {uid} --base {base}")
     if undeclared := critic._undeclared_block(root, uid, uid, base, affects):
         scope += f"\n\n{undeclared}"
     verify = critic._verify_section(uid)

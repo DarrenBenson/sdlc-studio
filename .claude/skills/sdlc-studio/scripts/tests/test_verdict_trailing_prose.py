@@ -134,7 +134,7 @@ class TrailingProseTests(unittest.TestCase):
             b = _run("brief", "--unit", "US0001", "--seat", "qa", "--rejoinder",
                      str(root / "prior.txt"), "--root", str(root))
             self.assertEqual(0, b.returncode, b.stdout + b.stderr)
-            contract = " ".join(b.stdout.split("Then return the SAME contract as before:")[-1]
+            contract = " ".join(b.stdout.split("Then give a new block to the SAME contract as before:")[-1]
                                 .split())
             self.assertIn("RULINGS:", contract, "the rejoinder's contract names no RULINGS line")
             self.assertIn("Rule each finding of your prior verdict on the RULINGS line", b.stdout)

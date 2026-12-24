@@ -98,6 +98,25 @@ def _record(cwd: Path, root: Path, argv: list[str]) -> subprocess.CompletedProce
     return r
 
 
+class UnreadableRunTests(unittest.TestCase):
+
+    def test_no_verb_prints_a_traceback_over_a_run_state_cut_short(self) -> None:
+        """BG2204. MUTANT: the error is left to end the program."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _project(root)
+            _write(root, "sdlc-studio/.local/run-state.json", '{"run":')
+            at = ("--unit", UNIT, "--root", str(root))
+            for verb in (("brief", "--seat", "qa"), ("brief", "--seat", "qa", "--unit", "US0002"),
+                         ("record", "--verdict", "APPROVE", "--reviewer", "q (qa)", "--author", "b")):
+                r = _critic(root, *verb, *at)
+                self.assertNotEqual(0, r.returncode, r.stdout)
+                self.assertNotIn("Traceback", r.stderr, verb)
+            r = _critic(root, "brief", "--seat", "qa", *at)
+            self.assertEqual((2, "", 1), (r.returncode, r.stdout, len(r.stderr.splitlines())), r.stderr)
+            self.assertIn("run-state.json is not valid JSON", r.stderr)
+
+
 class BriefVerdictPathTests(unittest.TestCase):
 
     def test_the_brief_names_an_absolute_verdict_path_and_records_from_it(self) -> None:
@@ -131,6 +150,29 @@ class BriefVerdictPathTests(unittest.TestCase):
             noted = critic._noted_row(root, UNIT, fp)
             self.assertEqual(str(path), noted.get("verdict_file"),
                              "the brief note does not record the issued path")
+
+    def test_a_brief_gives_one_place_for_the_verdict_block(self) -> None:
+        """BG2194, for one unit, for several and for a re-review. MUTANTS: the contract opens by
+        asking for the block back; it does not say the verdict file comes first; the file section
+        no longer says not to return the block."""
+        with tempfile.TemporaryDirectory() as d:
+            self._one_place(Path(d))
+
+    def _one_place(self, root: Path) -> None:
+        _project(root)
+        _write(root, "sdlc-studio/stories/US0002-other.md", (
+            root / f"sdlc-studio/stories/{UNIT}-widget.md").read_text(encoding="utf-8").replace(
+                UNIT, "US0002"))
+        prior = root / "prior.txt"
+        prior.write_text("VERDICT: REJECT\nISSUES: [new] a fault (a.py:1)\nBLOCKING: [new] a fault\n",
+                         encoding="utf-8")
+        for extra in ((), ("--unit", "US0002"), ("--rejoinder", str(prior))):
+            with self.subTest(extra=extra):
+                proc = _brief(root, root, *extra)
+                self.assertIn("It goes in the verdict file\nwhere this brief names one below, and is "
+                              "returned only where it names none:\nVERDICT: ", proc.stdout)
+                self.assertRegex(proc.stdout, r"do not return (?:the block|them)\.")
+                self.assertNotRegex(proc.stdout, r"(?i)(?:^|then )return (?:exactly|the same)")
 
     def test_two_briefs_share_a_fingerprint_and_not_a_path(self) -> None:
         """AC2. Mutant: the path or its header lines left inside the fingerprinted text, so each

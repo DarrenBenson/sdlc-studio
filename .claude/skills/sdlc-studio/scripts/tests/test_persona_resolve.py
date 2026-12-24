@@ -1,7 +1,9 @@
 """Unit tests for persona_resolve.py (RFC0020 D7: most-specific-first worker identity)."""
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import os
 import sys
 import tempfile
@@ -62,6 +64,63 @@ class ResolutionTests(unittest.TestCase):
                 self.assertRaises(PermissionError, mod.resolve_card, Path(d), "qa")
             _seat(Path(d), "a.txt", _seat_body("qa"))  # not a card, though first by name
             self.assertEqual(mine, mod.resolve_card(Path(d), "qa"))
+
+    def test_a_card_that_cannot_be_read_is_refused_in_a_line_that_names_it(self) -> None:
+        """BG2206. Refusals are made by hand, so the test holds for a user who may read all.
+        MUTANTS: a card that cannot be read is one with no role, or is taken unread from the legacy
+        folder; the error of listing a folder, or of looking at a file in one, is left as the
+        system raised it; a seat the project alone declares is called unknown; a reader of
+        every card, the brief's or the list of seats, stops at a folder it cannot look at. Control: a folder named like a card is
+        none, and the shipped card is used."""
+        mod = _load()      # which puts the scripts on the path
+        import critic
+
+        def resolve(root: str, seat: str = "qa") -> tuple[int, str, str]:
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = mod.main(["--root", root, "resolve", "--seat", seat, "--path-only"])
+            return rc, out.getvalue(), err.getvalue()
+
+        look, read, list_ = "os.stat", "pathlib.Path.read_bytes", "pathlib.Path.iterdir"
+        real = {look: os.stat, read: Path.read_bytes, list_: Path.iterdir}
+        for name, denied, seat in ((read, "seats/kim.md", "qa"), (list_, "seats", "qa"),
+                                   (look, "seats", "qa"), (read, "seats/kim.md", "security"),
+                                   (list_, "seats", "security"), (look, "amigos/qa.md", "qa"),
+                                   (read, "amigos/qa.md", "qa")):
+            with self.subTest(by=name, denied=denied, seat=seat), \
+                    tempfile.TemporaryDirectory() as d:
+                (_project_amigo(Path(d), "qa", _seat_body("qa")) if "amigos" in denied
+                 else _seat(Path(d), "kim.md", _seat_body(seat)))
+
+                def refuse(path, *a, _name=name, _denied=denied, **k):
+                    if str(path).endswith(f"personas/{_denied}"):
+                        raise PermissionError(13, "Permission denied", str(path))
+                    return real[_name](path, *a, **k)
+
+                with mock.patch(name, refuse):
+                    rc, out, err = resolve(d, seat)
+                    if name == look:    # the readers of every card pass over the folder
+                        critic._declared_reviewers(d)
+                        self.assertEqual(list(mod.SEATS), mod.seat_roster(d)[:3])
+                        self.assertEqual([], mod.roleless_cards(d))
+                self.assertEqual((1, ""), (rc, out))
+                self.assertIn(f"personas/{denied} cannot be read", err)
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "sdlc-studio" / "personas" / "seats" / "old.md").mkdir(parents=True)
+            rc, out, _err = resolve(d)
+            self.assertEqual((0, True), (rc, "templates" in out))
+
+    def test_two_cards_of_one_role_are_warned_of_once(self) -> None:
+        """BG2206. MUTANT: `resolve` looks for the seat's card ahead of its list of seats, and
+        again to use it."""
+        mod = _load()
+        with tempfile.TemporaryDirectory() as d:
+            for name in ("ann.md", "kim.md"):
+                _seat(Path(d), name, _seat_body("security"))
+            err = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                mod.main(["--root", d, "resolve", "--seat", "security", "--path-only"])
+            self.assertEqual(1, err.getvalue().count("seat cards declare role"), err.getvalue())
 
     def test_default_card_used_when_no_project_override(self) -> None:
         # The skill ships engineering.md, so with no project override the default resolves.

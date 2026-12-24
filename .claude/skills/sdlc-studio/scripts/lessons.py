@@ -1118,7 +1118,7 @@ def _drift_reason(summary: Path, added: list[str], removed: list[str]) -> str:
     if not parts:
         parts.append("its lessons are out of order")
     return (f"{summary.name} is STALE - {'; '.join(parts)}. "
-            "Regenerate it: scripts/lessons.py summary")
+            f"Regenerate it: {sdlc_md.script_command('lessons.py')} summary")
 
 
 def summary_status(repo_root, project_file=None, summary_path=None) -> dict:
@@ -1166,7 +1166,7 @@ def summary_status(repo_root, project_file=None, summary_path=None) -> dict:
         return {**base, "stale": True, "added": expected, "removed": [],
                 "reason": (f"{summary} does not exist, but {len(expected)} still-valid "
                            f"lesson(s) are logged in {log.name} - the sprint-start digest was "
-                           "never generated. Create it: scripts/lessons.py summary")}
+                           f"never generated. Create it: {sdlc_md.script_command('lessons.py')} summary")}
     actual = parse_summary_digest(summary.read_text(encoding="utf-8"))
     if actual == expected:
         return {**base, "stale": False, "added": [], "removed": [],

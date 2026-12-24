@@ -1253,8 +1253,9 @@ def _small_change_code_reasons(root: Path, shown: str, text: str, verdict: dict 
     if not found:
         return [f"{shown}'s file could not be found"]
     path, type_ = found
-    again = (f"brief an independent reviewer again with `python3 scripts/critic.py brief --unit "
-             f"{shown}` and record the verdict")
+    seat, ruling = _next_review(root, shown, verdict)
+    again = (f"brief an independent reviewer again with `{sdlc_md.script_command('critic.py')} brief --unit "
+             f"{shown}{seat}` and record the verdict{ruling}")
     out = []
     source = str((verdict or {}).get("source") or "")
     judged = small_change.recorded_code(source)
@@ -1277,7 +1278,7 @@ def _small_change_code_reasons(root: Path, shown: str, text: str, verdict: dict 
     elif not read and not out:
         out.append(f"{shown}'s approval holds no record of the criteria it judged, so whether "
                    f"they have changed since cannot be read: {again}")
-    rerun = f"run `python3 scripts/verify_ac.py run --id {shown}`"
+    rerun = f"run `{sdlc_md.script_command('verify_ac.py')} run --id {shown}`"
     target = "Done" if type_ == "story" else "Fixed"
     if why := _recorded_run_gate(root, path, text, type_, target):
         return [*out, f"{shown} has no recorded green run of its criteria ({why}): {rerun}"]
@@ -1361,6 +1362,41 @@ def _small_change_seat_owed(root, uid: str) -> tuple[str, str] | None:
     return (second if second not in seats else sprint.FIRST_REVIEW_SEAT), why
 
 
+def _no_round_left(root, uid: str, reviewer: str) -> str:
+    """What to add to a refusal that asks `reviewer`, a seat or its last reviewer, for a verdict on
+    `uid` the ledger would refuse at the cap: the ruling that lets it in. Empty when it has a
+    round left, or when the ledger takes its APPROVE at the cap, so the step named is one that can
+    be taken. Outside a run a repair of what one seat rejected can find the other's rounds spent."""
+    import critic  # noqa: PLC0415 - call time: it imports this module
+    _spent, taken, _seat = critic.rounds_to_cap(root, uid, reviewer, tier="full")
+    if taken <= critic.review_ceiling(root) or critic.round_refusal(
+            root, uid, reviewer, critic.APPROVE, tier="full") is None:
+        return ""
+    return (". That reviewer has no review round left (`review.max_rounds`), so the verdict is "
+            f"recorded only with `--ruling <decision id>`, naming an accepted decision that grants "
+            f"{sdlc_md.display_id(root, uid)} one more round")
+
+
+def _next_review(root, uid: str, verdict: dict | None) -> tuple[str, str]:
+    """`(--seat option, ruling)` for the review a refusal asks for after `verdict`, the unit's
+    latest. A REJECT is answered by the reviewer who gave it. After any other, or none, it is a
+    seat the author did not hold: the first with a round left, else the first, by a ruling."""
+    import critic  # noqa: PLC0415 - call time: it imports this module
+    import persona_resolve  # noqa: PLC0415 - call time: only a refusal names a seat
+    import sprint  # noqa: PLC0415 - deferred: it owns the seats a lane briefs
+    row = verdict or {}
+    if row.get("verdict") == critic.REJECT:
+        seat = critic.verdict_seat(root, row.get("reviewer") or "")
+        return (f" --seat {seat}" if critic._is_seat(root, seat) else "",
+                _no_round_left(root, uid, row.get("reviewer") or ""))
+    author = critic.verdict_seat(root, row.get("author") or "")
+    seats = [s for s in dict.fromkeys((
+        sprint.FIRST_REVIEW_SEAT, sprint.second_review_seat(root, author),
+        *sprint.review_seats(root)[0], *persona_resolve.SEATS)) if s != author]
+    asked = [(f" --seat {s}", _no_round_left(root, uid, s)) for s in seats]
+    return next((a for a in asked if not a[1]), asked[0])
+
+
 def small_change_standing(root, uid: str, text: str, *, closed: bool = False,
                           review_only: bool = False) -> list[str]:
     """What stops a unit that took the small-change path from counting as a reviewed one: empty
@@ -1416,9 +1452,9 @@ def small_change_standing(root, uid: str, text: str, *, closed: bool = False,
         if second:
             seat, why = second
             return [f"{shown} is in the top risk class, which takes two independent seats, and "
-                    f"{why}, so the {seat} seat is owed: run `python3 scripts/critic.py brief "
+                    f"{why}, so the {seat} seat is owed: run `{sdlc_md.script_command('critic.py')} brief "
                     f"--unit {shown} --seat {seat}`, have that seat judge it, and record the "
-                    f"verdict"]
+                    f"verdict{_no_round_left(root, uid, seat)}"]
         if closed or review_only:
             return []
         try:
@@ -1432,9 +1468,10 @@ def small_change_standing(root, uid: str, text: str, *, closed: bool = False,
             verdict.get("source", ""))[1] + ")"
     elif owed[0] == conformance.HALF_TIER:
         why = " (the recorded review is lighter than its risk band demands)"
+    seat, ruling = _next_review(root, uid, verdict)
     return [f"{shown} took the small-change path and still owes {owed[0]}{why}: run "
-            f"`python3 scripts/critic.py brief --unit {shown}`, have a different reviewer judge "
-            f"it, and record the verdict"]
+            f"`{sdlc_md.script_command('critic.py')} brief --unit {shown}{seat}`, have a different reviewer "
+            f"judge it, and record the verdict{ruling}"]
 
 
 def _pre_write_gates(root, artifact_id, new_status, type_, path, text,

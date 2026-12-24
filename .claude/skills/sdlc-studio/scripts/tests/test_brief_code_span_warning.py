@@ -20,7 +20,7 @@ import gitutil  # noqa: E402
 SCRIPTS = Path(__file__).resolve().parent.parent
 CRITIC = SCRIPTS / "critic.py"
 UNIT = "US0101"
-CONTRACT = "Return EXACTLY"
+CONTRACT = "The VERDICT block, in EXACTLY this form"
 RULE = "A code span must not begin or end with whitespace"
 
 

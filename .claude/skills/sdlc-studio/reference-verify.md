@@ -191,8 +191,8 @@ source - a GitHub issue pulled via `github_sync pull`, for example. Two
 technical controls back the rule so it is not procedure-only:
 
 - **Provenance stamp.** A story carrying `> **Provenance:** external` in
-  its metadata will not have its shell-backed verifiers executed;
-  they report `blocked`, not run, and nothing else in the file takes the
+  its metadata, or delivering a request that carries it, will not have its
+  shell-backed verifiers executed; they report `blocked`, not run, and nothing else in the file takes the
   stamp off: a line that opens with `Provenance: external` counts wherever it
   stands. The other fields of a stamped page are read from its header alone, the
   lines above the first heading after them, except a size, which may stand in the

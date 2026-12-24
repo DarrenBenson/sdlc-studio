@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py, .claude/skills/sdlc-studio/scripts/tests/test_brief_code_span_warning.py, .claude/skills/sdlc-studio/scripts/tests/test_verdict_trailing_prose.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py
 > **Origin:** gap (US1456)
 > **Evidence:** found while running BG2142's second repair as a reviewer in a trial project, 2026-12-23; critic.py:247 and critic.py:4074
 > **Distinct-from:** BG1076
@@ -31,12 +31,13 @@ Open the return contract with where the block goes when the brief names a verdic
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** A brief gives one instruction on where the verdict block goes
-- [ ] **AC2** The behaviour described is corrected: The return contract in a review brief opens with 'Return EXACTLY (raw data, no wrapper)' and the verdict block.
-- [ ] **AC3** The proposed fix lands, pinned by a test: Open the return contract with where the block goes when the brief names a verdict file.
+- [ ] **AC1 (invariant)** A brief for one unit, for several or for a re-review gives one instruction on where the verdict block goes: the verdict file it names, and back to the caller only where it names none
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::BriefVerdictPathTests::test_a_brief_gives_one_place_for_the_verdict_block
+  - **Verified:** yes (2026-12-23)
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-23 | sdlc-studio | Filed |
+| 2026-12-23 | Claude (v6.8 run 5) | Criteria written against the fix; Affects extended to what it touches |

@@ -36,7 +36,9 @@ from __future__ import annotations
 import argparse
 import errno
 import json
+import os
 import re
+import stat
 import sys
 from pathlib import Path
 
@@ -67,6 +69,17 @@ class StandardRefused(RenderError):
     half-authored seat (refine, triage, the persona memory briefs) refuses this one the same
     way; the message names the card, each rule and the one command to run next, or that no
     other seat is clear to review it."""
+
+
+class UnreadableCard(RenderError, PermissionError):
+    """A project card, or the folder that may hold it, cannot be read, so whether the project gave
+    the seat its own card is unknown. A RenderError, so every caller refuses it as it refuses a
+    card it cannot use, and a PermissionError still."""
+
+    def __init__(self, exc: PermissionError) -> None:
+        super().__init__(f"{exc.filename or exc} cannot be read, so whether this project has its "
+                         f"own card for the seat is unknown; make it readable - the resolver will "
+                         f"not silently fall back to the shipped card")
 
 
 class UnknownSeat(ValueError):
@@ -102,26 +115,45 @@ def card_role(path: Path | str) -> str | None:
         text = Path(path).read_bytes().decode("utf-8", errors="replace")
     except OSError:
         return None
+    return _role_in(text)
+
+
+def _role_in(text: str) -> str | None:
     m = _ROLE_RE.search(text)
     return m.group(1).lower() if m else None
 
 
-def _on_disk(path: Path) -> Path | None:
-    """`path` when it is a file, else None. A reviewer id too long for a file name names no card:
-    the system refuses to look it up, which `Path.is_file` raises rather than answers. Any other
-    refusal, such as a folder that cannot be read, is raised: a card may be there."""
+def _on_disk(path: Path, folder: bool = False) -> Path | None:
+    """`path` when it is a file (a folder, for `folder`), else None. A reviewer id too long for a
+    file name names no card. One the system will not let us look at may be there, so it raises
+    UnreadableCard, which `Path.is_file` answers as not there from Python 3.14 on."""
     try:
-        return path if path.is_file() else None
+        mode = os.stat(path).st_mode
+    except (FileNotFoundError, NotADirectoryError, ValueError):     # ValueError: a null in the name
+        return None
+    except PermissionError as exc:
+        raise UnreadableCard(exc) from exc
     except OSError as exc:
-        if exc.errno != errno.ENAMETOOLONG:
+        if exc.errno not in (errno.ENAMETOOLONG, errno.ELOOP):
             raise
         return None
+    return path if (stat.S_ISDIR if folder else stat.S_ISREG)(mode) else None
+
+
+def _card_text(path: Path) -> str:
+    """The text of a project card; UnreadableCard when it cannot be read."""
+    try:
+        return path.read_bytes().decode("utf-8", errors="replace")
+    except PermissionError as exc:
+        raise UnreadableCard(exc) from exc
 
 
 def project_card(root: Path | str, seat: str) -> Path | None:
     """An explicit practitioner amigo override at the legacy filename path, if present."""
-    p = Path(root) / "sdlc-studio" / "personas" / "amigos" / f"{seat}.md"
-    return _on_disk(p)
+    card = _on_disk(Path(root) / "sdlc-studio" / "personas" / "amigos" / f"{seat}.md")
+    if card is not None:
+        _card_text(card)
+    return card
 
 
 def seat_card(root: Path | str, seat: str) -> Path | None:
@@ -129,13 +161,17 @@ def seat_card(root: Path | str, seat: str) -> Path | None:
 
     Cards are named after people, so the match is on the declared `role:` field,
     never the filename. Two cards claiming one role: pick deterministically (lexical by filename)
-    and warn. Zero claiming it: return None so resolve_card falls through to the default - never
-    crash. Read-only."""
+    and warn. Zero claiming it: return None so resolve_card falls through to the default. A card or
+    a folder that cannot be read may claim it, so it raises UnreadableCard. Read-only."""
     sdir = Path(root) / "sdlc-studio" / "personas" / "seats"
-    if not sdir.is_dir():
+    if _on_disk(sdir, folder=True) is None:
         return None
-    # `iterdir`, not `glob`: a folder that cannot be read may hold the card, and `glob` finds none
-    matches = sorted(p for p in sdir.iterdir() if p.match("*.md") and card_role(p) == seat)
+    try:    # `iterdir`, not `glob`: a folder that cannot be read may hold it, and `glob` finds none
+        cards = sorted(p for p in sdir.iterdir() if p.match("*.md"))
+    except PermissionError as exc:
+        raise UnreadableCard(exc) from exc
+    # the text, not `card_role`, which answers None for a card it cannot read
+    matches = [p for p in cards if _on_disk(p) and _role_in(_card_text(p)) == seat]
     if not matches:
         return None
     if len(matches) > 1:
@@ -147,16 +183,17 @@ def seat_card(root: Path | str, seat: str) -> Path | None:
 
 
 def roleless_cards(root: Path | str) -> list[Path]:
-    """The project's seat cards that declare no role: resolution can never reach them."""
+    """The project's seat cards that declare no role: resolution can never reach them. A folder
+    that cannot be looked at gives none (`os.path.isdir`; `Path.is_dir` may raise for it)."""
     sdir = Path(root) / "sdlc-studio" / "personas" / "seats"
-    return sorted(p for p in sdir.glob("*.md") if card_role(p) is None) if sdir.is_dir() else []
+    return sorted(p for p in sdir.glob("*.md") if card_role(p) is None) if os.path.isdir(sdir) else []
 
 
 def seat_roster(root: Path | str) -> list[str]:
     """Every seat a card can be resolved for: the shipped seats, then the project's declared
-    roles."""
+    roles. One that cannot be read adds none, and `resolve_card` is what refuses it."""
     sdir = Path(root) / "sdlc-studio" / "personas" / "seats"
-    declared = {card_role(p) for p in sdir.glob("*.md")} if sdir.is_dir() else set()
+    declared = {card_role(p) for p in sdir.glob("*.md")} if os.path.isdir(sdir) else set()
     return list(SEATS) + sorted(r for r in declared - set(SEATS) if r)
 
 
@@ -361,6 +398,12 @@ def cmd_resolve(args: argparse.Namespace) -> int:
     # declares no role is named, since the role its author meant is never listed.
     roster = seat_roster(args.root)
     if args.seat not in roster:
+        try:    # the list leaves out a card that cannot be read, which may be this seat's
+            if not args.skip_personas and seat_card(args.root, args.seat) is None:
+                project_card(args.root, args.seat)
+        except UnreadableCard as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
         roleless = "".join(f"; {p} declares no role" for p in roleless_cards(args.root))
         print(f"unknown seat '{args.seat}' (expected: {', '.join(roster)}{roleless})",
               file=sys.stderr)

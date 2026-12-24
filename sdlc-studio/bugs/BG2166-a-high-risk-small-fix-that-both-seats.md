@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, .claude/skills/sdlc-studio/scripts/tests/test_transition.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py
 > **Origin:** pre-existing (BG2158)
 > **Evidence:** driven by the qa reviewer of BG2158 at c7d48b1b2
 > **Created:** 2026-12-22
@@ -33,12 +33,18 @@ Let a seat judge code another seat's REJECT made new, or have the transition's r
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** The next step a refused transition prints is one the ledger will accept
-- [ ] **AC2** The behaviour described is corrected: Outside a run each seat has `review.max_rounds` rounds of its own.
-- [ ] **AC3** The proposed fix lands, pinned by a test: Let a seat judge code another seat's REJECT made new, or have the transition's refusal name `--ruling` when the seat it asks for has no round left.
+- [ ] **AC1 (invariant)** The next step a refused transition prints is one the ledger will accept: where the seat it asks for has no round left, it says the verdict needs a ruling, and the record with that ruling is taken; a seat that still has a round is sent to with no mention of one
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_the_step_a_refusal_names_is_one_the_ledger_takes
+- [ ] **AC2** A refusal for code that moved, or after a review by the author, names a seat with a round left where any seat the author did not hold has one
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_a_refusal_for_moved_code_or_a_self_review_asks_a_seat_with_a_round .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_every_seat_the_author_did_not_hold_is_tried_before_a_ruling
+- [ ] **AC3** A unit whose own reviewer rejected it at the cap is told the same
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_a_unit_rejected_at_the_cap_is_sent_back_with_a_ruling
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
+| 2026-12-24 | Claude (v6.8 run 5) | The refusal names the ruling; each seat's rounds are counted as before, so critic.py leaves the Affects |
+| 2026-12-24 | Claude (v6.8 run 5) | Round 1 review: the refusal for moved code asks too, and a step for no one in particular names a seat with a round left |
+| 2026-12-24 | Claude (v6.8 run 5) | Round 2 review: every seat the author did not hold is tried before a ruling is asked for, and a test holds that the author's own is not named |

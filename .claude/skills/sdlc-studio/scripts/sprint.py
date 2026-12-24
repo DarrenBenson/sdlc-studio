@@ -4601,7 +4601,7 @@ def lane_verify(repo_root: Path | str, unit_id: str, timeout: int = 300,
                 "counts": dict.fromkeys(LANE_CRITERION_STATES, 0),
                 "blocking": [], "refusal": contract["refusal"]}
     _lane_allow_shell = verify_ac.shell_allowed_for(
-        contract["text"], allow_shell=allow_shell, allow_external=allow_external)
+        contract["text"], root, allow_shell=allow_shell, allow_external=allow_external)
     rows: list[dict] = []
     for crit in contract["criteria"]:
         verifier = crit["verifier"]
@@ -6627,7 +6627,7 @@ def _small_change_line(data: dict, root) -> list[str]:
     except Exception:  # noqa: BLE001 - advisory: a check that could not run says nothing
         return []
     return [f"small-change path: {uid} passes the small-change check, so it can skip the run: "
-            f"python3 scripts/small_change.py start --unit {uid} (steps: section 0 of "
+            f"{sdlc_md.script_command('small_change.py')} start --unit {uid} (steps: section 0 of "
             f"{RUNBOOK_REL})"]
 
 

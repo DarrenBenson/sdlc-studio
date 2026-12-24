@@ -109,7 +109,7 @@ re-runnable, so a refusal at the transition never loses the recorded verdict.
 | `--only` | Gate: run only these checks (comma-separated) | all |
 | `--skip` | Gate: skip these checks (comma-separated) | none |
 | `--release` | Gate: the standard gate plus an executing pass over the stories' `Verify:` expressions, as one exit code. Alone it runs only the stories the files changed since the last green full verify reach; the pre-tag form is `--release --full`, and `release_cut.py tag-check` refuses a changed-only green. No tracked file is written (no back-annotation, no report rewrite), only its records under `sdlc-studio/.local/`. Deselecting the `verify` lane under it is refused | off |
-| `--allow-external` | Gate `--release`: also run shell-backed verifiers on stories stamped `Provenance: external` (otherwise reported BLOCKED and unproven, never green) | off |
+| `--allow-external` | Gate `--release`: also run shell-backed verifiers on stories stamped `Provenance: external`, or delivering a request so stamped (otherwise reported BLOCKED and unproven, never green) | off |
 | `--root` | Repo root for scripts (gate, reconcile, doc_coverage, ...); a global flag accepted **before** the subcommand on every root-dealing script (`transition --root X set ...`), and **after** the verb wherever the subcommand itself takes a root (`transition set ... --root X`) | . |
 | `--format` | Output format where supported: `text` or `json` | text |
 

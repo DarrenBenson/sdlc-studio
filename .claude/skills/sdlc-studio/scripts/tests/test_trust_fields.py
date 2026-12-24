@@ -94,6 +94,49 @@ class StampTests(unittest.TestCase):
         self.assertEqual(ran("Export", "team", "\n> **Provenance:** external\n"), [False, False])
         self.assertEqual(ran(TITLES[1], "team"), [True, True], "control: no stamp, so both run it")
 
+    def test_a_command_run_from_elsewhere_holds_a_story_of_an_outside_request(self) -> None:
+        """BG2202, through the shipped commands. MUTANTS: the run, or the revert check, or the
+        measure of line coverage, looks for the request where the command is run."""
+        for stamp, found in (("external", False), ("team", True)):
+            with _project(stamp="", more="> **Delivers:** CR0001\n") as (root, mark, write, git):
+                write("sdlc-studio/change-requests/CR0001-x.md",
+                      f"# CR0001: x\n\n> **Status:** Approved\n> **Provenance:** {stamp}\n")
+                base = git("rev-parse", "HEAD")
+                write("src/a.py", "x = 2\n")
+                git("add", "-A")
+                git("commit", "-qm", "feat(US0001): two")
+                away = root.parent / "away"
+                away.mkdir()
+                story = root / "sdlc-studio" / "stories" / "US0001-x.md"
+                # a line the coverage run executes itself: `-x` is past the plain form
+                write("tests/test_m.py", f"open({str(mark)!r}, 'w').close()\n\n\ndef test_a():\n"
+                      "    pass\n")
+                own = story.read_text(encoding="utf-8")
+                traced = own.replace(f"shell touch {mark} && grep -q 2 src/a.py",
+                                     f"pytest {root / 'tests' / 'test_m.py'} -x")
+                self.assertNotEqual(own, traced)
+                story.write_text(traced, encoding="utf-8")
+                said = subprocess.run(
+                    [sys.executable, "-B", str(SCRIPTS / "verify_ac.py"), "--root",
+                     str(root / "tests"), "run", "--story", str(story), "--coverage", "--base", base,
+                     "--dry-run"], cwd=away, capture_output=True, text=True, timeout=300,
+                    env=gitutil.git_env(), check=False)
+                self.assertNotIn("usage:", said.stderr)
+                self.assertEqual(found, mark.exists(), (stamp, said.stdout, said.stderr))
+                mark.unlink(missing_ok=True)
+                story.write_text(own, encoding="utf-8")
+                for args in (("run", "--story", str(story), "--dry-run"),
+                             ("run", "--dir", str(story.parent), "--dry-run"),
+                             ("--root", str(root), "revert-check", "--unit", "US0001",
+                              "--base", base)):
+                    said = subprocess.run(
+                        [sys.executable, "-B", str(SCRIPTS / "verify_ac.py"), *args], cwd=away,
+                        capture_output=True, text=True, timeout=300, env=gitutil.git_env(),
+                        check=False)
+                    self.assertNotIn("usage:", said.stderr)
+                    self.assertEqual(found, mark.exists(), (stamp, args, said.stdout, said.stderr))
+                    mark.unlink(missing_ok=True)
+
     def test_both_briefs_fence_the_text_of_a_stamped_story(self) -> None:
         def bare(title: str, stamp: str) -> list[bool]:
             """Whether each brief prints the story's words outside every fence."""

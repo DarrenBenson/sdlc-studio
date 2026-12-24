@@ -1474,6 +1474,109 @@ class ProvenanceStampTests(unittest.TestCase):
         self.assertFalse(verify_ac.shell_allowed_for(text))
         self.assertTrue(verify_ac.shell_allowed_for(text, allow_external=True))
 
+    def test_a_story_that_delivers_a_stamped_request_is_read_as_outside_text(self) -> None:
+        """BG2202. A story written by hand has no stamp of its own. MUTANTS: only its own stamp is
+        read; the request is looked for in the project the command is run from alone, not the
+        story's own, by the run, the lane's, a batch's or a sweep's; the first stamp read is kept;
+        a request moved or made since the first look is not found. Controls: the same story once
+        the request is cleared, one that delivers a request of the project, and
+        `--allow-external`."""
+        def request(rid: str, stamp: str) -> None:
+            (root / "sdlc-studio" / "change-requests" / f"{rid}-x.md").write_text(
+                f"# {rid}: x\n\n> **Status:** Approved\n> **Provenance:** {stamp}\n",
+                encoding="utf-8")
+
+        def runs(at=None, **allowed) -> bool:
+            ran.unlink(missing_ok=True)
+            rep = verify_ac.verify_story(story, dry_run=True, timeout=5, repo_root=at or root,
+                                         **allowed)
+            self.assertEqual("passed" if ran.exists() else "blocked",
+                             rep.failures[0]["kind"] if rep.failed else "passed")
+            return ran.exists()
+
+        with tempfile.TemporaryDirectory() as d:
+            root, ran = Path(d).resolve(), Path(d).resolve() / "RAN"
+            for sub in ("change-requests", "stories"):
+                (root / "sdlc-studio" / sub).mkdir(parents=True)
+            (root / "test_t.py").write_text("def test_a():\n    pass\n", encoding="utf-8")
+            request("CR0001", "external")
+            request("CR0002", "team")
+            story = root / "sdlc-studio" / "stories" / "US0003-hand.md"
+            page = (f"# US0003: hand\n\n> **Status:** Ready\n> **Delivers:** CR0001\n\n"
+                    f"## Acceptance Criteria\n\n### AC1: x\n\n- **Verify:** shell touch {ran}\n"
+                    f"\n### AC2: y\n\n- **Verify:** pytest test_t.py -x\n"
+                    f"\n### AC3: z\n\n- **Verify:** pytest test_t.py -x\n")
+            story.write_text(page, encoding="utf-8")
+            self.assertFalse(runs())
+            self.assertTrue(runs(allow_external=True))
+            ran.unlink()
+            import sprint
+            self.assertEqual("failed", sprint.lane_verify(root, "US0003")["criteria"][0]["state"])
+            self.assertFalse(ran.exists())
+            # another project, whose own CR0001 has no stamp, is where the command is run
+            other = root / "other"
+            (other / "sdlc-studio" / "change-requests").mkdir(parents=True)
+            (other / "sdlc-studio" / "change-requests" / "CR0001-x.md").write_text(
+                "# CR0001: x\n\n> **Status:** Approved\n", encoding="utf-8")
+            (other / "test_t.py").write_text("def test_a():\n    pass\n", encoding="utf-8")
+            self.assertFalse(runs(other))
+            stamped = root / "sdlc-studio" / "stories" / "US0004-done.md"
+            stamped.write_text(page.replace("test_t.py -x", "test_t.py::test_gone -x")
+                               .replace("- **Verify:** pytest", "- **Verified:** yes (2026-12-01)\n"
+                                        "- **Verify:** pytest"), encoding="utf-8")
+            self.assertEqual([], verify_ac.unresolvable_stamps(stamped, other))
+            self.assertEqual([], list(verify_ac._stamped_test_files([stamped], other)))
+            # a line in no plain form, whose file, term or prose each sweep would name
+            swept = root / "sdlc-studio" / "stories" / "US0005-swept.md"
+            swept.write_text(stamped.read_text(encoding="utf-8")
+                             .replace("test_t.py::test_gone -x", "gone/test_t.py -x", 1)
+                             .replace("test_t.py::test_gone -x",
+                                      "test_t.py -x -k 'test_a or test_gone'", 1)
+                             .replace(f"shell touch {ran}", "grep -q x ../README.md"),
+                             encoding="utf-8")
+
+            def sweeps() -> list[int]:
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    verify_ac.main(["lint", "--root", str(other), "--story", str(swept)])
+                return [len(verify_ac.unevaluable_stamps(swept, other)),
+                        len(verify_ac.dead_k_term_stamps(swept, other)),
+                        out.getvalue().count("reads nothing but prose")]
+
+            self.assertEqual([0, 0, 0], sweeps())
+            # the project the command is run from is asked too, for a story of another project,
+            # and a story that is a link belongs to the project the link is in
+            (other / "sdlc-studio" / "stories").mkdir()
+            kept = other / "sdlc-studio" / "stories" / "US0003-hand.md"
+            kept.write_text(page, encoding="utf-8")
+            self.assertFalse(verify_ac.shell_allowed_for(page, root, kept))
+            self.assertTrue(verify_ac.shell_allowed_for(page, other, kept), "control")
+            (root / "plain").mkdir()
+            (root / "plain" / "a.md").write_text(page, encoding="utf-8")
+            linked = root / "sdlc-studio" / "stories" / "US0006-link.md"
+            linked.symlink_to(root / "plain" / "a.md")
+            self.assertFalse(verify_ac.shell_allowed_for(page, other, linked))
+            linked.unlink()
+            # the readers given files alone find the project from the file
+            self.assertEqual([], verify_ac.duplicate_verifiers([story]))
+            self.assertEqual([], verify_ac._batch_lines([story], True, False))
+            request("CR0001", "team, read")
+            self.assertTrue(runs())
+            self.assertEqual(3, len(verify_ac._batch_lines([story], True, False)))
+            self.assertEqual(1, len(verify_ac.duplicate_verifiers([story])))
+            self.assertEqual(2, len(verify_ac.unresolvable_stamps(stamped, other)), "control")
+            self.assertEqual(2, len(list(verify_ac._stamped_test_files([stamped], other))))
+            self.assertEqual([1, 1, 1], sweeps())
+            request("CR0001", "external")
+            requests = root / "sdlc-studio" / "change-requests"
+            (requests / "CR0001-x.md").rename(requests / "CR0001-renamed.md")
+            self.assertFalse(runs())
+            story.write_text(page.replace("CR0001", "CR0003"), encoding="utf-8")
+            request("CR0003", "external")
+            self.assertFalse(runs())
+            story.write_text(page.replace("CR0001", "CR0002"), encoding="utf-8")
+            self.assertTrue(runs())
+
     def test_no_other_line_takes_the_stamp_off(self) -> None:
         stamp = "> **Provenance:** external\n"
         for text in (f"# US0001: Export \u00b7 **Provenance:** team\n\n> **Status:** Ready\n{stamp}",

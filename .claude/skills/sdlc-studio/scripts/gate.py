@@ -4505,7 +4505,7 @@ def build_parser() -> argparse.ArgumentParser:
                         "`gate.full_verify_every` forces it on a schedule")
     p.add_argument("--allow-external", dest="allow_external", action="store_true",
                    help="--release: run shell-backed verifiers on stories stamped "
-                        "`Provenance: external` too (off by default - the trust boundary; "
+                        "`Provenance: external`, or delivering a request so stamped, too (off by default - the trust boundary; "
                         "those verifiers are otherwise reported BLOCKED, never green)")
     p.add_argument("--run-tests", dest="run_tests", nargs="+", metavar="PATH",
                    help="Run these test modules under pytest, in parallel when pytest-xdist is "

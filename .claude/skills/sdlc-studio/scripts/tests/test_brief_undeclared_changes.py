@@ -219,7 +219,7 @@ class UndeclaredChangeTests(unittest.TestCase):
         proc = _brief(root)
         self.assertEqual(0, proc.returncode, proc.stderr)
         self.assertIn(f"--- UNIT DIFF (git diff {base} HEAD -- src/a.py) ---", proc.stdout)
-        self.assertIn(f"Diff against the run's base commit: git diff {base} -- src/a.py\n",
+        self.assertIn(f"Diff against the base commit of RUN-A: git diff {base} -- src/a.py\n",
                       proc.stdout)
         self.assertIn("+a = 2", proc.stdout)
         for line in ("+d = 1", "+t = 1", "+r = 1"):

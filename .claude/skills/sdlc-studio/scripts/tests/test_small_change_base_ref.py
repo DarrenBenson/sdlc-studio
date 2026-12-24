@@ -109,7 +109,7 @@ class SmallChangeBaseRefTests(_BaseFixture):
                 self._write_bug(field)
                 proc = self._brief()
                 self.assertEqual(0, proc.returncode, proc.stderr)
-                self.assertIn(f"Diff against the run's base commit: git diff {self.head} "
+                self.assertIn(f"Diff against the base commit of RUN-A: git diff {self.head} "
                               "-- src/app.py", proc.stdout)
 
     def test_an_edit_made_on_the_path_before_the_run_is_in_its_brief(self) -> None:
@@ -185,7 +185,7 @@ class SmallChangeBaseRefTests(_BaseFixture):
         self._write_bug(None)
         brief = self._brief()
         self.assertIn(f"git diff {self.first} -- src/app.py", brief.stdout)
-        self.assertIn("the run's base commit", brief.stdout)
+        self.assertIn("the base commit of RUN-A:", brief.stdout)
 
     def test_a_run_that_redelivered_the_unit_overrides_a_stale_recorded_base(self) -> None:
         """A run opened after the field was recorded, whose uncovered edit is beneath no
@@ -200,7 +200,7 @@ class SmallChangeBaseRefTests(_BaseFixture):
         brief = self._brief()
         self.assertIn(f"git diff {self.head} -- src/app.py", brief.stdout)
         self.assertIn(f"revert-check --unit BG0001 --base {self.head}", brief.stdout)
-        self.assertIn("the run's base commit", brief.stdout)
+        self.assertIn("the base commit of RUN-A:", brief.stdout)
         proc = self._cli("verify_ac.py", "revert-check", "--unit", "BG0001")
         self.assertEqual(1, proc.returncode, proc.stdout + proc.stderr)
 
@@ -254,7 +254,7 @@ class LatestDeliveryBaseTests(_BaseFixture):
                 self.assertEqual(1, proc.returncode, proc.stdout + proc.stderr)
                 brief = self._brief().stdout
                 self.assertIn(f"git diff {opened} -- src/app.py", brief)
-                self.assertIn("the run's base commit", brief)
+                self.assertRegex(brief, r"the base commit of RUN-\w+: git diff")
                 proc = self._revert("--base", self.base)
                 self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
                 lib(close)
@@ -280,7 +280,7 @@ class LatestDeliveryBaseTests(_BaseFixture):
     def test_a_reopened_unit_a_new_run_holds_is_measured_from_the_run_that_delivered_it(
             self) -> None:
         """BG2175. An ended run delivered the unit, it was reopened, and an open run holds it:
-        the brief diffs from the ended run's base and calls it a run's. MUTANT: the brief says
+        the brief diffs from the ended run's base and names that run. MUTANT: the brief says
         its `Small-change` field recorded that commit. Control: a unit no run
         delivered is measured from its field, under the field's name."""
         self._archive("RUN-0", 1, ["BG0001"], self.base)
@@ -289,11 +289,40 @@ class LatestDeliveryBaseTests(_BaseFixture):
         self.bug.write_text(self.bug.read_text(encoding="utf-8").replace(
             f"**Small-change:** {self.first}\n", f"**Small-change:** {self.first}\n"
             f"> **Small-change-delivered:** {self.first} (RUN-0)\n"), encoding="utf-8")
-        self.assertIn(f"Diff against the run's base commit: git diff {self.base} -- src/app.py",
+        self.assertIn(f"Diff against the base commit of RUN-0: git diff {self.base} -- src/app.py",
                       self._brief().stdout)
         self._write_bug(self.first)
         self.assertIn("Diff against the base commit its `Small-change` field recorded: "
                       f"git diff {self.first} -- src/app.py", self._brief().stdout)
+
+    def test_the_diff_line_names_where_the_base_came_from(self) -> None:
+        """BG2198. RUN-0 delivered the unit and an ended RUN-A named it since. MUTANTS: the
+        latest run to name the unit is given for one that delivered it; the field is named
+        though it holds no such commit, or though the unit has no field; a base whose run has no
+        record is called that run's."""
+        def says(source: str, base: str) -> None:
+            self.assertIn(f"Diff against {source}: git diff {base} -- src/app.py",
+                          self._brief().stdout)
+
+        def mark(text: str) -> None:
+            self.bug.write_text(self.bug.read_text(encoding="utf-8").replace(
+                "> **Severity:**", f"> **Small-change-delivered:** {text}\n> **Severity:**"),
+                encoding="utf-8")
+            self.assertIn("Small-change-delivered", self.bug.read_text(encoding="utf-8"))
+
+        self._archive("RUN-0", 1, ["BG0001"], self.base)
+        self._end_run(["BG0001"], self.head)
+        self._write_bug(None)
+        mark(f"{self.first} (RUN-0)")
+        says("the base commit of RUN-0", self.base)
+        self._write_bug(self.head)       # taken back to the path, from a commit after that run
+        mark(f"{self.first} (RUN-0)")
+        says("the base commit its `Small-change` field recorded", self.head)
+        self._write_bug(None)
+        mark(f"{self.first} (RUN-GONE)")
+        says("the base commit its `Small-change-delivered` field recorded", self.first)
+        self._write_bug(None)
+        says("the base commit of RUN-A", self.head)
 
     def test_runs_opened_in_one_second_are_read_in_the_order_they_were_archived(self) -> None:
         """BG2165. MUTANT: the random run id breaks the tie, so the older run's base answers."""

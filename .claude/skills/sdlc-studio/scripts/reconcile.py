@@ -422,7 +422,7 @@ def index_bloat_advisory(type_: str, repo_root: Path,
     rel = sdlc_md.ARTIFACT_TYPES[type_][0]
     return (f"{n} terminal row(s) in the live {type_} index (> {threshold}, "
             f"indexes.archive_after) - keep it bounded: "
-            f"scripts/archive.py archive --type {type_} --release <label> "
+            f"{sdlc_md.script_command('archive.py')} archive --type {type_} --release <label> "
             f"(rows move to {rel}/archive/, files stay put, census unaffected)")
 
 
@@ -437,7 +437,7 @@ def digest_drift_advisory(repo_root: Path | str) -> str | None:
     if not _digest.is_stale(repo_root):
         return None
     return ("the closed-artefact digest is stale (a closed artefact changed since it was "
-            "written) - regenerate it: scripts/digest.py build")
+            f"written) - regenerate it: {sdlc_md.script_command('digest.py')} build")
 
 
 def _census_row_drift(type_, census, rows, filenames, vocab, degenerate) -> list[dict]:
@@ -690,7 +690,8 @@ def _count_mismatch_drift(type_, census, index, row_counts, vocab, degenerate) -
             for st, ids in sorted(out_of_vocab.items()))
         fix = (f"{detail}. Likely cause: {named} - declare it in "
                f"sdlc-studio/.config.yaml under status_vocab.{type_} "
-               f"(see reference-config.md), or diagnose with scripts/validate.py check")
+               f"(see reference-config.md), or diagnose with "
+               f"{sdlc_md.script_command('validate.py')} check")
     else:
         fix = (f"{detail}. All statuses are in-vocab (stale arithmetic) - "
                f"recompute the summary counts from the index rows")

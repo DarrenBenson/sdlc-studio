@@ -20325,7 +20325,7 @@ class ReviewBatchDispatchTests(unittest.TestCase):
                 self.assertEqual("", critic.second_seat_owed(root, uid))
                 self.assertIn("no review is owed", self._review(root, [uid]).stdout)
         # a folder that cannot be read may hold a card, so it is said, not read as holding none
-        with unittest.mock.patch.object(Path, "is_file", side_effect=PermissionError(13, "denied")):
+        with unittest.mock.patch("os.stat", side_effect=PermissionError(13, "denied")):
             self.assertRaises(PermissionError, persona_resolve.project_card, Path("."), "qa")
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

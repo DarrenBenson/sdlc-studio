@@ -3927,7 +3927,7 @@ def _declared_reviewers(repo_root: Path | str) -> list[tuple[str, str]]:
     name_re = _re.compile(r"^#\s+([^-\n]+)", _re.M)
     for sub in ("seats", "amigos"):
         d = Path(repo_root) / "sdlc-studio" / "personas" / sub
-        if not d.is_dir():
+        if not os.path.isdir(d):    # not `Path.is_dir`, which may raise for one it cannot look at
             continue
         for card in sorted(d.glob("*.md")):
             try:
@@ -4073,7 +4073,8 @@ def _seatless_author_warning(repo_root: Path | str, author: str) -> str | None:
             f"as a seat's; the row is recorded as given")
 
 
-_RETURN_CONTRACT = """Return EXACTLY (raw data, no wrapper):
+_RETURN_CONTRACT = """The VERDICT block, in EXACTLY this form (raw data, no wrapper). It goes in the verdict file
+where this brief names one below, and is returned only where it names none:
 VERDICT: APPROVE or REJECT
 ISSUES: <semicolon-separated findings, each one TAGGED with its origin and carrying
         file:line evidence - or 'none'. Decide the origin by EXECUTION (`git log -S`, or
@@ -5858,25 +5859,49 @@ def external_provenance(repo_root: Path | str, unit: str) -> tuple[list[str], li
     found = sdlc_md.find_by_id(root, unit)
     if not found:
         return [], []
-
-    def shown(path: Path, fallback: str) -> str:
-        return sdlc_md.extract_record_id(path.stem) or sdlc_md.norm_id(fallback)
-
     text = sdlc_md.read_text_safe(found[0])
     if verify_ac.is_external(text):
-        return [shown(Path(found[0]), unit)], []
+        return [sdlc_md.extract_record_id(Path(found[0]).stem) or sdlc_md.norm_id(unit)], []
+    return outside_requests(root, text)
+
+
+def outside_requests(root: Path, text: str) -> tuple[list[str], list[str]]:
+    """`external_provenance` of the requests the unit `text` delivers, whatever its own stamp:
+    those stamped `Provenance: external`, and those no file carries."""
+    import verify_ac  # noqa: PLC0415 - sibling; the one provenance reader
     out: list[str] = []
     missing: list[str] = []
     named, noted = _delivered_requests(text)
     for rid in named:
-        hit = sdlc_md.find_by_id(root, rid)
-        if not hit:
+        path = _request_file(root, rid)
+        if path is None:
             if sdlc_md.norm_id(rid) not in noted | {sdlc_md.norm_id(m) for m in missing}:
                 missing.append(rid)
-        elif verify_ac.is_external(sdlc_md.read_text_safe(hit[0])):
-            if (sid := shown(Path(hit[0]), rid)) not in out:
+        elif verify_ac.is_external(sdlc_md.read_text_safe(path)):
+            if (sid := sdlc_md.extract_record_id(path.stem) or sdlc_md.norm_id(rid)) not in out:
                 out.append(sid)
     return out, missing
+
+
+#: Every artefact's file by id, for each root: a sweep asks for the requests of each Verify line of
+#: each story, and one lookup walks the workspace. Only where a file is is kept, never what it says,
+#: and one not found there, or gone, is looked for again.
+_ARTEFACT_FILES: dict[str, dict[str, Path]] = {}
+
+
+def _request_file(root: Path, rid: str) -> Path | None:
+    key, at = sdlc_md.norm_id(rid), os.path.abspath(root)
+    if at not in _ARTEFACT_FILES:
+        files = _ARTEFACT_FILES[at] = {}
+        for type_ in sdlc_md.ARTIFACT_TYPES:
+            for p in sdlc_md.artifact_files(type_, root):
+                files.setdefault(sdlc_md.norm_id(sdlc_md.extract_record_id(p.stem) or ""), p)
+    path = _ARTEFACT_FILES[at].get(key)
+    if path is None or not path.is_file():
+        if not (hit := sdlc_md.find_by_id(root, rid)):
+            return None
+        path = _ARTEFACT_FILES[at][key] = Path(hit[0])
+    return path
 
 
 def external_sources(repo_root: Path | str, unit: str) -> list[str]:
@@ -6547,10 +6572,10 @@ def uncommitted_notice(repo_root: Path | str, unit: str) -> str | None:
 def _verify_section(unit_id: str) -> str:
     """The VERIFY COMMAND section: the one command that runs the unit's Verify lines, with
     `--dry-run` so a reviewer's run writes nothing to the author's file."""
-    script = shlex.quote(str(Path(__file__).resolve().parent / "verify_ac.py"))
+    command = sdlc_md.script_command("verify_ac.py")
     return (say("--- VERIFY COMMAND (run it from the repo root; --dry-run writes nothing to the "
                 "unit's file) ---\n"
-                "python3 {script} run --id {unit_id} --dry-run", script=trusted(script, "place"),
+                "{command} run --id {unit_id} --dry-run", command=trusted(command, "place"),
                 unit_id=unit_id))
 
 
@@ -6621,8 +6646,8 @@ def _unit_parts(repo_root: Path | str, unit: str, seat: str, tier: str,
     files = (say(outside_text.AFFECTS) if fenced and affects
              else " ".join(shlex.quote(a) for a in affects))
     judged, carried = carried_review_base(root, unit)
-    base = judged or run_state.unit_base_ref(root, unit)
-    by_run = base == run_state.unit_run_base_ref(root, unit)
+    base, source = run_state.unit_base(root, unit)
+    base = judged or base
     if fenced and base and not re.fullmatch(r"[0-9a-f]{7,64}", base):
         # a unit's own field can hold any words, so its base is printed as the commit it names
         named = _git(root, "rev-parse", "--verify", "-q", "--end-of-options", f"{base}^{{commit}}")
@@ -6643,16 +6668,19 @@ def _unit_parts(repo_root: Path | str, unit: str, seat: str, tier: str,
                       display_id=sdlc_md.display_id(root, carried), base=base)
                   + (say(" -- {files}", files=files) if files else ""))
     elif base:
-        whose = (say("the run's base commit") if by_run
-                 else say("the base commit its `Small-change` field recorded"))
+        whose = (say("the base commit its `{field}` field recorded", field=trusted(source, "text"))
+                 if source in (run_state.SMALL_CHANGE_FIELD, run_state.SMALL_CHANGE_DELIVERED)
+                 else say("the base commit of {run}", run=source) if source
+                 else say("the base commit its run recorded"))
         scope += (say("\nDiff against {whose}: git diff {base}", whose=whose, base=base)
                   + (say(" -- {files}", files=files) if files else ""))
     else:
         scope += (say("\nNo run names this unit, so no base commit is recorded and this brief "
                       "carries no diff of it. Its `Small-change` field records none either."))
     if base:
-        scope += (say("\nSee the criteria fail without the change: python3 scripts/verify_ac.py "
+        scope += (say("\nSee the criteria fail without the change: {command} "
                       "revert-check --unit {display_id} --base {base}",
+                      command=trusted(sdlc_md.script_command("verify_ac.py"), "place"),
                       display_id=sdlc_md.display_id(root, unit), base=base))
     full_tier = tier == "full"
     depth = (say("Full adversarial pass: try to make each test FAIL (mutations), probe "
@@ -7004,7 +7032,7 @@ probe - and confirm the tree is byte-identical after your mutations. A repair wh
 killing test cannot fail is vacuous; two such tests have shipped before.
 
 Rule each finding of your prior verdict on the RULINGS line, not by re-emitting it.
-Then return the SAME contract as before:
+Then give a new block to the SAME contract as before:
 
 {return_contract}""", base=base, how=how, prior=prior, probes=probes,
                return_contract=say(_RETURN_CONTRACT))
@@ -10028,7 +10056,11 @@ def main(argv: list[str] | None = None) -> int:
     # run belongs to. The family default `.` means "work it out from here", not "the cwd
     # is the project": otherwise a run from a subdirectory acts on a stray tree and exits 0.
     args.root = str(sdlc_md.resolve_root(args))
-    return args.func(args)
+    try:
+        return args.func(args)
+    except run_state.RunStateError as exc:      # its message names the file and the repair
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

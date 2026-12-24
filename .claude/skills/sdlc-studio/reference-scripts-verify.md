@@ -83,7 +83,7 @@ story ride along, and a story whose ACs are all declared `Verify: manual` passes
 over-fired on. Deselecting the lane
 under `--release` (`--skip verify`, or an `--only` that omits it) is **refused**, not honoured: no
 release verdict is printed over an unexamined AC layer. A verifier the trust boundary refused to
-run - a shell-backed verb on a story stamped `Provenance: external` - is reported **BLOCKED and
+run - a shell-backed verb on a story stamped `Provenance: external`, or delivering a request so stamped - is reported **BLOCKED and
 unproven**, never red, since an unrun verifier is not evidence about the code; it still fails the
 lane, and `--allow-external` runs it once the content is trusted.
 
