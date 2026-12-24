@@ -32,7 +32,9 @@ Where the interruption comes before `Popen` has returned, have the watchdog, whi
 - [ ] **AC1 (invariant)** An interruption, by Ctrl-C or an exit, that comes after a bounded command has started and before `Popen` has returned, or as the lane sets out to end the command's group, ends the command's whole group, one that ignores SIGTERM included, on both paths that run a command (`_bounded`, `_run_in_group`), also where the wait for the watchdog runs out before its grace does. Once the lane has ended the group itself, and on an error, the watchdog is stood down as it was
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::LandCommitTimeoutKillsHooksTests::test_a_ctrl_c_as_the_command_starts_leaves_no_member_of_the_group
   - **Verified:** yes (2026-12-24)
+- [ ] **AC2** A Ctrl-C while the lane waits for a running command still ends the command's group and propagates
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::LandCommitTimeoutKillsHooksTests::test_a_ctrl_c_during_the_commit_stops_its_group_and_propagates
+  - **Verified:** yes (2026-12-24)
 
 ## Revision History
 
@@ -41,3 +43,4 @@ Where the interruption comes before `Popen` has returned, have the watchdog, whi
 | 2026-12-24 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-12-24 | Claude (v6.8 run 5) | Origin confirmed and the criterion written out. The watchdog ends the group, so the lane waits for it for up to 10 seconds and then leaves it to finish |
 | 2026-12-24 | Claude (v6.8 run 5) | Review round 1 approved it and found the same gap where a second interruption comes as the group is about to be ended, which v6.7.0 has too. One rule now covers both: the watchdog stands down only once the lane has ended the group. The conditions are pinned, and the test cleans up after a failure |
+| 2026-12-24 | Claude (v6.8 run 5) | AC1's second check given a criterion of its own, as one criterion holds one check |
