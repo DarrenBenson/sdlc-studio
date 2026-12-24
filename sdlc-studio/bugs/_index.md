@@ -8,12 +8,12 @@
 | --- | --- |
 | Open | 14 |
 | In Progress | 0 |
-| Fixed | 1704 |
+| Fixed | 1705 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2199** |
+| **Total** | **2200** |
 
 ## All Bugs
 
@@ -407,7 +407,7 @@
 | [BG2152](BG2152-the-changed-only-release-verify-leaves-out-stories.md) | The changed-only release verify leaves out stories that a change does reach | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2153](BG2153-an-upgrade-leaves-a-project-s-agent-cards.md) | An upgrade leaves a project's agent cards at their old text and says nothing | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2154](BG2154-three-refusals-on-an-unreadable-record-have-no.md) | Three refusals on an unreadable record have no test that fails without them | Fixed | Low | 2026-12-22 | 2026-12-22 |
-| [BG2155](BG2155-no-persona-or-seat-card-has-a-recorded.md) | No persona or seat card has a recorded review, and nothing records that they were deferred | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2155](BG2155-no-persona-or-seat-card-has-a-recorded.md) | No persona or seat card has a recorded review, and nothing records that they were deferred | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2156](BG2156-the-prd-trd-tsd-and-help-pages-do.md) | The PRD, TRD, TSD and help pages do not describe what 6.8 ships | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2157](BG2157-the-unknown-reviewer-model-warning-names-a-remedy.md) | The unknown reviewer model warning names a remedy that cannot correct the row | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2158](BG2158-a-rejected-small-change-that-is-repaired-and.md) | A rejected small change that is repaired and approved has no review round left for a second seat | Fixed | Medium | 2026-12-22 | 2026-12-22 |
@@ -453,6 +453,7 @@
 | [BG2198](BG2198-a-review-brief-gives-the-wrong-source-or.md) | A review brief gives the wrong source, or an unclear one, for a small change's base commit | Open | Low | 2026-12-23 | 2026-12-23 |
 | [BG2199](BG2199-an-epic-whose-children-are-accounted-for-in.md) | An epic whose children are accounted for in different ways stays owed a close until a retro names it | Open | Low | 2026-12-23 | 2026-12-23 |
 | [BG2200](BG2200-bg2142-did-not-converge-in-review-round-2.md) | BG2142 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-24 | 2026-12-24 |
+| [BG2201](BG2201-the-team-lead-card-test-does-not-hold.md) | The team lead card test does not hold what its Evidence section says | Open | Low | 2026-12-24 | 2026-12-24 |
 
 ## Archived Releases
 

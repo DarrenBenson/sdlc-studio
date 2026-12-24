@@ -1,6 +1,6 @@
 # BG2155: No persona or seat card has a recorded review, and nothing records that they were deferred
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** sdlc-studio/reviews/persona-reviews.md, sdlc-studio/personas/graham-doyle-change-approver.md, sdlc-studio/personas/maya-okafor-founder-engineer.md, sdlc-studio/personas/trevor-hale-enterprise-pm.md, sdlc-studio/personas/rowan-achterberg-skill-maintainer.md, sdlc-studio/personas/seats/product.md, sdlc-studio/personas/jonah-reyes-team-lead.md, sdlc-studio/stories/US1146-abena-osei-becomes-the-shipped-skill-s-primary.md, tools/tests/test_persona_coherence.py
@@ -38,8 +38,10 @@ Record a review of each card, or one decision that defers them with a date.
   - **Verified:** yes (2026-12-23)
 - [ ] **AC3** No card is held: none breaks a rule that blocks, and no card's latest review is a FAIL. The six cards the first review failed are repaired and passed, the team lead's with the `## Evidence` section D0749 allows
   - **Verify:** pytest tools/tests/test_own_persona_cards_pass_standard.py
+  - **Verified:** yes (2026-12-24)
 - [ ] **AC4** The team lead's card may differ from its base text by its Primary line and that one section, and by nothing else
   - **Verify:** pytest tools/tests/test_persona_coherence.py::TwoPrimaryCastTests::test_jonahs_cast_lines_name_the_declared_primary_and_nothing_else_changes
+  - **Verified:** yes (2026-12-24)
 
 ## Revision History
 
