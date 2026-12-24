@@ -1,6 +1,6 @@
 # BG2220: A seat card resolved in a repository with no workspace searches the whole history each time
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-24
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1

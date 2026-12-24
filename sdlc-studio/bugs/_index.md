@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 12 |
+| Open | 9 |
 | In Progress | 0 |
-| Fixed | 1727 |
+| Fixed | 1730 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -471,9 +471,9 @@
 | [BG2209](BG2209-a-run-state-file-damaged-in-a-way.md) | A run state file damaged in a way JSON allows still stops a brief with a traceback | Open | Low | 2026-12-24 | -- |
 | [BG2211](BG2211-a-verify-run-can-make-its-own-approval.md) | A verify run can make its own approval stale where a Unicode line separator stands before a heading mark | Open | Low | 2026-12-24 | -- |
 | [BG2213](BG2213-the-github-sync-tests-print-26-lines-of.md) | The GitHub sync tests print 26 lines of what they are testing on a passing run | Open | Low | 2026-12-24 | -- |
-| [BG2220](BG2220-a-seat-card-resolved-in-a-repository-with.md) | A seat card resolved in a repository with no workspace searches the whole history each time | Open | Low | 2026-12-24 | 2026-12-24 |
-| [BG2221](BG2221-us0178-s-second-criterion-still-asks-the-product.md) | US0178's second criterion still asks the product seat card to name Maya Okafor | Open | Low | 2026-12-24 | 2026-12-24 |
-| [BG2222](BG2222-a-ctrl-c-while-a-bounded-command-is.md) | A Ctrl-C while a bounded command is starting leaves that command running | Open | Low | 2026-12-24 | 2026-12-24 |
+| [BG2220](BG2220-a-seat-card-resolved-in-a-repository-with.md) | A seat card resolved in a repository with no workspace searches the whole history each time | Fixed | Low | 2026-12-24 | 2026-12-24 |
+| [BG2221](BG2221-us0178-s-second-criterion-still-asks-the-product.md) | US0178's second criterion still asks the product seat card to name Maya Okafor | Fixed | Low | 2026-12-24 | 2026-12-24 |
+| [BG2222](BG2222-a-ctrl-c-while-a-bounded-command-is.md) | A Ctrl-C while a bounded command is starting leaves that command running | Fixed | Low | 2026-12-24 | 2026-12-24 |
 
 ## Archived Releases
 

@@ -1,6 +1,6 @@
 # BG2222: A Ctrl-C while a bounded command is starting leaves that command running
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-24
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1

@@ -1,6 +1,6 @@
 # BG2221: US0178's second criterion still asks the product seat card to name Maya Okafor
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-24
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
