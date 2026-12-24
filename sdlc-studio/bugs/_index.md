@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 15 |
+| Open | 16 |
 | In Progress | 0 |
 | Fixed | 1705 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2201** |
+| **Total** | **2202** |
 
 ## All Bugs
 
@@ -455,6 +455,7 @@
 | [BG2200](BG2200-bg2142-did-not-converge-in-review-round-2.md) | BG2142 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-24 | 2026-12-24 |
 | [BG2201](BG2201-the-team-lead-card-test-does-not-hold.md) | The team lead card test does not hold what its Evidence section says | Open | Low | 2026-12-24 | 2026-12-24 |
 | [BG2202](BG2202-a-unit-written-by-hand-under-an-outside.md) | A unit written by hand under an outside request runs its shell checks | Open | Low | 2026-12-24 | 2026-12-24 |
+| [BG2203](BG2203-a-title-holding-a-provenance-field-takes-the.md) | A title holding a Provenance field takes the external stamp off, so the verify runner executes that story's shell line | Open | High | 2026-12-24 | 2026-12-24 |
 
 ## Archived Releases
 
