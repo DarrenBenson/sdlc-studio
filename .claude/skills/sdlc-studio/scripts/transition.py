@@ -1243,8 +1243,9 @@ def _open_run_holds(root, uid: str) -> bool:
 
 def _small_change_code_reasons(root: Path, shown: str, text: str, verdict: dict | None) -> list[str]:
     """What stops an approved unit from closing as the path's own: its declared files are not
-    what the approving verdict judged (`small_change.recorded_code`), or its executable criteria
-    have no recorded green run over them. A verdict holding no record of its code is a reason."""
+    what the approving verdict judged (`small_change.recorded_code`), its criteria are not the ones
+    it read (`small_change.criteria_token`), or its executable criteria have no recorded green run
+    over them. A verdict holding no record of its code, or of its criteria, is a reason."""
     import small_change  # noqa: PLC0415 - call time: it imports this module
     found = sdlc_md.find_by_id(root, shown)
     if not found:
@@ -1253,7 +1254,8 @@ def _small_change_code_reasons(root: Path, shown: str, text: str, verdict: dict 
     again = (f"brief an independent reviewer again with `python3 scripts/critic.py brief --unit "
              f"{shown}` and record the verdict")
     out = []
-    judged = small_change.recorded_code(str((verdict or {}).get("source") or ""))
+    source = str((verdict or {}).get("source") or "")
+    judged = small_change.recorded_code(source)
     if not judged and small_change.code_state(root, text):
         out.append(f"{shown}'s approval holds no record of the code it judged, so whether that "
                    f"code has changed since cannot be read. Only a brief cut here after "
@@ -1266,6 +1268,13 @@ def _small_change_code_reasons(root: Path, shown: str, text: str, verdict: dict 
         out.append(f"{shown}'s approving reviewer did not read the code it would close on: "
                    f"{', '.join(moved)} changed since the approval. Put the approved content "
                    f"back, or {again}")
+    read = small_change.recorded_criteria(source)
+    if read and read != small_change.criteria_token(text):
+        out.append(f"{shown}'s approving reviewer did not read the criteria it would close on: "
+                   f"they changed since the approval. Put the approved wording back, or {again}")
+    elif not read and not out:
+        out.append(f"{shown}'s approval holds no record of the criteria it judged, so whether "
+                   f"they have changed since cannot be read: {again}")
     rerun = f"run `python3 scripts/verify_ac.py run --id {shown}`"
     target = "Done" if type_ == "story" else "Fixed"
     if why := _recorded_run_gate(root, path, text, type_, target):
@@ -1287,8 +1296,9 @@ def _small_change_code_reasons(root: Path, shown: str, text: str, verdict: dict 
 def _small_change_seat_owed(root, uid: str) -> tuple[str, str] | None:
     """`(seat owed, why)` for a top-risk-class unit on the small-change path that fewer than two
     independent seats have approved, else None. A seat counts by its latest verdict since the
-    last REJECT, when that passed over the same code as the unit's latest verdict (the `code:`
-    tokens of the ledger row). `critic.second_seat_owed` is not the reader here: outside a run
+    last REJECT, when that passed over the same code and criteria as the unit's latest verdict (the
+    `code:` and `criteria:` tokens of the ledger row).
+    `critic.second_seat_owed` is not the reader here: outside a run
     it ends a delivery at an APPROVE unless `lane accept` held it, and no lane runs on this
     path. An approval whose row holds no such record cannot be matched to another seat's, so it
     is refused for that, naming the seat, unless the unit declares no file that has one."""
@@ -1306,7 +1316,11 @@ def _small_change_seat_owed(root, uid: str) -> tuple[str, str] | None:
         code = small_change.recorded_code(str(row.get("source") or ""))
         return {name: blobs[0] for name, blobs in code.items()}
 
+    def criteria(row: dict) -> str:
+        return small_change.recorded_criteria(str(row.get("source") or ""))
+
     code = next((held for r in reversed(rows[repaired + 1:]) if (held := judged(r))), {})
+    read = next((held for r in reversed(rows[repaired + 1:]) if (held := criteria(r))), "")
     found = sdlc_md.find_by_id(Path(root), uid)
     recorded = bool(code) or bool(
         found and small_change.code_state(root, sdlc_md.read_text_safe(found[0])))
@@ -1320,6 +1334,9 @@ def _small_change_seat_owed(root, uid: str) -> tuple[str, str] | None:
             bare.append(seat)
         elif judged(row) != code:
             notes += f"; the {seat} seat's APPROVE was of other code"
+        elif criteria(row) != read:
+            notes += (f"; the {seat} seat's APPROVE was of other criteria" if criteria(row) else
+                      f"; the {seat} seat's APPROVE holds no record of the criteria it judged")
         else:
             seats.append(seat)
     if len(seats) >= 2:
@@ -1351,11 +1368,11 @@ def small_change_standing(root, uid: str, text: str, *, closed: bool = False,
     matters only when the path starts), and "covered" is `conformance.critiqued_unmet`: an
     independent APPROVE at the depth the unit's risk band demands, and a second seat's over the
     same code in the top risk class (`_small_change_seat_owed`). A base or a read that cannot be taken is a
-    reason, never a pass. A covered unit must also stand on the code its approving
+    reason, never a pass. A covered unit must also stand on the code and criteria its approving
     verdict judged, with a recorded green run over it (`_small_change_code_reasons`).
 
     `closed=True` is for a reader judging a unit after it closed (`close_owed`): it drops the
-    `outgrew-declaration` reason and the code and run reasons, because the transition enforced
+    `outgrew-declaration` reason and the code, criteria and run reasons, because the transition enforced
     those at the moment of closing and later commits must not reopen it. Every other reason still
     applies. The limit: a change to the unit's code after closing goes unnoticed here.
 

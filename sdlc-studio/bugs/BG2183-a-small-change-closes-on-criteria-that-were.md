@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/small_change.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py, .claude/skills/sdlc-studio/scripts/tests/test_transition.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/small_change.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py, .claude/skills/sdlc-studio/reference-sprint.md
 > **Origin:** pre-existing (2026-12, US1049)
 > **Evidence:** BG2143's APPROVE (91a8fe91c5e7), recorded as pre-existing and not filed at the time
 > **Created:** 2026-12-23
@@ -33,12 +33,17 @@ Keep a digest of the criteria on the verdict row, as the code is kept, and refus
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** A small change closes only on the criteria its approving review read
-- [ ] **AC2** The behaviour described is corrected: A unit on the small-change path closes only on the code its approving review read.
-- [ ] **AC3** The proposed fix lands, pinned by a test: Keep a digest of the criteria on the verdict row, as the code is kept, and refuse a close whose criteria differ, less the stamps a run writes.
+- [ ] **AC1 (invariant)** A small change closes only on the criteria its approving review read: any other wording, check or line under them is refused, whether it changed after the approval or while the reviewer read
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_a_criterion_weakened_after_approval_is_refused .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_every_way_the_criteria_change_is_refused .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_criteria_changed_while_the_reviewer_read_are_refused .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_the_digest_reads_what_the_runner_reads .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_a_unit_with_no_code_to_record_is_held_to_its_criteria
+- [ ] **AC2** What a run or a close writes is no change: a stamp, its evidence, a tick or a blank line leaves the approval standing
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_what_a_run_and_a_close_write_is_no_change
+- [ ] **AC3** An approval that holds no record of the criteria is refused with its remedy, and two seats count only when both read the same criteria
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_an_approval_with_no_record_of_the_criteria_is_refused .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_two_seats_must_judge_the_same_criteria
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-23 | sdlc-studio | Filed |
+| 2026-12-24 | Claude (v6.8 run 5) | Criteria given their tests; the reference page joins the Affects, and test_transition.py and test_critic.py leave them |
+| 2026-12-24 | Claude (v6.8 run 5) | Round 1 review: the section ends where the brief and the runner end it, and three rules it found unpinned have tests |

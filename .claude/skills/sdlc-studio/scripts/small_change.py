@@ -24,11 +24,13 @@ other units and not this one, in its subject or a `Refs:` trailer (`_others_only
 
 `code_state` is the content and mode of a unit's declared files. A verdict row (`critic.py`) and a recorded
 criteria run (`verify_ac.py`) keep it for a unit on the path, and `moved_since` compares the kept
-one with the files as they stand, so the terminal transition can tell whether the code moved.
+one with the files as they stand, so the terminal transition can tell whether the code moved. The
+row keeps a digest of the unit's criteria beside it (`criteria_token`), for the same comparison.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import posixpath
 import re
@@ -220,6 +222,8 @@ ABSENT = "-"
 #: blob id cut to `_BLOB` digits, a `.` and git's file mode (`100755`), or `ABSENT`.
 CODE = "code"
 _BLOB = 12
+#: The `Source` token of a verdict row holding the criteria it judged (`criteria_token`).
+CRITERIA = "criteria"
 
 
 def code_state(root, text: str, also=()) -> dict[str, list[str]]:
@@ -305,6 +309,48 @@ def code_tokens(root, text: str) -> list[str]:
     # `_` and `~` too, which `quote` leaves: a ledger cell writes a backslash before a bare `_`
     return [f"{CODE}:{quote(os.fsencode(name)).replace('_', '%5F').replace('~', '%7E')}="
             f"{','.join(dict.fromkeys(blobs))}" for name, blobs in state.items()]
+
+
+def criteria_token(text: str) -> str:
+    """The unit's criteria as one `Source` token of a verdict row (`CRITERIA`): a digest of every
+    line under its criteria headings, or of the criteria wherever they sit where it has none, and
+    of each criterion as the runner reads it. What closing and running write is left out: a
+    `Verified:` line, an `Evidence:` bullet with the text under it, a tick and a blank line."""
+    import critic  # noqa: PLC0415 - call time: it imports this module
+    inside = not verify_ac.has_criteria_section(text)
+    lines, fence, evidence = [], None, None
+    for line in (critic._criteria_from_whole_file(text) if inside else text).splitlines():
+        fence, fenced = sdlc_md.fence_step(line.lstrip(), fence)
+        fenced = fenced or fence is not None
+        # opened as `has_criteria_section` finds one, ended as the brief and the runner end it
+        opens = not fenced and verify_ac._SECTION_RE.match(line)
+        if opens or (not fenced and line.startswith("## ")):
+            inside = bool(opens)
+        if not inside or not line.strip():
+            continue
+        indent = len(line) - len(line.lstrip())
+        if evidence is not None and indent > evidence:
+            continue
+        evidence = None
+        if not fenced:
+            if verify_ac._EVIDENCE_RE.match(line):
+                evidence = indent
+                continue
+            if verify_ac._VERIFIED_ANY_RE.match(line):
+                continue
+            line = re.sub(r"^(\s*[-*] )\[[ xX]\]", r"\1[ ]", line)
+        lines.append(line.rstrip())
+    read = [(b.ac_id, b.title, b.verifier, b.extra_verifiers)
+            for b in verify_ac.criteria_blocks(text)]
+    digest = hashlib.sha256(repr((lines, read)).encode("utf-8", "surrogatepass")).hexdigest()
+    return f"{CRITERIA}:{digest[:_BLOB]}"
+
+
+def recorded_criteria(source: str) -> str:
+    """The `criteria_token` a verdict row's `Source` cell holds, or empty. The last one, which
+    `critic.py record` writes after whatever source it was given."""
+    return next((t for t in reversed(str(source or "").split())
+                 if t.startswith(f"{CRITERIA}:")), "")
 
 
 def recorded_code(source: str) -> dict[str, list[str]]:

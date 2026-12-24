@@ -5954,19 +5954,23 @@ def note_brief(root: Path | str, unit: str, seat: str, tier: str, fp: str,
 
 
 def _small_change_code(root: Path | str, unit: str) -> list[str]:
-    """The content of the declared files of a unit on the small-change path, as `Source` tokens
-    (`small_change.code_tokens`); [] for any other unit. Read by its terminal transition."""
+    """The content of the declared files of a unit on the small-change path, then its criteria,
+    as `Source` tokens (`small_change.code_tokens`, `criteria_token`); [] for any other unit.
+    Read by its terminal transition."""
     found = sdlc_md.find_by_id(Path(root), unit)
     text = sdlc_md.read_text_safe(found[0]) if found else ""
     if "**Small-change:**" not in text:
         return []
     import small_change  # noqa: PLC0415 - call time: only a unit on the path pays for it
-    return small_change.code_tokens(root, text)
+    import transition  # noqa: PLC0415
+    if not transition.carries_small_change(text):
+        return []
+    return [*small_change.code_tokens(root, text), small_change.criteria_token(text)]
 
 
 def _judged_code(root: Path | str, unit: str, brief: str, read_from,
                  reviewer: str = "") -> list[str]:
-    """The code a verdict judged, as `_small_change_code` writes it, read only from the note of a
+    """The code and criteria a verdict judged, as `_small_change_code` writes them, read only from the note of a
     brief cut here: the one that issued the verdict file, else the one `brief` names, else, for
     a verdict naming neither, the unit's latest at the reviewer's seat, or at any. The files as
     they stand at the record are never taken as read: with no such note, or one holding no code

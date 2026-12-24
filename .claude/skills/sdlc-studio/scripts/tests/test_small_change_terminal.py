@@ -747,6 +747,178 @@ class ApprovedCodeTests(_Fixture):
         self.assertEqual(0, proc.returncode, self._out(proc))
 
 
+class ApprovedCriteriaTests(_Fixture):
+    """The move to a delivered terminal stands on the criteria the approving reviewer read."""
+
+    _refused, _closes = ApprovedCodeTests._refused, ApprovedCodeTests._closes
+    MOVED = "did not read the criteria it would close on"
+
+    def _approve(self) -> None:
+        self._verdict("APPROVE", "qa", "dev", "light")
+
+    def _page(self, old: str = "", new: str = "") -> str:
+        text = self.bug.read_text(encoding="utf-8")
+        if old:
+            self.assertIn(old, text)
+            self.bug.write_text(text.replace(old, new, 1), encoding="utf-8")
+        return text
+
+    def _ledger(self, pattern: str, new: str) -> None:
+        ledger = self.root / "sdlc-studio" / "reviews" / "critic-verdicts.md"
+        text = ledger.read_text(encoding="utf-8")
+        self.assertRegex(text, pattern)
+        ledger.write_text(re.sub(pattern, new, text), encoding="utf-8")
+
+    def test_a_criterion_weakened_after_approval_is_refused(self) -> None:
+        """By the bug's own steps: approved, then reworded and pointed at a check that passes, and
+        run again. MUTANTS: the criteria are not compared; they are compared with nothing kept.
+        Controls: the approved wording back closes, and so does a second approval."""
+        self._approve()
+        approved = self._page("the app says fixed", "the app exists")
+        self._page("grep -q fixed src/app.py", "grep -q . src/app.py")
+        self._verify()
+        weakened = self._page()
+        said = self._refused(self.MOVED, "critic.py brief --unit BG0001")
+        self.assertNotIn("did not read the code", said)
+        self.bug.write_text(approved, encoding="utf-8")
+        self._verify()
+        self._closes()
+        self.bug.write_text(weakened, encoding="utf-8")
+        self._verify()
+        self._approve()
+        self.assertEqual(0, self._set().returncode)
+        self.assertEqual("Fixed", self._status())
+
+    def test_every_way_the_criteria_change_is_refused(self) -> None:
+        """Each leaves the run green. MUTANTS: only the title is read, or only the `Verify:`
+        line; the first criteria heading alone; a fenced heading ends the section."""
+        end = "src/app.py\n"
+        self._page(f"grep -q fixed {end}", f"grep -q fixed {end}  - when it starts\n\n```text\n"
+                   "## a heading in a fence\n**Verified:** yes\n```\n\nIt never stops.\n\n"
+                   "## Notes\n\nnone\n\n## Acceptance Criteria, continued\n\n"
+                   "- **AC2:** it ends\n  - **Verify:** grep -q fixed src/app.py\n"
+                   "  - when asked\n")
+        self._verify()
+        self._approve()
+        self._closes()
+        ways = {
+            "the title": ("the app says fixed", "the app is there"),
+            "the check": ("grep -q fixed", "grep -q ."),
+            "a clause under it": ("  - when it starts\n", ""),
+            "a line in a fence": ("**Verified:** yes\n```", "**Verified:** no\n```"),
+            "a line after a fenced heading": ("It never stops.", "It stops."),
+            "a second criteria section": ("  - when asked\n", ""),
+            "a criterion dropped": ("- **AC2:** it ends\n  - **Verify:** grep -q fixed "
+                                    "src/app.py\n", ""),
+        }
+        for way, (old, new) in ways.items():
+            with self.subTest(way=way):
+                kept = self._page(old, new)
+                self._verify()
+                self._refused(self.MOVED)
+                self.bug.write_text(kept, encoding="utf-8")
+                self._verify()
+                self._closes()
+
+    def test_what_a_run_and_a_close_write_is_no_change(self) -> None:
+        """A run's stamp, its evidence, a tick, a blank line and another section leave the
+        criteria as they were read. MUTANTS: any one of them counts as a change."""
+        self._page("- **AC1:**", "- [ ] **AC1:**")
+        self._verify()
+        stamp = next(ln for ln in self._page().splitlines() if "**Verified:**" in ln)
+        self._approve()
+        for way, (old, new) in {
+                "no stamp": (f"{stamp}\n", ""),
+                "another stamp": (stamp, "  - **Verified:** no (2020-01-01)"),
+                "evidence": (stamp, f"{stamp}\n  - **Evidence:** a run\n    of two lines\n\n"
+                                    "    and a third"),
+                "a tick": ("- [ ] **AC1:**", "- [x] **AC1:**"),
+                "a blank line": ("- [ ] **AC1:**", "\n- [ ] **AC1:**"),
+                "another section": ("\nsmall\n", "\nsmall, and told better\n")}.items():
+            with self.subTest(way=way):
+                kept = self._page(old, new)
+                self.assertNotIn(self.MOVED, self._out(
+                    self._run("transition.py", "set", "BG0001", "Fixed", "--dry-run")))
+                self.bug.write_text(kept, encoding="utf-8")
+        self._closes()
+
+    def test_the_digest_reads_what_the_runner_reads(self) -> None:
+        """MUTANTS: an artefact with no criteria heading keeps a digest of nothing; a check under
+        an `Evidence:` bullet is dropped with the text there, though the runner runs it; a heading
+        with a tab ends the section; the indentation is dropped."""
+        token = loader.load_script("small_change").criteria_token
+        bare = _BUG.replace("## Acceptance Criteria\n\n", "") + "  - at the start\n"
+        self.assertNotEqual(token(bare), token(bare.replace("  - at the start\n", "")))
+        self.assertEqual(token(bare), token(bare.replace("**Severity:** Low", "**Severity:** High")))
+        # a heading the brief and the runner read past ends nothing; where a line is indented counts
+        tabbed = _BUG + "\n##\tLimits\n\nIt never stops.\n"
+        self.assertNotEqual(token(tabbed), token(tabbed.replace("never stops", "stops")))
+        self.assertNotEqual(token(bare), token(bare.replace("  - at", "- at")))
+        seen = _BUG.replace("  - **Verify:**", "  - **Evidence:** seen\n    here\n  - **Verify:**")
+        self.assertEqual(token(_BUG), token(seen))
+        self.assertNotEqual(token(_BUG), token(seen.replace(
+            "    here\n", "    - **Verify:** grep -q . src/app.py\n")))
+
+    def test_an_approval_with_no_record_of_the_criteria_is_refused(self) -> None:
+        """A row written before the criteria were kept. MUTANT: it passes. Control: a second
+        approval closes the unit. The record's own token is the last, whatever source it was
+        given. MUTANT: the first is read."""
+        recorded = loader.load_script("small_change").recorded_criteria
+        self.assertEqual("criteria:b", recorded("said criteria:a code:x=y criteria:b"))
+        self._approve()
+        self._ledger(r" ?criteria:\S+", "")
+        self._refused("holds no record of the criteria it judged", "critic.py brief --unit BG0001")
+        self._ledger(r" ?code:\S+", "")
+        said = self._refused("holds no record of the code it judged")
+        self.assertNotIn("of the criteria it judged", said, "one reason for a row holding neither")
+        self._approve()
+        self._closes()
+        # the field named in the body alone is not the field: such a unit keeps no such record
+        critic = loader.load_script("critic")
+        self.assertNotEqual([], critic._small_change_code(self.root, "BG0001"))
+        text = self.bug.read_text(encoding="utf-8")
+        self.bug.write_text(re.sub(r"> \*\*Small-change:\*\* .*\n", "", text)
+                            + "\nIt says **Small-change:** in passing.\n", encoding="utf-8")
+        self.assertEqual([], critic._small_change_code(self.root, "BG0001"))
+
+    def test_criteria_changed_while_the_reviewer_read_are_refused(self) -> None:
+        """MUTANT: the row holds the criteria as they stand when the verdict is recorded."""
+        self._cut_brief("qa")
+        self._page("the app says fixed", "the app is there")
+        proc = self._run("critic.py", "record", "--unit", "BG0001", "--verdict", "APPROVE",
+                         "--reviewer", "sam (qa)", "--author", "dev", "--tier", "full")
+        self.assertEqual(0, proc.returncode, self._out(proc))
+        self._refused(self.MOVED)
+
+    def test_a_unit_with_no_code_to_record_is_held_to_its_criteria(self) -> None:
+        """MUTANT: only a unit whose declared files have content keeps its criteria."""
+        self._page("> **Affects:** src/app.py", "> **Affects:** sdlc-studio/src.md")
+        (self.root / "sdlc-studio" / "src.md").write_text("fixed\n", encoding="utf-8")
+        self._page("grep -q fixed src/app.py", "grep -q fixed sdlc-studio/src.md")
+        SecondSeatRoundTests._restart_at_head(self)
+        self._verify()
+        self._approve()
+        self._closes()
+        self._page("the app says fixed", "the app is there")
+        self._refused(self.MOVED)
+
+    def test_two_seats_must_judge_the_same_criteria(self) -> None:
+        """MUTANTS: a seat's APPROVE of older criteria counts; one with no record of them does.
+        Control: that seat approves again and the unit closes."""
+        SecondSeatTests._config(self)
+        record = SecondSeatRoundTests._record
+        self.assertEqual(0, record(self, "sam (qa)").returncode)
+        self._page("the app says fixed", "the app is there")
+        self._verify()
+        self.assertEqual(0, record(self, "lee (product)").returncode)
+        self._refused("the qa seat's APPROVE was of other criteria", "the qa seat is owed")
+        self._ledger(r"(?m)^(\| BG0001 \| APPROVE \| sam .*?) criteria:\S+", r"\1")
+        self._refused("the qa seat's APPROVE holds no record of the criteria it judged")
+        self.assertEqual(0, record(self, "sam (qa)").returncode)
+        proc = self._set()
+        self.assertEqual(0, proc.returncode, self._out(proc))
+
+
 class SecondSeatTests(_Fixture):
     """A unit in the top risk class takes two independent seats on this path too."""
 
