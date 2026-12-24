@@ -91,6 +91,38 @@ WINDOW = ("import os, signal, subprocess, sys\n"
           "subprocess.Popen = Dying\n")
 #: the command the window case runs: it ignores SIGTERM and starts a child that would run 300 s
 WINDOW_CMD = "trap '' TERM; echo $$ > \"{dir}/hook.pid\"; sleep 300 & wait"
+#: a prelude that interrupts the lane's process at one moment, named in `sys.argv[4]`, once a
+#: command run through `sh` runs: before its `Popen` has returned, by Ctrl-C ("start", and "hurried",
+#: where the wait for the watchdog runs out at once, as it does for a long grace), by an exit
+#: ("exit") or by an error ("error"); or in its wait, by what a Ctrl-C raises, with a second as the lane sets out
+#: to end the group ("twice"), or with a lane that takes the group for ended ("ended")
+PRESSED = ("import os, signal, subprocess, sys, time\n"
+           "sys.path.insert(0, sys.argv[1])\n"
+           "from lib import lanes\n"
+           "marks, when, real = sys.argv[2], sys.argv[4], subprocess.Popen\n"
+           "def stop(*_a):\n"
+           "    raise KeyboardInterrupt\n"
+           "class Pressed(real):\n"
+           "    def __init__(self, cmd, *args, **kwargs):\n"
+           "        super().__init__(cmd, *args, **kwargs)\n"
+           "        if cmd[0] != 'sh':\n"
+           "            return\n"
+           "        while not os.path.exists(os.path.join(marks, 'hook.pid')):\n"
+           "            time.sleep(0.01)\n"
+           "        if when in ('start', 'hurried'):\n"
+           "            os.kill(os.getpid(), signal.SIGINT)\n"
+           "            time.sleep(60)\n"
+           "        if when in ('exit', 'error'):\n"
+           "            raise SystemExit(7) if when == 'exit' else ValueError('stopped')\n"
+           "    def communicate(self, *args, **kwargs):\n"
+           "        return stop() if self.args[0] == 'sh' else super().communicate(*args, **kwargs)\n"
+           "    def wait(self, timeout=None):\n"
+           "        if timeout == 10 and when == 'hurried':\n"
+           "            raise subprocess.TimeoutExpired(self.args, timeout)\n"
+           "        return super().wait(timeout)\n"
+           "subprocess.Popen = Pressed\n"
+           "if when in ('twice', 'ended'):\n"
+           "    lanes._kill_group = stop if when == 'twice' else lambda *a: False\n")
 #: the two ways the lane runs a command, each ending in the call that starts it
 WINDOW_PATHS = {
     "_bounded": "lanes._bounded(['sh', '-c', sys.argv[3]], 600, 0.2)\n",
@@ -439,6 +471,39 @@ class LandCommitTimeoutKillsHooksTests(base._LaneFixture):
                 self.addCleanup(_sigkill_group, pgid)
                 self.assertFalse(_group_outlives(pgid, 30.0),
                                  f"{path}: a member of the command's group outlived the lane")
+
+    def test_a_ctrl_c_as_the_command_starts_leaves_no_member_of_the_group(self) -> None:
+        """BG2222. An interruption before the lane holds the command, or as it sets out to end its
+        group, leaves the group to the watchdog. MUTANTS: the interruption stands the watchdog
+        down; only a Ctrl-C is one; the watchdog is killed when the wait for it runs out. The
+        command ignores SIGTERM, so the watchdog has to see its grace out. Controls: once the lane
+        says the group is ended, and on an error, which `Popen` raises only for a command that
+        never ran, the watchdog is stood down and touches nothing."""
+        for path, call in WINDOW_PATHS.items():
+            for when, status, left in (("start", -signal.SIGINT, False), ("exit", 7, False),
+                                       ("hurried", -signal.SIGINT, False),
+                                       ("twice", -signal.SIGINT, False),
+                                       ("ended", -signal.SIGINT, True), ("error", 1, True)):
+                with self.subTest(path=path, when=when):
+                    work = self.dir / f"{path}-{when}"
+                    work.mkdir()
+                    command = (f"trap '' TERM; echo $$ > {work}/hook.tmp; "
+                               f"mv {work}/hook.tmp {work}/hook.pid; sleep 300 & wait")
+                    try:
+                        with open(work / "said", "w+", encoding="utf-8") as said:
+                            lane = subprocess.run(
+                                [sys.executable, "-B", "-c", PRESSED + call, str(base.SCRIPTS),
+                                 str(work), command, when], env=self._env(), timeout=60,
+                                check=False, stdout=subprocess.DEVNULL, stderr=said)
+                            said.seek(0)
+                            self.assertEqual(status, lane.returncode, said.read())
+                        pgid = _read_pid(work / "hook.pid")
+                        self.assertIsNotNone(pgid, "the command never ran")
+                        self.assertEqual(left, _group_outlives(pgid, 3.0 if left else 30.0),
+                                         f"{path}, {when}: whether the command's group ran on")
+                    finally:
+                        if pgid := _read_pid(work / "hook.pid"):
+                            _sigkill_group(pgid)
 
     def test_a_hook_that_ends_in_time_still_commits(self) -> None:
         """Positive control for the bound: a hook that returns well inside it lands the lane."""

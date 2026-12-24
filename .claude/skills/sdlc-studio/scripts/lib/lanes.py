@@ -265,7 +265,8 @@ def _bounded(cmd: list[str], timeout: float, grace: float | None = None,
     process dies while `cmd` runs (a `timeout` around `lane land`, a harness ending it). The
     new process names its own group to the watchdog before it executes `cmd`
     (`_watchdog`'s `arm.announce`), so no death of this process after `cmd` has started leaves
-    the watchdog without the group."""
+    the watchdog without the group, and an interruption that comes before `Popen` has returned,
+    or before the group is ended here, leaves the watchdog to end it."""
     with _watchdog(grace) as arm:
         with subprocess.Popen(cmd, text=True, start_new_session=True,
                               preexec_fn=arm.announce, **popen) as proc:
@@ -273,7 +274,9 @@ def _bounded(cmd: list[str], timeout: float, grace: float | None = None,
                 out, err = proc.communicate(timeout=timeout)
             except BaseException:
                 _kill_group(proc, grace)
+                arm.ended()
                 raise
+            arm.ended()
     return subprocess.CompletedProcess(proc.args, proc.returncode, out, err)
 
 
@@ -3151,12 +3154,17 @@ def _watchdog(grace: float | None = None):
     been made and before it executes the command, so the watchdog holds the group however soon
     this process dies once the command runs, and a watchdog that has died by then leaves the
     command running without one; leaving the block stands the watchdog down and reaps it.
+    `arm.ended()` says that the caller is done with the command, its group ended where it had to
+    be. An interruption (a Ctrl-C, an exit) before that does not stand the watchdog down: one can
+    come after the command has started and before `Popen` has returned, or as the caller sets out to
+    end the group. The watchdog then ends it, and is waited for up to 10 seconds and then left to
+    finish. An error is no such interruption: `Popen` raises one only where the command never ran.
     Where `os.killpg` does not exist, no watchdog is started. A watchdog that cannot be started is a
     `LandError` (exit 2), raised before the CLI starts."""
     if not hasattr(os, "killpg"):
         def no_arm(pgid):
             return None
-        no_arm.announce = None
+        no_arm.announce, no_arm.ended = None, lambda: None
         yield no_arm
         return
     read, write = os.pipe()
@@ -3186,17 +3194,25 @@ def _watchdog(grace: float | None = None):
             signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 
     arm.announce = announce
+    done: list[bool] = []
+    arm.ended = lambda: done.append(True)
+    adrift = False
     try:
         yield arm
+    except BaseException as exc:
+        adrift = not done and not isinstance(exc, Exception)
+        raise
     finally:
-        with contextlib.suppress(OSError):
-            os.write(write, b"\n")
+        if not adrift:
+            with contextlib.suppress(OSError):
+                os.write(write, b"\n")
         os.close(write)
         try:
             dog.wait(timeout=10)
         except subprocess.TimeoutExpired:
-            dog.kill()
-            dog.wait()
+            if not adrift:
+                dog.kill()
+                dog.wait()
 
 
 @contextlib.contextmanager
@@ -3270,10 +3286,14 @@ def _run_in_group(cmd: list[str], timeout: int, cwd: Path, env: dict,
                     on_start()
                 stdout, stderr = proc.communicate(timeout=timeout)
             except BaseException:
-                if _kill_group(proc):
+                killed = _kill_group(proc)
+                arm.ended()
+                if killed:
                     _clear_killed_lock(lock, before)
                 raise
-            if _kill_group(proc):
+            killed = _kill_group(proc)
+            arm.ended()
+            if killed:
                 _clear_killed_lock(lock, before)
     return subprocess.CompletedProcess(proc.args, proc.returncode, stdout, stderr)
 

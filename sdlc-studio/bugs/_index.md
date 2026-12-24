@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 11 |
+| Open | 12 |
 | In Progress | 0 |
 | Fixed | 1727 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2219** |
+| **Total** | **2220** |
 
 ## All Bugs
 
@@ -473,6 +473,7 @@
 | [BG2213](BG2213-the-github-sync-tests-print-26-lines-of.md) | The GitHub sync tests print 26 lines of what they are testing on a passing run | Open | Low | 2026-12-24 | -- |
 | [BG2220](BG2220-a-seat-card-resolved-in-a-repository-with.md) | A seat card resolved in a repository with no workspace searches the whole history each time | Open | Low | 2026-12-24 | 2026-12-24 |
 | [BG2221](BG2221-us0178-s-second-criterion-still-asks-the-product.md) | US0178's second criterion still asks the product seat card to name Maya Okafor | Open | Low | 2026-12-24 | 2026-12-24 |
+| [BG2222](BG2222-a-ctrl-c-while-a-bounded-command-is.md) | A Ctrl-C while a bounded command is starting leaves that command running | Open | Low | 2026-12-24 | 2026-12-24 |
 
 ## Archived Releases
 
