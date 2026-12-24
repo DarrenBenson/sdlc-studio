@@ -1269,6 +1269,10 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     # Resolve the root once and write it back, so every verb anchors on the run's tree.
     args.root = str(sdlc_md.resolve_root(args))
+    import persona_resolve  # noqa: PLC0415 - sibling; it owns where the cards are
+    if held := persona_resolve.unreadable_folder(args.root):
+        print(f"error: {held}", file=sys.stderr)
+        return 2
     return args.func(args)
 
 

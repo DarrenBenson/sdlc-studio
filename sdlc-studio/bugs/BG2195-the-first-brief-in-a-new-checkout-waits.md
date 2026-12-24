@@ -30,12 +30,14 @@ Let a linked worktree start from the answer the main checkout keeps, when that a
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** A linked worktree does not search again the commits the main checkout has already searched
-- [ ] **AC2** The behaviour described is corrected: Whether a project's history holds outside text is searched for once and kept under `.local/`, by commit.
-- [ ] **AC3** The proposed fix lands, pinned by a test: Let a linked worktree start from the answer the main checkout keeps, when that answer's commit is an ancestor of its own.
+- [ ] **AC1 (invariant)** A linked worktree does not search again the commits the main checkout has already searched, and gives the same answer
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_a_linked_worktree_starts_from_its_main_checkouts_answer
+- [ ] **AC2 (invariant)** An answer that another search gave, or whose commit is no ancestor of the worktree's own, is not taken
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_an_answer_that_does_not_cover_the_history_is_not_taken
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-23 | sdlc-studio | Filed |
+| 2026-12-24 | Claude (v6.8 run 5) | Criteria given their tests; AC2 and AC3, which repeated the summary and the fix, replaced by one about which answers are taken. An answer kept before this change says nothing of its search, so each checkout searches its history once more |

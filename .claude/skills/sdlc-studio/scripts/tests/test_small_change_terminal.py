@@ -1141,6 +1141,31 @@ class SecondSeatRoundTests(_Fixture):
                 proc = self._set()
                 self.assertEqual(0, proc.returncode, self._out(proc))
 
+    def test_the_second_seat_owed_is_one_with_a_round_left(self) -> None:
+        """BG2214, by its own steps. MUTANTS: the first second seat is named with a ruling while
+        another has a round; a seat that has approved, or the author's own, is named."""
+        self._config()
+        self._recorded(("lee (product)", "APPROVE"))
+        self._refused("only the product seat has approved", "the qa seat is owed")
+        self.tearDown()
+        self.setUp()
+        self._config()
+        card = self.root / "sdlc-studio" / "personas" / "seats" / "security.md"
+        card.parent.mkdir(parents=True)
+        card.write_text("<!-- role: security -->\n# Kim Dahl - security\n", encoding="utf-8")
+        self._recorded(("Kim Dahl (security)", "REJECT"), ("Kim Dahl (security)", "APPROVE"))
+        self.assertNotIn("--ruling", self._refused("only the security seat has approved",
+                                                   "the qa seat is owed"))
+        (self.root / "src" / "app.py").write_text("fixed again\n", encoding="utf-8")
+        self._commit("fix(BG0001): again")
+        self._verify()
+        self._recorded(("lee (product)", "APPROVE"))
+        self.assertNotIn("--ruling", self._refused("only the product seat has approved",
+                                                   "the qa seat is owed"))
+        self._recorded(("sam (qa)", "APPROVE"))
+        proc = self._set()
+        self.assertEqual(0, proc.returncode, self._out(proc))
+
     def test_a_refusal_for_moved_code_or_a_self_review_asks_a_seat_with_a_round(self) -> None:
         """BG2166. A step asked of no one in particular names a seat the author did not hold, one
         with a round left where there is one. MUTANTS: the first seat is always named; the seat of

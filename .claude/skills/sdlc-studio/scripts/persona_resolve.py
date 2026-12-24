@@ -123,6 +123,19 @@ def _role_in(text: str) -> str | None:
     return m.group(1).lower() if m else None
 
 
+def unreadable_folder(root: Path | str) -> str:
+    """The refusal naming the first folder of persona cards, or the folder above them, that cannot
+    be read, else "". A command that lists cards asks this first: `Path.is_dir` raises below such
+    a folder, and `glob` finds nothing in it, which reads as a project with no cards."""
+    top = Path(root) / "sdlc-studio" / "personas"
+    for folder in (top.parent, top, *(top / name for name in ("amigos", "memory", "seats",
+                                                              "stakeholders"))):
+        if os.path.isdir(folder) and not os.access(folder, os.R_OK | os.X_OK):
+            return (f"{folder} cannot be read, so which persona cards this project has is unknown; "
+                    f"make it readable")
+    return ""
+
+
 def _on_disk(path: Path, folder: bool = False) -> Path | None:
     """`path` when it is a file (a folder, for `folder`), else None. A reviewer id too long for a
     file name names no card. One the system will not let us look at may be there, so it raises

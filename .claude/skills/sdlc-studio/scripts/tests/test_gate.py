@@ -1390,6 +1390,17 @@ class ReleaseBlockedVerifierTests(ReleaseGateTests):
             self.assertIn("--allow-external", lane["detail"])
             self.assertIn("US0001::AC1", lane["detail"])
 
+    def test_a_story_whose_request_is_not_here_is_blocked_and_the_line_says_so(self) -> None:
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            page = self._external_story(root, "shell true")
+            page.write_text(page.read_text(encoding="utf-8").replace(
+                "**Provenance:** external", "**Delivers:** CR0099"), encoding="utf-8")
+            lane = gate.run_gate(str(root), checks={}, release=True)["checks"][0]
+            self.assertEqual("fail", lane["status"])
+            self.assertIn("BLOCKED", lane["detail"])
+            self.assertIn("or that request not here", lane["detail"])
+
     def test_allow_external_runs_the_blocked_verifier_green(self) -> None:
         with tempfile.TemporaryDirectory() as t:
             root = Path(t)

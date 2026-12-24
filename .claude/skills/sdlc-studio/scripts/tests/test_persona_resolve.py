@@ -5,6 +5,7 @@ import contextlib
 import importlib.util
 import io
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -425,6 +426,49 @@ class ConvergedHomeTests(unittest.TestCase):
             self.assertEqual(card, legacy)          # still resolves (back-compat)
             self.assertIn("legacy", err.getvalue()) # but says migrate to seats/
             self.assertIn("seats/", err.getvalue())
+
+
+class UnreadableFolderTests(unittest.TestCase):
+    """BG2216. A folder of cards that cannot be read is refused by name, never a traceback and never
+    a project with no cards."""
+
+    @unittest.skipIf(os.geteuid() == 0, "root reads every folder")
+    def test_each_command_that_lists_cards_names_the_folder_it_cannot_read(self) -> None:
+        """MUTANTS: a command does not ask, so it ends in a PermissionError or passes over cards
+        it never saw; only the top folder is asked about; the folder is not named."""
+        card, scripts = "sdlc-studio/personas/seats/qa.md", SCRIPT.parent
+        verbs = (("persona_review", "check"), ("persona_review", "owed"),
+                 ("persona_review", "brief", "--card", card, "--seat", "product"),
+                 ("persona_review", "record", "--card", card, "--outcome", "pass", "--reviewer",
+                  "Lee Hart (product)"),
+                 ("persona_gen", "classify"), ("persona_gen", "accept"),
+                 ("persona_memory", "list", "--persona", "qa"),
+                 ("validate", "personas"), ("validate", "seats"), ("validate", "serves"))
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            top = root / "sdlc-studio" / "personas"
+            for name in ("seats", "stakeholders", "memory", "amigos"):
+                (top / name).mkdir(parents=True)
+            (root / card).write_text("<!-- role: qa -->\n# Sam Lee - qa\n", encoding="utf-8")
+            for folder, mode, asked in (
+                    (top, 0, verbs), (top / "seats", 0, verbs), (top.parent, 0, verbs[:1]),
+                    (top, 0o444, verbs[:1]),        # its names can be listed, and no card opened
+                    *((top / n, 0, verbs[:1]) for n in ("stakeholders", "memory", "amigos"))):
+                for name, *args in asked:
+                    with self.subTest(folder=folder.name, mode=mode, command=f"{name} {args[0]}"):
+                        folder.chmod(mode)
+                        try:
+                            proc = subprocess.run(
+                                [sys.executable, str(scripts / f"{name}.py"), *args,
+                                 "--root", str(root)],
+                                capture_output=True, text=True, timeout=60)
+                        finally:
+                            folder.chmod(0o755)
+                        self.assertEqual(
+                            (2, "", f"error: {folder} cannot be read, so which persona cards this "
+                                    f"project has is unknown; make it readable\n"),
+                            (proc.returncode, proc.stdout, proc.stderr))
+            self.assertEqual("", _load().unreadable_folder(root), "control: every folder can be read")
 
 
 class SeatNameFenceTests(unittest.TestCase):

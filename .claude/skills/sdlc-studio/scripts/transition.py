@@ -1358,8 +1358,8 @@ def _small_change_seat_owed(root, uid: str) -> tuple[str, str] | None:
     why += notes
     import sprint  # noqa: PLC0415 - deferred: only a refusal names the seat a lane would brief
     author = critic.verdict_seat(root, rows[-1].get("author") or "") if rows else None
-    second = sprint.second_review_seat(root, author)
-    return (second if second not in seats else sprint.FIRST_REVIEW_SEAT), why
+    return _first_seat(root, uid, author, (sprint.second_review_seat(root, author),
+                                           sprint.FIRST_REVIEW_SEAT), seats)[0], why
 
 
 def _no_round_left(root, uid: str, reviewer: str) -> str:
@@ -1377,12 +1377,24 @@ def _no_round_left(root, uid: str, reviewer: str) -> str:
             f"{sdlc_md.display_id(root, uid)} one more round")
 
 
+def _first_seat(root, uid: str, author: str | None, first: tuple[str, ...],
+                approved: list[str] | tuple = ()) -> tuple[str, str]:
+    """`(seat, ruling)`: the first seat with a review round left on `uid`, asking `first`, then the
+    project's own seats, then the shipped ones, and passing over the author's and those that have
+    `approved`; when none has a round left, the first of them with the ruling it needs."""
+    import persona_resolve  # noqa: PLC0415 - call time: only a refusal names a seat
+    import sprint  # noqa: PLC0415 - deferred: it owns the seats a lane briefs
+    asked = [(s, _no_round_left(root, uid, s)) for s in dict.fromkeys(
+        (*first, *sprint.review_seats(root)[0], *persona_resolve.SEATS))
+        if s != author and s not in approved]
+    return next((a for a in asked if not a[1]), asked[0])
+
+
 def _next_review(root, uid: str, verdict: dict | None) -> tuple[str, str]:
     """`(--seat option, ruling)` for the review a refusal asks for after `verdict`, the unit's
     latest. A REJECT is answered by the reviewer who gave it. After any other, or none, it is a
     seat the author did not hold: the first with a round left, else the first, by a ruling."""
     import critic  # noqa: PLC0415 - call time: it imports this module
-    import persona_resolve  # noqa: PLC0415 - call time: only a refusal names a seat
     import sprint  # noqa: PLC0415 - deferred: it owns the seats a lane briefs
     row = verdict or {}
     if row.get("verdict") == critic.REJECT:
@@ -1390,11 +1402,9 @@ def _next_review(root, uid: str, verdict: dict | None) -> tuple[str, str]:
         return (f" --seat {seat}" if critic._is_seat(root, seat) else "",
                 _no_round_left(root, uid, row.get("reviewer") or ""))
     author = critic.verdict_seat(root, row.get("author") or "")
-    seats = [s for s in dict.fromkeys((
-        sprint.FIRST_REVIEW_SEAT, sprint.second_review_seat(root, author),
-        *sprint.review_seats(root)[0], *persona_resolve.SEATS)) if s != author]
-    asked = [(f" --seat {s}", _no_round_left(root, uid, s)) for s in seats]
-    return next((a for a in asked if not a[1]), asked[0])
+    seat, ruling = _first_seat(root, uid, author, (sprint.FIRST_REVIEW_SEAT,
+                                                   sprint.second_review_seat(root, author)))
+    return f" --seat {seat}", ruling
 
 
 def small_change_standing(root, uid: str, text: str, *, closed: bool = False,

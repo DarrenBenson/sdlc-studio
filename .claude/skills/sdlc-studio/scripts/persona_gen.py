@@ -182,6 +182,10 @@ def main(argv: list[str] | None = None) -> int:
     # run belongs to. The family default `.` means "work it out from here", not "the cwd
     # is the project": otherwise a run from a subdirectory acts on a stray tree and exits 0.
     args.root = str(sdlc_md.resolve_root(args))
+    import persona_resolve  # noqa: PLC0415 - sibling; it owns where the cards are
+    if held := persona_resolve.unreadable_folder(args.root):
+        print(f"error: {held}", file=sys.stderr)
+        return 2
     return args.func(args)
 
 

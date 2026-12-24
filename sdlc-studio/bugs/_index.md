@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 24 |
+| Open | 28 |
 | In Progress | 0 |
 | Fixed | 1705 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2210** |
+| **Total** | **2214** |
 
 ## All Bugs
 
@@ -464,6 +464,10 @@
 | [BG2206](BG2206-a-review-card-that-cannot-be-read-is.md) | A review card that cannot be read is passed over, and its folder ends in a traceback | Open | Low | 2026-12-24 | -- |
 | [BG2212](BG2212-six-messages-name-a-skill-script-by-a.md) | Six messages name a skill script by a path that does not open from the project's top | Open | Low | 2026-12-24 | -- |
 | [BG2217](BG2217-the-page-the-command-audit-writes-names-its.md) | The page the command audit writes names its script by a path that does not open from the project's top | Open | Low | 2026-12-24 | -- |
+| [BG2214](BG2214-the-refusal-for-a-missing-second-seat-can.md) | The refusal for a missing second seat can ask for a ruling where another seat could judge without one | Open | Low | 2026-12-24 | -- |
+| [BG2215](BG2215-a-page-once-marked-by-two-origins-that.md) | A page once marked by two origins that disagree is not remembered as outside text after it is cleared | Open | Low | 2026-12-24 | -- |
+| [BG2216](BG2216-the-persona-review-commands-stop-with-a-traceback.md) | The persona review commands stop with a traceback where the personas folder cannot be read | Open | Low | 2026-12-24 | -- |
+| [BG2219](BG2219-a-story-whose-request-is-on-no-file.md) | A story whose request is on no file runs its shell checks | Open | Low | 2026-12-24 | -- |
 
 ## Archived Releases
 

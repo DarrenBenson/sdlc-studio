@@ -23,8 +23,8 @@ Shell-backed verbs are gated by story provenance and --no-shell (the trust bound
 
 Trust boundary (verifiers run against possibly-untrusted content):
   - Shell-backed verbs (shell/eval/http/fallback) run only when `allow_shell` is set;
-    a story stamped `Provenance: external`, or delivering a request so stamped, does not run
-    them unless `--allow-external` is passed.
+    a story stamped `Provenance: external`, or delivering a request so stamped or on no file, does
+    not run them unless `--allow-external` is passed.
   - The `http` verb has a scheme floor enforced in every mode - only http/https, so a
     `file://`/`ftp://`/`gopher://` SSRF target is refused. Setting SDLC_VERIFY_HTTP_HOSTS
     (comma-separated) turns on restricted mode: a target host outside the allow-list is
@@ -831,7 +831,8 @@ def _run_eval(expr: str, timeout: int, cwd: Path, start: float) -> VerifierResul
 
 
 _SHELL_DISABLED_MSG = ("shell execution disabled (--no-shell, or the story, or a request it "
-                       "delivers, is stamped Provenance: external) - use a structured DSL verb, or pass "
+                       "delivers, is stamped Provenance: external, or no file here carries that "
+                       "request) - use a structured DSL verb, or pass "
                        "--allow-external to run this story's shell verifiers")
 
 
@@ -3535,7 +3536,8 @@ def shell_allowed_for(text: str, root: Path | str = ".", path: Path | None = Non
     when the artefact is stamped external, or delivers a request that is, which is what makes a
     brief count it as outside text (`critic.external_provenance`). The request is looked for in the
     project at `root` and, given the artefact's `path`, in the project that file is in: a command
-    may be given a story of another project than the one it is run from.
+    may be given a story of another project than the one it is run from. A request that no file of
+    either carries is counted as an outside one, since nobody can say where it came from.
 
     The technical control behind the documented trust boundary: externally ingested content
     must not reach a shell just because a workflow copied it into an artefact. This is the ONE
@@ -3547,7 +3549,11 @@ def shell_allowed_for(text: str, root: Path | str = ".", path: Path | None = Non
         return allow_shell
     import critic  # noqa: PLC0415 - sibling; it reads what a unit delivers
     projects = {Path(root)} | ({_project_of(path)} - {None} if path else set())
-    return not (is_external(text) or any(critic.outside_requests(p, text)[0] for p in projects))
+    if is_external(text):
+        return False
+    asked = [critic.outside_requests(p, text) for p in sorted(projects)]
+    return not (any(stamped for stamped, _gone in asked)
+                or set.intersection(*(set(gone) for _stamped, gone in asked)))
 
 def run_lines(verifiers: list[str], run, *, every: bool = False) -> list[tuple]:
     """Run a criterion's Verify lines in order through `run(line)`; `[(line, result), ...]`.
@@ -6699,7 +6705,7 @@ def build_parser() -> argparse.ArgumentParser:
                         "DSL verbs - for CI over less-trusted content")
     r.add_argument("--allow-external", dest="allow_external", action="store_true",
                    help="run shell verifiers even on stories stamped `Provenance: external`, or "
-                        "delivering a request so stamped (off by default - the trust boundary)")
+                        "delivering a request so stamped or on no file (off by default - the trust boundary)")
     r.add_argument("--allow-shell-fallback", dest="allow_shell_fallback", action="store_true",
                    help="legacy: treat an unrecognised Verify line as a shell command "
                         "(off by default - unrecognised lines are invalid verifiers)")

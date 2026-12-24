@@ -1474,6 +1474,35 @@ class ProvenanceStampTests(unittest.TestCase):
         self.assertFalse(verify_ac.shell_allowed_for(text))
         self.assertTrue(verify_ac.shell_allowed_for(text, allow_external=True))
 
+    def test_a_story_whose_request_is_not_here_is_read_as_outside_text(self) -> None:
+        """BG2219. Nobody can say where a request that no file carries came from. MUTANTS: the
+        missing request is passed over; one that the other of the two projects holds is counted as
+        missing; one named only in a note beside another is. Controls: the request once its file is
+        there, and `--allow-external`."""
+        with tempfile.TemporaryDirectory() as d:
+            root, other = Path(d).resolve() / "a", Path(d).resolve() / "b"
+            for at in (root, other):
+                (at / "sdlc-studio" / "change-requests").mkdir(parents=True)
+            stories = root / "sdlc-studio" / "stories"
+            stories.mkdir()
+            story, ran = stories / "US0003-hand.md", root / "RAN"
+            page = (f"# US0003: hand\n\n> **Status:** Ready\n> **Delivers:** CR0009\n\n"
+                    f"## Acceptance Criteria\n\n### AC1: x\n\n- **Verify:** shell touch {ran}\n")
+            story.write_text(page, encoding="utf-8")
+            rep = verify_ac.verify_story(story, dry_run=True, timeout=5, repo_root=root)
+            self.assertEqual("blocked", rep.failures[0]["kind"])
+            self.assertIn("no file here carries that request", str(rep.failures[0]))
+            self.assertFalse(ran.exists())
+            self.assertTrue(verify_ac.shell_allowed_for(page, root, story, allow_external=True))
+            (root / "sdlc-studio" / "change-requests" / "CR0009-x.md").write_text(
+                "# CR0009: x\n\n> **Status:** Approved\n", encoding="utf-8")
+            for at in (root, other):    # `other` does not hold it, and the story's own project does
+                self.assertTrue(verify_ac.shell_allowed_for(page, at, story), at)
+            self.assertTrue(verify_ac.shell_allowed_for(
+                page.replace("CR0009\n", "CR0009 (once CR0008)\n"), root, story))
+            verify_ac.verify_story(story, dry_run=True, timeout=5, repo_root=root)
+            self.assertTrue(ran.exists(), "control")
+
     def test_a_story_that_delivers_a_stamped_request_is_read_as_outside_text(self) -> None:
         """BG2202. A story written by hand has no stamp of its own. MUTANTS: only its own stamp is
         read; the request is looked for in the project the command is run from alone, not the

@@ -419,12 +419,14 @@ def _add_fragment_to_affects(root: Path, story_path: Path, story_id: str) -> Non
         sdlc_md.atomic_write(story_path, new)
 
 
-def _is_external(rpath: Path) -> bool:
-    """Is this request stamped `Provenance: external`? Asks `verify_ac.shell_allowed_for`, the one
-    definition of that reading, so a story is stamped exactly when the verifier would refuse the
-    request's shell verifiers."""
+def _is_external(root: Path, rpath: Path) -> bool:
+    """Is this request stamped `Provenance: external`, or does it deliver one of the project at
+    `root` that is? A request it delivers that no file carries stamps nothing here: the stamp is
+    kept on the pages minted, and `verify_ac` holds the story itself while its request is missing."""
+    import critic  # noqa: PLC0415 - sibling; it reads what a unit delivers
     import verify_ac  # noqa: PLC0415 - deferred sibling, as sprint.py does
-    return not verify_ac.shell_allowed_for(rpath.read_text(encoding="utf-8"))
+    text = rpath.read_text(encoding="utf-8")
+    return verify_ac.is_external(text) or bool(critic.outside_requests(root, text)[0])
 
 
 def _decompose(repo_root, rid: str, rpath: Path, epic_title: str,
@@ -438,7 +440,7 @@ def _decompose(repo_root, rid: str, rpath: Path, epic_title: str,
     epics): a single atomic mint, so a mid-create failure leaves the backlog untouched. Returns
     (epic_id, story_ids)."""
     root = Path(repo_root)
-    external = _is_external(rpath)
+    external = _is_external(root, rpath)
     minted: list[Path] = []
     try:
         ep = artifact.new(root, "epic", epic_title,
@@ -545,7 +547,7 @@ def _decompose_into(repo_root, rid: str, rpath: Path, epic_id: str,
     backlog untouched. The target epic is validated by the caller BEFORE anything is minted."""
     root = Path(repo_root)
     epic_path = sdlc_md.find_by_id(root, epic_id)[0]
-    external = _is_external(rpath)
+    external = _is_external(root, rpath)
     minted: list[Path] = []
     try:
         story_ids: list[str] = []

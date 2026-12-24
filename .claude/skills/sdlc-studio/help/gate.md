@@ -249,7 +249,7 @@ its own ACs.
 
 ### The trust boundary (`--allow-external`)
 
-A story stamped `Provenance: external`, or delivering a request so stamped, does not get to reach a
+A story stamped `Provenance: external`, or delivering a request so stamped or one that no file carries, does not get to reach a
 shell: its `shell` / `http` / `eval` verifiers are **not executed** (`reference-verify.md`). The lane reports those ACs as
 **unproven - BLOCKED**, never as red, because an unrun verifier is not evidence about the code - calling it a
 failing AC sends you to debug a verifier that works. Unproven still fails the gate. Pass

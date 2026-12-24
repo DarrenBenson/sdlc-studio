@@ -99,6 +99,72 @@ class HistoryTests(unittest.TestCase):
         self._held(self._repo("never"), False)
         self._held(self._repo("did", stamped=True), True)
 
+    def test_two_origins_that_disagreed_are_found_once_cleared(self) -> None:
+        """BG2215. Neither names outside text, and the two together are read as it. MUTANT: the
+        history is searched for the word alone. Control: a page that only ever gave one."""
+        page = "# CR0001: ask\n\n> **Status:** Proposed\n> **Provenance:** ours\n"
+        two = page + "> **Provenance:** theirs\n"
+        for name, body, want in (("one", page, False), ("two", two, True)):
+            self._held(self._repo(name, stamped=True, body=body), want, name)
+        root = self._repo("cleared")
+        for body in (page, two, page):
+            _write(root, ASK, body)
+            _commit(root)
+        self._held(root, True)
+
+    def _commits_searched(self, root: Path) -> tuple[bool, list[str]]:
+        """What `held` answers, and the commits it searched for the answer."""
+        real, asked = outside_text._searched, []
+        with mock.patch.object(outside_text, "_searched", side_effect=lambda r, commits: (
+                asked.append(commits), real(r, commits))[1]):
+            return outside_text.held(root), asked
+
+    def test_a_linked_worktree_starts_from_its_main_checkouts_answer(self) -> None:
+        """BG2195. MUTANTS: the main checkout is not asked; the lent answer is not kept, so it
+        goes when the main checkout moves on; a stamp the main checkout found is not passed on.
+        Control: a clone, which is no worktree, searches its history whole."""
+        for name, stamped in (("never", False), ("did", True)):
+            for at in ("", "app"):
+                with self.subTest(name=name, at=at):
+                    root = self._repo(f"{name}{at}", at=at, stamped=stamped)
+                    top = self.top / f"{name}{at}"
+                    first = _git(top, "rev-parse", "HEAD")
+                    self.assertEqual((stamped, [first]), self._commits_searched(root))
+                    tree = self.top / f"{name}{at}-tree"
+                    _git(top, "worktree", "add", "-q", "--detach", str(tree))
+                    self.assertEqual((stamped, []), self._commits_searched(tree / at))
+                    _git(top, "checkout", "-q", "--orphan", "other")
+                    _commit(top, "another history")
+                    self._held(root, False)
+                    _commit(tree, "more")
+                    head = _git(tree, "rev-parse", "HEAD")
+                    self.assertEqual((stamped, [f"{first}..{head}"]),
+                                     self._commits_searched(tree / at))
+                    clone = self.top / f"{name}{at}-clone"
+                    _git(top, "clone", "-q", "-b", "main", str(top), str(clone))
+                    self.assertEqual((stamped, [first]), self._commits_searched(clone / at))
+
+    def test_an_answer_that_does_not_cover_the_history_is_not_taken(self) -> None:
+        """BG2195. MUTANTS: an answer kept by another search is taken, from the project's own file
+        or the main checkout's; one of a commit that is no ancestor is lent."""
+        root = self._repo()
+        head = _git(root, "rev-parse", "HEAD")
+        tree = self.top / "tree"
+        _git(root, "worktree", "add", "-q", "--detach", str(tree))
+        kept = root / outside_text.CACHE_REL
+        for said in ('{"head": "%s", "dirs": []}' % head,
+                     '{"head": "%s", "dirs": [], "search": "another"}' % head, "[]"):
+            kept.parent.mkdir(exist_ok=True)
+            for project in (tree, root):
+                kept.write_text(said, encoding="utf-8")
+                if said != "[]" or project is tree:
+                    self.assertEqual((False, [head]), self._commits_searched(project), said)
+            (tree / outside_text.CACHE_REL).unlink()
+        kept.unlink()
+        _commit(root, "more")
+        self._held(root, False)
+        self.assertEqual((False, [head]), self._commits_searched(tree))
+
     def test_a_file_git_calls_binary_is_searched_as_text(self) -> None:
         """MUTANTS: the search without `--text`; the search obeying a textconv or `-diff`."""
         self._held(self._repo("nul", stamped=True, body=STAMPED + "\0\n"), True)

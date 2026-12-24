@@ -2442,6 +2442,11 @@ def main(argv: list[str] | None = None) -> int:
     # guarded or advised on the real project while other verbs still read a bare
     # `--root .`, so one invocation could report on two different trees.
     args.root = str(sdlc_md.resolve_root(args))
+    if args.cmd in ("personas", "seats", "serves"):
+        import persona_resolve  # noqa: PLC0415 - sibling; it owns where the cards are
+        if held := persona_resolve.unreadable_folder(args.root):
+            print(f"error: {held}", file=sys.stderr)
+            return 2
     return args.func(args)
 
 

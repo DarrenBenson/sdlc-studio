@@ -2816,7 +2816,8 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
                      f"{', '.join(unbuilt)}")
     if blocked:
         parts.append(f"{len(blocked)} unproven AC(s) - verifier BLOCKED unrun by the "
-                     f"trust boundary (story stamped Provenance: external): {_elide(blocked)}; "
+                     f"trust boundary (story, or a request it delivers, stamped Provenance: external, or that "
+                     f"request not here): {_elide(blocked)}; "
                      f"pass --allow-external to run them once you trust the content")
     # The criteria that actually PASSED. `executable` is everything that ran, failures
     # included, so it is the green figure ONLY where nothing failed. The first repair of the
@@ -4505,7 +4506,7 @@ def build_parser() -> argparse.ArgumentParser:
                         "`gate.full_verify_every` forces it on a schedule")
     p.add_argument("--allow-external", dest="allow_external", action="store_true",
                    help="--release: run shell-backed verifiers on stories stamped "
-                        "`Provenance: external`, or delivering a request so stamped, too (off by default - the trust boundary; "
+                        "`Provenance: external`, or delivering a request so stamped or on no file, too (off by default - the trust boundary; "
                         "those verifiers are otherwise reported BLOCKED, never green)")
     p.add_argument("--run-tests", dest="run_tests", nargs="+", metavar="PATH",
                    help="Run these test modules under pytest, in parallel when pytest-xdist is "

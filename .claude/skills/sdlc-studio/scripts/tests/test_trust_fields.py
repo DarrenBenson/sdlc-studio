@@ -369,6 +369,26 @@ class CarriedStampTests(unittest.TestCase):
                 for kind in ("epic", "story"):
                     self.assertEqual(set(self._stamped(root, kind).values()), {bool(prov)}, kind)
 
+    def test_a_request_is_stamped_by_its_own_projects_requests_wherever_refine_runs(self) -> None:
+        import artifact
+        for wanted, prov in (("RFC0001", ""), ("RFC0001", "external"), ("RFC0099", "")):
+            with self._root() as root, tempfile.TemporaryDirectory() as away:
+                artifact.new(root, "rfc", "Idea", {"summary": "r", "provenance": prov})
+                cr = artifact.new(root, "cr", "Ask", {
+                    "size": "M", "priority": "P1", "summary": "r", "affects": "src/a.py",
+                    "acs": ["it holds"]})["id"]
+                page = sdlc_md.find_by_id(root, cr)[0]
+                page.write_text(page.read_text(encoding="utf-8").replace(
+                    "> **Status:**", f"> **Delivers:** {wanted}\n> **Status:**", 1), encoding="utf-8")
+                said = subprocess.run(
+                    [sys.executable, "-B", str(SCRIPTS / "refine.py"), "apply", "--root", str(root),
+                     "--request", cr, "--epic-title", "E", "--story", "One|2", "--skip-personas"], cwd=away,
+                    capture_output=True, text=True, timeout=300, env=gitutil.git_env(), check=False)
+                self.assertEqual(said.returncode, 0, said.stdout + said.stderr)
+                for kind in ("epic", "story"):
+                    self.assertEqual(list(self._stamped(root, kind).values()), [bool(prov)],
+                                     (wanted, prov, kind))
+
     def test_an_epic_in_the_templates_layout_keeps_its_sizes_when_outside_work_joins_it(self) -> None:
         import artifact, reconcile, refine
         for prov in ("external", ""):
