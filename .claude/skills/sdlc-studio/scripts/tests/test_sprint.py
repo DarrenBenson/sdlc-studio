@@ -20286,12 +20286,15 @@ class ReviewBatchDispatchTests(unittest.TestCase):
                     self.assertEqual(bool(critic.second_seat_owed(root, uid)), bool(owed))
 
     def test_a_reject_from_no_seat_prints_no_brief_command(self) -> None:
-        """BG2187. Each command printed is one the brief's own resolver takes. MUTANTS: the
+        """BG2187. Each command printed is one the brief's own resolver takes, and a reviewer id
+        too long for a file name is answered for as any other (BG2189). MUTANTS: the
         reviewer's id is printed as a seat; a role only a legacy card's text declares is; a
-        project's own seat is said to have no card; a stale approval under no seat is asked again."""
+        project's own seat is said to have no card; a stale approval under no seat is asked again;
+        a card in a folder that cannot be read is passed over in silence."""
         import persona_resolve
         critic = _load_critic()
-        cases = (("Sam", None, False), ("x (security)", "amigos/kim.md", False),
+        cases = (("Sam", None, False), ("Sam" * 100, None, False), ("Sam" * 100, "amigos/kim.md", False),
+                 ("x (security)", "amigos/kim.md", False),
                  ("x (security)", "amigos/security.md", True), ("x (security)", "seats/kim.md", True))
         for reviewer, at, briefed in cases:
             with self.subTest(reviewer=reviewer, at=at), tempfile.TemporaryDirectory() as d:
@@ -20321,6 +20324,9 @@ class ReviewBatchDispatchTests(unittest.TestCase):
                 self._verdicts(root, uid, ("APPROVE", reviewer), ("APPROVE", "agent-q (qa)"))
                 self.assertEqual("", critic.second_seat_owed(root, uid))
                 self.assertIn("no review is owed", self._review(root, [uid]).stdout)
+        # a folder that cannot be read may hold a card, so it is said, not read as holding none
+        with unittest.mock.patch.object(Path, "is_file", side_effect=PermissionError(13, "denied")):
+            self.assertRaises(PermissionError, persona_resolve.project_card, Path("."), "qa")
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             [uid] = self._wave(root, [(901, 1, "A (engineering)", True)])

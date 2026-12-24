@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import sys
 import tempfile
 import unittest
@@ -43,6 +44,25 @@ def _seat_body(role: str, name: str = "Sarah") -> str:
 
 
 class ResolutionTests(unittest.TestCase):
+    def test_an_unreadable_seats_folder_is_an_error_not_the_shipped_card(self) -> None:
+        """BG2205. The refusal is made by hand, so the test holds for a user who may read all.
+        MUTANTS: the folder is listed by a call that finds nothing in it; every file in
+        it is read as a card. Control: once it can be
+        read, the project's own card is the one resolved."""
+        mod = _load()
+        with tempfile.TemporaryDirectory() as d:
+            mine, real = _seat(Path(d), "kim.md", _seat_body("qa")), os.scandir
+
+            def denied(path=".", *a):
+                if Path(os.fspath(path)) == mine.parent:
+                    raise PermissionError(13, "Permission denied", str(path))
+                return real(path, *a)
+
+            with mock.patch("os.scandir", denied), mock.patch("os.listdir", denied):
+                self.assertRaises(PermissionError, mod.resolve_card, Path(d), "qa")
+            _seat(Path(d), "a.txt", _seat_body("qa"))  # not a card, though first by name
+            self.assertEqual(mine, mod.resolve_card(Path(d), "qa"))
+
     def test_default_card_used_when_no_project_override(self) -> None:
         # The skill ships engineering.md, so with no project override the default resolves.
         mod = _load()

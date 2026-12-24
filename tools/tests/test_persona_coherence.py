@@ -593,8 +593,9 @@ class TwoPrimaryCastTests(unittest.TestCase):
         line still pointing at the founder-engineer's card, or naming her; his served or
         ceremony clause naming anyone but the shipped Primary; any other line of his card
         changed from GOALS_BASE, End goals included, so O6-O9 keep their citations. The one
-        `## Evidence` section D0749 allows is taken out before the comparison, so a second
-        added section, that section moved, or a line changed beside it still fails."""
+        `## Evidence` section D0749 allows is held word for word (BG2201) and taken out before the
+        comparison, so a word changed or a heading put inside it, a second added section, that
+        section moved, or a line changed beside it still fails."""
         shipped, _ = shipped_and_tooling()
         self.assertTrue(shipped, "no shipped-skill Primary to expect")
         primary_card = dict(primary_cards())[shipped]
@@ -605,7 +606,8 @@ class TwoPrimaryCastTests(unittest.TestCase):
         rule = next((i for i in range(start + 1, len(now)) if re.match(r"#|---$", now[i])), len(now))
         self.assertEqual(now[rule:rule + 1], ["---"],
                          "the Evidence section is not the last one before the closing cast lines")
-        self.assertIn("D0436", "\n".join(now[start:rule]), "the Evidence section cites no D0436")
+        self.assertEqual("\n".join(now[start:rule]).strip("\n"), TEAM_LEAD_EVIDENCE,
+                         "the Evidence section does not read as D0749 allowed it")
         del now[start:rule]
         self.assertEqual(end_goal_items("\n".join(now)), end_goal_items("\n".join(base)),
                          f"the team lead's End goals differ from {GOALS_BASE}")
@@ -630,6 +632,13 @@ class TwoPrimaryCastTests(unittest.TestCase):
 #: The commit the founder-engineer's End goals 1 to 4 are held to, word for word (US1081 AC1),
 #: and the team lead's whole card but its Primary line (US1146 AC7).
 GOALS_BASE = "7f3e91a9"
+#: The one section D0749 lets the team lead's card add, word for word (US1146 AC7).
+TEAM_LEAD_EVIDENCE = """## Evidence
+
+- End goals 1 to 4: D0436, which keeps Jonah a Secondary and has the PRD outcomes O6 to O9 cite
+  them, one each.
+- The card itself: D0436. Who he is, his team and his codebase are the maintainer's picture of an
+  adopting team, not drawn from a recorded interview."""
 #: End goal 5 as US1081 AC1 states it (D0383), so the test holds the criterion's words.
 END_GOAL_5 = ("Keep the process small enough to serve the work - every check earns its keep, "
               "and one that catches nothing is retired")

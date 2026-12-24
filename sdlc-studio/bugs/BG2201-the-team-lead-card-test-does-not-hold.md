@@ -31,11 +31,11 @@ Hold the section word for word in the test, as the End goals are held.
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** A change to what the team lead's Evidence section says, or a second section put inside it, fails US1146 AC7's test
-- [ ] **AC2** The behaviour described is corrected: US1146 AC7's test lets the team lead's card differ by one Evidence section (D0749).
-- [ ] **AC3** The proposed fix lands, pinned by a test: Hold the section word for word in the test, as the End goals are held.
+  - **Verify:** pytest tools/tests/test_persona_coherence.py::TwoPrimaryCastTests::test_jonahs_cast_lines_name_the_declared_primary_and_nothing_else_changes
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-24 | sdlc-studio | Filed |
+| 2026-12-24 | Claude (v6.8 run 5) | Criteria given their test |

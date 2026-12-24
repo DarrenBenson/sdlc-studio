@@ -34,6 +34,7 @@ judged and never read the review ledger.
 from __future__ import annotations
 
 import argparse
+import errno
 import json
 import re
 import sys
@@ -105,10 +106,22 @@ def card_role(path: Path | str) -> str | None:
     return m.group(1).lower() if m else None
 
 
+def _on_disk(path: Path) -> Path | None:
+    """`path` when it is a file, else None. A reviewer id too long for a file name names no card:
+    the system refuses to look it up, which `Path.is_file` raises rather than answers. Any other
+    refusal, such as a folder that cannot be read, is raised: a card may be there."""
+    try:
+        return path if path.is_file() else None
+    except OSError as exc:
+        if exc.errno != errno.ENAMETOOLONG:
+            raise
+        return None
+
+
 def project_card(root: Path | str, seat: str) -> Path | None:
     """An explicit practitioner amigo override at the legacy filename path, if present."""
     p = Path(root) / "sdlc-studio" / "personas" / "amigos" / f"{seat}.md"
-    return p if p.is_file() else None
+    return _on_disk(p)
 
 
 def seat_card(root: Path | str, seat: str) -> Path | None:
@@ -121,7 +134,8 @@ def seat_card(root: Path | str, seat: str) -> Path | None:
     sdir = Path(root) / "sdlc-studio" / "personas" / "seats"
     if not sdir.is_dir():
         return None
-    matches = sorted(p for p in sdir.glob("*.md") if card_role(p) == seat)
+    # `iterdir`, not `glob`: a folder that cannot be read may hold the card, and `glob` finds none
+    matches = sorted(p for p in sdir.iterdir() if p.match("*.md") and card_role(p) == seat)
     if not matches:
         return None
     if len(matches) > 1:
@@ -152,7 +166,7 @@ def default_card(seat: str) -> Path | None:
     if not skill:
         return None
     p = Path(skill) / "templates" / "personas" / "amigos" / f"{seat}.md"
-    return p if p.is_file() else None
+    return _on_disk(p)
 
 
 def generic_schema() -> Path | None:

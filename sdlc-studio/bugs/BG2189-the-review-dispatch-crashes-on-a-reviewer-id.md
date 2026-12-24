@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/persona_resolve.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_persona_resolve.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/persona_resolve.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
 > **Origin:** regression (BG2187)
 > **Evidence:** BG2187's round 2 APPROVE (b96d04d5202c), found by its qa reviewer
 > **Created:** 2026-12-23
@@ -31,12 +31,13 @@ Read an id that cannot be a file name as one with no seat card.
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** The dispatch answers for every reviewer id the ledger holds
-- [ ] **AC2** The behaviour described is corrected: `sprint.py lane review` asks whether a seat card has the name of each reviewer whose REJECT stands, as a file name.
-- [ ] **AC3** The proposed fix lands, pinned by a test: Read an id that cannot be a file name as one with no seat card.
+- [ ] **AC1 (invariant)** The dispatch answers for every reviewer id the ledger holds, one too long to be a file name included, and says that no seat card has that name
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::ReviewBatchDispatchTests::test_a_reject_from_no_seat_prints_no_brief_command
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-23 | sdlc-studio | Filed |
+| 2026-12-24 | Claude (v6.8 run 5) | Criteria given their tests; the fix is in the card lookup alone, so sprint.py leaves the Affects |
+| 2026-12-24 | Claude (v6.8 run 5) | Round 1 review: only a name too long is read as no card, a folder that cannot be read is still said |
