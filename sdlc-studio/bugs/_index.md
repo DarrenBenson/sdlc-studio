@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 19 |
+| Open | 20 |
 | In Progress | 0 |
 | Fixed | 1705 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2205** |
+| **Total** | **2206** |
 
 ## All Bugs
 
@@ -459,6 +459,7 @@
 | [BG2205](BG2205-an-unreadable-seats-folder-is-passed-over-for.md) | An unreadable seats folder is passed over for the shipped card | Open | Low | 2026-12-24 | -- |
 | [BG2207](BG2207-a-test-of-a-new-artefact-type-fails.md) | A test of a new artefact type fails when another test module has loaded `file_finding` again | Open | Low | 2026-12-24 | -- |
 | [BG2208](BG2208-a-small-change-whose-only-criteria-heading-sits.md) | A small change whose only criteria heading sits in a code fence can drop a clause after approval | Open | Low | 2026-12-24 | -- |
+| [BG2210](BG2210-a-brief-shows-a-quoted-example-in-place.md) | A brief shows a quoted example in place of the criteria when a fence holds the heading first | Open | Low | 2026-12-24 | -- |
 
 ## Archived Releases
 

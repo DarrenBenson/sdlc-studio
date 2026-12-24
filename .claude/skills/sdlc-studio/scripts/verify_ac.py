@@ -248,6 +248,31 @@ def has_criteria_section(text: str) -> bool:
     return _SECTION_RE.search(text) is not None
 
 
+def criteria_section(text: str) -> str:
+    """The text under each `## Acceptance Criteria` heading, and any such heading that says more
+    than those words or follows the first, walked as `parse_story` walks the page: a line quoted
+    in a code fence opens and ends nothing. Empty when no heading stands outside a fence. A break
+    that only Unicode calls one may put a heading in the middle of a line: it can open a section,
+    so that nothing is left out, and never ends one."""
+    out: list[str] = []
+    fence, inside, whole = None, False, True
+    for line in text.splitlines(keepends=True):
+        starts, whole = whole, line.endswith(("\n", "\r"))
+        is_fence_line = False
+        if starts:
+            fence, is_fence_line = sdlc_md.fence_step(line.lstrip(), fence)
+        if not is_fence_line and fence is None:
+            opens = _SECTION_RE.match(line) is not None
+            if opens or (starts and line.startswith("## ")):
+                inside = opens
+                if not out and line.split()[1:] == ["Acceptance", "Criteria"]:
+                    continue
+        if inside:
+            out.append(line)
+    # the indentation of the first line is kept: it says what the line belongs to
+    return "".join(out).strip("\r\n") if "".join(out).strip() else ""
+
+
 def _in_section(block: ACBlock) -> bool:
     return block.section.strip().lower().startswith("acceptance criteria")
 

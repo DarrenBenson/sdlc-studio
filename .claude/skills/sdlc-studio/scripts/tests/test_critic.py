@@ -1319,6 +1319,57 @@ BLOCKING: yes
 """
 
 
+class BriefCriteriaTests(unittest.TestCase):
+    """BG2210: a brief shows the criteria the runner runs, whatever the page quotes in a fence."""
+
+    REAL = "### AC1: it works\n\n- **Verify:** pytest tests/test_a.py\n"
+    QUOTED = "```text\n## Acceptance Criteria\n\n- an example\n```\n\n"
+
+    def test_a_quoted_heading_never_stands_for_the_criteria(self) -> None:
+        """Through the shipped brief. MUTANTS: the first heading is taken, in a fence or not; a
+        fenced `## ` line ends the section; only the first section is shown; a heading after a
+        break that only Unicode calls one ends a section, or opens none; a later section's heading
+        is left out. Control: another section stays out."""
+        page = (f"# US0001: x\n\n> **Status:** Ready\n> **Affects:** src/a.py\n\n## Summary\n\n"
+                f"{self.QUOTED}after the quote\u2028## Acceptance Criteria\n\n### AC9: in a line\n\n"
+                f"## Acceptance Criteria\n\n{self.REAL}\n```text\n## Quoted\n```\n\nit stays so\u2028## No end\n\nand on\n\n"
+                "## Notes\n\na note\n\n## Acceptance Criteria, continued\n\n### AC2: it ends\n")
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            for rel, text in (("sdlc-studio/stories/US0001-x.md", page), ("src/a.py", "x = 1\n")):
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).write_text(text, encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(0, _load().main(["brief", "--root", d, "--unit", "US0001",
+                                                 "--seat", "qa"]))
+        for shown in ("AC1: it works", "it stays so", "and on", "AC2: it ends", "AC9: in a line",
+                      "## Acceptance Criteria, continued"):
+            self.assertIn(shown, out.getvalue())
+        for left_out in ("an example", "after the quote", "a note"):
+            self.assertNotIn(left_out, out.getvalue())
+
+    def test_a_page_with_no_heading_outside_a_fence_still_shows_its_criteria(self) -> None:
+        """MUTANTS: such a page shows the quote, or stops at a `## ` line quoted inside a
+        criterion; one whose fence never closes shows nothing."""
+        quoting = self.REAL.replace("- **Verify", "```text\n## Quoted\n```\n\n- **Verify")
+        self.assertIn("**Verify:** pytest", _load()._brief_criteria(f"# x\n\n{quoting}"))
+        shown = _load()._brief_criteria(f"## Summary\n\n{self.QUOTED}{self.REAL}")
+        self.assertIn("AC1: it works", shown)
+        self.assertNotIn("an example", shown)
+        shown = _load()._brief_criteria(f"```\nnever closed\n\n## Acceptance Criteria\n\n{self.REAL}")
+        self.assertIn("AC1: it works", shown)
+
+
+    def test_the_first_heading_is_shown_only_when_it_says_more(self) -> None:
+        """MUTANTS: the plain heading is printed; one that says more is left out, so a change to it
+        goes unseen; the first line loses its indentation."""
+        shown = _load()._brief_criteria
+        self.assertEqual("  - **Evidence:** seen\n  - and held", shown(
+            "## Acceptance Criteria\n\n  - **Evidence:** seen\n  - and held\n"))
+        self.assertIn("(none binding)", shown(f"## Acceptance Criteria (none binding)\n\n{self.REAL}"))
+
+
 class NeutralBriefTests(unittest.TestCase):
     """US0265 - the brief carries the work, not the framing that predicts a conclusion."""
 

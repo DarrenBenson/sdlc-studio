@@ -5575,11 +5575,15 @@ def _criteria_from_whole_file(text: str) -> str:
     if not blocks:
         return ""
     lines = text.splitlines()
-    out = []
+    out, fence, headings = [], None, set()
+    for i, line in enumerate(lines):        # a `## ` line quoted in a code fence ends nothing
+        fence, is_fence_line = sdlc_md.fence_step(line.lstrip(), fence)
+        if line.startswith("## ") and not is_fence_line and fence is None:
+            headings.add(i)
     for i, b in enumerate(blocks):
         end = blocks[i + 1].heading_line if i + 1 < len(blocks) else len(lines)
         for j in range(b.heading_line + 1, end):
-            if lines[j].startswith("## "):
+            if j in headings:
                 end = j
                 break
         out.append("\n".join(lines[b.heading_line:end]).rstrip())
@@ -5896,10 +5900,13 @@ _CARRY_TITLE = re.compile(r"(?:\S+:\s*)?(\S+) did not converge in review: round 
 
 
 def _brief_criteria(text: str) -> str:
-    """The criteria a brief quotes, by the SAME heading rule as the runner's `criteria_blocks`:
-    case-insensitive, more words allowed."""
+    """The criteria a brief quotes, read by the runner's own walk (`verify_ac.criteria_section`),
+    or wherever they sit on a page with no heading outside a code fence. A page where neither
+    finds one, such as one whose fence is never closed, is shown from its first heading on."""
+    import verify_ac  # noqa: PLC0415 - sibling; the parser is the runner's own
     m = re.search(r"(?mi)^##\s+acceptance criteria\b[^\n]*\n(.*?)(?=^## |\Z)", text, re.S)
-    return (m.group(1).strip() if m else _criteria_from_whole_file(text)
+    return (verify_ac.criteria_section(text) or _criteria_from_whole_file(text)
+            or (m.group(1).rstrip().lstrip("\r\n") if m else "")
             or "(no Acceptance Criteria section - judge the diff against the unit's stated intent)")
 
 

@@ -877,6 +877,10 @@ class ApprovedCriteriaTests(_Fixture):
         self.bug.write_text(shown, encoding="utf-8")
         self._run("verify_ac.py", "run", "--id", "BG0001")
         self._closes()
+        # a clause beside an `Evidence:` bullet that opens the section, and the heading's own words
+        opened = _BUG.replace("- **AC1:**", "  - **Evidence:** seen\n  - under load too\n\n- **AC1:**")
+        self.assertNotEqual(token(opened), token(opened.replace("  - under load too\n", "")))
+        self.assertNotEqual(token(_BUG), token(_BUG.replace("Criteria\n", "Criteria (none binding)\n")))
         noted = _BUG + "\n## Notes\n\n```\n## Acceptance Criteria\n```\n\na note\n"
         self.assertEqual(token(noted), token(noted.replace("a note", "another")))
         tabbed = _BUG + "\n## Notes\n\nx\n\n##\tAcceptance Criteria, more\n\nIt ends.\n"
