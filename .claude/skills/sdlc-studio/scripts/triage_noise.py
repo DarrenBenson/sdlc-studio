@@ -342,6 +342,10 @@ def consolidate_low_finding(root, type_: str, title: str, fields: dict, today: s
         path = _new_consolidation_cr(root, theme, title, detail, today, fields.get("author"))
         cr_id = sdlc_md.extract_record_id(path.stem)
         result = {"id": cr_id, "path": str(path), "consolidated_into": cr_id, "created": True}
+    page = Path(result["path"])
+    text = page.read_text(encoding="utf-8")
+    if (marked := sdlc_md.stamped(text, str(fields.get("provenance") or ""))) != text:
+        sdlc_md.atomic_write(page, marked)   # the CR holds the finding's words, so its stamp too
     # Fail loud, not silent drop (the EP0014 principle): a consolidation CR aggregates many
     # findings and cannot own one finding's record-only tranche, so a tranche supplied on a
     # consolidated Low finding is not recorded - say so rather than discard it silently.

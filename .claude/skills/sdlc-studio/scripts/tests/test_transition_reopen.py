@@ -256,6 +256,15 @@ class FieldValueWriterTests(unittest.TestCase):
         self.assertTrue(changed)
         self.assertIn("**Priority:** Low **Effort:** M\n", new_text)
 
+    def test_a_titles_field_is_not_the_one_written_or_read(self) -> None:
+        head = ("# US0001: s \u00b7 **Status:** Done \u00b7 **Small-change:** yes \u00b7 "
+                "**Small-change-delivered:** x\n\n")
+        self.assertEqual(tr._set_field(head + "> **Status:** Ready\n", "Status", "Draft"),
+                         (head + "> **Status:** Draft\n", True))
+        stamped = head + "> **Provenance:** external\n"
+        self.assertFalse(tr.carries_small_change(stamped) or tr.delivered_by_a_run(stamped))
+        self.assertTrue(tr.carries_small_change(stamped + "> **Small-change:** yes\n"))
+
 
 if __name__ == "__main__":
     unittest.main()

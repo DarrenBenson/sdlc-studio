@@ -655,6 +655,7 @@
  "test_triage_noise": 1,
  "test_triage_sampling": 0,
  "test_triage_scaffold": 0,
+ "test_trust_fields": 0,
  "test_trunk_ci_wait_guidance": 0,
  "test_trunk_integration": 0,
  "test_two_backlogs": 2,

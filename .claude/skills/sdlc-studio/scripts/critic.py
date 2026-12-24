@@ -3216,6 +3216,8 @@ def carry_at_cap(repo_root: Path | str, unit: str, row: dict) -> str | None:
         # regression, a [new] or [gap] a gap, and a carry holding only [pre-existing] ones is
         # pre-existing. Sourced to the carried unit, since its review raised them.
         "origin": f"{carried_origin(open_items, pre_existing)} ({disp})",
+        # its criteria are the unit's own, so a line no shell may run there runs in no shell here
+        **({"provenance": "external"} if external_provenance(repo_root, uid)[0] else {}),
     }, counted=False)  # a review outcome, not a new finding: outside the triage session cap
     bug = res["id"]
     _own_the_fragment(res.get("path"), disp, bug)

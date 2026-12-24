@@ -57,6 +57,9 @@ class IsArtifactTests(unittest.TestCase):
         self.assertTrue(conventions.is_artifact(
             "# EP0244: workerbot model ladder policy\n\n> **Status:** Draft\n"))
 
+    def test_status_line_alone_is_artifact(self):
+        self.assertTrue(conventions.is_artifact("# a title with no id\n\n> **Status:** Draft\n"))
+
     def test_id_title_block_alone_is_artifact(self):
         # a malformed real artifact (title, Status line lost) must still count,
         # so validate keeps flagging its missing Status rather than skipping it

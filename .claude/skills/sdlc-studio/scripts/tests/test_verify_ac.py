@@ -1474,6 +1474,42 @@ class ProvenanceStampTests(unittest.TestCase):
         self.assertFalse(verify_ac.shell_allowed_for(text))
         self.assertTrue(verify_ac.shell_allowed_for(text, allow_external=True))
 
+    def test_no_other_line_takes_the_stamp_off(self) -> None:
+        stamp = "> **Provenance:** external\n"
+        for text in (f"# US0001: Export \u00b7 **Provenance:** team\n\n> **Status:** Ready\n{stamp}",
+                     f"# US0001: s\n\n> **Status:** Ready \u00b7 **Provenance:** team\n{stamp}",
+                     f"# US0001: s\n\n> **Provenance:** team\n> **Status:** Ready\n{stamp}"):
+            self.assertTrue(verify_ac.is_external(text), text)
+            self.assertFalse(verify_ac.is_external(text.replace(stamp, "")), text)
+
+    def test_the_stamp_is_read_however_its_line_is_marked(self) -> None:
+        for line in ("**Provenance**: external", "- **Provenance:** external",
+                     "> - **Provenance:** `external`", "**provenance:** external",
+                     "> Provenance: external", "> **Provenance :** external (github #12)"):
+            self.assertTrue(verify_ac.is_external(f"# US0001: s\n\n{line}\n"), line)
+        for line in ("stamped `Provenance: external`", "**Provenance:**\nexternal"):
+            self.assertFalse(verify_ac.is_external(f"# US0001: s\n\n{line}\n"), line)
+
+    def test_a_title_naming_the_stamp_lets_no_command_run(self) -> None:
+        for title in ("Export", "Export \u00b7 **Provenance:** team"):
+            with self.subTest(title=title), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                story = root / "sdlc-studio" / "stories" / "US0001-x.md"
+                story.parent.mkdir(parents=True)
+                body = (f"# US0001: {title}\n\n> **Status:** Ready\n> **Provenance:** external\n\n"
+                        "## Acceptance Criteria\n\n### AC1: it\n\n- **Verify:** shell touch RAN\n")
+
+                def run() -> None:
+                    subprocess.run([sys.executable, "-B", str(Path(verify_ac.__file__)), "run",
+                                    "--id", "US0001", "--repo-root", str(root)],
+                                   capture_output=True, cwd=root, check=False)
+                story.write_text(body, encoding="utf-8")
+                run()
+                self.assertFalse((root / "RAN").exists())
+                story.write_text(body.replace("external", "team"), encoding="utf-8")
+                run()      # positive control: the same story with no stamp runs it
+                self.assertTrue((root / "RAN").exists())
+
 
 class EpicTestSpecTests(unittest.TestCase):
     """CR0096: an epic must have a test-spec whose AC Coverage Matrix passes ts-check."""

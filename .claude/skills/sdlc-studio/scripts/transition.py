@@ -442,12 +442,7 @@ def _rfc_accept_gate(text: str, target_canon: str | None) -> str | None:
     still_open, from_fallback = _rfc_open_decisions_detail(text)
     if not still_open:
         return None
-    override = ""
-    for line in text.splitlines():
-        if line.startswith("> **Decision-Override:**"):
-            override = line.split("**Decision-Override:**", 1)[1].strip()
-            break
-    if override:
+    if _rfc_override_reason(text):
         return None
     # NAME the scan path. The fallback deliberately over-reports, and an operator who cannot
     # tell a deliberate over-report from a real open decision does one of two things: edits
@@ -465,8 +460,9 @@ def _rfc_accept_gate(text: str, target_canon: str | None) -> str | None:
 
 
 def _rfc_override_reason(text: str) -> str:
-    """The recorded override reason, for reporting a sanctioned skip back to the caller."""
-    for line in text.splitlines():
+    """The recorded override reason, for reporting a sanctioned skip back to the caller, from
+    the header alone in an artefact stamped external."""
+    for line in (sdlc_md.header(text) if sdlc_md.is_external(text) else text).splitlines():
         if line.startswith("> **Decision-Override:**"):
             return line.split("**Decision-Override:**", 1)[1].strip()
     return ""
@@ -687,10 +683,14 @@ def _set_field(text: str, name: str, value: str,
     the line or a `·` opening another field, for a field whose older values may hold a label."""
     end = _LINE_END if to_line_end else _VALUE_END
     pat = re.compile(
-        rf"((?:^>?\s*|·\s*)\*\*{re.escape(name)}:\*\*\s*)(.+?)(\s*{end})",
+        rf"((?:^>?[^\S\n]*|·[^\S\n]*)\*\*{re.escape(name)}:\*\*\s*)(.+?){end}",
         re.M)
-    new_text, n = pat.subn(lambda m: m.group(1) + value + m.group(3), text, count=1)
-    return new_text, n > 0
+    # the one the reader reads
+    m = next(iter(sdlc_md.field_matches(pat, text)), None)
+    if m is None:
+        return text, False
+    kept = m.group(2)[len(m.group(2).rstrip()):]
+    return text[:m.start()] + m.group(1) + value + kept + text[m.end():], True
 
 
 def _insert_after_status(text: str, line: str) -> str:
@@ -717,6 +717,8 @@ def _upsert_field(text: str, name: str, value: str, to_line_end: bool = False) -
     """
     sdlc_md.require_single_line("metadata field name", name)
     sdlc_md.require_single_line(f"metadata field {name!r}", value)
+    if sdlc_md.is_external(f"{text}\n> **{name}:** {value}"):
+        sdlc_md.require_no_field(f"metadata field {name!r}", value)
     new_text, changed = _set_field(text, name, value, to_line_end)
     return new_text if changed else _insert_after_status(text, f"> **{name}:** {value}")
 
@@ -1223,12 +1225,12 @@ _DELIVERED_LINE = re.compile(_SMALL_CHANGE_LINE.pattern.replace("Small-change", 
 
 def carries_small_change(text: str) -> bool:
     """Does this unit's text carry the `Small-change` field, whatever its value?"""
-    return bool(_SMALL_CHANGE_LINE.search(text))
+    return any(sdlc_md.field_matches(_SMALL_CHANGE_LINE, text))
 
 
 def delivered_by_a_run(text: str) -> bool:
     """Does this unit's text carry the `SMALL_CHANGE_DELIVERED` field, whatever its value?"""
-    return bool(_DELIVERED_LINE.search(text))
+    return any(sdlc_md.field_matches(_DELIVERED_LINE, text))
 
 
 def _open_run_holds(root, uid: str) -> bool:

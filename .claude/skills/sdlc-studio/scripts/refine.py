@@ -443,7 +443,8 @@ def _decompose(repo_root, rid: str, rpath: Path, epic_title: str,
     try:
         ep = artifact.new(root, "epic", epic_title,
                           {"size": _tshirt_for(total),
-                           "summary": f"Decomposed from {rid}. Delivers the work {rid} requested."})
+                           "summary": f"Decomposed from {rid}. Delivers the work {rid} requested.",
+                           **({"provenance": "external"} if external else {})})
         epic_id = ep["id"]
         epic_path = Path(ep["path"])
         minted.append(epic_path)
@@ -571,6 +572,9 @@ def _decompose_into(repo_root, rid: str, rpath: Path, epic_id: str,
                 _mark_ungroomed(Path(s["path"]))   # ungroomed placeholder, not bare `{{...}}`
         if seed_criteria and len(stories) > 1:
             _seed_epic_criteria(epic_path, seed_criteria, rid)
+            if external:    # the epic holds the request's words, so its stamp too
+                sdlc_md.atomic_write(epic_path, sdlc_md.stamped(
+                    epic_path.read_text(encoding="utf-8"), "external"))
         # Back-link: the shared epic names THIS request as a parent too (it already names the one
         # it was minted for). A batch epic carries one `Parent:` line per request it delivers, so
         # the child->parent link resolves both ways for each - the symmetry the link gates check.

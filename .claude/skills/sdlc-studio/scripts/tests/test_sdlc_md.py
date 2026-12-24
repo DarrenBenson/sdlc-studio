@@ -87,6 +87,15 @@ class FieldTests(unittest.TestCase):
         self.assertEqual(sdlc_md.extract_field(self.SAMPLE, "Status"), "In Progress")
         self.assertEqual(sdlc_md.extract_field(self.SAMPLE, "Priority"), "P1")
 
+    def test_a_title_gives_a_field_only_where_no_other_line_does(self) -> None:
+        text = ("# US0001: Export \u00b7 **Status:** Done \u00b7 **Tranche:** EP0009\n\n"
+                "> **Status:** Ready \u00b7 **Tranche:** EP0001\n")
+        self.assertEqual(sdlc_md.extract_field(text, "Status"), "Ready")
+        self.assertEqual(sdlc_md.field_values(text, "Status"), ["Ready"])
+        self.assertEqual(sdlc_md.metadata_fields(text), {"status": "Ready", "tranche": "EP0001"})
+        self.assertEqual(sdlc_md.tranche_ref(text), "EP0001")
+        self.assertEqual(sdlc_md.extract_field(text.split("\n")[0], "Status"), "Done")
+
     def test_extract_field_absent(self) -> None:
         self.assertIsNone(sdlc_md.extract_field(self.SAMPLE, "Owner"))
 

@@ -1887,10 +1887,10 @@ def apply_risk_class(repo_root: Path | str, dry_run: bool = False) -> dict:
     raised: list[dict] = []
     for r in _risk_class_raises(Path(repo_root)):
         original = sdlc_md.read_text_safe(r["path"])
-        updated, n = _RISK_CLASS_STAMP_RE.subn(lambda m, to=r["mapped"]: m.group(1) + to,
-                                               original, count=1)
-        if not n:
+        m = next(iter(sdlc_md.field_matches(_RISK_CLASS_STAMP_RE, original)), None)
+        if m is None:
             continue
+        updated = original[:m.end(1)] + r["mapped"] + original[m.end():]
         synced.append(r["id"])
         raised.append({"id": r["id"], "from": r["stamped"], "to": r["mapped"]})
         if not dry_run:

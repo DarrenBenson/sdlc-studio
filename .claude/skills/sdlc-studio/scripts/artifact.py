@@ -1355,13 +1355,10 @@ def new(repo_root: Path | str, type_: str, title: str, fields: dict | None = Non
         title = file_finding._md_safe(title)
         body = _land_supplied(render(type_, disp, title, f["date"], f), type_, f)
         _refuse_dropped_content(body, type_, f)
-        prov = str(f.get("provenance") or "").strip()
-        if prov:
-            # The trust-boundary stamp the verify_ac shell gate reads: an ingested artefact
-            # (e.g. created --from-issue) carries its origin mechanically, on EVERY render
-            # path, so the control has a writer - not just prose. Inserted after Created-by.
-            body = re.sub(r"(^> \*\*Created-by:\*\*.*$)",
-                          rf"\1\n> **Provenance:** {prov}", body, count=1, flags=re.MULTILINE)
+        # The trust-boundary stamp the verify_ac shell gate reads: an ingested artefact
+        # (e.g. created --from-issue) carries its origin mechanically, on EVERY render
+        # path, so the control has a writer - not just prose.
+        body = sdlc_md.stamped(body, str(f.get("provenance") or ""))
         # Same reason as file_finding._render: a body carrying author prose can hold a
         # bare ``` opener, and MD040 refuses it. Recognising a block needs the whole body.
         sdlc_md.atomic_write(path, sdlc_md.normalise_fence_languages(body))
@@ -1544,7 +1541,8 @@ def new_batch(repo_root: Path | str, type_: str, items: list[dict],
             f["author"] = sdlc_md.authorship_name(f["_raised_by"])  # index cell: the name
             p["path"].parent.mkdir(parents=True, exist_ok=True)
             title = file_finding._md_safe(it["title"])  # the slug was made from the raw words
-            body = _land_supplied(render(type_, p["disp"], title, today, f), type_, f)
+            body = sdlc_md.stamped(_land_supplied(render(type_, p["disp"], title, today, f),
+                                                  type_, f), str(f.get("provenance") or ""))
             # labelled as `new` labels it: a bare fence an author wrote in a field is MD040
             sdlc_md.atomic_write(p["path"], sdlc_md.normalise_fence_languages(body))
             header = _header_cells(root, type_)

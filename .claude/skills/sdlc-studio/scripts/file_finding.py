@@ -571,7 +571,11 @@ def check_verify_selectors(repo_root: Path | str, fields: dict) -> list[tuple[st
     import verify_ac  # noqa: PLC0415 - local: the ONE resolver, shared with the sweep
     root = Path(repo_root)
     dead, unjudged = [], []
+    stamp = f"# x\n\n> **Provenance:** {prose_value(fields, 'provenance')}\n"
     for expr in selectors:
+        if verify_ac.refusal(stamp, expr, root):
+            unjudged.append((expr, "outside text, whose line is not looked up"))
+            continue
         try:
             verdict = verify_ac.selector_resolves(expr, cwd=root)
         except Exception:  # noqa: BLE001 - a resolver fault must not become a refusal
@@ -1934,6 +1938,8 @@ def _stamp(f: dict) -> str:
     `--author` at creation (defaulting to the invoking agent), so a filed artefact never opens
     failing the schema-v3 authorship rule."""
     stamp = _STAMP + f"> **Raised-by:** {f.get('_raised_by') or sdlc_md.DEFAULT_AGENT_AUTHOR}\n"
+    if str(f.get("provenance") or "").strip():
+        stamp += f"> **Provenance:** {str(f['provenance']).strip()}\n"
     if f.get("_batch"):
         # WHERE this finding was raised, so its cost is priced against the batch that caused it
         # rather than read as close overhead. An absence is stated, not omitted.

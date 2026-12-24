@@ -483,6 +483,8 @@ class _CollectionPrimer:
                 if ((block.verified_state or "").strip().lower() != "yes" or not line.split()
                         or line.split(None, 1)[0].lower() not in verify_ac._COLLECTABLE):
                     continue
+                if verify_ac.refusal(text, line, self.root):
+                    continue
                 test_file = verify_ac.selector_target_file(line, self.root)
                 if test_file:
                     files.setdefault(test_file, None)

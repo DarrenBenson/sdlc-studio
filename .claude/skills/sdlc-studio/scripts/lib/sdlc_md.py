@@ -1084,6 +1084,36 @@ def require_single_line(field: str, value: str) -> str:
         "the break - detail that needs more than a line belongs in a body section.")
 
 
+_FORGED_FIELD_RE = re.compile(r"\u00b7[\s>]*\*\*[^*\n]+:\*\*")
+
+
+def require_no_field(field: str, value: str) -> str:
+    """`value` unchanged, or ValueError when it would be read as a second metadata field of the
+    line it is written into: a `\u00b7` and a `**Name:**` after it."""
+    m = _FORGED_FIELD_RE.search(value or "")
+    if not m:
+        return value
+    raise ValueError(f"{field} holds {m.group(0)!r}, which would be read as a metadata field of "
+                     f"its own; nothing was written. Take it out, or write it in a body section.")
+
+
+def stamped(text: str, provenance: str | None) -> str:
+    """`text`, an artefact about to be written, with `provenance` in its header: the stamp that keeps
+    its commands from a shell and its words in a fence. After `Created-by`, else under the title,
+    so that no creator's page goes without it. Unchanged when there is none to write, or it is
+    there."""
+    line = f"> **Provenance:** {(provenance or '').strip()}"
+    head = header(text)
+    if not (provenance or "").strip() or line in head.split("\n"):
+        return text
+    at = (re.search(r"^> \*\*Created-by:\*\*.*$", head, re.M)
+          or re.search(r"^\ufeff?[ ]{0,3}#{1,6}\s.*$", head, re.M))
+    if at is None:
+        return f"{line}\n\n{text}"
+    gap = "\n" if at.group(0).startswith("> ") else "\n\n"
+    return f"{text[:at.end()]}{gap}{line}{text[at.end():]}"
+
+
 def check_creator_fields(fields: dict) -> None:
     """Refuse, BEFORE a creator writes anything, any supplied field that would break out of the
     metadata line, index cell, or bullet it is written into.
@@ -1104,6 +1134,16 @@ def check_creator_fields(fields: dict) -> None:
         val = fields.get(key)
         if isinstance(val, str):
             require_single_line(key, val)
+    said = f"> **Provenance:** {fields.get('provenance') or ''}"
+    plain = "".join(c for c in said if unicodedata.category(c) != "Cf").casefold()
+    if re.search(r"\bexternal\b", plain) and not is_external(said):
+        raise ValueError(f"provenance {fields['provenance']!r} names outside text and would not be "
+                         f"read as its stamp; nothing was written. Begin it with the plain word "
+                         f"`external` for text from outside the project, or leave the word out.")
+    if is_external(said):
+        for key in (*SINGLE_LINE_FIELDS, "origin", "origin_source", "evidence"):
+            if key != "title" and isinstance(fields.get(key), str):  # no title supplies a field
+                require_no_field(key, fields[key])
     for key in SINGLE_LINE_LIST_FIELDS:
         items = fields.get(key)
         if isinstance(items, (list, tuple)):
@@ -1254,14 +1294,95 @@ def row_from_header(header: list[str], link: str, title: str, status: str, f: di
 
 #: Where a metadata field starts: a line start (an optional `>`) or a `·` separator, so a
 #: `**Name:**` mentioned in prose is not one. Shared by `extract_field` and `metadata_fields`.
-_FIELD_ANCHOR = r"(?:^>?\s*|·\s*)"
+#: Neither it nor what follows a value reads on over line ends or runs of spaces: every field of
+#: the text is matched, so that would cost the square of a large page's length.
+_FIELD_ANCHOR = r"(?:^>?[^\S\n]*|·[^\S\n]*)"
 #: Where a field's value ends: the next `·`, the next `**Field:**`, or the end of the line.
 _FIELD_VALUE_END = r"(?=·|\s\*\*[^*\n]+:\*\*|$)"
 #: Where a list-valued field's value ends: the next `**Field:**`, after a `·` or a space, or
 #: the end of the line.
-_LIST_VALUE_END = r"(?=(?:\s*·\s*|\s)\*\*[^*\n]+:\*\*|$)"
+_LIST_VALUE_END = r"(?=(?:·\s*|\s)\*\*[^*\n]+:\*\*|$)"
 #: A field's name at an anchor, for `metadata_fields` to read each one by.
 _FIELD_NAME_RE = re.compile(_FIELD_ANCHOR + r"\*\*([A-Za-z][A-Za-z -]*?):\*\*", re.M)
+_PROVENANCE_RE = re.compile(
+    rf"{_FIELD_ANCHOR}\*\*Provenance:\*\*[^\S\n]*(.*?){_LIST_VALUE_END}", re.M)
+_TITLE_LINE_RE = re.compile(r"[\ufeff \t]*#\s")
+_HEADING_RE = re.compile(r"\ufeff?[ ]{0,3}#{1,6}(?:\s|$)")
+
+#: A `Provenance` field whose value's first word is `external`, whatever marks (backticks, emphasis,
+#: quotes) stand before it and whatever follows the word; `externalised` is another word. The name
+#: is read in any case, with or without its bold, in a list or a quote.
+_EXTERNAL_STAMP = re.compile(r"(?:^[^\S\n]*(?:[>*+_-][^\S\n]*)*|\u00b7[^\S\n]*[*_]*)"
+                             r"Provenance[*_ \t]*:(?:_|[^\w\n])*external(?![^\W_])",
+                             re.IGNORECASE | re.MULTILINE)
+
+
+@functools.lru_cache(maxsize=64)
+def is_external(text: str) -> bool:
+    """Whether an artefact's `Provenance` field says its text came from outside the project. Any
+    such field in the text counts, wherever it stands and whatever another one says: the stamp
+    keeps a stranger's commands from a shell, so no other line, a title's least of all, can take
+    it off. So do two in the header that disagree: which one was put there last nobody can say.
+    Callers ask `verify_ac.is_external`, which is this."""
+    if "provenance" not in text.lower():    # asked of every page read: most hold no such field
+        return False
+    head = header(text)
+    return bool(_EXTERNAL_STAMP.search(text)) or len(
+        {m.group(1).strip().casefold() for m in _PROVENANCE_RE.finditer(head)
+         if m.group(1).strip() and not _in_title(m, head)}) > 1
+
+
+def header(text: str) -> str:
+    """`text` as far as the first heading that follows both its title and a metadata field. What
+    stands above the title (front matter, a template's comment, a fenced block) is passed over,
+    and so is a heading between the title and the fields (a tagline, `## Metadata`); after a
+    field, any heading ends the header, so nothing a title or a value opens can carry it on into
+    the body."""
+    at, titled, fields, closes = 0, False, False, ""
+    for n, line in enumerate(text.splitlines(keepends=True)):
+        bare = line.strip("\ufeff \t\r\n")
+        if closes:
+            closes = "" if closes in bare else closes
+        elif _HEADING_RE.match(line):
+            if fields:
+                return text[:at]
+            titled = True
+        elif titled:
+            fields = fields or bool(_FIELD_NAME_RE.match(line))
+        elif n == 0 and bare == "---":
+            closes = "---"
+        elif bare.startswith("<!--") and "-->" not in bare:
+            closes = "-->"
+        elif bare[:3] in ("```", "~~~"):
+            closes = bare[:3]
+        at += len(line)
+    return text
+
+
+def _in_title(m: "re.Match[str]", text: str) -> bool:
+    at = text.index("**", m.start())
+    return bool(_TITLE_LINE_RE.match(text, text.rfind("\n", 0, at) + 1, at))
+
+
+#: The sizes, which the shipped templates keep in a section of the body (an epic's `## Sizing`, a
+#: story's `## Estimation`). A size decides nothing a stamp guards.
+_SIZE_LABEL_RE = re.compile(r"\*\*(?:Size|Points|Story Points|Derived Point Total):\*\*")
+
+
+def field_matches(pattern: "re.Pattern[str]", text: str) -> list:
+    """The matches of `pattern`, a field at an anchor, that are read. A title is free text and
+    stands above the metadata, so a field in one is read only where no other line has it. In an
+    artefact stamped external, whose title and body hold a stranger's words, only the header is
+    read, less its title: nothing there supplies a field, but for a size the header has not."""
+    found = list(pattern.finditer(text))
+    if not found:
+        return found
+    own = [m for m in found if not _in_title(m, text)]
+    if is_external(text):
+        end = len(header(text))
+        return [m for m in own if m.start() < end] or [
+            m for m in own if _SIZE_LABEL_RE.match(text, text.index("**", m.start()))]
+    return own or found
 
 
 def extract_field(text: str, name: str) -> str | None:
@@ -1275,11 +1396,12 @@ def extract_field(text: str, name: str) -> str | None:
     in prose is not matched; the value is captured up to the next `·`, the next
     `**Field:**`, or end of line, so a field never swallows the ones after it. A field with
     nothing after its name on its line is empty and reads as None, never as the next line.
+    A field in the title is read only where no other line has it (`field_matches`).
     """
-    m = re.search(
-        rf"{_FIELD_ANCHOR}\*\*{re.escape(name)}:\*\*[^\S\n]*(.*?)\s*{_FIELD_VALUE_END}",
-        text, re.M)
-    return (m.group(1) or None) if m else None
+    m = next(iter(field_matches(re.compile(
+        rf"{_FIELD_ANCHOR}\*\*{re.escape(name)}:\*\*[^\S\n]*(.*?){_FIELD_VALUE_END}",
+        re.M), text)), None)
+    return (m.group(1).strip() or None) if m else None
 
 
 def field_values(text: str, name: str) -> list[str]:
@@ -1288,9 +1410,9 @@ def field_values(text: str, name: str) -> list[str]:
     but its value ends only at the next `**Field:**` (with or without a `·` before it) or the
     line's end, so a `·` that no field follows stays part of the list. A match with nothing
     after its name is left out."""
-    return [m.group(1) for m in re.finditer(
-        rf"{_FIELD_ANCHOR}\*\*{re.escape(name)}:\*\*[^\S\n]*(.*?)\s*{_LIST_VALUE_END}",
-        text, re.M) if m.group(1)]
+    return [m.group(1).strip() for m in field_matches(re.compile(
+        rf"{_FIELD_ANCHOR}\*\*{re.escape(name)}:\*\*[^\S\n]*(.*?){_LIST_VALUE_END}",
+        re.M), text) if m.group(1).strip()]
 
 
 def metadata_fields(text: str) -> dict[str, str]:
@@ -1301,7 +1423,7 @@ def metadata_fields(text: str) -> dict[str, str]:
     `extract_field` reads it as None, and a later occurrence does not fill it."""
     out: dict[str, str] = {}
     seen: set[str] = set()
-    for m in _FIELD_NAME_RE.finditer(text):
+    for m in field_matches(_FIELD_NAME_RE, text):
         name = m.group(1).strip()
         if name.lower() in seen:
             continue
@@ -1332,7 +1454,7 @@ def extract_h1_title(text: str) -> str | None:
 
 
 _TRANCHE_RE = re.compile(
-    r"\*\*Tranche:\*\*[^\S\n]*([^\n·]*?)\s*(?=·|\s\*\*[^*\n]+:\*\*|$)", re.M)
+    r"\*\*Tranche:\*\*[^\S\n]*([^\n·]*?)(?=·|\s\*\*[^*\n]+:\*\*|$)", re.M)
 
 
 def tranche_ref(text: str) -> str | None:
@@ -1341,7 +1463,7 @@ def tranche_ref(text: str) -> str | None:
     whitespace, so an empty `> **Tranche:**` field never swallows the following line - both the
     `tranche-shape` validation and the `status tranche` query read through here so they agree on
     what a tranche value is."""
-    m = _TRANCHE_RE.search(text)
+    m = next(iter(field_matches(_TRANCHE_RE, text)), None)
     if not m:
         return None
     return m.group(1).strip() or None
@@ -3144,7 +3266,7 @@ def story_epic(source) -> str | None:
     Accepts the story text or a `Path`. Same-line capture so a blank field is not a phantom
     match of the next line. The canonical reader the story/epic helpers delegate to."""
     text = source.read_text(encoding="utf-8") if isinstance(source, Path) else source
-    m = _EPIC_FIELD.search(text)
+    m = next(iter(field_matches(_EPIC_FIELD, text)), None)
     if not m:
         return None
     val = m.group(1).strip()
@@ -3198,7 +3320,7 @@ def _field_id(source, pattern) -> str | None:
     """The first artefact id inside a single-valued metadata field, or None. One reader, so a
     field added here cannot parse its value differently from the fields beside it."""
     text = source.read_text(encoding="utf-8") if isinstance(source, Path) else source
-    m = pattern.search(text)
+    m = next(iter(field_matches(pattern, text)), None)
     if not m:
         return None
     mid = LINK_ID_SEARCH_RE.search(m.group(1))
@@ -3232,7 +3354,7 @@ def parent_refs(source) -> list[str]:
     first and is kept for the common single-parent read. A `-`/`--`/empty value contributes nothing."""
     text = source.read_text(encoding="utf-8") if isinstance(source, Path) else source
     out: list[str] = []
-    for m in _PARENT_FIELD_RE.finditer(text):
+    for m in field_matches(_PARENT_FIELD_RE, text):
         val = m.group(1).strip()
         if val in ("", "-", "--"):
             continue
@@ -3342,7 +3464,7 @@ def supersession_declarations(source, own: str | None = None) -> list[dict]:
     text = source.read_text(encoding="utf-8") if isinstance(source, Path) else source
     mine = norm_id(own) if own else None
     out: list[dict] = []
-    for label, value in SUPERSESSION_FIELD_RE.findall(text):
+    for label, value in (m.groups() for m in field_matches(SUPERSESSION_FIELD_RE, text)):
         label, value = label.strip(), value.strip()
         # A PARENTHETICAL is an annotation, not a counterpart. `decomposed_ids` strips them for
         # exactly this reason, twenty lines below, and this reader did not - so
@@ -3425,7 +3547,7 @@ def insert_after_status(path, line: str) -> None:
     atomic_write(p, "\n".join(out) + ("\n" if text.endswith("\n") else ""))
 
 
-_DECOMPOSED_LINE_RE = re.compile(r"(?m)^(>?\s*\*\*Decomposed-into:\*\*)\s*.*$")
+_DECOMPOSED_LINE_RE = re.compile(r"(?m)^(>?[^\S\n]*\*\*Decomposed-into:\*\*)[^\S\n]*(.*)$")
 
 
 def write_decomposed(path, ids: list[str]) -> None:
@@ -3444,9 +3566,9 @@ def write_decomposed(path, ids: list[str]) -> None:
     line = f"> **{DECOMPOSED_FIELD}:** {', '.join(ordered)}"
     p = Path(path)
     text = p.read_text(encoding="utf-8")
-    if _DECOMPOSED_LINE_RE.search(text):
-        new = _DECOMPOSED_LINE_RE.sub(lambda m: line, text, count=1)
-        atomic_write(p, new)
+    m = next(iter(field_matches(_DECOMPOSED_LINE_RE, text)), None)
+    if m:
+        atomic_write(p, text[:m.start()] + line + text[m.end():])
     else:
         insert_after_status(p, line)
 

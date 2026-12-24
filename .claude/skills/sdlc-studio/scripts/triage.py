@@ -171,7 +171,13 @@ def scaffold_lines(text: str) -> list[tuple[str, str, str]]:
     return found
 
 
-def _bug_fields(iid: str, points: int, severity: str, affects: str | None) -> dict:
+def _is_external(text: str) -> bool:
+    import verify_ac  # noqa: PLC0415 - deferred sibling; the one reader of the stamp
+    return verify_ac.is_external(text)
+
+
+def _bug_fields(iid: str, points: int, severity: str, affects: str | None,
+                external: bool = False) -> dict:
     """The fields triage mints a bug with. A triaged bug is not reproduced yet, so its summary,
     steps and fix are scaffold lines pointing back at the Issue's report: real sentences validate
     reads as content, where an omitted field would leave the `{{symptom}}`, `{{steps}}` or
@@ -181,6 +187,8 @@ def _bug_fields(iid: str, points: int, severity: str, affects: str | None) -> di
               **{field: line.format(iid=iid) for field, (_, line) in SCAFFOLD.items()}}
     if affects:
         fields["affects"] = affects
+    if external:
+        fields["provenance"] = "external"   # the bug quotes the Issue, so it keeps its stamp
     return fields
 
 
@@ -194,7 +202,7 @@ def _decompose(root: Path, iid: str, ipath: Path,
         bug_ids: list[str] = []
         itext = ipath.read_text(encoding="utf-8")
         for title, points, severity, affects in bugs:
-            fields = {**_bug_fields(iid, points, severity, affects),
+            fields = {**_bug_fields(iid, points, severity, affects, _is_external(itext)),
                       **bug_reach(iid, itext, title, affects),
                       "origin": bug_origin(itext)}
             # consolidate=False: a triaged bug is a deliberate decomposition unit, not agent
@@ -255,7 +263,7 @@ def triage(repo_root: Path | str, issue_id: str,
     itext = ipath.read_text(encoding="utf-8")
     iid = sdlc_md.extract_record_id(ipath.stem) or issue_id
     for title, points, severity, affects in bugs:
-        bf = {**_bug_fields(iid, points, severity, affects),
+        bf = {**_bug_fields(iid, points, severity, affects, _is_external(itext)),
               **bug_reach(iid, itext, title, affects),
               "origin": bug_origin(itext)}
         # consolidate=False so the preflight faithfully mirrors the real mint (see _decompose):

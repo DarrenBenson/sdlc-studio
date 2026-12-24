@@ -269,8 +269,8 @@ def _decomposed_into(text: str) -> list[str]:
     every line is read - taking only the first would make a request with two decomposition
     lines look half-finished forever."""
     out: list[str] = []
-    for line in re.findall(r"(?m)^>?[^\S\n]*\*\*Decomposed-into:\*\*[^\S\n]*(.*)$", text):
-        out += re.findall(r"\b(?:US|BG|EP|CR|RFC)\d{4}\b", line)
+    for m in sdlc_md.field_matches(sdlc_md._DECOMPOSED_LINE_RE, text):  # noqa: SLF001 - its one pattern
+        out += re.findall(r"\b(?:US|BG|EP|CR|RFC)\d{4}\b", m.group(2))
     return out
 
 

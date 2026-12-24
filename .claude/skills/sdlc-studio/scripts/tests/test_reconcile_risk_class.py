@@ -113,6 +113,13 @@ class RiskClassDriftTests(unittest.TestCase):
             self.assertIn("raised US0001 Risk-class: standard -> high", out)
             self.assertEqual("high", _stamp(raised))
             self.assertEqual("high", _stamp(inline))
+            titled = _story(root, 5, "Ready", "src/pay/charge.py", "standard")
+            head = "# US0005: s · **Risk-class:** high\n"
+            titled.write_text(titled.read_text(encoding="utf-8").replace("# US0005: s\n", head),
+                              encoding="utf-8")
+            _run("apply", "--root", str(root))
+            self.assertIn(head + "\n> **Status:** Ready\n> **Risk-class:** high\n",
+                          titled.read_text(encoding="utf-8"), "a title's words are no stamp")
             self.assertEqual("high", _stamp(kept), "a stamp above the map was lowered")
             self.assertIn("> **Status:** In Progress · **Risk-class:** high\n",
                           inline.read_text(encoding="utf-8"))

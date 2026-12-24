@@ -834,6 +834,86 @@ _SHELL_DISABLED_MSG = ("shell execution disabled (--no-shell, or the story is st
                        "--allow-external to run this story's shell verifiers")
 
 
+#: A test runner's line in its plain form: the words the command is built with, the one option that
+#: names a test, and what its other words must be, each a path of the project's own.
+_PLAIN = {
+    "pytest": ({"-q", "-rfEs", "--verbosity=-1"}, "-k",
+               re.compile(r"(?:.*/)?(?:test_[^/]*|[^/]*_test)\.py", re.S)),
+    "go": ({"test"}, "-run", re.compile(r"\.(?:/.*)?")),
+    "jest": (set(), "-t", re.compile(r".*\.[cm]?[jt]sx?")),
+    "vitest": ({"run"}, "-t", re.compile(r".*\.[cm]?[jt]sx?")),
+}
+
+
+def _in_project(path: str) -> bool:
+    """Whether `path`, as written, stays under the directory it is read from. A `..` anywhere is
+    out: what stands before it may be a glob that matches nothing, or a link to elsewhere."""
+    return not os.path.isabs(path) and os.pardir not in path.split(os.sep)
+
+
+def _names_own_test(word: str, kind: str = "pytest") -> bool:
+    """Whether `word`, a target of a test runner, names tests under the directory it is run from,
+    and nothing a runner reads as an option. Given a folder, pytest also reads whatever documents
+    the project's settings name and runs the examples in them, and a page or a brief holds a
+    story's own words; given a path elsewhere, a runner obeys that folder's code and settings.
+    What a runner may be pointed at is decided here alone, for a run, a batch and a collection.
+    pytest imports any `.py` it is given, so its file must have a name it collects by default.
+    Read as pytest reads it: the path is what stands before a `::` or a `[`."""
+    paths = (word.split("::")[0], re.split(r"::|\[", word)[0]) if kind == "pytest" else (word,)
+    return word[:1] not in ("-", "@") and all(
+        _PLAIN[kind][2].fullmatch(path) and _in_project(path) for path in paths)
+
+
+def _option_refusal(kind: str, argv: list[str]) -> str | None:
+    """Why a runner's command may not run where no shell may, or None when it is in its plain form:
+    tests of the project's own, and a name to choose among them. Any other option can name a
+    program, a plugin, a configuration or a file to write or empty. Read from the arguments as
+    built. A name that starts with a dash is refused, since a runner may read it as an option."""
+    if kind in ("grep", "file"):
+        paths = argv[argv.index("--") + 1:] if kind == "grep" else argv[-1:]
+        away = next((p for p in paths if p.count("**") > 1 or not _in_project(p)), None)
+        return away and (f"{away!r} is not read where shell execution is disabled: a {kind} line there "
+                         f"names paths inside the project, with one `**` at most. " + _SHELL_DISABLED_MSG)
+    if kind not in _PLAIN:
+        return None
+    built, chooser, _own = _PLAIN[kind]
+    words, targets, options = iter(argv[1:]), 0, True
+    for word in words:
+        name, given_here, value = word.partition("=")
+        if options and (word in built or (word == "--" and kind != "go")):
+            options = word != "--"
+        elif options and name == chooser and not (given_here and kind == "pytest"):
+            value = value if given_here else next(words, "-")
+            if value[:1] in ("-", "@"):
+                return (f"the option {word} {value!r} is not run where shell execution is disabled. "
+                        + _SHELL_DISABLED_MSG)
+        elif not _names_own_test(word, kind):
+            return (f"{word!r} is not run where shell execution is disabled: a {kind} line there "
+                    f"names test files inside the project (for pytest test_*.py or *_test.py) and, with {chooser}, a test, and nothing "
+                    f"else. " + _SHELL_DISABLED_MSG)
+        else:
+            targets += 1
+    if kind == "pytest" and not targets:
+        return ("a pytest line that names no test file is not run where shell execution is "
+                "disabled. " + _SHELL_DISABLED_MSG)
+    return None
+
+
+def refusal(text: str, line: str, cwd=None, *, allow_shell: bool = True,
+            allow_external: bool = False) -> str | None:
+    """Why `line`, a Verify line of the story `text`, may be neither run nor collected, or None. It is
+    None for the project's own story, and else what `_option_refusal` says of its command. Asked
+    wherever a story's line is run or its selector is looked up, since collecting a test file
+    runs that file."""
+    if shell_allowed_for(text, allow_shell=allow_shell, allow_external=allow_external):
+        return None
+    try:
+        kind, argv = _build_command(line, cwd=cwd, globs=False)
+    except ValueError:
+        return None     # it builds no command, so there is nothing to run
+    return _option_refusal(kind, argv) if isinstance(argv, list) else _SHELL_DISABLED_MSG
+
+
 #: The portable name a committed Verify line gives the skill directory. A line is shared, so it
 #: never holds one machine's install path; the path is supplied only when the line runs.
 SKILL_PLACEHOLDER = "<skill>"
@@ -917,14 +997,17 @@ def run_verifier(expression: str, timeout: int, cwd: Path,
             return VerifierResult(False, "blocked", 2, "", _SHELL_DISABLED_MSG, 0)
         return _run_eval(expr, timeout, cwd, start)
     try:
-        kind, cmd = _build_command(expr, allow_fallback=allow_fallback, cwd=cwd)
+        kind, cmd = _build_command(expr, allow_fallback=allow_fallback, cwd=cwd, globs=allow_shell)
     except ValueError as e:
         return VerifierResult(False, "invalid", 2, "", str(e), 0)
 
     # A string command runs under shell=True (shell/http/fallback verbs); block those
     # when shell execution is disabled rather than executing untrusted content.
-    if isinstance(cmd, str) and not allow_shell:
-        return VerifierResult(False, "blocked", 2, "", _SHELL_DISABLED_MSG, 0)
+    if not allow_shell:
+        why = _SHELL_DISABLED_MSG if isinstance(cmd, str) else _option_refusal(kind, cmd)
+        if why:
+            return VerifierResult(False, "blocked", 2, "", why, 0)
+        kind, cmd = _build_command(expr, allow_fallback=allow_fallback, cwd=cwd)
     if kind == "shell" and isinstance(cmd, str):
         # Expanded here, at run time only, so the artefact keeps the portable placeholder.
         cmd = _expand_skill_placeholder(cmd, sdlc_md.loaded_skill_dir())
@@ -987,7 +1070,7 @@ def parse_refusal(expression: str) -> str | None:
     if _is_manual(expr) or expr.lower() == "eval" or expr.lower().startswith("eval "):
         return None
     try:
-        _build_command(expr)
+        _build_command(expr, globs=False)
     except ValueError as e:
         return str(e)
     return None
@@ -1497,6 +1580,8 @@ def _collect_nodes(test_file: str, cwd=None) -> list[str] | None:
 def _collect_fresh(test_file: str, cwd=None) -> list[str] | None:
     """One `pytest --collect-only -q test_file` in its own process, read by `_collected_nodes`;
     None when it cannot start or runs past `COLLECT_TIMEOUT`. Uncached: `_collect_nodes` caches."""
+    if test_file[:1] in ("-", "@"):     # an option, for any story: it names no file
+        return None
     try:
         cp = subprocess.run(["pytest", "--collect-only", "-q", test_file],
                             capture_output=True, text=True, timeout=COLLECT_TIMEOUT,
@@ -1719,7 +1804,9 @@ def _selector_target(expr: str, cwd=None) -> tuple[str | None, str | None]:
         return (None, None)
     if not isinstance(argv, list):
         return (None, None)   # a shell-backed verb: a string, not an argv list
-    target = next((a for a in argv[1:] if "::" in a or a.endswith(".py")), None)
+    # `--junitxml=x.py` or `--debug=x::y` is an option, which a collection would act on, and no file
+    target = next((a for a in argv[1:] if a[:1] not in ("-", "@")
+                   and ("::" in a or a.endswith(".py"))), None)
     if target is None:
         return (None, None)
     return (target, target.split("::", 1)[0])
@@ -1834,7 +1921,7 @@ def _k_term_files(argv: list[str]) -> tuple[list[str], list[str]]:
     k = argv.index("-k")
     terms = _k_or_terms(argv[k + 1])
     rest = argv[1:k] + argv[k + 2:]
-    files = [a for a in rest if a.endswith(".py")]
+    files = [a for a in rest if a.endswith(".py") and a[0] not in "-@"]
     if len(terms) < 2 or not files or any("::" in a for a in rest):
         return [], []
     return terms, files
@@ -2069,7 +2156,7 @@ def unevaluable_stamps(path: Path, cwd=None) -> list[dict]:
         if head not in _COLLECTABLE or _is_manual(block.verifier):
             continue
         _target, test_file = _selector_target(block.verifier, cwd)
-        if not test_file:
+        if not test_file or refusal(text, block.verifier, cwd):
             continue
         here = (Path(cwd) / test_file if cwd else Path(test_file))
         if not here.exists():
@@ -2106,7 +2193,7 @@ def unresolvable_stamps(path: Path, cwd=None) -> list[dict]:
     for block in criteria_blocks(text):
         if (block.verified_state or "").strip().lower() != "yes" or not block.verifier:
             continue
-        if selector_resolves(block.verifier, cwd) is False:
+        if not refusal(text, block.verifier, cwd) and selector_resolves(block.verifier, cwd) is False:
             out.append({"ac": block.ac_id, "verifier": block.verifier,
                         "record": sdlc_md.extract_record_id(path.stem) or path.stem})
     return out
@@ -2115,8 +2202,10 @@ def unresolvable_stamps(path: Path, cwd=None) -> list[dict]:
 def dead_k_term_stamps(path: Path, cwd=None) -> list[dict]:
     """Stamped-green ACs in `path` whose `-k` carries a term `dead_k_terms` finds dead."""
     out: list[dict] = []
-    for block in criteria_blocks(sdlc_md.read_text_safe(path)):
-        if (block.verified_state or "").strip().lower() != "yes" or not block.verifier:
+    text = sdlc_md.read_text_safe(path)
+    for block in criteria_blocks(text):
+        if ((block.verified_state or "").strip().lower() != "yes" or not block.verifier
+                or refusal(text, block.verifier, cwd)):
             continue
         terms = dead_k_terms(block.verifier, cwd)
         if terms:
@@ -2302,7 +2391,7 @@ def duplicate_verifiers(paths) -> list[dict]:
         text = sdlc_md.read_text_safe(p)  # a corrupt story must not abort the duplicate scan
         rec = sdlc_md.extract_record_id(p.stem) or p.stem
         for block in criteria_blocks(text):
-            if not block.verifier:
+            if not block.verifier or refusal(text, block.verifier):
                 continue
             expr = dup_group_key(block.verifier)
             if _is_manual(expr):
@@ -2435,14 +2524,16 @@ def _node_runner_argv(argv: list[str], cwd) -> list[str]:
     return argv
 
 
-def _build_command(expr: str, allow_fallback: bool = False, cwd=None) -> tuple[str, list[str] | str]:
+def _build_command(expr: str, allow_fallback: bool = False, cwd=None, *,
+                   globs: bool = True) -> tuple[str, list[str] | str]:
     """Translate a verifier expression into a subprocess command.
 
     Returns (kind, command) where command is a list for argv-style runs or
     a string for shell=True runs. An unrecognised head raises ValueError unless
     `allow_fallback` is set - so a typo or stray prose line is an invalid verifier,
     not a silent shell execution. The legacy whole-expression-as-shell
-    behaviour stays available behind the opt-in.
+    behaviour stays available behind the opt-in. `globs=False` leaves a `grep` line's glob as it
+    is written, for a caller that only reads the line: expanding one walks the folders it names.
     """
     # Split first token
     parts = expr.split(None, 1)
@@ -2483,7 +2574,7 @@ def _build_command(expr: str, allow_fallback: bool = False, cwd=None) -> tuple[s
         # The verb runs as an argv list (no shell), so a glob would otherwise reach rg/grep
         # literally and always miss - the documented `src/**/*.ts` example matched present code
         # only after this expansion, against cwd, before the tool sees the paths.
-        paths = _expand_globs(paths, cwd)
+        paths = _expand_globs(paths, cwd) if globs else paths
         # rg (Rust regex) when present, else grep -rqE (POSIX ERE). Different dialects: keep grep
         # patterns POSIX-ERE-portable, or install rg for consistent behaviour - see
         # reference-verify.md.
@@ -2810,16 +2901,24 @@ def _batchable_pytest_target(verifier: str) -> str | None:
     line carrying flags or several targets, which each run as their own subprocess."""
     head, _, tail = verifier.strip().partition(" ")
     target = tail.strip()
-    if head.lower() != "pytest" or not target or target.startswith("-") or " " in target:
+    if head.lower() != "pytest" or not target or target[0] in "-@" or " " in target:
         return None
     return target
 
 
-def pytest_batch_targets(paths: list[Path]) -> list[str]:
-    """The node every bare `pytest <node>` verifier in `paths` names, once per Verify line, so
-    the length is the number of verifiers a batch can answer (the release lane prints it)."""
-    return [target for path in paths for block in criteria_blocks(_read_body(path))
-            for target in map(_batchable_pytest_target, block.verifiers) if target]
+def _batch_lines(paths: list[Path], allow_shell: bool, allow_external: bool) -> list[str]:
+    """Every Verify line of the stories in `paths` that `refusal` lets run."""
+    return [line for path in paths for text in (_read_body(path),)
+            for block in criteria_blocks(text) for line in block.verifiers
+            if not refusal(text, line, allow_shell=allow_shell, allow_external=allow_external)]
+
+
+def pytest_batch_targets(paths: list[Path], *, allow_shell: bool = True,
+                         allow_external: bool = False) -> list[str]:
+    """The node every bare `pytest <node>` verifier in `paths` names, once per Verify line that may
+    run, so the length is the number a batch can answer (the release lane prints it)."""
+    return [target for line in _batch_lines(paths, allow_shell, allow_external)
+            if (target := _batchable_pytest_target(line))]
 
 
 def story_pytest_files(path: Path) -> list[str] | None:
@@ -2922,7 +3021,7 @@ def story_tests_defined(path: Path, root, nodes: dict | None = None) -> bool:
     return bool(blocks)
 
 
-def pytest_verifier_files(paths: list[Path]) -> list[str]:
+def pytest_verifier_files(paths: list[Path], **allowed: bool) -> list[str]:
     """The distinct test FILES the `pytest` verifiers in `paths` name.
 
     The batch run is scoped to exactly these, never to the repo root. A bare `pytest .` here
@@ -2931,7 +3030,7 @@ def pytest_verifier_files(paths: list[Path]) -> list[str]:
     does nothing. Scoping to the named files also keeps this project-agnostic: no test directory
     is hardcoded, and a project whose tests live elsewhere batches just as well.
     """
-    return list(dict.fromkeys(t.split("::", 1)[0] for t in pytest_batch_targets(paths)))
+    return list(dict.fromkeys(t.split("::", 1)[0] for t in pytest_batch_targets(paths, **allowed)))
 
 
 def pytest_batch_collected(nodes: dict[str, bool]) -> set[str]:
@@ -3314,18 +3413,17 @@ def vitest_criterion(verifier: str) -> tuple[str, str] | None:
     if named is None:
         return None
     rest, name = named
-    if len(rest) != 1 or rest[0].startswith("-"):
+    file = rest[0].removeprefix("./") if len(rest) == 1 else "-"
+    if file[:1] == "-":     # after the prefix goes, since the batch passes the file bare
         return None
-    return rest[0].removeprefix("./"), name
+    return file, name
 
 
-def vitest_batch_targets(paths: list[Path]) -> list[tuple[str, str]]:
+def vitest_batch_targets(paths: list[Path], *, allow_shell: bool = True,
+                         allow_external: bool = False) -> list[tuple[str, str]]:
     """Every `(file, name)` the vitest batch can answer in these stories, once per Verify line."""
-    out: list[tuple[str, str]] = []
-    for path in paths:
-        for block in criteria_blocks(_read_body(path)):
-            out.extend(c for c in map(vitest_criterion, block.verifiers) if c)
-    return out
+    return [c for line in _batch_lines(paths, allow_shell, allow_external)
+            if (c := vitest_criterion(line))]
 
 
 def vitest_batch_cache(repo_root: Path, files: list[str], timeout: float) -> list[dict]:
@@ -3403,15 +3501,11 @@ def _read_body(path: Path | str) -> str:
     return text
 
 
-#: A Provenance value whose first word is `external`, whatever marks (backticks, emphasis,
-#: quotes) stand before it and whatever follows the word; `externalised` is another word.
-_EXTERNAL_STAMP = re.compile(r"[\W_]*external(?![^\W_])", re.IGNORECASE)
-
-
 def is_external(text: str) -> bool:
     """Whether this artefact's `Provenance` field says its text came from outside the project.
-    The one reader of that stamp, read by its first word, so `external (github #12)` counts."""
-    return bool(_EXTERNAL_STAMP.match(sdlc_md.extract_field(text, "Provenance") or ""))
+    The one reader of that stamp, read by its first word, so `external (github #12)` counts
+    (`sdlc_md.is_external`, which the field readers ask too)."""
+    return sdlc_md.is_external(text)
 
 
 def artefact_texts(root: Path) -> list[tuple[Path, str]]:
@@ -3613,6 +3707,9 @@ def verify_story(
                             allow_shell=story_allow_shell, allow_fallback=allow_fallback)
 
     def run_one(verifier: str) -> VerifierResult:
+        if refusal(text, verifier, repo_root, allow_shell=story_allow_shell,
+                   allow_external=story_allow_shell):
+            return run_alone(verifier)      # which refuses it: no batch may answer for it
         result = None
         if jest_cache is not None:
             result = resolve_jest_from_cache(verifier, jest_cache)
@@ -4176,7 +4273,8 @@ def _affects_hash(root: Path, rels: list) -> str:
 
 
 def coverage_report(root, unit_path: Path, unit: str, *, base_ref: str | None = None,
-                    timeout: int = 900) -> dict:
+                    timeout: int = 900, allow_shell: bool = True,
+                    allow_external: bool = False) -> dict:
     """Which of the unit's own added lines did its own verifiers execute?
 
     Returns `{"ok", "base_ref", "affects_hash", "files": {rel: {"status", "added", "uncovered",
@@ -4214,10 +4312,11 @@ def coverage_report(root, unit_path: Path, unit: str, *, base_ref: str | None = 
         if not expr or _is_manual(expr):
             continue
         try:
-            kind, argv = _build_command(expr, cwd=root)
+            kind, argv = _build_command(expr, cwd=root, globs=False)
         except ValueError:
             untraced.append(expr); continue
-        if kind in _TRACED_VERBS and isinstance(argv, list):
+        if kind in _TRACED_VERBS and isinstance(argv, list) and not refusal(
+                text, expr, root, allow_shell=allow_shell, allow_external=allow_external):
             selectors.append(argv[1:])
         else:
             untraced.append(expr)
@@ -4599,7 +4698,8 @@ def cmd_run(args: argparse.Namespace) -> int:
     # instead of a cold `jest -t` start per AC (a field sprint measured ~48 cold starts / 70s).
     batch_on = getattr(args, "batch", False)
     jest_cache = jest_batch_cache(repo_root, args.timeout) if batch_on else None
-    pytest_cache = (pytest_batch_cache(repo_root, args.timeout, pytest_verifier_files(paths))
+    allowed = {"allow_shell": not args.no_shell, "allow_external": args.allow_external}
+    pytest_cache = (pytest_batch_cache(repo_root, args.timeout, pytest_verifier_files(paths, **allowed))
                     if batch_on else None)
     pytest_collected = pytest_batch_collected(pytest_cache) if pytest_cache else None
     if pytest_cache is not None:
@@ -4607,7 +4707,7 @@ def cmd_run(args: argparse.Namespace) -> int:
               + (f" - {pytest_cache.reason}" if pytest_cache.reason else ""), file=sys.stderr)
     if getattr(args, "batch", False):
         print(f"batch: cached {len(jest_cache)} jest assertion(s) from one run", file=sys.stderr)
-    vitest_targets = vitest_batch_targets(paths) if batch_on else []
+    vitest_targets = vitest_batch_targets(paths, **allowed) if batch_on else []
     vitest_cache = (vitest_batch_cache(repo_root, list(dict.fromkeys(f for f, _ in vitest_targets)),
                                        args.timeout) if vitest_targets else None)
     if vitest_cache is not None:
@@ -4709,7 +4809,9 @@ def cmd_run(args: argparse.Namespace) -> int:
             uid = sdlc_md.extract_record_id(p.stem) or p.stem
             try:
                 rep = coverage_report(repo_root, p, uid, base_ref=getattr(args, "base", None),
-                                      timeout=max(int(args.timeout), 900))
+                                      timeout=max(int(args.timeout), 900),
+                                      allow_shell=not args.no_shell,
+                                      allow_external=args.allow_external)
             except CoverageUnavailable as exc:
                 print(str(exc), file=sys.stderr)
                 return 2
@@ -5460,7 +5562,8 @@ def cmd_lint(args: argparse.Namespace) -> int:
                 else:
                     flagged += 1
                     print(f"{p.name}: {expr!r}\n    -> live-identifier: {hit}")
-            markdown_only = lint_markdown_evidence(expr, repo_root) if authoring else None
+            markdown_only = (lint_markdown_evidence(expr, repo_root)
+                             if authoring and not refusal(text, expr, repo_root) else None)
             if markdown_only:
                 refused += 1
                 print(f"{p.name}: {expr!r}\n    -> REFUSED: {markdown_only}")
@@ -5789,10 +5892,12 @@ def _stamped_test_files(paths, cwd=None):
     if not shutil.which("pytest"):
         return
     for path in paths:
-        for block in criteria_blocks(sdlc_md.read_text_safe(path)):
+        text = sdlc_md.read_text_safe(path)
+        for block in criteria_blocks(text):
             line = block.verifier or ""
             if ((block.verified_state or "").strip().lower() != "yes" or not line.split()
-                    or line.split(None, 1)[0].lower() not in _COLLECTABLE or _is_manual(line)):
+                    or line.split(None, 1)[0].lower() not in _COLLECTABLE or _is_manual(line)
+                    or refusal(text, line, cwd)):
                 continue
             named = [_selector_target(line, cwd)[1]]
             try:
@@ -6345,8 +6450,10 @@ def revert_check(root, unit: str, base_ref: str | None = None, *,
             # Every line, settled here against the intact tree and run below against the
             # reverted one. Reading only the first let a second line that stays green without
             # the change go unseen, and refused a unit whose second line does reach it.
-            lines = [{"verifier": v, "state": ("unresolved" if selector_resolves(v, root)
-                                               is False else "pending")}
+            lines = [{"verifier": v, "state": (
+                "unresolved" if not refusal(text, v, root, allow_shell=story_allow_shell,
+                                            allow_external=story_allow_shell)
+                and selector_resolves(v, root) is False else "pending")}
                      for v in block.verifiers]
             entry = {"ac": ac, "verifier": expr, "lines": lines,
                      "state": ("unresolved" if all(ln["state"] == "unresolved" for ln in lines)

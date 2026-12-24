@@ -912,7 +912,7 @@ def verify_files(repo_root: Path | str, text: str) -> list[str]:
         if not expr:
             continue
         try:
-            kind, cmd = verify_ac._build_command(expr, cwd=root)
+            kind, cmd = verify_ac._build_command(expr, cwd=root, globs=not verify_ac.refusal(text, expr, root))
         except (ValueError, OSError) as exc:
             sdlc_md.debug("sprint.verify_files", exc)
             continue

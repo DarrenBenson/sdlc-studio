@@ -95,9 +95,8 @@ def is_artifact(text: str) -> bool:
     An artifact carries a `> **Status:**` metadata line or an `# <ID>: <title>`
     block. The title alone still counts so a real artifact that LOST its Status
     line keeps being flagged by validate rather than silently skipped."""
-    if sdlc_md.extract_field(text, "Status"):
-        return True
-    return bool(_TITLE_ID_RE.search(text))
+    # the title first: every walk of the corpus asks this of every page, and a field costs more
+    return bool(_TITLE_ID_RE.search(text) or sdlc_md.extract_field(text, "Status"))
 
 
 def bug_ready_sections(repo_root=None) -> dict:

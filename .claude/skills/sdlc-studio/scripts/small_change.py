@@ -405,9 +405,9 @@ def disqualifiers(root, unit_id: str, text: str,
         glob = _glob_hits(path, spec_globs)
         if glob:
             out.append(_reason("spec-path", path=path, glob=glob))
-    runtime = _RUNTIME_RE.search(text)
-    if runtime and runtime.group(1).strip("`*.,").lower() in _TRUE:
-        out.append(_reason("production-runtime", value=runtime.group(1).strip("`*.,")))
+    said = [m.group(1).strip("`*.,") for m in _RUNTIME_RE.finditer(text)]
+    for value in [v for v in said if v.lower() in _TRUE][:1]:     # one yes is enough
+        out.append(_reason("production-runtime", value=value))
     out.extend(_run_reasons(root, unit_id, set(declared)))
     base = (base or sdlc_md.extract_field(text, FIELD) or "").strip()
     if base:
