@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 14 |
+| Open | 15 |
 | In Progress | 0 |
 | Fixed | 1705 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2200** |
+| **Total** | **2201** |
 
 ## All Bugs
 
@@ -454,6 +454,7 @@
 | [BG2199](BG2199-an-epic-whose-children-are-accounted-for-in.md) | An epic whose children are accounted for in different ways stays owed a close until a retro names it | Open | Low | 2026-12-23 | 2026-12-23 |
 | [BG2200](BG2200-bg2142-did-not-converge-in-review-round-2.md) | BG2142 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-24 | 2026-12-24 |
 | [BG2201](BG2201-the-team-lead-card-test-does-not-hold.md) | The team lead card test does not hold what its Evidence section says | Open | Low | 2026-12-24 | 2026-12-24 |
+| [BG2202](BG2202-a-unit-written-by-hand-under-an-outside.md) | A unit written by hand under an outside request runs its shell checks | Open | Low | 2026-12-24 | 2026-12-24 |
 
 ## Archived Releases
 
