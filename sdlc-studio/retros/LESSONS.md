@@ -1,10 +1,28 @@
 # Project Lessons
 
-**Last Updated:** 2026-12-23
+**Last Updated:** 2026-12-25
 
 <!-- Append new entries at the top. Keep each entry under 10 lines. -->
 <!-- Per-project tier (this repo only). Cross-project wisdom is promoted to the
      skill's lessons/ folder ONLY once it clearly generalises - see help/lessons.md. -->
+
+## L-0527: Run the release gate's verify lane on the changed criteria before the cut, so that a criterion made out of date by the run's own work is…
+
+- **Added:** 2026-12-25
+- **Review-by:** 2027-03-25
+
+Run the release gate's verify lane on the changed criteria before the cut, so that a criterion made out of date by the run's own work is found in minutes.
+
+Recorded from retro RETRO0189.
+
+## L-0526: Give a fixture a premise check: before a test says a section is safe, assert that the section printed the planted words at all
+
+- **Added:** 2026-12-25
+- **Review-by:** 2027-03-25
+
+Give a fixture a premise check: before a test says a section is safe, assert that the section printed the planted words at all.
+
+Recorded from retro RETRO0189.
 
 ## L-0525: Before the notes go to review, run the commands of the upgrade section in a project left at the previous version, and list each one that…
 

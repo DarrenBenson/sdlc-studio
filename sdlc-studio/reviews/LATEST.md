@@ -1,7 +1,7 @@
 # RV0034 - Unified Review - before the v6.8.0 tag
 
 <!-- close-status:begin -->
-> **RUN-01MAGDKE closed goal-reached.** 12 unit(s) in the batch. **The run is SIGNED** - nothing is owed on this run.
+> **RUN-01MAHA74 closed partial.** 36 unit(s) in the batch. **The run is SIGNED** - nothing is owed on this run.
 > Stamped by `sprint close` - edit the prose below, not this block.
 <!-- close-status:end -->
 
@@ -20,8 +20,8 @@ release bar is D0735, fewer than 10 open bugs and none at Medium or above: 9 are
 
 ## What is owed
 
-- **Before the tag:** refresh the cut over this run's fixes, with the evidence pack over RPT0069 to
-  this run's report, and have it reviewed. Then run `gate.py --release --full` on the commit to be
+- **Before the tag:** the cut is brought up to date with this run's fixes and approved in its second
+  review. What is left is to write the evidence pack over RPT0069 to this run's report, run `gate.py --release --full` on the commit to be
   tagged, push main through the push gate and CI, and run the tag check. Darren Benson approved the
   tag and the publish on 2026-12-25, if every check passes (D0759).
 - **Known issues:** the nine Low bugs in `docs/known-issues.md`, triaged to v6.9.

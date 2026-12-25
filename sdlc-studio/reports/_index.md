@@ -1,6 +1,6 @@
 # Report Index
 
-**Last Updated:** 2026-12-23
+**Last Updated:** 2026-12-25
 
 Sprint reports of record, one per run that reached a close. Each is a JSON record derived from
 the run's own artefacts with a Markdown twin rendered from it, and a fingerprint over the
@@ -83,3 +83,4 @@ than edited when a figure moves.
 | [RPT0072](RPT0072-sprint-report-run-01mae0k0.md) | RUN-01MAE0K0 | 2026-12-22T10:52:45Z | 5409678a16479860 | Darren Benson |
 | [RPT0073](RPT0073-sprint-report-run-01maeswe.md) | RUN-01MAESWE | 2026-12-23T02:26:58Z | c6d2281532c0e014 | Darren Benson |
 | [RPT0074](RPT0074-sprint-report-run-01magdke.md) | RUN-01MAGDKE | 2026-12-23T07:34:35Z | 919472e3b6894048 | Darren Benson |
+| [RPT0075](RPT0075-sprint-report-run-01maha74.md) | RUN-01MAHA74 | 2026-12-25T17:12:23Z | dbe76f38f1af0e71 | Darren Benson |
