@@ -6,23 +6,24 @@
 <!-- close-status:end -->
 
 > **Review type:** Unified five-leg review (PRD, TRD, TSD, Persona, CODE) before the v6.8.0 tag
-> **Date:** 2026-12-22
+> **Date:** 2026-12-22, headline brought up to date 2026-12-25
 > **Project version:** 6.8.0 as cut (US1485)
 > **Predecessor unified:** RV0033
 
 ## Headline
 
-**v6.8.0 is cut and waits for its release gate.** RV0034 read v6.7.0 to 59174b9b0. It predates the
-later fixes of run 5 and the eleven small fixes and the cut of RUN-01MAGDKE. Each of those had its
-own independent review in place of a second five-leg read, and the release gate runs on the exact
-commit to be tagged. The release bar is D0735, fewer than 10 open bugs and none at Medium or above:
-9 are open, all Low.
+**v6.8.0's last fixes have landed and it goes to its release gate.** RV0034 read v6.7.0 to
+59174b9b0. It predates the later fixes of run 5, the eleven small fixes and the cut of
+RUN-01MAGDKE, and the 36 units of RUN-01MAHA74. Each of those had its own independent review in
+place of a second five-leg read, and the release gate runs on the exact commit to be tagged. The
+release bar is D0735, fewer than 10 open bugs and none at Medium or above: 9 are open, all Low.
 
 ## What is owed
 
-- **Before the tag:** push main through the push gate and CI, write the evidence page and the
-  evidence pack over RPT0069 to the cut run's report, then run `gate.py --release --full` and the tag
-  check on the commit to be tagged. The tag and the publish are the owner's.
+- **Before the tag:** refresh the cut over this run's fixes, with the evidence pack over RPT0069 to
+  this run's report, and have it reviewed. Then run `gate.py --release --full` on the commit to be
+  tagged, push main through the push gate and CI, and run the tag check. Darren Benson approved the
+  tag and the publish on 2026-12-25, if every check passes (D0759).
 - **Known issues:** the nine Low bugs in `docs/known-issues.md`, triaged to v6.9.
 
 See `sdlc-studio/reviews/RV0034-five-leg-review-before-the-v6-8-0.md` for the full findings.

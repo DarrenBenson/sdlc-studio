@@ -1,6 +1,6 @@
 # BG2218: A saved brief for a second seat whose role holds a hyphen or a digit is no longer found
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_second_seat.py
@@ -34,6 +34,7 @@ Take the role as the seat cards write it, in `lib/lanes.py`.
 
 - [ ] **AC1 (invariant)** Every saved brief of a unit is found whatever the role of the seat it was cut for, and no other unit's is
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairBriefFilesTests::test_a_saved_brief_is_found_whatever_its_seats_role_holds
+  - **Verified:** yes (2026-12-25)
 
 ## Revision History
 
@@ -41,3 +42,4 @@ Take the role as the seat cards write it, in `lib/lanes.py`.
 | --- | --- | --- |
 | 2026-12-24 | sdlc-studio | Filed |
 | 2026-12-24 | Claude (v6.8 run 5) | Criteria given their test. Fixed with BG2142, whose repair brought it in |
+| 2026-12-25 | Claude (v6.8 run 5) | Correction from its review: the fault was only ever in a draft of BG2142's repair. The commit before that repair finds these briefs, so no release had it |

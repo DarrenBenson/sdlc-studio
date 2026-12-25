@@ -1,19 +1,19 @@
 # Bug Index
 
-**Last Updated:** 2026-12-24
+**Last Updated:** 2026-12-25
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Open | 10 |
+| Open | 9 |
 | In Progress | 0 |
-| Fixed | 1730 |
+| Fixed | 1736 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2221** |
+| **Total** | **2226** |
 
 ## All Bugs
 
@@ -391,10 +391,10 @@
 | [BG2136](BG2136-us1049-did-not-converge-in-review-round-2.md) | US1049 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2137](BG2137-us1050-did-not-converge-in-review-round-2.md) | US1050 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2138](BG2138-us1391-did-not-converge-in-review-round-2.md) | US1391 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
-| [BG2139](BG2139-the-review-brief-diffs-an-index-or-epic.md) | The review brief diffs an index or epic that quotes an external unit's title outside the fence | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2139](BG2139-the-review-brief-diffs-an-index-or-epic.md) | The review brief diffs an index or epic that quotes an external unit's title outside the fence | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2140](BG2140-a-later-run-makes-a-stale-small-change.md) | A later run makes a stale small-change base the unit's base again, so revert-check falsely passes | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2141](BG2141-a-request-named-only-in-a-parenthesised-delivers.md) | A request named only in a parenthesised Delivers note is admitted in silence when no file carries it | Fixed | Low | 2026-12-22 | 2026-12-22 |
-| [BG2142](BG2142-the-file-history-section-prints-another-unit-s.md) | The FILE HISTORY section prints another unit's external title and findings outside the fence | Open | Medium | 2026-12-22 | 2026-12-22 |
+| [BG2142](BG2142-the-file-history-section-prints-another-unit-s.md) | The FILE HISTORY section prints another unit's external title and findings outside the fence | Fixed | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2143](BG2143-a-small-fix-closes-on-an-approval-given.md) | A small fix closes on an approval given before its code changed again, with its criterion never run | Fixed | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2144](BG2144-a-verdict-file-written-from-a-script-records.md) | A verdict file written from a script records its reviewer model as unknown | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2145](BG2145-an-unrelated-production-commit-after-a-small-fix.md) | An unrelated production commit after a small fix starts pushes the fix off the short path | Fixed | Low | 2026-12-22 | 2026-12-22 |
@@ -419,7 +419,7 @@
 | [BG2164](BG2164-bg2150-did-not-converge-in-review-round-2.md) | BG2150 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2165](BG2165-two-runs-opened-in-the-same-second-are.md) | Two runs opened in the same second are read back in a random order | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2166](BG2166-a-high-risk-small-fix-that-both-seats.md) | A high-risk small fix that both seats reject once cannot close without a ruling | Fixed | Low | 2026-12-22 | 2026-12-22 |
-| [BG2167](BG2167-a-brief-fences-the-project-s-own-japanese.md) | A brief fences the project's own Japanese text when it shares one six-letter word with outside text | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2167](BG2167-a-brief-fences-the-project-s-own-japanese.md) | A brief fences the project's own Japanese text when it shares one six-letter word with outside text | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2168](BG2168-bg2158-did-not-converge-in-review-round-2.md) | BG2158 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2169](BG2169-bg2160-did-not-converge-in-review-round-2.md) | BG2160 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2170](BG2170-bg2161-did-not-converge-in-review-round-2.md) | BG2161 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
@@ -452,7 +452,7 @@
 | [BG2197](BG2197-an-epic-that-a-plan-test-spec-or.md) | An epic that a plan, test spec or change request names as its Epic is owed a close for good | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2198](BG2198-a-review-brief-gives-the-wrong-source-or.md) | A review brief gives the wrong source, or an unclear one, for a small change's base commit | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2199](BG2199-an-epic-whose-children-are-accounted-for-in.md) | An epic whose children are accounted for in different ways stays owed a close until a retro names it | Open | Low | 2026-12-23 | 2026-12-23 |
-| [BG2200](BG2200-bg2142-did-not-converge-in-review-round-2.md) | BG2142 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-24 | 2026-12-24 |
+| [BG2200](BG2200-bg2142-did-not-converge-in-review-round-2.md) | BG2142 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-24 | 2026-12-24 |
 | [BG2201](BG2201-the-team-lead-card-test-does-not-hold.md) | The team lead card test does not hold what its Evidence section says | Fixed | Low | 2026-12-24 | 2026-12-24 |
 | [BG2202](BG2202-a-unit-written-by-hand-under-an-outside.md) | A unit written by hand under an outside request runs its shell checks | Fixed | Low | 2026-12-24 | 2026-12-24 |
 | [BG2203](BG2203-a-title-holding-a-provenance-field-takes-the.md) | A title holding a Provenance field takes the external stamp off, so the verify runner executes that story's shell line | Fixed | High | 2026-12-24 | 2026-12-24 |
@@ -470,11 +470,16 @@
 | [BG2219](BG2219-a-story-whose-request-is-on-no-file.md) | A story whose request is on no file runs its shell checks | Fixed | Low | 2026-12-24 | -- |
 | [BG2209](BG2209-a-run-state-file-damaged-in-a-way.md) | A run state file damaged in a way JSON allows still stops a brief with a traceback | Open | Low | 2026-12-24 | -- |
 | [BG2211](BG2211-a-verify-run-can-make-its-own-approval.md) | A verify run can make its own approval stale where a Unicode line separator stands before a heading mark | Open | Low | 2026-12-24 | -- |
-| [BG2213](BG2213-the-github-sync-tests-print-26-lines-of.md) | The GitHub sync tests print 26 lines of what they are testing on a passing run | Open | Low | 2026-12-24 | -- |
+| [BG2213](BG2213-the-github-sync-tests-print-26-lines-of.md) | The GitHub sync tests print 26 lines of what they are testing on a passing run | Fixed | Low | 2026-12-24 | -- |
 | [BG2220](BG2220-a-seat-card-resolved-in-a-repository-with.md) | A seat card resolved in a repository with no workspace searches the whole history each time | Fixed | Low | 2026-12-24 | 2026-12-24 |
 | [BG2221](BG2221-us0178-s-second-criterion-still-asks-the-product.md) | US0178's second criterion still asks the product seat card to name Maya Okafor | Fixed | Low | 2026-12-24 | 2026-12-24 |
 | [BG2222](BG2222-a-ctrl-c-while-a-bounded-command-is.md) | A Ctrl-C while a bounded command is starting leaves that command running | Fixed | Low | 2026-12-24 | 2026-12-24 |
-| [BG2218](BG2218-a-saved-brief-for-a-second-seat-whose.md) | A saved brief for a second seat whose role holds a hyphen or a digit is no longer found | Open | Low | 2026-12-24 | -- |
+| [BG2218](BG2218-a-saved-brief-for-a-second-seat-whose.md) | A saved brief for a second seat whose role holds a hyphen or a digit is no longer found | Fixed | Low | 2026-12-24 | -- |
+| [BG2223](BG2223-a-settings-file-the-tool-cannot-read-has.md) | A settings file the tool cannot read has part of its text quoted outside a fence | Open | Low | 2026-12-25 | 2026-12-25 |
+| [BG2224](BG2224-a-linked-worktree-misses-a-stamp-seen-from.md) | A linked worktree misses a stamp seen from the main checkout when .local cannot be written | Open | Low | 2026-12-25 | 2026-12-25 |
+| [BG2225](BG2225-persona-resolve-py-resolve-crashes-when-the-personas.md) | `persona_resolve.py` resolve crashes when the personas memory folder cannot be entered | Open | Low | 2026-12-25 | 2026-12-25 |
+| [BG2226](BG2226-six-behaviours-that-v6-8-s-last-reviews.md) | Six behaviours that v6.8's last reviews read as right have no test that fails without them | Open | Low | 2026-12-25 | 2026-12-25 |
+| [BG2227](BG2227-a-saved-brief-that-cannot-be-cut-again.md) | A saved brief that cannot be cut again is kept when the batch spells its unit id another way | Open | Low | 2026-12-25 | 2026-12-25 |
 
 ## Archived Releases
 

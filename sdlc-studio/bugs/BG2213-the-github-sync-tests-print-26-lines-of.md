@@ -1,6 +1,6 @@
 # BG2213: The GitHub sync tests print 26 lines of what they are testing on a passing run
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_github_sync.py, tools/test-noise-baseline.json
@@ -32,8 +32,10 @@ Take the output of each call in the tests, and lower the module's entry in the n
 
 - [ ] **AC1 (invariant)** A passing run of the GitHub sync tests prints no line of its own
   - **Verify:** shell python3 -m unittest discover -s .claude/skills/sdlc-studio/scripts/tests -t .claude/skills/sdlc-studio/scripts -p test_github_sync.py 2>&1 | python3 tools/test_noise.py --budget tools/test-noise-baseline.json --select test_github_sync
+  - **Verified:** yes (2026-12-25)
 - [ ] **AC2** Every test still judges what it did, and what a push says on stderr is asserted line by line, so a warning nobody expects still fails
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_github_sync.py
+  - **Verified:** yes (2026-12-25)
 
 ## Revision History
 

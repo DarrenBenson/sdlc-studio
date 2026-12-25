@@ -1,6 +1,6 @@
 # BG2142: The FILE HISTORY section prints another unit's external title and findings outside the fence
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-22
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1

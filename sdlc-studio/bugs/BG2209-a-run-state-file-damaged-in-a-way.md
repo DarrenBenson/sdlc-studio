@@ -14,11 +14,12 @@
 
 ## Summary
 
-BG2204 answers for a run state file that is cut short. Three other kinds of damage are not answered as it is. A file that is valid JSON of the wrong shape, such as a batch that is a number, ends `critic.py brief` in a TypeError traceback. A file holding bytes that are not UTF-8 gets one line that names neither the file nor the repair, because `run_state.read` catches OSError alone. `critic.py approach spend` over a file cut short exits 1 where the other verbs exit 2. The answers were the same before BG2204.
+BG2204 answers for a run state file that is cut short. Three other kinds of damage are not answered as it is. A file that is valid JSON of the wrong shape, such as a batch that is a number, ends `critic.py brief` in a TypeError traceback. A file holding bytes that are not UTF-8 gets one line that names neither the file nor the repair, because `run_state.read` catches OSError alone. `critic.py approach spend` over a file cut short exits 1 where the other verbs exit 2. The answers were the same before BG2204. `sprint.py handoff` also ends in a traceback on a file that is not valid JSON, where `critic.py brief` gives one line (`lib/resume_brief.py`).
 
 ## Reach
 
 - `.claude/skills/sdlc-studio/scripts/lib/run_state.py`
+- `.claude/skills/sdlc-studio/scripts/lib/resume_brief.py`
 
 ## Steps to Reproduce
 
@@ -42,3 +43,4 @@ Raise `RunStateError`, naming the file and the repair, for bytes that are not te
 | --- | --- | --- |
 | 2026-12-24 | sdlc-studio | Filed |
 | 2026-12-24 | Claude (v6.8 run 5) | A repair was rejected in both its review rounds, so this stays open. The second found that `critic.py record`, for a unit outside the open run's batch, could still end in a traceback or write one field before it refused. Both are repaired in a lane, tested and not reviewed |
+| 2026-12-25 | Claude (v6.8 run 5) | `sprint.py handoff` added, from BG2142's last QA review |

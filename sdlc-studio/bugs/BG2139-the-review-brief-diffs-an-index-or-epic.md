@@ -1,6 +1,6 @@
 # BG2139: The review brief diffs an index or epic that quotes an external unit's title outside the fence
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-22
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
