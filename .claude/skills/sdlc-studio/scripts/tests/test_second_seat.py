@@ -14,7 +14,6 @@ import os
 import subprocess
 import sys
 import tempfile
-import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -830,9 +829,10 @@ class RepairBriefFilesTests(unittest.TestCase):
                 raise said
             return said
 
-        stub = types.SimpleNamespace(repair_seat=lambda _r, _u: ("product", others),
-                                     verdict_seat=lambda _r, who: who.split("-")[0])
-        with mock.patch.dict(sys.modules, {"critic": stub}), \
+        # lanes imports critic when it runs, and another module's test may have reloaded it
+        with mock.patch.dict(sys.modules, {"critic": critic}), \
+                mock.patch.object(critic, "repair_seat", lambda _r, _u: ("product", others)), \
+                mock.patch.object(critic, "verdict_seat", lambda _r, who: who.split("-")[0]), \
                 mock.patch.object(lanes, "_critic", fake), \
                 mock.patch.object(lanes, "_reviewer_line", lambda _r, _u: None):
             ok, line = lanes._record_and_brief(root, keep, self.UNIT, "dev")
@@ -855,6 +855,21 @@ class RepairBriefFilesTests(unittest.TestCase):
         lanes._unbrief(root, self.UNIT, "why")
         self.assertEqual([], self._saved(root))
         self.assertFalse((root / lanes.BRIEFS / f"{self.UNIT}-qa.txt").exists())
+
+    def test_a_saved_brief_is_found_whatever_its_seats_role_holds(self) -> None:
+        """BG2218. MUTANTS: the role read as plain letters only; the id read past its own hyphen,
+        so another unit's brief is taken for this one's."""
+        for unit, other in (("US0101", "US01012"), ("US-01ABCDEF", "US-01ABCDEF2")):
+            with self.subTest(unit=unit), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                (root / lanes.BRIEFS).mkdir(parents=True)
+                saved = [f"{unit}-qa.txt", *(lanes.REPAIR_BRIEF.format(unit=unit, seat=seat) for
+                                             seat in ("2-x", "cyber-security", "ops2", "qa"))]
+                for name in (*saved, lanes.REPAIR_BRIEF.format(unit=other, seat="ops2")):
+                    (root / lanes.BRIEFS / name).write_text("a brief\n", encoding="utf-8")
+                for spelt in (unit, unit.replace("-", "")):
+                    self.assertEqual(sorted(saved, key=lambda n: (n != saved[0], n)),
+                                     [p.name for p in lanes.saved_briefs(root, spelt)])
 
     def test_the_other_seats_brief_failing_leaves_the_unit_unbriefed_for_it(self) -> None:
         """MUTANTS: the other seat's refused, empty or stopped brief taken as written, its

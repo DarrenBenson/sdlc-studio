@@ -217,6 +217,25 @@ def _tail(text: str) -> str:
     return "\n".join((text or "").strip().splitlines()[-TAIL:])
 
 
+def _block(text: str) -> str:
+    """The end of a step's output, on lines of its own: data where the project holds outside text."""
+    return outside_text.block(_tail(text))
+
+
+def _inline(text: str) -> str:
+    """The end of a step's output within a sentence. Where the project holds no outside text it
+    is printed as it was."""
+    said = _tail(text)
+    quoted = outside_text.inline(said)
+    return quoted if outside_text.quoting() else said
+
+
+def _after(text: str) -> str:
+    """The end of a step's output, closing a sentence: on its line, or in a block of its own where
+    the project holds outside text."""
+    return f":\n{_block(text)}" if outside_text.quoting() else f" - {_tail(text)}"
+
+
 def _top(path: Path, what: str) -> Path:
     top = _git(path, "rev-parse", "--show-toplevel")
     if top.returncode:
@@ -439,7 +458,7 @@ def _commit(wt_top: Path, msg: Path, log: Path, target: str, where: str) -> str:
                         f"the worktree and {target} are as they were. Resume in {where}, then "
                         f"re-run lane land; with --resume it reads the hand-in it kept rather "
                         f"than copying it again. The whole output is in {log}; its last "
-                        f"lines:\n{_tail(done.stdout)}")
+                        f"lines:\n{_block(done.stdout)}")
     return _git(wt_top, "rev-parse", "--short", "HEAD").stdout.strip()
 
 
@@ -520,7 +539,8 @@ def _name_record_changes(root_top: Path, units: list[str]) -> None:
                if _git(root_top, "status", "--porcelain", "--untracked-files=all", "--",
                        rel).stdout.strip()]
     if changed:
-        _say(f"self-check records {LEFT_FOR_PAPERWORK}: {', '.join(changed)}")
+        _say(f"self-check records {LEFT_FOR_PAPERWORK}: "
+             f"{outside_text.inline(', '.join(changed))}")
 
 
 def _put_back_record(wt_top: Path, units: list[str], target: str) -> None:
@@ -554,7 +574,8 @@ def _refuse_leftovers(lanes_: list[_Lane], code: int) -> None:
         staged = [p for p in _paths(lane.top, "diff", "--cached", "--name-only", "-z")
                   if p.startswith(folder)]
         if staged:
-            raise LandError(f"{lane.top} has staged {', '.join(sorted(staged))}: {folder} holds "
+            raise LandError(f"{lane.top} has staged "
+                            f"{outside_text.inline(', '.join(sorted(staged)))}: {folder} holds "
                             f"the lane's approach note and HANDOFF.md, never a commit. Nothing "
                             f"was committed and no hook ran: unstage them with `git reset -q -- "
                             f"{folder}`, then land again", code)
@@ -562,7 +583,8 @@ def _refuse_leftovers(lanes_: list[_Lane], code: int) -> None:
         left = {path: how for path, how in _loose(lane.top).items()
                 if path not in exempt and not path.startswith((hand_in, folder))}
         if left:
-            named = ", ".join(f"{path} ({how})" for path, how in sorted(left.items()))
+            named = outside_text.inline(
+                ", ".join(f"{path} ({how})" for path, how in sorted(left.items())))
             raise LandError(f"{lane.top} holds unstaged changes or untracked files no commit "
                             f"of the lane carries: {named}. "
                             f"Nothing was committed and no hook ran: stage what the unit's "
@@ -611,7 +633,7 @@ def _carry(wt_top: Path, target: str) -> bool:
         conflicts = _paths(wt_top, "diff", "--name-only", "--diff-filter=U", "-z")
         _git(wt_top, "rebase", "--abort")
         _git(wt_top, "reset", "--soft", head)
-        named = ", ".join(conflicts) if conflicts else "none reported by git"
+        named = outside_text.inline(", ".join(conflicts)) if conflicts else "none reported by git"
         # git's own hints say to continue a rebase this has just aborted, so they are dropped
         said = "\n".join(ln for ln in (replay.stdout + replay.stderr).splitlines()
                          if not ln.startswith("hint:"))
@@ -620,7 +642,7 @@ def _carry(wt_top: Path, target: str) -> bool:
                         f"the commit's hooks never ran, and {target} is as it was. Conflicting "
                         f"files: {named}. The lane stays staged in {wt_top} on its old base: "
                         f"rebase it onto {target} there and resolve it, then re-run lane land.\n"
-                        f"{_tail(said)}")
+                        f"{_block(said)}")
     # the rebase drops the scratch commit when `target` holds its change, so it is taken back
     # out only when it is the commit the rebase ended on
     if _git(wt_top, "log", "-1", "--format=%ae", "HEAD").stdout.strip() == mark:
@@ -679,13 +701,13 @@ def _regenerate(wt_top: Path) -> None:
             break
         if done.returncode:
             _say(f"WARNING docgen.py {verb} failed (exit {done.returncode}), so its page was not "
-                 f"regenerated; the hook judges it: {_tail(done.stdout)}", err=True)
+                 f"regenerated; the hook judges it: {_inline(done.stdout)}", err=True)
     rewritten = _paths(wt_top, "diff", "--name-only", "-z")
     if put_back := [p for p in rewritten if p not in staged]:
         _git(wt_top, "checkout", "--", *put_back)
     if again := [p for p in rewritten if p in staged]:
         _git(wt_top, "add", "--", *again)
-        _say(f"regenerated {', '.join(again)} over the replayed change (docgen.py "
+        _say(f"regenerated {outside_text.inline(', '.join(again))} over the replayed change (docgen.py "
              f"{', '.join(verbs)})")
 
 
@@ -695,14 +717,14 @@ def _rebase(wt_top: Path, branch: str, target: str) -> None:
         return
     conflicts = _paths(wt_top, "diff", "--name-only", "--diff-filter=U", "-z")
     _git(wt_top, "rebase", "--abort")
-    named = ", ".join(conflicts) if conflicts else "none reported by git"
+    named = outside_text.inline(", ".join(conflicts)) if conflicts else "none reported by git"
     # git's own hints say to continue a rebase this has just aborted, so they are dropped
     said = "\n".join(ln for ln in (rebased.stdout + rebased.stderr).splitlines()
                      if not ln.startswith("hint:"))
     raise LandError(f"rebasing {branch} onto {target} failed, so the rebase was aborted and "
                     f"{target} is as it was. Conflicting files: {named}. The lane stays "
                     f"committed on {branch}: resolve it in {wt_top}, then re-run lane land.\n"
-                    f"{_tail(said)}")
+                    f"{_block(said)}")
 
 
 def _remove(root_top: Path, wt_top: Path, branch: str) -> str | None:
@@ -711,11 +733,11 @@ def _remove(root_top: Path, wt_top: Path, branch: str) -> str | None:
     _git(root_top, "worktree", "unlock", str(wt_top))
     removed = _git(root_top, "worktree", "remove", str(wt_top))
     if removed.returncode:
-        return (f"the worktree {wt_top} was left in place: {_tail(removed.stderr)}. Its branch "
+        return (f"the worktree {wt_top} was left in place: {_inline(removed.stderr)}. Its branch "
                 f"{branch} is kept with it.")
     deleted = _git(root_top, "branch", "-d", branch)
     if deleted.returncode:
-        return f"the branch {branch} was left in place: {_tail(deleted.stderr)}"
+        return f"the branch {branch} was left in place: {_inline(deleted.stderr)}"
     return None
 
 
@@ -943,27 +965,53 @@ def record_admitted(root: Path | str, unit: str, rejected: dict) -> bool:
 _SEAT_RE = re.compile(r"^You are the (\S+) review seat", re.M)
 
 
+def saved_briefs(root_top: Path, unit: str) -> list[Path]:
+    """The review briefs a landing saved for `unit`, the `-qa.txt` one first, whichever way the
+    batch and the file spell the id, and whatever the seat's role holds: an id has one hyphen at
+    most, after its letters, so the rest of the name is the role."""
+    qa = re.compile(r"(.+)-qa\.txt\Z")
+    again = re.compile(re.escape(REPAIR_BRIEF).replace(r"\{unit\}", "([A-Za-z]+-?[^-]+)")
+                       .replace(r"\{seat\}", ".+") + r"\Z")
+    found = [(m, p) for p in sorted((root_top / BRIEFS).glob("*.txt"))
+             if (m := qa.match(p.name) or again.match(p.name))]
+    mine = [p for m, p in found if sdlc_md.norm_id(m[1]) == sdlc_md.norm_id(unit)]
+    return sorted(mine, key=lambda p: not p.name.endswith("-qa.txt"))
+
+
+def fenced_brief(root_top: Path, unit: str, text: str) -> bool:
+    """Whether `text`, a saved review brief of `unit`, was cut with the project's text fenced."""
+    import critic  # noqa: PLC0415 - sibling; it notes each brief it cuts
+    noted = critic._noted_row(  # noqa: SLF001 - the one reader of the notes
+        root_top, sdlc_md.norm_id(unit), saved_brief_fingerprint(text))
+    return bool((noted or {}).get("fenced"))
+
+
+def answered(path: Path | None) -> bool:
+    """Whether a verdict file holds a verdict, and not only the start of one."""
+    import critic  # noqa: PLC0415 - sibling; the one reader of a verdict
+    try:
+        return bool(path) and bool(critic.parse_verdict_block(
+            Path(path).read_text(encoding="utf-8", errors="replace"), strict=False)[0])
+    except (OSError, ValueError):
+        return False
+
+
 def refence(root_top: Path, units: list[str]) -> list[str]:
     """Cut again each saved review brief of `units` that was written before the project was read
     as holding outside text, so none is handed to a reviewer with that text unfenced; the units
     whose brief was. A brief already answered is left, since nobody is handed it. One that
     cannot be cut again is dropped, and the unit left unbriefed (`_unbrief`) with why. The file
     keeps its time, by which the resume brief tells this lane's landing from an earlier one's."""
-    import critic  # noqa: PLC0415 - sibling; it notes each brief it cuts
     from lib import drive  # noqa: PLC0415 - the one reader of a brief's verdict path
     done: list[str] = []
     if not outside_text.held(root_top):
         return done
     for unit in units:
-        base = root_top / BRIEFS
-        for path in [base / f"{unit}-qa.txt",
-                     *sorted(base.glob(REPAIR_BRIEF.format(unit=unit, seat="*")))]:
+        for path in saved_briefs(root_top, unit):
             text = sdlc_md.read_text_safe(path) or ""
             seat = _SEAT_RE.search(text)
-            noted = critic._noted_row(  # noqa: SLF001 - the one reader of the notes
-                root_top, sdlc_md.norm_id(unit), saved_brief_fingerprint(text))
-            if (not seat or (noted or {}).get("fenced")
-                    or drive._written(drive._verdict_file(text))):  # noqa: SLF001
+            if (not seat or fenced_brief(root_top, unit, text)
+                    or answered(drive._verdict_file(text))):  # noqa: SLF001
                 continue
             at = path.stat()
             try:
@@ -980,6 +1028,8 @@ def refence(root_top: Path, units: list[str]) -> list[str]:
             line = _reviewer_line(root_top, unit) if path.name.endswith("-qa.txt") else None
             sdlc_md.atomic_write(path, f"{line}\n\n{cut.stdout}" if line else cut.stdout)
             os.utime(path, ns=(at.st_atime_ns, at.st_mtime_ns))
+        if drive.recut_prompt(root_top, unit):
+            done.append(unit)
     return list(dict.fromkeys(done))
 
 
@@ -990,6 +1040,16 @@ def _building_seat(root_top: Path, unit: str) -> str | None:
     from lib import run_state  # noqa: PLC0415 - only the self-check step reads the run
     role = run_state.lane_seat(root_top, unit)
     return critic.seat_signature(root_top, role) if role else None
+
+
+def _tier_and_fingerprint(brief: subprocess.CompletedProcess) -> tuple[str, str]:
+    """The review tier and the fingerprint of a brief `critic.py brief` has just printed, each
+    UNKNOWN when it gave none. The fingerprint is worked out from the brief itself. The tier is
+    the last line that names one of the tool's tiers: the command prints it after everything it
+    says of the project, so a file name that holds such a line comes before it."""
+    import critic  # noqa: PLC0415 - sibling; the list of tiers
+    tiers = re.findall(rf"^review tier: ({'|'.join(critic.TIERS)})\b", brief.stderr, re.M)
+    return tiers[-1] if tiers else "UNKNOWN", saved_brief_fingerprint(brief.stdout) or "UNKNOWN"
 
 
 def _record_and_brief(root_top: Path, keep: Path, unit: str, author: str) -> tuple[bool, str]:
@@ -1016,7 +1076,7 @@ def _record_and_brief(root_top: Path, keep: Path, unit: str, author: str) -> tup
     rec = _critic(root_top, "self-check", "record", "--unit", unit, "--claims", str(claims),
                   *given, "--author", author)
     if rec.returncode:
-        return False, f"{unit}: self-check REFUSED and no brief written - {_tail(rec.stderr)}"
+        return False, f"{unit}: self-check REFUSED and no brief written{_after(rec.stderr)}"
     import critic  # noqa: PLC0415 - sibling; it names the seat a repair is briefed to
     seat, others = critic.repair_seat(root_top, unit)
     seat = seat or "qa"
@@ -1028,7 +1088,7 @@ def _record_and_brief(root_top: Path, keep: Path, unit: str, author: str) -> tup
                        f"was stopped at {exc.timeout:g}s; write it with `critic.py brief "
                        f"--unit {unit} --seat {seat}`")
     if brief.returncode or not brief.stdout.strip():
-        return False, f"{unit}: self-check recorded; {label} REFUSED - {_tail(brief.stderr)}"
+        return False, f"{unit}: self-check recorded; {label} REFUSED{_after(brief.stderr)}"
     # the saved review brief keeps its `-qa.txt` path whichever seat it briefs: `lane accept`,
     # `sprint drive` and the resume brief read the brief a landing saved there
     rel = BRIEFS / f"{unit}-qa.txt"
@@ -1036,13 +1096,12 @@ def _record_and_brief(root_top: Path, keep: Path, unit: str, author: str) -> tup
     (root_top / rel).parent.mkdir(parents=True, exist_ok=True)
     sdlc_md.atomic_write(root_top / rel, f"{resume}\n\n{brief.stdout}" if resume else brief.stdout)
     (root_top / BRIEFS / NO_BRIEF.format(unit=unit)).unlink(missing_ok=True)
-    tier = re.search(r"^review tier: (\S+)", brief.stderr, re.M)
-    fp = re.search(r"^brief fingerprint: (\S+)", brief.stderr, re.M)
+    tier, fp = _tier_and_fingerprint(brief)
     for old in (root_top / BRIEFS).glob(REPAIR_BRIEF.format(unit=unit, seat="*")):
         old.unlink(missing_ok=True)  # an earlier repair's, which judged an older diff
     line = (f"{unit}: self-check recorded; {label} {rel}, review tier: "
-            f"{tier.group(1) if tier else 'UNKNOWN'}, fingerprint: "
-            f"{fp.group(1) if fp else 'UNKNOWN'}")
+            f"{tier}, fingerprint: "
+            f"{fp}")
     for row in others:
         other = critic.verdict_seat(root_top, row.get("reviewer") or "")
         again = BRIEFS / REPAIR_BRIEF.format(unit=unit, seat=other)
@@ -1053,16 +1112,15 @@ def _record_and_brief(root_top: Path, keep: Path, unit: str, author: str) -> tup
                            f"stopped at {exc.timeout:g}s; write it with `critic.py brief --unit "
                            f"{unit} --seat {other}` and save it at {again}")
         if done.returncode or not done.stdout.strip():
-            return False, f"{line}; {other} seat's brief REFUSED - {_tail(done.stderr)}"
+            return False, f"{line}; {other} seat's brief REFUSED{_after(done.stderr)}"
         sdlc_md.atomic_write(root_top / again, done.stdout)
-        tier = re.search(r"^review tier: (\S+)", done.stderr, re.M)
-        fp = re.search(r"^brief fingerprint: (\S+)", done.stderr, re.M)
+        tier, fp = _tier_and_fingerprint(done)
         line += (f"\n  the {other} seat judged the delivery before the repair (round "
                  f"{row.get('round')} {row.get('verdict')}"
                  + ("" if outside_text.held(root_top) else f", {row.get('reviewer')}") + "), so it is "
                  f"briefed again: {other} seat's brief {again}, review tier: "
-                 f"{tier.group(1) if tier else 'UNKNOWN'}, fingerprint: "
-                 f"{fp.group(1) if fp else 'UNKNOWN'}")
+                 f"{tier}, fingerprint: "
+                 f"{fp}")
     return True, line + (f"\n  {resume}" if resume else "")
 
 
@@ -1165,6 +1223,7 @@ def _refuse_overlap(lanes_: list[_Lane], code: int) -> dict[str, _Lane]:
         for path, blob in _staged_blobs(lane.top).items():
             held = first.setdefault(path, (blob, lane))
             if held[0] != blob:
+                path = outside_text.inline(path)
                 raise LandError(f"{path} is staged with different content in {held[1].top} and "
                                 f"{lane.top}, so the two cannot land as one commit and nothing "
                                 f"was landed. Reconcile {path} in one of them, or land them one "
@@ -1419,7 +1478,7 @@ def restore_for_repair(root: Path | str, unit: str) -> str:
         return f"{none}: {path} is occupied, and nothing there is overwritten"
     added = _git(root_top, "worktree", "add", "-q", "-b", branch, str(path), commit)
     if added.returncode:
-        return f"{none}: git could not add {path} on {branch}: {_tail(added.stderr)}"
+        return f"{none}: git could not add {path} on {branch}: {_inline(added.stderr)}"
     line = (f"recreated the worktree {path} on {branch} at {commit[:12]}, the landed commit, so "
             f"the builder that built {unit} can be resumed there")
     name = approach_hand_in_name(unit)
@@ -1860,7 +1919,7 @@ def _remove_all(root_top: Path, lanes_: list[_Lane]) -> bool:
             if follow.returncode:
                 _say(f"WARNING the worktree {lane.top} was left in place: it could not be "
                      f"brought to {lane.target}, which holds its landed change: "
-                     f"{_tail(follow.stdout + follow.stderr)}", err=True)
+                     f"{_inline(follow.stdout + follow.stderr)}", err=True)
                 ok = False
                 continue
         if differs := _clear_approach_hand_in(lane):
@@ -1916,7 +1975,7 @@ def _steps(root_top: Path, lanes_: list[_Lane], record: dict, author: str | None
             raise LandError(f"{target} could not be fast-forwarded to {carrier.branch}, so "
                             f"{target} is as it was and the lane stays on {carrier.branch} in "
                             f"{carrier.top}. Re-run lane land once that is cleared:\n"
-                            f"{_tail(ff.stdout + ff.stderr)}")
+                            f"{_block(ff.stdout + ff.stderr)}")
         record["commit"] = _git(root_top, "rev-parse", "HEAD").stdout.strip()
         _clear_in_flight(root_top, [u for lane in lanes_ for u in lane.units])
         short = _git(root_top, "rev-parse", "--short", "HEAD").stdout.strip()
@@ -2034,7 +2093,8 @@ def _refuse_markdown(root_top: Path, lanes_: list[_Lane]) -> None:
         if lint is None:
             _say(f"WARNING markdownlint was not found, so the staged markdown in {lane.top} was "
                  f"not linted before the commit: "
-                 f"{', '.join(r for rels in groups.values() for r in rels)}", err=True)
+                 f"{outside_text.inline(', '.join(r for rels in groups.values() for r in rels))}",
+                 err=True)
             continue
         failed = []
         for config, rels in groups.items():
@@ -2049,7 +2109,7 @@ def _refuse_markdown(root_top: Path, lanes_: list[_Lane]) -> None:
                                 f"in {lane.top} and was stopped. Nothing was committed: re-run "
                                 f"lane land, or lint the pages by hand.", 2) from None
             if res.returncode:
-                failed.append(_tail(res.stdout + res.stderr))
+                failed.append(_block(res.stdout + res.stderr))
         if failed:
             raise LandError(f"the staged markdown in {lane.top} fails markdownlint, which the "
                             f"commit's markdown lane would refuse. Nothing was committed:\n"
@@ -2119,6 +2179,7 @@ def _resume(root: Path, worktrees: list[Path], units: list[str], author: str | N
     return _steps(root_top, lanes_, record, author or record.get("author"), price)
 
 
+@outside_text.printing
 def land(root: Path | str, worktrees: list[Path | str] | Path | str | None, units: list[str],
          author: str | None = None, price=None, resume: bool = False, question=None) -> int:
     """Land the lanes of one or several builders' worktrees as one commit, or with `resume`
@@ -2189,7 +2250,8 @@ def _brief_of(root: Path, unit: str, verdict: Path | None = None,
         except OSError:
             why = ""
         if why.strip():
-            raise LandError(f"no QA brief at {rel}: {why.strip()}. A verdict is recorded only "
+            why = why.strip() + ("\n" if why.rstrip().endswith("```") else ". ")
+            raise LandError(f"no QA brief at {rel}: {why}A verdict is recorded only "
                             f"against the brief of the unit's latest landing, so nothing was "
                             f"recorded: land {unit} again with its self-check handed in, and "
                             f"that landing writes the brief", 2) from None
@@ -2358,7 +2420,7 @@ def _accept(root: Path, unit: str, verdict: Path, reviewer: str, author: str | N
                   "--reviewer", reviewer, "--author", author, "--brief", fp, "--tier", tier, *models, timeout=CRITIC_TIMEOUT)
     if rec.returncode:
         raise LandError(f"`critic.py record` exited {rec.returncode}, so {unit} was not moved:"
-                        f"\n{_tail(rec.stderr + rec.stdout)}"
+                        f"\n{_block(rec.stderr + rec.stdout)}"
                         + ("\nrecord the verdict by hand with `critic.py record --author-model "
                            "<id> --reviewer-model <id>`" if "--author-model" in rec.stderr else ""),
                         rec.returncode)
@@ -2366,7 +2428,7 @@ def _accept(root: Path, unit: str, verdict: Path, reviewer: str, author: str | N
                     rec.stdout, re.M)
     if not row:
         raise LandError(f"`critic.py record` printed no recorded row, so {unit} was not "
-                        f"moved:\n{_tail(rec.stdout)}")
+                        f"moved:\n{_block(rec.stdout)}")
     rnd = row.group(2) or "UNKNOWN"
     # A verdict can be recorded with a caveat (taken against an earlier scope, say). Nothing
     # later reads record's output, so every warning it printed is passed on here.
@@ -2375,8 +2437,9 @@ def _accept(root: Path, unit: str, verdict: Path, reviewer: str, author: str | N
             _say(f"  critic.py record: {line.strip()}", err=True)
     if row.group(1) == critic.REJECT:
         _say(f"{unit}: REJECT recorded, round {rnd}; nothing was moved")
-        for item in _blocking(said) or ["no finding is marked BLOCKING"]:
-            _say(f"  {item}")
+        found = _blocking(said)
+        _say(outside_text.block("\n".join(f"  {item}" for item in found)) if found
+             else "  no finding is marked BLOCKING")
         carried = re.search(re.escape(critic.CARRIED_REASON) + r": (\S+)", rec.stdout)
         if carried:
             _say(f"  {unit} {critic.CARRIED_REASON}: {carried.group(1)} carries it")
@@ -2429,13 +2492,12 @@ def _accept(root: Path, unit: str, verdict: Path, reviewer: str, author: str | N
         # passing criteria, with no `Gap hold` field written
         _say(f"{unit}: {len(gaps)} [gap] finding(s) owed, recorded on its APPROVE and not held "
              f"(review.gap_hold is off):")
-        for gap in gaps:
-            _say(f"  [gap] {gap}")
+        _say(outside_text.block("\n".join(f"  [gap] {gap}" for gap in gaps)))
         _say_gap_route(root, unit)
     ran = _script(root, "verify_ac.py", "run", "--id", unit, "--timeout", str(timeout))
     if ran.returncode:
         _say(f"{unit}: NOT moved to {target}: `verify_ac.py run` exited {ran.returncode}, so a "
-             f"criterion is not green:\n{_tail(ran.stdout + ran.stderr)}", err=True)
+             f"criterion is not green:\n{_block(ran.stdout + ran.stderr)}", err=True)
         return 1
     return _move_and_return(root, unit, target, rnd, timeout, passthrough)
 
@@ -2449,7 +2511,7 @@ def _move_and_return(root: Path, unit: str, target: str, rnd: str, timeout: int,
         moved = _script(root, "transition.py", "set", "--id", unit, "--status", target)
         if moved.returncode:
             _say(f"{unit}: NOT moved to {target}: `transition.py set` exited {moved.returncode}:"
-                 f"\n{_tail(moved.stderr + moved.stdout)}\nThe verdict is recorded and the "
+                 f"\n{_block(moved.stderr + moved.stdout)}\nThe verdict is recorded and the "
                  f"criteria are green: {_finish_by_hand(unit, target, rnd, timeout, passthrough)}"
                  f", as this command would have", err=True)
             return 1
@@ -2462,6 +2524,7 @@ def _move_and_return(root: Path, unit: str, target: str, rnd: str, timeout: int,
     return 1 if back.returncode else 0
 
 
+@outside_text.printing
 def accept(root: Path | str, unit: str | None, verdict: Path | str | None,
            reviewer: str | None, terminal: dict[str, str], author: str | None = None,
            timeout: int = 300, passthrough: list[str] | None = None,
@@ -2611,18 +2674,17 @@ def _hold_gaps(root: Path, unit: str, target: str, gaps: list[str],
     sha = head.stdout.strip()
     if head.returncode or not _SHA.fullmatch(sha):
         _say(f"{unit}: NOT moved to {target}, and its gap hold was not written: git could not "
-             f"read HEAD ({_tail(head.stderr) or 'no output'})", err=True)
+             f"read HEAD ({_inline(head.stderr) or 'no output'})", err=True)
         return 1
     put = _script(root, "transition.py", "annotate", "--id", unit, "--field", GAP_HOLD,
                   "--value", f"{GAP_OPEN} {sha}")
     if put.returncode:
         _say(f"{unit}: NOT moved to {target}, and its gap hold was not written: `transition.py "
-             f"annotate` exited {put.returncode}:\n{_tail(put.stderr + put.stdout)}", err=True)
+             f"annotate` exited {put.returncode}:\n{_block(put.stderr + put.stdout)}", err=True)
         return 1
     _say(f"{unit}: NOT moved to {target}: its APPROVE holds {len(gaps)} [gap] finding(s), the "
          f"builder's to fix inside the unit:")
-    for gap in gaps:
-        _say(f"  [gap] {gap}")
+    _say(outside_text.block("\n".join(f"  [gap] {gap}" for gap in gaps)))
     _say_gap_route(root, unit)
     close = shlex.join(["sprint.py", "lane", "accept", "--unit", unit, *passthrough])
     _say(f"Once a commit naming {unit} that fixes them has landed, run:\n  {close}\nIt moves "
@@ -2644,7 +2706,7 @@ def _closing_commits(root: Path, unit: str, head: str) -> tuple[list[str], list[
     log = _run_git(root, "-c", "core.quotePath=false", "log", "--no-renames", "--name-only",
                    "--format=%x00%H", f"{head}..HEAD")
     if log.returncode:
-        raise LandError(f"git could not list {head[:12]}..HEAD ({_tail(log.stderr)}), so "
+        raise LandError(f"git could not list {head[:12]}..HEAD ({_inline(log.stderr)}), so "
                         f"nothing was moved", 1)
     found = sdlc_md.find_by_id(root, unit)
     keys = engagement_floor.declared_keys(root, sdlc_md.read_text_safe(Path(found[0])) or "")
@@ -2658,6 +2720,7 @@ def _closing_commits(root: Path, unit: str, head: str) -> tuple[list[str], list[
     return shas, bare
 
 
+@outside_text.printing
 def close_gaps(root: Path | str, unit: str | None, terminal: dict[str, str], timeout: int = 300,
                passthrough: list[str] | None = None, unspecified=None) -> int:
     """`lane accept --unit` with no `--verdict`: move a unit held for its [gap] findings once a
@@ -2749,13 +2812,13 @@ def _close_gaps(root: Path, unit: str, terminal: dict[str, str], timeout: int,
     ran = _script(root, "verify_ac.py", "run", "--id", unit, "--timeout", str(timeout))
     if ran.returncode:
         _say(f"{unit}: NOT moved to {target}: `verify_ac.py run` exited {ran.returncode}, so a "
-             f"criterion is not green:\n{_tail(ran.stdout + ran.stderr)}", err=True)
+             f"criterion is not green:\n{_block(ran.stdout + ran.stderr)}", err=True)
         return 1
     put = _script(root, "transition.py", "annotate", "--id", unit, "--field", GAP_HOLD,
                   "--value", f"{GAP_CLOSED} {shas[0]}")
     if put.returncode:
         _say(f"{unit}: NOT moved to {target}: `transition.py annotate` exited "
-             f"{put.returncode}:\n{_tail(put.stderr + put.stdout)}", err=True)
+             f"{put.returncode}:\n{_block(put.stderr + put.stdout)}", err=True)
         return 1
     _say(f"{unit}: its [gap] findings closed by {shas[0][:12]}, with no review round")
     return _move_and_return(root, unit, target, rnd, timeout, passthrough, move=not done)
@@ -3035,7 +3098,7 @@ def _lane_worktree(root_top: Path, unit: str) -> Path:
             made = _run_git(root_top, "worktree", "add", "-q", str(path), name)
     if made.returncode:
         raise LandError(f"the lane worktree {path} could not be created: "
-                        f"{_tail(made.stderr)}", 2)
+                        f"{_inline(made.stderr)}", 2)
     return path.resolve()
 
 
@@ -3302,6 +3365,7 @@ def _text(raw) -> str:
     return raw.decode("utf-8", "replace") if isinstance(raw, bytes) else (raw or "")
 
 
+@outside_text.printing
 def run(root: Path | str, unit: str, harness: str, brief: str, model: str | None = None,
         worktree: Path | str | None = None, timeout: int = RUN_TIMEOUT,
         run_id: str | None = None, on_start=None, question=None, repair: bool = False) -> int:
@@ -3401,12 +3465,12 @@ def _run(root: Path, unit: str, harness: str, brief: str, model: str | None,
         _say(f"WARNING {unit}'s lane is unmetered ({usage.unmetered}): {usage.reason}; its "
              f"return records no priced cost", err=True)
         if stderr.strip():
-            _say(_tail(stderr), err=True)
+            _say(_block(stderr), err=True)
     if not_applied:
         _say(f"  effort: not applied - {not_applied}")
-    _say(f"  staged: {', '.join(staged) if staged else 'nothing'}")
+    _say(f"  staged: {outside_text.inline(', '.join(staged)) if staged else 'nothing'}")
     _say(f"  record: {rec_path}")
-    _say(f"  next: sprint.py lane land --worktree {wt} --units {unit}")
+    _say(f"  next: sprint.py lane land --worktree {shlex.quote(str(wt))} --units {unit}")
     return 1 if code != 0 else 0
 
 

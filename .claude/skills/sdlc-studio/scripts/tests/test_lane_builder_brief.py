@@ -193,6 +193,9 @@ class BuilderBriefTests(_Isolated):
                  if "-claims.json" in ln or "verify_ac.py" in ln]
         self.assertTrue(named and all("US0101" not in ln for ln in named), named)
 
+        page = "```external-text\n   Pages: docs/REPORT.json, docs/self-check record.md\n```"
+        self.assertEqual(sprint._hand_in_self_check(page, "US0102"), page, "a page's own name")
+
         stub = "STUB SELF-CHECK for {unit}\nsecond line of the stub"
         with unittest.mock.patch.object(
                 _live("critic"), "author_self_check", lambda _root, unit: stub.format(unit=unit)):

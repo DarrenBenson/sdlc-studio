@@ -60,6 +60,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -451,15 +452,15 @@ def brief(root: Path | str, card: Path | str, seat: str) -> str:
                       for f in check(root, path, owed=True)) or "  none"
     if fenced := outside_text.held(root):
         # the card under review is what is judged, so its name and what is said of it are data
-        found = outside_text.fence(f"CARD: {rel}\n{found}")
+        found = outside_text.fence(f"CARD: {shlex.quote(rel)}\n{found}")
     lines.append(found)
     lines += ["", say("A PASS is refused while a finding that blocks stands; a FAIL names each rule "
                       "it failed with --rule. Record the verdict:"),
               say("  python3 {rel} record "
                   "--card {card} --outcome pass|fail --reviewer \"{reviewer}\" [--rule <rule> ...] "
                   "[--run-by \"<who ran the review>\"]",
-                  rel=trusted(_rel(str(Path(__file__).resolve()), root), "place"),
-                  card=say("CARD") if fenced else rel,
+                  rel=trusted(shlex.quote(_rel(str(Path(__file__).resolve()), root)), "place"),
+                  card=say("CARD") if fenced else shlex.quote(rel),
                   reviewer=reviewer)]
     return "\n".join(lines)
 
@@ -607,12 +608,13 @@ def remedy(root: Path | str, card: Path | str, findings: list[dict] | None = Non
     passes a `blocking_findings` already read."""
     import persona_resolve  # noqa: PLC0415 - sibling; the seat roster
     root, path = Path(root).resolve(), Path(card).resolve()
-    script = _rel(str(Path(__file__).resolve()), root)
+    script = shlex.quote(_rel(str(Path(__file__).resolve()), root))
     rel = _rel(str(path), root)
+    arg = shlex.quote(rel)
     if findings is None:
         findings = check(root, evidence=blocks("persona-evidence"))
     if any(f["rule"] == NOT_UTF8 and Path(f["file"]) == path for f in findings):
-        return f"Run next: save {rel} as UTF-8, then python3 {script} check --card {rel}"
+        return f"Run next: save {rel} as UTF-8, then python3 {script} check --card {arg}"
     rules = [f for f in findings if f["severity"] == BLOCKS and Path(f["file"]) == path]
     own = _own_seat(root, path)
     others = [s for s in persona_resolve.seat_roster(root) if s != own]
@@ -627,7 +629,7 @@ def remedy(root: Path | str, card: Path | str, findings: list[dict] | None = Non
                               and f"line {f['line']}" not in f["message"] else "")
             + f" ({f['message']})" for f in rules)
         line = (f"Run next: fix {named} in {rel}, since a PASS cannot stand while a blocking "
-                f"rule fails, then python3 {script} check --card {rel}")
+                f"rule fails, then python3 {script} check --card {arg}")
         last = latest_review(root, path)
         if last is None or last["outcome"].upper() != "FAIL":
             return line
@@ -636,11 +638,11 @@ def remedy(root: Path | str, card: Path | str, findings: list[dict] | None = Non
             return (f"{line}; the {_held_seats(others)} seat cards are each held too: "
                     f"{_LIFT_ONE.format(script=script, rel=rel)}, as no other seat is clear "
                     "to review it yet")
-        return f"{line}, then python3 {script} brief --card {rel} --seat {seat}"
+        return f"{line}, then python3 {script} brief --card {arg} --seat {seat}"
     if seat is None:
         return (f"No other seat is clear to review it: the {_held_seats(others)} seat cards "
                 f"are each held too. {_sentence(_LIFT_ONE.format(script=script, rel=rel))}.")
-    return f"Run next: python3 {script} brief --card {rel} --seat {seat}"
+    return f"Run next: python3 {script} brief --card {arg} --seat {seat}"
 
 
 def refusal(root: Path | str, card: Path | str, held: list[dict]) -> str:

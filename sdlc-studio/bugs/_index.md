@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 9 |
+| Open | 10 |
 | In Progress | 0 |
 | Fixed | 1730 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2220** |
+| **Total** | **2221** |
 
 ## All Bugs
 
@@ -474,6 +474,7 @@
 | [BG2220](BG2220-a-seat-card-resolved-in-a-repository-with.md) | A seat card resolved in a repository with no workspace searches the whole history each time | Fixed | Low | 2026-12-24 | 2026-12-24 |
 | [BG2221](BG2221-us0178-s-second-criterion-still-asks-the-product.md) | US0178's second criterion still asks the product seat card to name Maya Okafor | Fixed | Low | 2026-12-24 | 2026-12-24 |
 | [BG2222](BG2222-a-ctrl-c-while-a-bounded-command-is.md) | A Ctrl-C while a bounded command is starting leaves that command running | Fixed | Low | 2026-12-24 | 2026-12-24 |
+| [BG2218](BG2218-a-saved-brief-for-a-second-seat-whose.md) | A saved brief for a second seat whose role holds a hyphen or a digit is no longer found | Open | Low | 2026-12-24 | -- |
 
 ## Archived Releases
 

@@ -172,7 +172,7 @@ class PushTests(unittest.TestCase):
 
     def test_dry_run_push_reports_without_calling_gh(self) -> None:
         with mock.patch.object(github_sync, "gh") as gh_mock:
-            rc = github_sync.main(["push", "--type", "cr", "--dry-run"])
+            rc = _said(["push", "--type", "cr", "--dry-run"])
             self.assertEqual(rc, 0)
             # Dry run should not call gh
             gh_mock.assert_not_called()
@@ -186,7 +186,7 @@ class PushTests(unittest.TestCase):
             return subprocess_result(0, "", "")
 
         with mock.patch.object(github_sync, "gh", side_effect=fake_gh):
-            rc = github_sync.main(["push", "--type", "cr"])
+            rc = _said(["push", "--type", "cr"], _GONE)
             self.assertEqual(rc, 0)
         # CR-0001 should now have a GitHub Issue field pointing at #55
         path = self.fixture.tmp / "sdlc-studio/change-requests/CR-0001-rate-limit.md"
@@ -220,7 +220,9 @@ class HardeningTests(unittest.TestCase):
         try:
             path = tmp / "state.json"
             path.write_text("{ not valid json", encoding="utf-8")
-            state = github_sync.load_state(path)
+            with contextlib.redirect_stderr(io.StringIO()) as err:
+                state = github_sync.load_state(path)
+            self.assertIn("is not valid JSON; starting from empty state", err.getvalue())
             self.assertEqual(state["version"], 1)
             self.assertEqual(state["mappings"], {})
         finally:
@@ -238,11 +240,35 @@ class HardeningTests(unittest.TestCase):
         os.chdir(fixture.tmp)
         try:
             with mock.patch.object(github_sync.shutil, "which", return_value=None):
-                rc = github_sync.main(["push", "--type", "cr"])
+                rc = _said(["push", "--type", "cr"], "error: gh CLI not on PATH. Install https://cli.github.com/")
             self.assertEqual(rc, 127)
         finally:
             os.chdir(cwd)
             fixture.cleanup()
+
+
+#: What a push says of the fixture's mapped issue where the stand-in for gh knows no issue.
+_GONE = "issue #42 not found via gh for CR-0002; skipping"
+
+
+#: How each line of a push's report starts.
+_REPORTS = ("[DRY] would create issue for ", "[DRY] would sync labels on issue #",
+            "[APL] created issue #", "[APL] adopted existing issue #", "[APL] synced labels on #",
+            "push: created=")
+
+
+def _said(argv: list[str], *said: str) -> int:
+    """`github_sync.main(argv)`'s exit code, its report taken. What it says on stderr is `said`,
+    one whole line to an entry and nothing else, and what it reports is made of the lines a push
+    is known to print, so a message nobody expects fails the test."""
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        rc = github_sync.main(argv)
+    lines = err.getvalue().splitlines()
+    assert lines == list(said), f"exit {rc}, on stderr: {lines}"
+    new = [ln for ln in out.getvalue().splitlines() if not ln.startswith(_REPORTS)]
+    assert not new, f"exit {rc}, a report line no test knows: {new}"
+    return rc
 
 
 def subprocess_result(returncode: int, stdout: str, stderr: str):
@@ -327,8 +353,9 @@ class GhIssueCreateTests(unittest.TestCase):
     def test_returns_none_on_failure(self) -> None:
         with mock.patch.object(
             github_sync, "gh", return_value=subprocess_result(1, "", "denied")
-        ):
+        ), contextlib.redirect_stderr(io.StringIO()) as err:
             self.assertIsNone(github_sync.gh_issue_create("t", "b", ["sdlc:cr"]))
+        self.assertIn("gh issue create failed: denied", err.getvalue())
 
     def test_each_label_passed_as_separate_flag(self) -> None:
         with mock.patch.object(
@@ -367,8 +394,9 @@ class GhIssueEditTests(unittest.TestCase):
     def test_returns_false_on_failure(self) -> None:
         with mock.patch.object(
             github_sync, "gh", return_value=subprocess_result(1, "", "nope")
-        ):
+        ), contextlib.redirect_stderr(io.StringIO()) as err:
             self.assertFalse(github_sync.gh_issue_edit(9, ["sdlc:cr"], []))
+        self.assertIn("gh issue edit failed for #9: nope", err.getvalue())
 
 
 class GhPrListMergedTests(unittest.TestCase):
@@ -553,7 +581,7 @@ class PushLabelSyncTests(unittest.TestCase):
             return subprocess_result(0, "", "")
 
         with mock.patch.object(github_sync, "gh", side_effect=fake_gh):
-            rc = github_sync.main(["push", "--type", "cr"])
+            rc = _said(["push", "--type", "cr"])
         self.assertEqual(rc, 0)
         # Desired labels for CR-0002: in-progress, P1, production-feedback.
         self.assertIn("sdlc:status:in-progress", captured["add"])
@@ -593,7 +621,7 @@ class PushLabelSyncTests(unittest.TestCase):
             return subprocess_result(0, "", "")
 
         with mock.patch.object(github_sync, "gh", side_effect=fake_gh):
-            rc = github_sync.main(["push", "--type", "cr"])
+            rc = _said(["push", "--type", "cr"])
         self.assertEqual(rc, 0)
         # The real invariant: the mapped, hash-matched CR-0002 (#42) is skipped entirely -
         # its labels are never edited.
@@ -609,7 +637,7 @@ class PushLabelSyncTests(unittest.TestCase):
             return subprocess_result(0, "", "")
 
         with mock.patch.object(github_sync, "gh", side_effect=fake_gh):
-            rc = github_sync.main(["push", "--type", "cr"])
+            rc = _said(["push", "--type", "cr"], _GONE)
         self.assertEqual(rc, 0)
         # CR-0002 mapping must not be written, since the edit never happened.
         state = github_sync.load_state(self._state_path())
@@ -624,7 +652,10 @@ class PushLabelSyncTests(unittest.TestCase):
             return subprocess_result(0, "", "")
 
         with mock.patch.object(github_sync, "gh", side_effect=fake_gh):
-            rc = github_sync.main(["push", "--type", "cr"])
+            rc = _said(["push", "--type", "cr"], "gh issue create failed: create failed",
+                       "failed to create issue for CR-0001",
+                       _GONE,
+                       "push: a gh call failed; last_push left unchanged")
         # BG0092: a gh failure must be signalled (non-zero) and must NOT stamp last_push -
         # the BG0064 pull fix, now on the push side.
         self.assertNotEqual(rc, 0)
@@ -644,7 +675,7 @@ class PushLabelSyncTests(unittest.TestCase):
             return subprocess_result(0, "", "")
 
         with mock.patch.object(github_sync, "gh", side_effect=fake_gh):
-            github_sync.main(["push", "--type", "cr"])
+            _said(["push", "--type", "cr"], _GONE)
         state = github_sync.load_state(self._state_path())
         self.assertIsNotNone(state["last_push"])
         self.assertEqual(state["mappings"]["CR-0001"]["issue"], 70)
@@ -656,7 +687,7 @@ class PushLabelSyncTests(unittest.TestCase):
 
     def test_dry_run_does_not_persist_state(self) -> None:
         with mock.patch.object(github_sync, "gh") as gh_mock:
-            github_sync.main(["push", "--type", "cr", "--dry-run"])
+            _said(["push", "--type", "cr", "--dry-run"])
             gh_mock.assert_not_called()
         # No state file written on a dry run.
         self.assertFalse(self._state_path().exists())
@@ -1091,15 +1122,19 @@ class SecretPushTests(unittest.TestCase):
             return subprocess_result(0, "", "")
         return fake_gh, created
 
+    @staticmethod
+    def _refused(where: str) -> str:
+        """The whole refusal, in which each secret is shown by its kind, first letters and length."""
+        return (f"REFUSED CR-0003: 2 secret-shaped token(s) would be pushed to a {where} repo "
+                f"[github-token=ghp_***(len=42), aws-access-key=AKIA***(len=20)] - remove the secret "
+                f"or pass --allow-secrets for a confirmed-private target")
+
     def test_public_target_refuses_secret_record(self) -> None:
         fake_gh, created = self._gh("PUBLIC")
         with mock.patch.object(github_sync, "gh", side_effect=fake_gh):
-            buf = io.StringIO()
-            with contextlib.redirect_stderr(buf):
-                rc = github_sync.main(["push", "--type", "cr"])
+            rc = _said(["push", "--type", "cr"], _GONE, self._refused("public"))
         self.assertEqual(rc, 1)                                   # non-zero: something blocked
-        self.assertIn("REFUSED CR-0003", buf.getvalue())
-        self.assertNotIn(_FAKE_AWS, buf.getvalue())               # redacted in the message
+        self.assertNotIn(_FAKE_AWS, self._refused("public"))      # redacted in the message
         # no issue was created for the leaking CR
         self.assertFalse(any(("issue", "create") == a[:2] for a in created if "CR-0003" in str(a))
                          or any("CR-0003" in str(a) for a in created))
@@ -1107,16 +1142,13 @@ class SecretPushTests(unittest.TestCase):
     def test_unknown_visibility_also_refuses(self) -> None:
         fake_gh, _ = self._gh("")                                 # gh returns blank -> None
         with mock.patch.object(github_sync, "gh", side_effect=fake_gh):
-            buf = io.StringIO()
-            with contextlib.redirect_stderr(buf):
-                rc = github_sync.main(["push", "--type", "cr"])
+            rc = _said(["push", "--type", "cr"], _GONE, self._refused("unknown-visibility"))
         self.assertEqual(rc, 1)
-        self.assertIn("unknown-visibility", buf.getvalue())
 
     def test_private_target_allows_secret_record(self) -> None:
         fake_gh, created = self._gh("PRIVATE")
         with mock.patch.object(github_sync, "gh", side_effect=fake_gh):
-            rc = github_sync.main(["push", "--type", "cr"])
+            rc = _said(["push", "--type", "cr"], _GONE)
         self.assertEqual(rc, 0)                                   # private is safe
         self.assertTrue(any(a[:2] == ("issue", "create") for a in created))
 
@@ -1132,7 +1164,7 @@ class SecretPushTests(unittest.TestCase):
             return subprocess_result(0, "PUBLIC\n", "")
 
         with mock.patch.object(github_sync, "gh", side_effect=fake_gh):
-            rc = github_sync.main(["push", "--type", "cr", "--allow-secrets"])
+            rc = _said(["push", "--type", "cr", "--allow-secrets"], _GONE)
         self.assertEqual(rc, 0)
         # --allow-secrets skips the scan, so visibility is never consulted
         self.assertFalse(any(a[:2] == ("repo", "view") for a in all_calls))
@@ -1169,7 +1201,7 @@ class AdoptExistingIssueTests(unittest.TestCase):
             return subprocess_result(0, "", "")
 
         with mock.patch.object(github_sync, "gh", side_effect=fake_gh):
-            rc = github_sync.main(["push", "--type", "cr"])
+            rc = _said(["push", "--type", "cr"], _GONE)
         self.assertEqual(rc, 0)
         self.assertEqual(created_calls, [], "push created a duplicate instead of adopting")
         # CR-0001 now points at the adopted #77, not a new issue

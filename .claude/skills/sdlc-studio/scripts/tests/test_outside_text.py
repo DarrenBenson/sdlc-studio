@@ -9,6 +9,8 @@ it, so a section that forgot to say what it is comes out as data.
 from __future__ import annotations
 
 import ast
+import contextlib
+import io
 import os
 import re
 import shutil
@@ -116,12 +118,13 @@ class HistoryTests(unittest.TestCase):
         """What `held` answers, and the commits it searched for the answer."""
         real, asked = outside_text._searched, []
         with mock.patch.object(outside_text, "_searched", side_effect=lambda r, commits: (
-                asked.append(commits), real(r, commits))[1]):
+                asked.append(commits), real(r, commits))[1]), contextlib.redirect_stderr(io.StringIO()):
             return outside_text.held(root), asked
 
     def test_a_linked_worktree_starts_from_its_main_checkouts_answer(self) -> None:
         """BG2195. MUTANTS: the main checkout is not asked; the lent answer is not kept, so it
-        goes when the main checkout moves on; a stamp the main checkout found is not passed on.
+        goes when the main checkout moves on. A stamp the main checkout found is remembered for
+        every worktree, so there none searches.
         Control: a clone, which is no worktree, searches its history whole."""
         for name, stamped in (("never", False), ("did", True)):
             for at in ("", "app"):
@@ -135,10 +138,10 @@ class HistoryTests(unittest.TestCase):
                     self.assertEqual((stamped, []), self._commits_searched(tree / at))
                     _git(top, "checkout", "-q", "--orphan", "other")
                     _commit(top, "another history")
-                    self._held(root, False)
+                    self._held(root, stamped)
                     _commit(tree, "more")
                     head = _git(tree, "rev-parse", "HEAD")
-                    self.assertEqual((stamped, [f"{first}..{head}"]),
+                    self.assertEqual((stamped, [] if stamped else [f"{first}..{head}"]),
                                      self._commits_searched(tree / at))
                     clone = self.top / f"{name}{at}-clone"
                     _git(top, "clone", "-q", "-b", "main", str(top), str(clone))
@@ -153,7 +156,7 @@ class HistoryTests(unittest.TestCase):
             (top / "sdlc-studio" / ".local").write_text("", encoding="utf-8")
             (top / "src").mkdir()
             head = _git(top, "rev-parse", "HEAD")
-            for root, want in ((top / "src", False), (top, stamped)):
+            for root, want in ((top / "src", stamped), (top, stamped)):
                 with self.subTest(name=name, root=root.name):
                     self.assertEqual((want, [head]), self._commits_searched(root))
                     self.assertEqual((want, []), self._commits_searched(root))
@@ -163,15 +166,15 @@ class HistoryTests(unittest.TestCase):
                     said = subprocess.run([sys.executable, "-c", ask, str(SCRIPTS), str(root)],
                                           capture_output=True, text=True, check=True).stdout
                     self.assertEqual([head], said.split())
-        _write(top, ASK, STAMPED)
-        later = _commit(top, "docs: take another request in")
-        (top / ASK).unlink()
-        last = _commit(top, "docs: drop it")
-        self.assertNotEqual(later, last)
-        self.assertEqual((True, [f"{head}..{last}"]), self._commits_searched(top))
+        top = self.top / "never"
         _git(top, "checkout", "-q", "--orphan", "other")
         other = _commit(top, "docs: another history")
         self.assertEqual((False, [other]), self._commits_searched(top))
+        _write(top, ASK, STAMPED)
+        _commit(top, "docs: take another request in")
+        (top / ASK).unlink()
+        last = _commit(top, "docs: drop it")
+        self.assertEqual((True, [f"{other}..{last}"]), self._commits_searched(top))
 
     def test_an_answer_that_does_not_cover_the_history_is_not_taken(self) -> None:
         """BG2195. MUTANTS: an answer kept by another search is taken, from the project's own file
@@ -181,13 +184,11 @@ class HistoryTests(unittest.TestCase):
         tree = self.top / "tree"
         _git(root, "worktree", "add", "-q", "--detach", str(tree))
         kept = root / outside_text.CACHE_REL
-        for said in ('{"head": "%s", "dirs": []}' % head,
-                     '{"head": "%s", "dirs": [], "search": "another"}' % head, "[]"):
+        for said in ('{"head": "%s"}' % head, '{"head": "%s", "search": "another"}' % head):
             kept.parent.mkdir(exist_ok=True)
             for project in (tree, root):
                 kept.write_text(said, encoding="utf-8")
-                if said != "[]" or project is tree:
-                    self.assertEqual((False, [head]), self._commits_searched(project), said)
+                self.assertEqual((False, [head]), self._commits_searched(project), said)
             (tree / outside_text.CACHE_REL).unlink()
         kept.unlink()
         _commit(root, "more")
@@ -235,7 +236,8 @@ class HistoryTests(unittest.TestCase):
             self.assertTrue(outside_text.held(new))
 
     def test_a_stamp_only_a_merge_holds_is_found(self) -> None:
-        """MUTANT: the search without `-m`, which shows no diff of a merge commit."""
+        """MUTANT: the search without `-m`, which shows no diff of a merge commit, or obeying
+        `log.diffMerges`, which can turn that off."""
         root = self._repo()
         base = _git(root, "rev-parse", "HEAD")
         clean = _git(root, "rev-parse", "HEAD^{tree}")
@@ -253,6 +255,79 @@ class HistoryTests(unittest.TestCase):
         _git(root, "reset", "-q", "--hard", merged)
         self.assertEqual(_git(root, "log", "--no-merges", "--format=%s", "--", ASK), "")
         self._held(root, True)
+        for shown in ("off", "first-parent", "combined"):
+            _git(root, "config", "log.diffMerges", shown)
+            shutil.rmtree(root / "sdlc-studio/.local")
+            self._held(root, True, shown)
+
+    def test_a_merged_side_that_changed_nothing_in_the_end_is_searched(self) -> None:
+        """A stamp that came and went on main while a branch was open, and the branch then merged,
+        under each way git can be set to show a merge. MUTANT: neither `-m` nor `--full-history`,
+        so that git leaves the merged side out."""
+        for n, shown in enumerate(("", "combined", "dense-combined", "off", "first-parent")):
+            root = self._repo(f"merge{n}")
+            _git(root, "checkout", "-q", "-b", "feature")
+            _write(root, "src/x.py", "x = 1\n")
+            _commit(root, "feat: x")
+            _git(root, "checkout", "-q", "main")
+            _write(root, ASK, STAMPED)
+            _commit(root, "docs: take a request in")
+            (root / ASK).unlink()
+            _commit(root, "docs: drop the request")
+            _git(root, "checkout", "-q", "feature")
+            _git(root, "merge", "-q", "--no-edit", "main")
+            if shown:
+                _git(root, "config", "log.diffMerges", shown)
+            _git(root, "config", "diff.relative", "true")
+            self._held(root, True, shown)
+
+    def test_the_worktrees_of_a_submodule_share_what_one_of_them_saw(self) -> None:
+        inner = self._repo("inner")
+        outer = self._repo("outer")
+        _git(outer, "-c", "protocol.file.allow=always", "submodule", "add", "-q", str(inner), "sub")
+        made, tree = outer / "sub", self.top / "tree"
+        _git(made, "worktree", "add", "-q", "--detach", str(tree))
+        self._held(tree, False, "control: no stamp anywhere")
+        _write(made, ASK, STAMPED)
+        self.assertTrue(outside_text.held(made))
+        self._held(tree, True)
+
+    def test_a_merge_not_yet_committed_is_searched(self) -> None:
+        """MUTANT: only HEAD's own history is asked."""
+        root = self._repo()
+        _git(root, "checkout", "-q", "-b", "theirs")
+        _write(root, ASK, STAMPED)
+        _commit(root, "docs: take a request in")
+        (root / ASK).unlink()
+        _commit(root, "docs: drop the request")
+        _git(root, "checkout", "-q", "main")
+        self._held(root, False, "control: the branch is not merged")
+        _git(root, "merge", "-q", "--no-ff", "--no-commit", "theirs")
+        self._held(root, True)
+
+    def test_an_editors_side_file_is_no_reason_to_fence(self) -> None:
+        root = self._repo()
+        (root / "sdlc-studio/stories/.#US0001-x.md").symlink_to("user@host.1")
+        (root / "sdlc-studio/stories/._US0001-x.md").write_bytes(b"\x00\x05\xff\xfe")
+        self._held(root, False)
+        (root / "sdlc-studio/stories/US0002-x.md").symlink_to("nowhere")
+        self._held(root, True, "control: a link that is an artefact")
+
+    def test_a_bare_repository_named_dot_git_shares_its_worktrees(self) -> None:
+        self._repo("seed")
+        home = self.top / "home"
+        home.mkdir()
+        _git(self.top, "clone", "-q", "--bare", "seed", str(home / ".git"))
+        for name in ("one", "two"):
+            _git(home, "--git-dir=.git", "worktree", "add", "-q", "--detach", str(home / name))
+        self._held(home / "two", False, "control: no stamp anywhere")
+        _write(home / "one", ASK, STAMPED)
+        bare = home / ".git"        # as `git sparse-checkout set` leaves it: core.bare apart
+        _git(bare, "config", "extensions.worktreeConfig", "true")
+        _git(bare, "config", "--file", str(bare / "config.worktree"), "core.bare", "true")
+        _git(bare, "config", "--file", str(bare / "config"), "--unset", "core.bare")
+        self.assertTrue(outside_text.held(home / "one"))
+        self._held(home / "two", True)
 
     def test_a_version_git_cannot_read_reads_as_yes(self) -> None:
         """MUTANT: an unreadable version is passed over."""
@@ -274,6 +349,10 @@ class HistoryTests(unittest.TestCase):
         self._held(root, True)
         never = self._repo("never")
         _commit(never)
+        _git(never, "replace", "--graft", "HEAD")       # it could join a history to this one
+        self._held(never, True)
+        _git(never, "replace", "-d", _git(never, "rev-parse", "HEAD"))
+        shutil.rmtree(never / "sdlc-studio/.local", ignore_errors=True)
         grafts = never / ".git/info/grafts"
         grafts.parent.mkdir(exist_ok=True)
         grafts.write_text(_git(never, "rev-parse", "HEAD") + "\n", encoding="utf-8")
@@ -285,9 +364,11 @@ class HistoryTests(unittest.TestCase):
             _git(never, "clone", "-q", "--depth", depth, never.as_uri(), str(clone))
             self._held(clone, held, depth)
 
-    def test_a_workspace_that_moved_keeps_its_history_and_another_projects_is_not_its(self) -> None:
-        """MUTANTS: only the workspace's present path is searched; a neighbour still in the
-        repository counts; a folder called `skills` is taken for an installed skill."""
+    def test_a_stamp_in_any_workspace_of_the_repository_counts(self) -> None:
+        """A workspace moves and is copied, so which of two a text came from nobody can say.
+        MUTANTS: only the workspace's present path is searched; the first `sdlc-studio/` of a path
+        is taken for the workspace; a folder called `skills` is taken for an installed skill, or
+        an installed skill for a workspace."""
         moved = self._repo("moved", at="app", stamped=True)
         (moved.parent / "web").mkdir()
         _git(moved.parent, "mv", "app/sdlc-studio", "web/sdlc-studio")
@@ -299,8 +380,10 @@ class HistoryTests(unittest.TestCase):
             _write(near.parent, f"theirs/{OWN}", "# US0001: y\n")
             _write(near.parent, f"theirs/{ASK}", body) if body else path.unlink()
             _commit(near.parent)
-        self._held(near, False)
+        self._held(near, True)
         self._held(near.parent / "theirs", True)
+        self._held(self._repo("nested", at="sdlc-studio", stamped=True), True)
+        self._held(self._repo("kept", at=".claude/skills/sdlc-studio", stamped=True), True)
         self._held(self._repo("named", at="skills", stamped=True), True)
         skill = self._repo("skill")
         for body in (STAMPED, None):
@@ -308,6 +391,54 @@ class HistoryTests(unittest.TestCase):
             _write(skill, str(path.relative_to(skill)), body) if body else path.unlink()
             _commit(skill)
         self._held(skill, False)
+
+    def test_what_the_search_cannot_read_is_never_a_no(self) -> None:
+        """MUTANTS: a history version with a byte that is no text or with lone carriage returns is
+        missed; a workspace that is a repository of its own, or whose files a filter
+        rewrites, is searched as if HEAD's history told all."""
+        for n, body in enumerate((STAMPED.replace(" external", " \u00a3 external").encode("latin-1"),
+                                  STAMPED.replace("\n", "\r").encode())):
+            root = self._repo(f"odd{n}")
+            (root / ASK).parent.mkdir(parents=True, exist_ok=True)
+            (root / ASK).write_bytes(body)
+            _commit(root)
+            (root / ASK).unlink()
+            _commit(root)
+            self._held(root, True)
+        capital = self._repo("capital")
+        for body in (STAMPED, None):
+            path = capital / ASK.replace(".md", ".MD")
+            _write(capital, ASK.replace(".md", ".MD"), body) if body else path.unlink()
+            _commit(capital)
+        self._held(capital, True)
+        filtered = self._repo("filtered")
+        _write(filtered, ".gitattributes", "*.md filter=crypt\n")
+        self._held(filtered, True)
+        module = self._repo("module")
+        (module / "sdlc-studio/.git").write_text("gitdir: ../elsewhere\n", encoding="utf-8")
+        self._held(module, True)
+
+    def test_the_answer_is_the_same_whatever_git_settings_the_caller_has(self) -> None:
+        """MUTANTS: a hook's GIT_DIR, or pathspecs read literally, find nothing and a no is kept."""
+        root = self._repo("hook", at="app", stamped=True)
+        for name, value in (("GIT_DIR", str(root.parent / ".git")), ("GIT_LITERAL_PATHSPECS", "1")):
+            with mock.patch.dict(os.environ, {name: value}):
+                self._held(root, True)
+
+    def test_a_history_rewritten_after_it_was_seen_does_not_take_it_back(self) -> None:
+        root = self._repo("squash", stamped=True)
+        self.assertTrue(outside_text.held(root))
+        _git(root, "checkout", "-q", "--orphan", "clean")
+        _commit(root)
+        self.assertTrue(outside_text.held(root))
+
+    def test_a_memory_that_cannot_be_written_is_said(self) -> None:
+        root = self._repo("unwritable")
+        _write(root, ASK, STAMPED)
+        with mock.patch.object(Path, "touch", side_effect=PermissionError(13, "Permission denied")), \
+                mock.patch("sys.stderr") as err:
+            self.assertTrue(outside_text.held(root))
+        self.assertIn("could not be kept", "".join(str(c) for c in err.write.call_args_list))
 
     def test_a_workspace_read_through_a_link_or_not_readable_reads_as_yes(self) -> None:
         """MUTANTS: a link followed as if its target's history were this one's; a file or folder
@@ -355,6 +486,85 @@ class HistoryTests(unittest.TestCase):
                 for _ in range(2):
                     _commit(root)
                     self._held(root, True, root.name)
+
+    def test_a_stamp_in_bytes_the_tool_cannot_read_as_text_is_not_missed(self) -> None:
+        """BG2142. MUTANTS: a file that is not UTF-8 is passed over; one bad byte or another
+        encoding hides the stamp; a file nobody can decode is read as unstamped. Control: an
+        ordinary file in any script."""
+        bad = STAMPED.encode() + b"caf\xe9\n"
+        for n, (body, stamped) in enumerate((
+                (bad, True), (b"\xef\xbb\xbf" + STAMPED.encode(), True),
+                (STAMPED.encode("utf-16"), True), (STAMPED.encode("utf-16-le"), True),
+                (STAMPED.encode("utf-16-be"), True), (b"# CR0001: caf\xe9\n", None),
+                ("# CR0001: \u6307\u793a\n".encode(), False))):
+            for at in ("plain", "git"):
+                root = self._repo(f"{at}{n}") if at == "git" else self.top / f"{at}{n}"
+                _write(root, OWN, "# US0001: x\n")
+                _write(root, ASK, "")
+                (root / ASK).write_bytes(body)
+                self._held(root, stamped is not False, f"{at} {body!r}")
+                (root / ASK).write_text("# CR0001: ask\n", encoding="utf-8")
+                self._held(root, bool(stamped), f"{at} {body!r}, cleared")
+
+    def test_every_markdown_file_of_the_workspace_is_asked(self) -> None:
+        """BG2142. MUTANTS: only files the artefact walk lists are read; a stamp staged and then
+        cleared on disk is not seen."""
+        for n, rel in enumerate(("sdlc-studio/archive/2025/CR0001-ask.md", "sdlc-studio/inbox/ask.md",
+                                 "sdlc-studio/change-requests/_index.md", "sdlc-studio/ASK.MD")):
+            root = self._repo(f"r{n}")
+            _write(root, rel, STAMPED)
+            self._held(root, True, rel)
+        for name, commits in (("staged", True), ("unborn", False)):
+            root = self._repo(name) if commits else self.top / name
+            if not commits:
+                _write(root, OWN, "# US0001: x\n")
+                _git(root, "init", "-q")
+            self._held(root, False, name)
+            _write(root, ASK, STAMPED)
+            _git(root, "add", ASK)
+            (root / ASK).unlink()
+            self._held(root, True, name)
+
+    def test_a_worktree_knows_a_stamp_its_own_checkout_was_never_given(self) -> None:
+        """BG2142. MUTANTS: a linked worktree asks its own files alone, or keeps to itself that it
+        saw one."""
+        main = self._repo("main")
+        for n, place in enumerate(("main", "lane")):
+            lane = self.top / f"lane{n}"
+            _git(main, "worktree", "add", "-q", "--detach", str(lane))
+            self._held(lane, False)
+            at = main if place == "main" else lane
+            _write(at, ASK, STAMPED)
+            self._held(lane, True, place)
+            (at / ASK).unlink()
+            self._held(lane, True, place)
+            self._held(main, True, place)
+            (main / outside_text.SEEN_REL).unlink()
+
+    def test_the_worktrees_of_a_bare_repository_share_what_one_of_them_saw(self) -> None:
+        bare = self.top / "bare.git"
+        _git(self.top, "clone", "-q", "--bare", str(self._repo("first")), str(bare))
+        for name in ("wa", "wb"):
+            _git(bare, "worktree", "add", "-q", "-b", name, str(self.top / name))
+        self._held(self.top / "wb", False)
+        _write(self.top / "wa", ASK, STAMPED)
+        self.assertTrue(outside_text.held(self.top / "wa"))
+        (self.top / "wa" / ASK).unlink()
+        self.assertTrue(outside_text.held(self.top / "wb"))
+
+    def test_a_search_that_ends_late_does_not_forget_what_another_command_saw(self) -> None:
+        """BG2142. MUTANT: that a stamp was seen is kept in the file each search writes over."""
+        root = self._repo("race")
+        found = outside_text._searched
+
+        def meanwhile(*args):
+            _write(root, ASK, STAMPED)
+            self.assertTrue(outside_text.held(root))
+            (root / ASK).unlink()
+            return found(*args)
+        with mock.patch.object(outside_text, "_searched", side_effect=meanwhile):
+            outside_text._in_history(root)
+        self._held(root, True)
 
     def test_a_memory_that_cannot_be_read_reads_as_a_stamp_seen(self) -> None:
         """MUTANT: a damaged file is read as no answer kept."""

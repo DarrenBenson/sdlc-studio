@@ -2818,7 +2818,7 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
         parts.append(f"{len(blocked)} unproven AC(s) - verifier BLOCKED unrun by the "
                      f"trust boundary (story, or a request it delivers, stamped Provenance: external, or that "
                      f"request not here): {_elide(blocked)}; "
-                     f"pass --allow-external to run them once you trust the content")
+                     f"whether to trust their text and run them is the operator's decision")
     # The criteria that actually PASSED. `executable` is everything that ran, failures
     # included, so it is the green figure ONLY where nothing failed. The first repair of the
     # exclusion-only PASS printed `executable` on a branch that is non-empty by construction

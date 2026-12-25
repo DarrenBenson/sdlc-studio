@@ -4003,7 +4003,7 @@ def _fenced_lane_brief_text(brief: dict) -> str:
     lines += _lane_seat_lines(brief)
     facts = _trd_lines(brief)
     lines.append(say("TRD constraints on the components this unit touches: in the fenced block.")
-                 if facts else TRD_NO_CONSTRAINTS)
+                 if facts else say(TRD_NO_CONSTRAINTS))
     for seam in brief.get("seams") or []:
         other = ", ".join(u for u in seam["units"] if u != uid)
         owned = (say("owned by {owners}", owners=', '.join(seam['owners'])) if seam.get("owners")
@@ -4342,8 +4342,12 @@ def _hand_in_self_check(text: str | None, uid: str) -> str | None:
                     mutants=trusted(mutants, "place")))
     names = {"CLAIMS.json": claims.rsplit("/", 1)[-1], "MUTANTS.json": mutants.rsplit("/", 1)[-1],
              "REPORT.json": report}
-    out = []
+    out, fence = [], None
     for ln in text.splitlines():
+        fence, edge = sdlc_md.fence_step(ln.strip(), fence)
+        if fence is not None or edge:       # the project's own words, a page's name among them
+            out.append(ln)
+            continue
         if "self-check record" in ln:
             out.append(note)
             continue
@@ -4522,25 +4526,28 @@ def _lane_builder_commands(uid: str, affects: list[str], points: int | None = No
               say("  Claim-surface rules: a claim from each changelog fragment in the block below is "
                   "required; a .py path is never a claim surface.")),
              say("  Before handing back, stage your changes and run `python3 "
-                 "{skill_root}/gate.py --root . --suite-decision --staged`, the "
+                 "{gate} --root . --suite-decision --staged`, the "
                  "commit hook's own selection: run every module it selects, not only the unit's "
-                 "own.", skill_root=trusted(SKILL_ROOT / 'scripts', "place"))]
-    add = say("    git add -- {paths}", paths=' '.join(shlex.quote(p) for p in affects))
+                 "own.", gate=trusted(shlex.quote(str(SKILL_ROOT / 'scripts' / 'gate.py')), "place"))]
+    named = ' '.join(shlex.quote(p) for p in affects)
+    add = say("    git add -- {paths}", paths=named)
+    how = (say(", writing `git add --` yourself with the paths to stage in the block below, each "
+               "one argument") if outside else "")
     pages = [p for p in optional if p not in critic.CLAIM_SURFACES]
     staged = [outside_text.fence([
         *(f"{label}: {', '.join(paths)}" for label, paths in
           (("Changelog fragments", required[1:]), ("Pages", pages), ("Test files", tests)) if paths),
-        outside_text.plain(add).strip()], outside.get("sources"))] if outside else [add]
+        f"Paths to stage, shell-quoted: {named}"], outside.get("sources"))] if outside else [add]
     if not affects:
         lines.append(say("  Stage: {uid} declares no Affects, so there is no path to stage - "
                          "declare them first.", uid=uid))
     elif main_checkout:
-        lines += [say("  Stage exactly the Affects above in the main checkout, and stop - `sprint "
-                      "lane land` lands only a worktree, so the orchestrator commits them, with "
-                      "{uid} in the commit subject:", uid=uid), *staged]
+        lines += [say("  Stage exactly the Affects above in the main checkout{how}, and stop - "
+                      "`sprint lane land` lands only a worktree, so the orchestrator commits them, "
+                      "with {uid} in the commit subject:", uid=uid, how=how), *staged]
     else:
-        lines += [say("  Stage exactly the Affects above, and stop - `sprint lane land` commits "
-                      "them, with {uid} in the commit subject:", uid=uid), *staged]
+        lines += [say("  Stage exactly the Affects above{how}, and stop - `sprint lane land` "
+                      "commits them, with {uid} in the commit subject:", uid=uid, how=how), *staged]
     if main_checkout:
         return [*lines, say("  Do not commit and do not record the self-check: the orchestrator "
                             "commits from {lane_hand_in}/ and records it.",
@@ -5399,7 +5406,7 @@ def run_opened_line(state: dict, appetite: dict) -> str:
     DISTINCT labels, so a reader never reads `rung=done` as their Sprint Goal failing to take and
     re-plan against an already-open run. The Sprint Goal is shown as set (quoted) or stated unset;
     the rung is labelled `rung`, never the bare `goal=` that read as either."""
-    sprint_goal = (state.get("sprint_goal") or "").strip()
+    sprint_goal = sdlc_md.one_line((state.get("sprint_goal") or "").strip())
     goal_field = f'sprint-goal="{sprint_goal}"' if sprint_goal else "sprint-goal=unset"
     return (f"opened run {state['run_id']} (rung={state.get('goal') or 'unset'}, {goal_field}, "
             f"appetite {appetite['minutes']:g}min/{appetite['units']}units)")
@@ -6821,7 +6828,7 @@ def cmd_goal_verdict(args: argparse.Namespace) -> int:
               "review", file=sys.stderr)
         return 2
     run_state.record_goal_verdict(args.root, verdict, note)
-    print(f"sprint goal verdict recorded: {verdict} - {note}")
+    print(f"sprint goal verdict recorded: {verdict} - {sdlc_md.shown(note)}")
     return 0
 
 
@@ -11077,7 +11084,7 @@ def cmd_batch(args: argparse.Namespace) -> int:
     if getattr(args, "format", "text") == "json":
         print(json.dumps({"batch": state.get("batch") or [], "change": change}, indent=2))
     elif action == "drop":
-        print(f"dropped {change['id']} from the batch (reason: {change['reason']}); "
+        print(f"dropped {change['id']} from the batch (reason: {sdlc_md.shown(change['reason'])}); "
               f"batch is now {len(state.get('batch') or [])} unit(s). The done-gate no longer "
               f"demands it - this is not Deferred, which would leave it gated.")
     else:
@@ -12314,8 +12321,7 @@ def _saved_brief(root, uid: str, seat: str) -> tuple[str | None, str | None]:
     other seat's is at `<unit>-<seat>-seat.txt`. A brief counts only when its file exists, names
     `seat`, and names a verdict file not yet written."""
     from lib import drive, lanes  # noqa: PLC0415 - only the review dispatch needs them
-    base = Path(root) / lanes.BRIEFS
-    for path in [base / f"{uid}-qa.txt", *sorted(base.glob(f"{uid}-*-seat.txt"))]:
+    for path in lanes.saved_briefs(Path(root), uid):
         text = sdlc_md.read_text_safe(path)
         named = _BRIEF_SEAT_RE.search(text or "")
         verdict = drive._verdict_file(text)  # noqa: SLF001 - the one reader of a brief's verdict path
@@ -12425,6 +12431,7 @@ def review_batches(root, units: list[str]) -> list[dict]:
 def review_dispatch_text(root, batches: list[dict]) -> str:
     """`review_batches` as `sprint lane review` prints it. In a project that holds text from
     outside it an author's name, which the self-check records as given, is in a fence."""
+    from lib import lanes  # noqa: PLC0415 - only the review dispatch needs it
     held = outside_text.held(root)
     count = sum(len(b["units"]) for b in batches)
     lines = [say("review dispatch: {batches} reviewer(s) for {count} unit(s); a reviewer takes "
@@ -12449,9 +12456,15 @@ def review_dispatch_text(root, batches: list[dict]) -> str:
                    outside_text.fence(authors)] if held else
                   [say("  the reviewer must be none of: {authors}", authors=authors)])
         for r in rows:
-            nobrief = (say("NOT SAVED (see the seats below)") if r["seats"]
-                       else say("none owed") if r["seats"] == [] else
-                       say("NOT WRITTEN (`lane land` writes it)"))
+            if held and r["brief"] and not r["seats"] and not lanes.fenced_brief(
+                    Path(root), r["unit"], sdlc_md.read_text_safe(Path(root) / r["brief"]) or ""):
+                # answered before the project held outside text, so it was not cut again
+                r = {**r, "brief": None, "verdict": None}
+                nobrief = say("ANSWERED ALREADY, so hand it to nobody")
+            else:
+                nobrief = (say("NOT SAVED (see the seats below)") if r["seats"]
+                           else say("none owed") if r["seats"] == [] else
+                           say("NOT WRITTEN (`lane land` writes it)"))
             lines.append(say("  {unit}: brief {brief}; verdict file {verdict}; record it against "
                              "its own author ({author})", unit=r["unit"],
                              brief=trusted(r["brief"], "place") if r["brief"] else nobrief,
@@ -12819,16 +12832,17 @@ def cmd_lane(args: argparse.Namespace) -> int:
         print(json.dumps(results, indent=2))
     else:
         for res in results:
-            _print_lane_return(res)
+            _print_lane_return(root, res)
     return 1 if any(r["outcome"] == "blocked" for r in results) else 0
 
 
-def _print_lane_return(res: dict) -> None:
+def _print_lane_return(root: Path | str, res: dict) -> None:
     """One unit's `lane return`, in text. A BLOCKED return prints every line: each criterion's
     state with its output, each proof obligation and the reason, the whole case for the block.
     A return that is not blocked prints at most two lines: the outcome with each criterion's
     state, then the recorded totals, costs, proof and reason joined on one line, so a caller
-    needs no `tail` to read it."""
+    needs no `tail` to read it. In a project that holds outside text all but the outcome and the
+    states is in a fence: the criteria, their output and the evidence can quote anybody."""
     said: list[str] = []
     for priced in res.get("lane_runs") or [res]:  # one per lane run session priced, else the builder's
         if got := priced.get("agent_total"):
@@ -12860,20 +12874,20 @@ def _print_lane_return(res: dict) -> None:
                               or "no criteria"))
         rest = said + proof + ([res["why"]] if res["why"] else [])
         if rest:
-            print("  " + "; ".join(rest))
+            print(outside_text.mark(root, "  " + "; ".join(rest)))
         return
     print(head)
-    for line in said:
-        print(f"  {line}")
+    lines = [f"  {line}" for line in said]
     for crit in criteria:
-        print(f"  {crit['ac']}: {crit['state']} (exit {crit['exit_code']}) <- {crit['verifier']}")
+        lines.append(f"  {crit['ac']}: {crit['state']} (exit {crit['exit_code']}) <- "
+                     f"{crit['verifier']}")
         if crit["state"] not in LANE_NON_BLOCKING_STATES and crit["output"]:
-            for line in crit["output"].splitlines()[-12:]:
-                print(f"      | {line}")
-    for line in proof:
-        print(f"  {line}")
+            lines += [f"      | {line}" for line in crit["output"].splitlines()[-12:]]
+    lines += [f"  {line}" for line in proof]
+    if lines:
+        print(outside_text.mark(root, "\n".join(lines)))
     if res["why"]:
-        print(f"  {res['why']}", file=sys.stderr)
+        print(outside_text.mark(root, f"  {res['why']}"), file=sys.stderr)
 
 
 def cmd_drive(args: argparse.Namespace) -> int:
@@ -13277,7 +13291,7 @@ def _refuse_batch_repair(root, state: dict, verb: str) -> str:
     lines = [f"{verb} REFUSED: the working tree carries {len(hits)} uncommitted change(s) to "
              f"files this batch's own units declare, so the account this {verb} is about to "
              f"write would be out of date before it is read."]
-    lines += [f"  {uid}: {path}" for uid, path in hits]
+    lines += [f"  {uid}: {sdlc_md.shown(path)}" for uid, path in hits]
     lines.append("  Either COMMIT it as batch work before the ceremony starts, or FILE it and "
                  "defer it to the next run. A finding surfaced during a close is filed and "
                  "deferred - that rule is what gives the close a fixed point.")
@@ -16717,18 +16731,19 @@ def _render_pending_decisions(pending: list[dict], root: Path | None = None) -> 
     """The structured surface, one stop for everything: question, named options with their
     consequences, the recommendation marked with its reason. Given `root`, each unit is shown
     with its own status, and as BLOCKED when `defer --block` held it on the run state."""
+    shown_as = sdlc_md.shown
     print(f"pending operator decisions: {len(pending)} - asked together, one stop, "
           f"not one stop per decision:")
     for i, p in enumerate(_decision_rows(root, pending) if root else pending, 1):
         shown = ""
         if root:
             shown = f" ({p['status']}{', BLOCKED on the run state' if p['blocked'] else ''})"
-        print(f"\n[{i}] {p['unit']}{shown}: {p['question']}")
+        print(f"\n[{i}] {p['unit']}{shown}: {shown_as(p['question'])}")
         rec = p.get("recommend") or {}
         for o in p["options"]:
-            mark = (f"   <- RECOMMENDED: {rec['reason']}"
+            mark = (f"   <- RECOMMENDED: {shown_as(rec['reason'])}"
                     if rec.get("label") == o["label"] else "")
-            print(f"    - {o['label']}: {o['consequence']}{mark}")
+            print(f"    - {shown_as(o['label'])}: {shown_as(o['consequence'])}{mark}")
     print("\nrecord each answer: `sprint decision resolve --index N --choice <label>`")
 
 

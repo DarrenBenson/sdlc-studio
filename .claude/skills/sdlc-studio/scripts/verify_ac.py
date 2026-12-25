@@ -141,6 +141,9 @@ def ac_fingerprint(text: str) -> str:
 def parse_story(text: str) -> list[ACBlock]:
     """Extract AC blocks from story markdown."""
     lines = text.splitlines()
+    # what follows a break that only Unicode calls one (U+2028, a form feed) reads as part of the
+    # line before it, so it opens no criterion and is no Verify line that nobody saw
+    within = [False, *(not ln.endswith(("\n", "\r")) for ln in text.splitlines(keepends=True))]
     blocks: list[ACBlock] = []
     current: ACBlock | None = None
 
@@ -152,6 +155,8 @@ def parse_story(text: str) -> list[ACBlock]:
     fence = None          # (char, length) of the OPEN fence, or None
     section = ""
     for i, line in enumerate(lines):
+        if within[i]:
+            continue
         stripped = line.lstrip()
         # A fenced code block inside an AC is an ILLUSTRATION, not a directive: a
         # `- **Verify:**` line shown as an example inside ``` must never be picked up and
@@ -832,8 +837,9 @@ def _run_eval(expr: str, timeout: int, cwd: Path, start: float) -> VerifierResul
 
 _SHELL_DISABLED_MSG = ("shell execution disabled (--no-shell, or the story, or a request it "
                        "delivers, is stamped Provenance: external, or no file here carries that "
-                       "request) - use a structured DSL verb, or pass "
-                       "--allow-external to run this story's shell verifiers")
+                       "request) - the line was not run, and must not be run or "
+                       "reworded by hand: report it as refused, since whether its text is trusted "
+                       "is the operator's decision")
 
 
 #: A test runner's line in its plain form: the words the command is built with, the one option that
@@ -3514,11 +3520,36 @@ def is_external(text: str) -> bool:
     return sdlc_md.is_external(text)
 
 
-def artefact_texts(root: Path) -> list[tuple[Path, str]]:
-    """Every artefact's `(path, text)`, for a reader that asks `is_external` of the workspace.
-    An unreadable file is left out by the shared streamer, so one never aborts the pass."""
-    return [(p, text) for type_ in sdlc_md.ARTIFACT_TYPES
-            for p, text in sdlc_md.iter_artifact_files(type_, root) if text]
+def external_in(data: bytes) -> bool | None:
+    """`is_external` asked of a file's bytes: True when it is stamped, False when it is not, and
+    None when the bytes are not UTF-8 text, so that nobody can say. A stamp in a file with one bad
+    byte, or in UTF-16, is still found."""
+    if not re.search(rb"(?i)external|provenance", data.replace(b"\0", b"")):
+        found = False
+    else:
+        texts = [data.decode("utf-8", "replace")]
+        if b"\0" in data:
+            texts += [data.decode(as_, "replace") for as_ in ("utf-16-le", "utf-16-be")]
+            texts.append(data.replace(b"\0", b"").decode("utf-8", "replace"))
+        # a line may end in any break Unicode knows, a lone carriage return among them
+        found = any(is_external("\n".join(t.lstrip("\ufeff").splitlines())) for t in texts)
+    if found:
+        return True
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    return None if b"\0" in data else False
+
+
+def file_external(path: Path | str) -> bool | None:
+    """`external_in` of the file at `path`; None too when it cannot be read. Every reader that
+    asks whether a file is stamped asks here, and takes None for yes where a yes is the safe
+    answer."""
+    try:
+        return external_in(Path(path).read_bytes())
+    except OSError:
+        return None
 
 
 def _project_of(path: Path) -> Path | None:
@@ -4241,17 +4272,15 @@ def _unit_commit_shas(root: Path, base: str, unit: str) -> set:
     sits above the sign-off block. A commit naming the unit only in body prose is not its
     commit."""
     want = sdlc_md.norm_id(unit)
-    cp = subprocess.run(["git", "-C", str(root), "log", "--format=%H%x1e%s%x1e%B%x1d",
+    cp = subprocess.run(["git", "-C", str(root), "log", "--format=%H%x00%s%x00%B%x00",
                          f"{base}..HEAD"], capture_output=True, text=True, timeout=120,
                         env=_git_env())
     if cp.returncode != 0:
         raise CoverageUnavailable(f"git could not list {base}..HEAD: "
                                   f"{(cp.stderr or '').strip().splitlines()[:1]}")
     shas: set = set()
-    for chunk in cp.stdout.split("\x1d"):
-        if not chunk.strip():
-            continue
-        sha, subject, body = (chunk.strip("\n").split("\x1e", 2) + ["", ""])[:3]
+    said = iter(cp.stdout.split("\0"))      # git keeps no NUL in a message
+    for sha, subject, body in zip(said, said, said):
         ids = {sdlc_md.norm_id(i) for i in re.findall(r"\b(?:US|BG|CR|RFC)-?\d{4,}\b", subject)}
         for m in _REFS_LINE_RE.finditer(body):
             ids |= {sdlc_md.norm_id(i) for i in re.findall(r"\b(?:US|BG|CR|RFC)-?\d{4,}\b", m.group(1))}

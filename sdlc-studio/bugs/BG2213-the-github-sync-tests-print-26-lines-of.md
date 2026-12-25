@@ -30,12 +30,16 @@ Take the output of each call in the tests, and lower the module's entry in the n
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** A passing run of the GitHub sync tests prints no diagnostic line
-- [ ] **AC2** The behaviour described is corrected: `test_github_sync.py` runs `push` and the calls beneath it without taking their output, so a passing suite prints 26 of the 104 diagnostic lines the push gate...
-- [ ] **AC3** The proposed fix lands, pinned by a test: Take the output of each call in the tests, and lower the module's entry in the noise record to what is left.
+- [ ] **AC1 (invariant)** A passing run of the GitHub sync tests prints no line of its own
+  - **Verify:** shell python3 -m unittest discover -s .claude/skills/sdlc-studio/scripts/tests -t .claude/skills/sdlc-studio/scripts -p test_github_sync.py 2>&1 | python3 tools/test_noise.py --budget tools/test-noise-baseline.json --select test_github_sync
+- [ ] **AC2** Every test still judges what it did, and what a push says on stderr is asserted line by line, so a warning nobody expects still fails
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_github_sync.py
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-24 | sdlc-studio | Filed |
+| 2026-12-24 | Claude (v6.8 run 5) | Test only. The module's entry in the noise record goes from 26 to 0; the suite's limit of 104 is not changed |
+| 2026-12-24 | Claude (v6.8 run 5) | Round 1 review: each push names every line it says on stderr, so taking the output hides no new one |
+| 2026-12-24 | Claude (v6.8 run 5) | Round 2 review: the two refused pushes are held to every whole line they say too, and a report line no test knows fails |

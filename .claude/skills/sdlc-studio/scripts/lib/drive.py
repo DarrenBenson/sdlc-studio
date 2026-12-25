@@ -193,13 +193,17 @@ def decision_record(unit: str, step: str, stop: str, status=None, output: str = 
     head = [f"DRIVE STOPPED: {unit} at {step}, {stop}"]
     if status is not None:
         head.append(f"  exit status: {status}")
-    head += [_clip(f"  {line}") for line in list(quote)[:QUOTED]]
+    held = outside_text.quoting()
+    said = [_clip(f"  {line}") for line in list(quote)[:QUOTED]]
+    head += outside_text.block("\n".join(said)).split("\n") if said else []
     foot = ([f"  whole output: {kept}"] if kept else []) + ([f"  resume: {resume}"]
                                                            if resume else [])
-    room = min(TAIL, RECORD_LINES - len(head) - len(foot) - 1)
+    room = min(TAIL, RECORD_LINES - len(head) - len(foot) - (3 if held else 1))
     lines = [ln for ln in (output or "").strip().splitlines() if ln.strip()]
     tail = lines[-room:] if room > 0 and lines else []
-    body = ["  last lines of its output:"] + [_clip(f"    | {ln}") for ln in tail] if tail else []
+    body = ["  last lines of its output:"] + (
+        outside_text.block("\n".join(map(_clip, tail))).split("\n") if held else
+        [_clip(f"    | {ln}") for ln in tail]) if tail else []
     return "\n".join((head + body + foot)[:RECORD_LINES])
 
 
@@ -300,6 +304,39 @@ def _landed_brief(root: Path, unit: str) -> str:
         return ""
 
 
+def recut_prompt(root: Path, unit: str) -> bool:
+    """Put a brief cut again in place of the review prompt drive holds out for `unit`, when that
+    was written before the project held outside text and is not answered, and have drive's record
+    name the new one's verdict file; whether it was. A first round's prompt is the landing's
+    brief; a later one's is its own, whose opening line, drive's own words, stays. A prompt that
+    cannot be cut again is taken away."""
+    record = _load(root)
+    entry = record.get(sdlc_md.norm_id(unit)) or {}
+    if entry.get("stage") != "review" or not entry.get("prompt"):
+        return False
+    path = root / entry["prompt"]
+    text = sdlc_md.read_text_safe(path) or ""
+    head, _gap, brief = text.partition("\n\n")
+    later = int(entry.get("round") or 1) > 1
+    if not text or _written(_verdict_file(text)) or lanes.fenced_brief(
+            root, unit, brief if later else text):
+        return False
+    if later:
+        cut = run_script(root, "critic.py", "brief", "--unit", unit, "--seat", "qa",
+                         "--rejoinder", "--tier", _rejoinder_tier(root, unit))
+        new = f"{head}\n\n{cut.stdout}" if not cut.returncode and cut.stdout.strip() else ""
+    else:
+        new = sdlc_md.read_text_safe(root / lanes.BRIEFS / f"{unit}-qa.txt") or ""
+    if new and lanes.fenced_brief(root, unit, new.partition("\n\n")[2] if later else new):
+        _prompt(root, path.name, new)
+        entry["verdict"] = str(_verdict_file(new) or "") or None
+    else:
+        path.unlink(missing_ok=True)
+        entry["verdict"] = None
+    _save(root, record)
+    return True
+
+
 def _written(path) -> bool:
     try:
         return bool(path) and Path(path).read_text(encoding="utf-8").strip() != ""
@@ -340,6 +377,11 @@ def _paperwork_message(root: Path, unit: str) -> str:
 
 def paperwork_command(root: Path, unit: str) -> str:
     """The shell command that makes `unit`'s paperwork commit by hand, of only its paths."""
+    if outside_text.quoting():
+        # a file's name is project text, so the files are told by where they are
+        return (f"commit {unit}'s paperwork by hand: the changes `git status --short -uall -- "
+                f"sdlc-studio` lists, less another unit's artefact and verdicts, each named to "
+                f"`git add --` and to `git commit -m \"{_paperwork_message(root, unit)}\" --`")
     paths = shlex.join(_paperwork_paths(root, unit)[0])
     return (f"git add -- {paths} && git commit -m \"{_paperwork_message(root, unit)}\" "
             f"-- {paths}")
@@ -438,6 +480,11 @@ def _blocking(text: str) -> list[str]:
     return [ln.strip() for ln in (text or "").splitlines() if re.match(r"\s*BLOCKING\s*:", ln)]
 
 
+def _found(said: str, text: str) -> list[str]:
+    """What a REJECT recorded, `said`, and the findings its accept printed, as `step` prints them."""
+    return [said, *([outside_text.block("\n".join(items))] if (items := _blocking(text)) else [])]
+
+
 # -- walk -----------------------------------------------------------------------------------
 
 class _Wave:
@@ -516,7 +563,7 @@ def _walk_steps(w: _Wave, unit: str) -> None:
                                               f"{w.harness}, or {w.again}", w.own)
             staged = next((ln.split(":", 1)[1].strip() for ln in done.stdout.splitlines()
                            if ln.strip().startswith("staged:")), "nothing")
-            line = f"{w.harness} session ran in {wt.name}; staged {staged}"
+            line = f"{w.harness} session ran in {wt.name}; staged {staged}"      # quoted already, by the command that said it
         elif step == "land":
             with w.root_lock:
                 if w.halt.is_set():
@@ -549,7 +596,7 @@ def _walk_steps(w: _Wave, unit: str) -> None:
             if line is None:
                 return
         elif step == "return":
-            lines = ctx["accepted"].stdout.splitlines()
+            lines = outside_text.unfenced(ctx["accepted"].stdout)
             at = next((n for n, ln in enumerate(lines) if ln.startswith(f"{unit}: moved to")),
                       None)
             said = [ln.strip() for ln in lines[at + 1:] if ln.strip()] if at is not None else []
@@ -680,6 +727,7 @@ def wave_end_record(index: int, total: int, states: dict[str, str], harness: str
     return "\n".join(lines)
 
 
+@outside_text.printing
 def walk(root: Path | str, harness: str, model: str | None = None,
          timeout: int | None = None) -> int:
     """Drive the open run's current wave from build to paperwork; the exit status."""
@@ -923,6 +971,12 @@ def _resolve_reviewer(root: Path, agent: str, unit: str | None, record: dict) ->
     if agent == entry.get("builder"):
         raise _Refused(f"agent {agent} is {entry['unit']}'s builder, and a builder does not "
                        f"review its own unit, so nothing was recorded")
+    if not entry.get("verdict"):
+        raise _Refused(f"{entry['unit']}'s review brief was saved before this project held outside "
+                       f"text and could not be cut again, so there is no brief to answer and "
+                       f"nothing was recorded: put right what `critic.py brief --unit "
+                       f"{entry['unit']} --seat qa` refuses, then run `sprint.py handoff`, which "
+                       f"cuts it again")
     if why := _briefed(root, agent, entry.get("verdict")):
         raise _Refused(f"{why}, so no brief naming {entry['unit']}'s verdict file reached it "
                        f"and nothing was recorded. A reviewer outside this session records its "
@@ -983,8 +1037,11 @@ def _after_reviewer(root: Path, agent: str, unit: str | None, state: dict,
                   f"qa-seat-{unit}-{agent}", own)
         entry["stage"] = "done"
         _save(root, record)
-        lines = [ln.strip() for ln in done.stdout.splitlines() if ln.strip()]
+        lines = [ln.strip() for ln in outside_text.unfenced(done.stdout) if ln.strip()]
         out = [f"{unit} accept: {'; '.join(lines)}"[:WIDTH]]
+        gaps = [ln.strip() for ln in done.stdout.splitlines() if ln.strip().startswith("[gap]")]
+        if outside_text.quoting() and gaps:     # the line above leaves out what stood in a fence
+            out.append(f"{unit}'s [gap] findings:\n" + outside_text.block("\n".join(gaps)))
         out.append(f"{unit} paperwork: {_paperwork_step(root, unit)}")
         return out + _next_prompt(root, unit, state, record, cannot_restart, agent)
     kept = keep(root, unit, "accept", done)
@@ -1013,7 +1070,7 @@ def _after_reviewer(root: Path, agent: str, unit: str | None, state: dict,
     path = _prompt(root, f"{key}-repair-r{rounds}.txt", brief.stdout)
     entry.update(stage="repair", round=rounds, prompt=str(path.relative_to(root)))
     _save(root, record)
-    return [*found, f"{unit}: the repair builder's prompt (round {rounds} of a cap of {cap}):",
+    return [*_found(found[0], done.stdout), f"{unit}: the repair builder's prompt (round {rounds} of a cap of {cap}):",
             str(path)]
 
 
@@ -1222,6 +1279,7 @@ def _next_prompt(root: Path, unit: str, state: dict, record: dict,
     return said + [f"{nxt}: the next unit's builder prompt:", str(path)]
 
 
+@outside_text.printing
 def step(root: Path | str, after: str, unit: str | None = None,
          cannot_restart: str | None = None) -> int:
     """Handle one agent's hand-back as one command; the exit status, the last line printed the

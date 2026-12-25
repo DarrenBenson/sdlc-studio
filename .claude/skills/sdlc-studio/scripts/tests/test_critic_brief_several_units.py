@@ -201,7 +201,7 @@ def _single_oracle(root: Path, uid: str, tier: str, base: str) -> str:
     depth = ("Full adversarial pass: try to make each test FAIL (mutations), probe boundaries "
              "and silent-failure paths, verify claims by EXECUTION, not reading." if full else
              "Lighter independent pass (mechanical/doc-tier unit): check the change does what "
-             "its ACs say and nothing else; run the named suite once.")
+             "its ACs say and nothing else; run the unit's criteria once, through `verify_ac.py`.")
     history = (f"--- FILE HISTORY ---\n{reconcile.file_history_section(root, uid, affects)}\n"
                if full else "")
     scope = (f"{', '.join(affects)}\nDiff against the base commit of RUN-A: git diff {base} -- "

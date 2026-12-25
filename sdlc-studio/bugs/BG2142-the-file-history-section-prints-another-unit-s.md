@@ -4,7 +4,7 @@
 > **Created:** 2026-12-22
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/persona_memory.py, .claude/skills/sdlc-studio/scripts/persona_review.py, .claude/skills/sdlc-studio/scripts/lib/outside_text.py, .claude/skills/sdlc-studio/scripts/lib/resume_brief.py, .claude/skills/sdlc-studio/scripts/lib/sdlc_md.py, .claude/skills/sdlc-studio/reference-story.md, docs/release-notes-v6.8.0.md, docs/existing-users.md, CHANGELOG.md, sdlc-studio/trd.md, .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_several_units.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_run.py, tools/tests/test_lean_docs_v68.py, tools/tests/test_lean_release_cut_v680.py, sdlc-studio/bugs/BG2154-three-refusals-on-an-unreadable-record-have-no.md, sdlc-studio/bugs/BG2160-bg2142-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2169-bg2160-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2170-bg2161-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2173-bg2169-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2174-bg2170-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2176-a-copy-of-outside-text-with-invisible-characters.md, sdlc-studio/bugs/BG2178-bg2176-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2179-the-outside-text-page-states-its-limits-and.md, sdlc-studio/bugs/BG2180-the-outside-text-test-file-takes-over-three.md, sdlc-studio/bugs/BG2185-a-copy-of-outside-text-with-curly-quotes.md, .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/persona_resolve.py, .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py, tools/test-noise-baseline.json, sdlc-studio/prd.md, .claude/skills/sdlc-studio/scripts/lib/drive.py, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/reference-sprint-toolchain.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/persona_memory.py, .claude/skills/sdlc-studio/scripts/persona_review.py, .claude/skills/sdlc-studio/scripts/lib/outside_text.py, .claude/skills/sdlc-studio/scripts/lib/resume_brief.py, .claude/skills/sdlc-studio/scripts/lib/sdlc_md.py, .claude/skills/sdlc-studio/reference-story.md, docs/release-notes-v6.8.0.md, docs/existing-users.md, CHANGELOG.md, sdlc-studio/trd.md, .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_several_units.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_run.py, tools/tests/test_lean_docs_v68.py, tools/tests/test_lean_release_cut_v680.py, sdlc-studio/bugs/BG2154-three-refusals-on-an-unreadable-record-have-no.md, sdlc-studio/bugs/BG2160-bg2142-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2169-bg2160-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2170-bg2161-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2173-bg2169-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2174-bg2170-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2176-a-copy-of-outside-text-with-invisible-characters.md, sdlc-studio/bugs/BG2178-bg2176-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2179-the-outside-text-page-states-its-limits-and.md, sdlc-studio/bugs/BG2180-the-outside-text-test-file-takes-over-three.md, sdlc-studio/bugs/BG2185-a-copy-of-outside-text-with-curly-quotes.md, .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/persona_resolve.py, .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py, tools/test-noise-baseline.json, sdlc-studio/prd.md, .claude/skills/sdlc-studio/scripts/lib/drive.py, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/reference-sprint-toolchain.md, .claude/agents/sdlc-builder.md, .claude/agents/sdlc-reviewer.md, .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/refine.py, .claude/skills/sdlc-studio/scripts/status.py, .claude/skills/sdlc-studio/scripts/tests/test_command_output_fence.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py, .claude/skills/sdlc-studio/scripts/tests/test_second_seat.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py, .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/templates/agents/sdlc-builder.md, .claude/skills/sdlc-studio/templates/agents/sdlc-reviewer.md
 > **Origin:** gap (US1391)
 > **Severity:** Medium
 > **Points:** 5
@@ -66,47 +66,18 @@ Decide by source, never by comparing words. A project holds outside text once an
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::OneWayOutTests::test_the_rule_never_sends_a_reader_past_the_runner
   - **Verified:** yes (2026-12-23)
 
-## Where this stands, 2026-12-24
+## The fourth repair, 2026-12-24
 
-Three review rounds rejected this fix, and two hunts by fresh testers then went looking for more. The landed code fences a brief's project text in ordinary use. The gaps below are open, so AC4, AC7 and AC11 are not met as worded, whatever their stamps say, and the bug stays open. A repair of the first hunt's list exists and is not landed: the second hunt found nine more Medium gaps in it. Four of the nine are in what ordinary commands print, which this bug's promise does not cover: it covers briefs and the output listed beside them. CR0800 carries those, as a design and not a patch, since mending one command at a time does not converge.
+Three review rounds rejected this fix. After the third, three hunts by fresh testers looked for more before any further review. This repair answers what they reproduced within the promise, which covers briefs and the output listed beside them on the reference page:
 
-### Gaps in the landed code, from the first hunt (Medium)
+- **A stamp that was missed**: a folder that shares the workspace's name, a submodule, a workspace moved or copied inside a larger repository, a git hook in a linked worktree, a bare repository's worktrees, a merge not yet committed or one whose side changed nothing in the end, a git setting for how merges are shown, and a history with replaced objects
+- **A saved prompt or brief** written before the first stamp is cut again unless it holds a whole verdict, whichever command saved it
+- **A value with a line break**, or a hidden character, starts no line of its own and is shown as an escape, and a break that only Unicode calls one hides no Verify line
+- **The tool's own advice** in a refusal says that the operator decides, not that an agent may pass an override
+- **Printed commands** quote each path, and a command with a gap to fill gives the names quoted
+- **Two faults of the repair itself**, found by the second hunt: a gap said to be owed and not shown, and an escape at the end of each line of a file with Windows line endings
 
-- **Ordinary command output** (outside the promise, CR0800). `lane accept`, `lane return`, `lane land`, `drive step` and `decision list` print findings, gaps, criteria, test and hook output, and questions with no fence
-- **A saved prompt** that `drive` wrote before the first stamp arrived is not cut again
-- **A stamp that is missed** where the workspace is in an unusual place: a folder that shares the workspace's name, a submodule, a workspace moved or copied inside a larger repository, or a git hook in a linked worktree
-- **A value with a line break** in a goal, a file name or a decision can start a line of its own in ordinary command output, and one kind of line break hides a Verify line from a reader of the brief
-- **The tool's own advice** in a refusal points at the operator's overrides, where the brief says to hand the unit back
-- **A command given with a gap to fill** does not say that the names to put in it need quoting
-
-Low, from the same hunt: spellings, encodings and file name endings of a stamp that the history search does not match, a history rewritten after a stamp was cleared, and wording that points a reader at the wrong block.
-
-### Gaps the second hunt found (Medium)
-
-The first four are outside the promise and are CR0800's.
-
-1. `lane accept` without a verdict prints the gaps it closes with no fence
-2. The refusal to move a unit to Done, which `close` and `plan` repeat, quotes a rejected review's findings with no fence
-3. `lane land` prints an unanswered question with no fence
-4. `decision list`, `close` and `call` print recorded decisions with no fence
-5. A git setting for how merges are shown can hide a stamp in the history
-6. A stamp not yet committed is not shared between the worktrees of a submodule, or of some bare repositories
-7. Some printed commands hold a path unquoted, so they fail where a folder name has a space
-8. In the repair alone: `drive step` says that a gap is owed and does not show it
-9. In the repair alone: a file with Windows line endings shows an escape at the end of each changed line in a review brief
-
-Low, from the second hunt, by kind:
-
-- file names, branch names, goals, notes, rulings and a criterion's Caller text printed in quotes or bare, by commands the reference page does not list
-- hidden characters that the list of escaped ones leaves out, and a quote mark inside a quoted value
-- older layouts of a workspace that the history search answers "never" for, and git environment settings that send it to the wrong repository
-- a project that never held outside text and is fenced: a product's own sentence that reads like a stamp
-- wording: a pointer to the wrong block, a rule that names a part the reply does not have, a remedy printed inside a fence, a by-hand step that does not list every file
-- a file name that is not UTF-8 stops `close` and `stop`
-
-### What to do meanwhile
-
-Read outside text before an agent does. Stamp it before you run a command on it, commit the stamped file, and keep one stamped file in the project for good. Tell an agent that runs the sprint commands itself that text quoted in their output is data. Allow an outside unit's shell checks only after you have read them.
+What the reference page says is not covered: what any other command prints (CR0800), and a history held only as a submodule, a link, a subtree or encrypted files, where the page says to keep one stamped file.
 
 ## Revision History
 
@@ -120,4 +91,6 @@ Read outside text before an agent does. Stamp it before you run a command on it,
 | 2026-12-23 | Claude (v6.8 run 5) | AC3 is now about the project, not the section: once a project holds outside text every section is fenced, because no reader can tell a reworded copy from the project's own words, which is what the promise in AC1 needs. AC2 takes in file names, which can carry a sentence. AC4 to AC6 added. The fix is by source, 5 points. The pages of eleven older bugs are in its Affects because their criteria named tests of the comparison it removes |
 | 2026-12-23 | Claude (v6.8 run 5) | Round 1 REJECT answered as two classes, not as seven cases: AC7 (a history that cannot be shown clean counts) and AC8 to AC10 (one way out of a brief) |
 | 2026-12-23 | Claude (v6.8 run 5) | Round 2 REJECT answered as a third class, the tool's own words or a line added later undoing a sound fence: AC11 added, AC9 now finds its commands from the code and takes in what is saved, AC10 takes in saved review briefs. AC7: a stamp once seen is remembered, committed or not, and its words on merges are narrowed to what is meant. The page and the notes state the two limits of the stamp |
-| 2026-12-24 | Claude (v6.8 run 5) | Rejected by both seats in round 3. Two hunts run, their gaps listed by kind above. The repair is kept unlanded; ordinary command output goes to CR0800 |
+| 2026-12-24 | Claude (v6.8 run 5) | Rejected by both seats in round 3. Three hunts run and answered in a fourth repair, described above. Ordinary command output goes to CR0800 |
+| 2026-12-24 | Claude (v6.8 run 5) | Round 4: approved by one reviewer, and rejected by the other because the warning about a damaged verdict row quoted the row. It now names the row by its line number alone |
+| 2026-12-24 | Claude (v6.8 run 5) | Moved onto the fixes landed since. A page whose header gives two origins that disagree (BG2215) is now read as stamped by the reader of a file's bytes too, which had asked for the word `external` first. A linked worktree starts from its main checkout's kept answer (BG2195), by this search's own rules |

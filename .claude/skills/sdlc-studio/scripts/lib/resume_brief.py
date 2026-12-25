@@ -201,6 +201,7 @@ def _lanes(root: Path, state: dict) -> list[Lane]:
     flying = {sdlc_md.norm_id(str(r.get("unit") or "")): r.get("started_at")
               for r in state.get(run_state.IN_FLIGHT) or [] if isinstance(r, dict)}
     briefs = _briefs(root)
+    held = outside_text.held(root)
     out = []
     with sdlc_md.corpus_cache():
         for uid, wave in order:
@@ -213,7 +214,11 @@ def _lanes(root: Path, state: dict) -> list[Lane]:
             elif key in flying:
                 state_ = IN_FLIGHT
                 if brief is not None and _landed_since(brief, flying[key]):
-                    shown = brief.relative_to(root).as_posix()
+                    # `lanes.refence` cuts again each brief older than the first stamp but the
+                    # answered ones, so one with no fences has its verdict and nobody is handed it
+                    shown = None if held and not lanes.fenced_brief(
+                        root, uid, sdlc_md.read_text_safe(brief) or "") else (
+                            brief.relative_to(root).as_posix())
                     said = _approved(root, uid, brief)
                     state_ = LANDED if said is None else ACCEPTED if said else REJECTED
             out.append(Lane(uid, wave, state_, shown, title))
@@ -228,7 +233,11 @@ def _ladder(rows: list[Lane]) -> Step:
                                             flying=', '.join(flying)))
     parts: list[tuple[str, str, str]] = []
     for r in rows:
-        if r.state == LANDED:
+        if r.state == LANDED and r.brief is None:
+            parts.append(("review", r.unit, say(
+                "review {unit}: its verdict is written, so hand its brief to nobody; record it with "
+                "`sprint.py lane accept --unit {unit} --verdict <file> --reviewer <name>`", unit=r.unit)))
+        elif r.state == LANDED:
             parts.append(("review", r.unit, say("review {unit}: hand `{brief}` to an independent "
                                                 "reviewer, then record the verdict with `sprint.py lane accept --unit "
                                                 "{unit} --verdict <file> --reviewer <name>`",
@@ -240,8 +249,10 @@ def _ladder(rows: list[Lane]) -> Step:
     for r in rows:
         if r.state == ACCEPTED:
             parts.append(("finish", r.unit, say("finish {unit}: its APPROVE is recorded and it is "
-                                                "not terminal, so make its criteria green "
-                                                "(`verify_ac.py run --id {unit}`) and move it",
+                                                "not terminal, so run its criteria "
+                                                "(`verify_ac.py run --id {unit}`) and move it once "
+                                                "they are green; one the runner refuses to run is "
+                                                "the operator's to settle",
                                                 unit=r.unit)))
     if parts:
         return Step(2, parts[0][0], tuple(p[1] for p in parts), "; ".join(p[2] for p in parts))
@@ -382,7 +393,8 @@ def build(root: Path | str, agents: dict | None = None, issues: list | None = No
     agent = {sdlc_md.norm_id(str(k)): str(v) for k, v in (agents or {}).items() if str(v).strip()}
     lines = [say("# Resume brief: {run_id}", run_id=run_id), "",
              (say(FENCED_GOAL_LINE) if fenced else
-              say("- Sprint Goal: {goal}", goal=state.get('sprint_goal') or say('none recorded'))),
+              say("- Sprint Goal: {goal}", goal=sdlc_md.one_line(state.get('sprint_goal') or '')
+                  or say('none recorded'))),
              say("- Wave boundary: {whether} ({reason})",
                  whether=say('yes') if boundary else say('no'), reason=boundary.reason),
              say("- Next action (rung {rung}, {kind}): {text}", rung=step.rung,
@@ -400,8 +412,8 @@ def build(root: Path | str, agents: dict | None = None, issues: list | None = No
     pending = []
     for r in rows:
         if r.state == LANDED:
-            pending += [say("- QA brief for {unit}: `{brief}`", unit=r.unit,
-                            brief=trusted(r.brief, "place")),
+            pending += [*([say("- QA brief for {unit}: `{brief}`", unit=r.unit,
+                               brief=trusted(r.brief, "place"))] if r.brief else []),
                         say("- Verdict owed on {unit}: `sprint.py lane accept --unit {unit} "
                             "--verdict <file> --reviewer <name>`", unit=r.unit)]
         elif r.state == REJECTED:

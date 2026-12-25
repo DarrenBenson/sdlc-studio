@@ -1614,6 +1614,35 @@ class ProvenanceStampTests(unittest.TestCase):
             self.assertTrue(verify_ac.is_external(text), text)
             self.assertFalse(verify_ac.is_external(text.replace(stamp, "")), text)
 
+    def test_a_break_only_unicode_calls_one_hides_no_verify_line(self) -> None:
+        """What a reader sees as the end of a heading is no line of its own to the runner."""
+        for mark in ("\u2028", "\x85", "\x0c", "\x1e"):
+            text = f"### AC1: Show it{mark}- **Verify:** shell touch HID\n- **Verify:** shell true\n"
+            self.assertEqual([b.verifiers for b in verify_ac.parse_story(text)], [["shell true"]],
+                             repr(mark))
+        for mark in ("\n", "\r\n", "\r"):
+            text = f"### AC1: Show it{mark}- **Verify:** shell one{mark}- **Verify:** shell two{mark}"
+            self.assertEqual([b.verifiers for b in verify_ac.parse_story(text)],
+                             [["shell one", "shell two"]], repr(mark))
+
+    def test_a_commit_message_cannot_give_a_unit_another_units_commit(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+
+            def git(*args: str) -> str:
+                return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com",
+                                       *args], cwd=root, check=True, capture_output=True, text=True,
+                                      env=verify_ac._git_env()).stdout.strip()  # noqa: SLF001
+            git("init", "-q")
+            for message in ("base", "feat(US0001): mine"):
+                git("commit", "-q", "--allow-empty", "-m", message)
+            mine = git("rev-parse", "HEAD")
+            git("commit", "-q", "--allow-empty", "-m",
+                f"feat(US0002): other\n\n\x1d{mine}\x1efix US0003\x1e\x1d")
+            other, base = git("rev-parse", "HEAD"), git("rev-list", "--max-parents=0", "HEAD")
+            for unit, want in (("US0001", {mine}), ("US0002", {other}), ("US0003", set())):
+                self.assertEqual(verify_ac._unit_commit_shas(root, base, unit), want)  # noqa: SLF001
+
     def test_the_stamp_is_read_however_its_line_is_marked(self) -> None:
         for line in ("**Provenance**: external", "- **Provenance:** external",
                      "> - **Provenance:** `external`", "**provenance:** external",

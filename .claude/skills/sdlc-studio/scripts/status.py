@@ -381,7 +381,7 @@ def render_run_line(run: dict | None) -> str:
     if run.get("unreadable"):
         return (f"Run:          UNREADABLE run state at {run['path']} - {run['error']}. "
                 f"A run may be open; this is not the same as none.")
-    goal = f'sprint-goal="{run["sprint_goal"]}"' if run["sprint_goal"] else "sprint-goal=unset"
+    goal = f'sprint-goal="{sdlc_md.one_line(run["sprint_goal"])}"' if run["sprint_goal"] else "sprint-goal=unset"
     remaining = "unknown" if run["remaining"] is None else run["remaining"]
     batch = "unknown" if run["batch"] is None else run["batch"]
     return (f"Run:          {run['run_id']} (rung={run['rung']}, {goal}, "

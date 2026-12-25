@@ -107,7 +107,7 @@ class RecordTests(unittest.TestCase):
             err = io.StringIO()
             with contextlib.redirect_stderr(err):
                 rows = mod.read_verdicts(d)
-            self.assertIn("US0002", err.getvalue())  # the torn row is named, not silent
+            self.assertIn("row at line 6 of ", err.getvalue())  # the torn row is named, not silent
             self.assertRegex(err.getvalue(), r"(?i)malformed")
             units = [r["unit"] for r in rows]
             self.assertIn("US0001", units)  # well-formed rows still parse
@@ -4867,7 +4867,7 @@ class NonPytestSelfCheckTests(unittest.TestCase):
              "imports as a test module by default, so run each mutant by hand with the "
              "project's own test runner: apply it, run the test that should catch it and see "
              "that test fail, then restore the file. List each in US0101-mutants.json as "
-             "{mutant, test, result, answer}, its test naming one of the test files above, and "
+             "{mutant, test, result, answer}, its test naming one of the unit's test files, and "
              "give each survivor an answer there. Run them in the lane's own worktree or a "
              "detached worktree of the repository (`git worktree add --detach`), never in a "
              "copy of the tests alone, which runs without the project's own test "

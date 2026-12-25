@@ -422,11 +422,13 @@ def _add_fragment_to_affects(root: Path, story_path: Path, story_id: str) -> Non
 def _is_external(root: Path, rpath: Path) -> bool:
     """Is this request stamped `Provenance: external`, or does it deliver one of the project at
     `root` that is? A request it delivers that no file carries stamps nothing here: the stamp is
-    kept on the pages minted, and `verify_ac` holds the story itself while its request is missing."""
+    kept on the pages minted, and `verify_ac` holds the story itself while its request is missing.
+    Asks `verify_ac.file_external`, the one reader of a file's stamp, which cannot say no of a
+    file it cannot read."""
     import critic  # noqa: PLC0415 - sibling; it reads what a unit delivers
     import verify_ac  # noqa: PLC0415 - deferred sibling, as sprint.py does
-    text = rpath.read_text(encoding="utf-8")
-    return verify_ac.is_external(text) or bool(critic.outside_requests(root, text)[0])
+    return (verify_ac.file_external(rpath) is not False
+            or bool(critic.outside_requests(root, sdlc_md.read_text_safe(rpath))[0]))
 
 
 def _decompose(repo_root, rid: str, rpath: Path, epic_title: str,

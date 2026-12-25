@@ -201,6 +201,11 @@ SCRUB_SITES: dict[str, str] = {
         "GIT_CEILING_DIRECTORIES or GIT_DISCOVERY_ACROSS_FILESYSTEM, from the git `sprint "
         "lane run` creates its worktree with and the headless CLI it starts (US1126). Every "
         "call names its checkout with `git -C`. Widen it to REPO_LOCATING when touched.",
+    ".claude/skills/sdlc-studio/scripts/lib/outside_text.py":
+        "PARTIAL, pinned by test_outside_text.py's test_the_answer_is_the_same_whatever_git_"
+        "settings_the_caller_has: `_env` drops GIT_DIR, GIT_WORK_TREE, GIT_COMMON_DIR and "
+        "GIT_PREFIX, and only where git finds the repository by itself. The search reads and "
+        "never writes. Widen it to REPO_LOCATING when touched.",
 }
 
 

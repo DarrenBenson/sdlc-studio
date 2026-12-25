@@ -1387,7 +1387,10 @@ class ReleaseBlockedVerifierTests(ReleaseGateTests):
             self.assertFalse(r["ok"])                       # not proven -> not a green release
             self.assertNotIn("red AC", lane["detail"])      # ...but not a red AC either
             self.assertIn("BLOCKED", lane["detail"])
-            self.assertIn("--allow-external", lane["detail"])
+            # BG2142: an agent reads this line, so it says whose decision the run is, not the flag
+            self.assertIn("whether to trust their text and run them is the operator's decision",
+                          lane["detail"])
+            self.assertNotIn("--allow-external", lane["detail"])
             self.assertIn("US0001::AC1", lane["detail"])
 
     def test_a_story_whose_request_is_not_here_is_blocked_and_the_line_says_so(self) -> None:
