@@ -2,7 +2,7 @@
 
 > **Status:** In Progress
 > **Unrefined:** AC2
-> **Decomposed-into:** EP0417, US1484
+> **Decomposed-into:** EP0417, US1484, BG2228, BG2229
 > **Created:** 2026-12-17
 > **Created-by:** sdlc-studio new
 > **Raised-by:** claude; human; v1
@@ -60,6 +60,16 @@ Every consuming project's release and this repository's own corpus from here on.
 - [ ] The release gate is measured on a consuming project before and after, and the figures are recorded beside the evidence above rather than claimed
   - **Verify:** manual read the recorded before and after timings
 
+### Not yet met for the evidence project, 2026-12-25
+
+After v6.8.0 was published, the third, fourth and fifth criteria above were tried against its tag in throwaway projects. They do not yet hold for a project like the one in Evidence, which is TypeScript with vitest and Playwright:
+
+- **Third, changed-only verify:** every story runs again, because only bare pytest lines in this repository's own two test folders are scoped (BG2228).
+- **Fourth, lone retry:** a red vitest or shell criterion, or a pytest line with an option, is counted red with no second run (BG2229).
+- **Fifth, CI reuse:** a story with any such line is run and never taken by reference. Read from the code, not run (BG2229).
+
+This request stays In Progress until both are fixed.
+
 ## Measurement
 
 Recorded by US1473 on 2026-12-22. Every figure names its source. A figure not measured is marked "not measured", never estimated. The release verify lane is measured on the gate host devserver1 (8 cores by `nproc`, 2026-12-22).
@@ -104,3 +114,4 @@ The consuming project's figures in Evidence (about 1.7 hours on a 16-core workst
 | 2026-12-22 | Claude (orchestrator) | Before row's criteria count corrected after US1473's round-two qa REJECT (6381/1065/2770 counted Closed bugs and a loose regex); the counting method is now named. Unreviewed: US1473 is at the review cap, BG2122 carries it |
 | 2026-12-22 | Claude (v6.8 run 4) | BG2122: the Before row now holds the release gate's own printed verify-lane figures; the earlier 2561 s and 6273 criteria came from a different gate and a different corpus |
 | 2026-12-23 | Claude (orchestrator) | US1473 correction: the cut's gate runs the full form (BG2159), so the changed-only and CI reuse rows cannot come from it |
+| 2026-12-25 | Claude (orchestrator) | The third to fifth criteria do not yet hold for a project like the one in Evidence: BG2228 and BG2229 filed as children |

@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 9 |
+| Open | 15 |
 | In Progress | 0 |
 | Fixed | 1736 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2226** |
+| **Total** | **2232** |
 
 ## All Bugs
 
@@ -480,6 +480,12 @@
 | [BG2225](BG2225-persona-resolve-py-resolve-crashes-when-the-personas.md) | `persona_resolve.py` resolve crashes when the personas memory folder cannot be entered | Open | Low | 2026-12-25 | 2026-12-25 |
 | [BG2226](BG2226-six-behaviours-that-v6-8-s-last-reviews.md) | Six behaviours that v6.8's last reviews read as right have no test that fails without them | Open | Low | 2026-12-25 | 2026-12-25 |
 | [BG2227](BG2227-a-saved-brief-that-cannot-be-cut-again.md) | A saved brief that cannot be cut again is kept when the batch spells its unit id another way | Open | Low | 2026-12-25 | 2026-12-25 |
+| [BG2228](BG2228-the-changed-only-release-gate-saves-nothing-outside.md) | The changed-only release gate saves nothing outside this repository's own test layout | Open | Medium | 2026-12-25 | 2026-12-25 |
+| [BG2229](BG2229-the-lone-retry-of-a-red-criterion-and.md) | The lone retry of a red criterion, and CI reuse, cover only criteria written as one bare pytest line | Open | Medium | 2026-12-25 | 2026-12-25 |
+| [BG2230](BG2230-sprint-drive-harness-starts-builders-without-reading-the.md) | `sprint drive --harness` starts builders without reading the host's load | Open | Low | 2026-12-25 | 2026-12-25 |
+| [BG2231](BG2231-the-installer-s-auto-setting-does-not-find.md) | The installer's auto setting does not find Grok Build, and the install pages still call it Cursor | Open | Low | 2026-12-25 | 2026-12-25 |
+| [BG2232](BG2232-two-statements-about-upgrading-to-6-8-0.md) | Two statements about upgrading to 6.8.0 are broader than what the tools do | Open | Low | 2026-12-25 | 2026-12-25 |
+| [BG2233](BG2233-the-links-on-a-github-release-page-lead.md) | The links on a GitHub release page lead nowhere | Open | Low | 2026-12-25 | 2026-12-25 |
 
 ## Archived Releases
 
