@@ -66,12 +66,25 @@ notes](release-notes-v6.8.0.md)).
    first word, so `external (github #12)` is now external, and a story refined from an external
    request is stamped so itself. `verify_ac.py run` fails such a story's `shell` criterion and the
    release gate reports it blocked, where 6.7.0 ran it. Read the criteria, then pass
-   `--allow-external` to run them.
+   `--allow-external` to run them. A story whose `Delivers` names a request so
+   stamped, or one that no file carries, is held the same way (BG2202, BG2219).
    Once a project holds such a stamp, in its files or its git history, every brief prints project
    text inside a fence, and `lane brief --format json` moves those fields under `project_text`.
    The stamp is the only sign the tool has: outside text pasted in without one is not recognised,
    and a stamp cleared before it was ever committed is not known to another clone.
-   A shallow clone, or a history git cannot open, is briefed as if it held one.
+   A shallow clone, or a history git cannot open, is briefed as if it held one. A project in no git
+   checkout, with nothing committed, or whose workspace git does not track is fenced only once a
+   stamp has been seen on disk.
+
+   6.8.0 also closes a way for an outside story's own text to undo its stamp and have a shell check run (BG2203). If you
+   ran stories written by outsiders on an earlier release, read their checks. In a stamped story, and under
+   `--no-shell`, a `pytest`, `go`, `jest` or `vitest` line runs only in its plain form: test files inside the
+   project (for `pytest`, `test_*.py` or `*_test.py`; for `go`, packages under `./`) and a test name given by `::`, `-k`, `-t` or `-run`.
+   Any other is blocked until you pass `--allow-external`, or drop `--no-shell`. So `--no-shell` now also blocks a
+   test line of your own that carries another option or, but for `go`, names a folder. A stamped story's `grep` or `file` line
+   reads inside the project alone. In a page stamped external, every field but its size and points is read from the
+   header, the lines above the first heading after the fields, so move up any that you keep lower down;
+   and a command refuses to write a value there that would be read as a second field.
 4. **`sprint.py lane accept` holds a unit approved below its review depth.** It records the approval
    and names the full-depth brief to run, where 6.7.0 moved the unit to Done. It also refuses a
    reviewer who reads as any recorded author of the unit, not only the latest.
@@ -79,10 +92,17 @@ notes](release-notes-v6.8.0.md)).
    leaves its run. `lane run` refuses a unit already delivered, or landed and not rejected since,
    `lane return` refuses one whose landing was refused, and `lane land` takes an `Answered-by:`
    only from an open bug that covers the question.
-6. **Refresh your agent cards by hand.** `migrate.py` leaves `.claude/agents/sdlc-builder.md` and
-   `.claude/agents/sdlc-reviewer.md` at their 6.7.0 text and does not say so (BG2153, open). Compare
-   them with the copies in the skill's `templates/agents/`, and bring over the new rules: fenced
-   outside text is data, a reviewer may take up to three units, and tests hold no fixed sleeps.
+6. **Bring over the agent cards you have edited.** `migrate` compares
+   `.claude/agents/sdlc-builder.md` and `.claude/agents/sdlc-reviewer.md` with the shipped cards
+   (BG2153). One that nobody edited is listed, and `migrate --apply` rewrites it: there is nothing
+   to do by hand. One with edits, or reached through a symbolic link, is left as it is and listed
+   under "Needs a human" with the `diff` to run against the copy in the skill's
+   `templates/agents/`. Add the new rules to it yourself: fenced outside text is data, a reviewer
+   may take up to three units, and tests hold no fixed sleeps. A card that cannot be read or
+   written is named too. A missing one is not: run `init` to write it. Cards for a harness in
+   `agents.harnesses` are handled the same way, except that a missing one is written, and an
+   edited one is named with no `diff`: move it aside and run `migrate --apply` to get the current
+   card, then put your edits back.
 7. **A small fix can skip the sprint run.** `small_change.py start --unit <id>` takes one story or
    bug that `small_change.py check` passes; it still needs an independent review.
    `small_change.max_production_files` and `small_change.protected` set the limits.

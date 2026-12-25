@@ -5,4 +5,4 @@
 {"version": "6.6.2", "date": "2026-12-14", "previous": "v6.6.1", "reports": ["RPT0054", "RPT0055", "RPT0056", "RPT0057", "RPT0058", "RPT0059"]}
 {"version": "6.6.3", "date": "2026-12-15", "previous": "v6.6.2", "reports": ["RPT0060", "RPT0061"]}
 {"version": "6.7.0", "date": "2026-12-17", "previous": "v6.6.3", "reports": ["RPT0062", "RPT0063", "RPT0064", "RPT0065", "RPT0067", "RPT0066"]}
-{"version": "6.8.0", "date": "2026-12-23", "previous": "v6.7.0", "reports": ["RPT0068", "RPT0069", "RPT0070", "RPT0071", "RPT0072", "RPT0073"]}
+{"version": "6.8.0", "date": "2026-12-25", "previous": "v6.7.0", "reports": ["RPT0068", "RPT0069", "RPT0070", "RPT0071", "RPT0072", "RPT0073"]}

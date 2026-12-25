@@ -734,7 +734,7 @@ is named its close is still owed and its base is the unit's.
 | `mutation-window.json` | `mutation.py` | The declared mutation window, which `mutation.py window status` and the gate's `window` lane read. [HIGH] |
 | `release-gate-green.json` | `release_cut.py` | The commit the pre-tag gate judged, its verify mode, and the count of criteria verified by reference with their CI run, which `tag-check` reads. [HIGH] |
 | `allocation.lock` | `lib/sdlc_md.py` | The lock held while an id is allocated. [HIGH] |
-| `outside-text.json` | `lib/outside_text.py` | The workspace directories whose history up to a commit holds an artefact stamped external, `{"head", "dirs"}`, so a brief searches only the commits since; a history git cannot search whole is never kept. `{"seen": true}`, once a stamp was seen on disk, takes the place of both and answers yes from then on, and a file that cannot be read is taken for it. [HIGH] |
+| `outside-text.json` | `lib/outside_text.py` | The last commit whose history was searched for an artefact stamped external and held none, and which search said so, `{"head", "search"}`, so a brief searches only the commits since; another search's answer is not taken, and a history git cannot search whole is never kept. A linked worktree with no answer of its own starts from its main checkout's. A file that cannot be read is taken for a stamp seen. Beside it, `.local/outside-text-seen` is an empty file that is only ever made: its presence says that a stamp was once seen in this project, and answers yes from then on, for every worktree of it. [HIGH] |
 | `seat-holds.jsonl` | `critic.py` | One line per APPROVE `lane accept` held for a high-risk unit's second seat, `{"unit", "row"}`, which `critic.held_rows` reads back. [HIGH] |
 | `seat-parallel.jsonl` | `critic.py` | One line per REJECT `critic.py record` wrote beside another seat's REJECT of the same delivery, `{"unit", "row"}`, which `critic.parallel_rows` reads back (BG1665). [HIGH] |
 | `agents.jsonl` | `lib/lanes.py` | One line per agent finish, resume and fresh start, so a later brief can tell whether an agent's prompt cache is likely still warm. [HIGH] |
@@ -1925,6 +1925,7 @@ touches the component. The constraints below span components.
 | 2026-12-23 | 6.8.0 | US1485: the release cut. The Version field reads 6.8.0 and the Coverage line v6.8.0 as cut, plus the 6.9 work on `main`; 6.8.0 adds no ADR, and its design changes were recorded under BG2156 |
 | 2026-12-23 | 6.8.0 | BG2142, BG2139: the threat row for outside text goes by source, not by comparing words, a brief has one exit that fences what the tool did not write, a history that cannot be searched counts as holding outside text, and the `.local` table adds `outside-text.json` |
 | 2026-12-23 | 6.8.0 | BG2142: a stamp once seen is remembered in that copy of the project, and the threat row names the second limit of the stamp |
+| 2026-12-24 | 6.8.0 | BG2142: the memory of a stamp is a file of its own, `outside-text-seen`. BG2195: the kept answer names its search, and a linked worktree starts from its main checkout's |
 
 ---
 

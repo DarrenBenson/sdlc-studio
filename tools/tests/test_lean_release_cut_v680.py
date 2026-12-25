@@ -208,7 +208,7 @@ BOTH_SAY = ("Tag on `gate.py --release --full`", "External units need confirming
             "--confirm-external <id>", "`small_change.py start --unit <id>`", "--reviewer-model",
             "More stories count as external, and their shell checks do not run", "`--allow-external`",
             "`sprint.py lane accept` holds a unit approved below its review depth",
-            "Some sprint commands refuse more", "templates/agents/", "(BG2153, open)")
+            "Some sprint commands refuse more", "templates/agents/", "(BG2153)")
 NOTES_SAY = (LEAD, "## Upgrading from 6.7.0", *BOTH_SAY, "No config key is retired.",
              "**The Agent Plugins and Gemini CLI install routes are untested.**",
              "**The rendered agents have not been run in their harnesses.**",

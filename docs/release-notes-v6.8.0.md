@@ -6,7 +6,12 @@ as data.** An upgrading project also gets reviews that state their model, builde
 agents for four more harnesses from one source, and three plugin manifests. Two of those three
 plugin routes are untested ("What is not proven" below). No config key is retired.
 
-Every entry is in [the CHANGELOG's 6.8.0 section](../CHANGELOG.md#680---2026-12-23). From 6.7.0,
+**This release fixes a security fault that every release from 3.6.0 to 6.7.0 has (BG2203).** Text
+from outside a project, marked as such, could get its shell commands run by `verify_ac.py run`.
+6.8.0 is the first release with the fix, so please upgrade to it, whichever version you have. It
+matters most if you take in text from outside your project.
+
+Every entry is in [the CHANGELOG's 6.8.0 section](../CHANGELOG.md#680---2026-12-25). From 6.7.0,
 follow the "Upgrading from 6.7.0" section below; from an earlier release, start with
 [the existing-users page](existing-users.md).
 
@@ -18,9 +23,12 @@ review can be trusted for: RPT0069 swept the open bugs, RPT0070 made the release
 drive cheaper to run, RPT0071 delivered the plugin manifests and the native agents, RPT0072
 delivered the small-change path, the external text fence and the review model records, and RPT0073
 fixed what the pre-release review then found. The run that cut this release fixed eleven more Low
-findings first (BG2146, BG2157, BG2179 to BG2182 and BG2184 to BG2188); its report is signed after
-this page is written. The release record also lists RPT0068, the report of the 6.7.0 cut run,
-signed after that cut was written.
+findings first (BG2146, BG2157, BG2179 to BG2182 and BG2184 to BG2188), and RPT0074 is its report.
+RPT0075 covers the last run, which finished the external text fence (BG2142) and fixed the security
+fault BG2203 and more Low findings. Each one a user could notice has a line in the CHANGELOG's
+Fixed list. The release record also lists RPT0068, the report of the 6.7.0 cut run, signed after
+that cut was written. RPT0074 and RPT0075 were signed after this one was first written, on
+2026-12-23, so the next release's record lists them.
 
 ## What changes for an upgrading project
 
@@ -32,9 +40,13 @@ signed after that cut was written.
   over (BG2143). A high-risk unit still needs two seats, each with its own review rounds (BG2149,
   BG2158). A run that delivers the unit takes it off the path; one that drops it or stops leaves
   it there, and a reopened unit goes back on it (BG2150, BG2164). A unit reopened after its run
-  ended still owes that run's close (BG2171). The evidence pack lists each small change a release
-  ships and says that no signature covers it (BG2147). It also names the report in the heading of
-  a unit that more than one of its reports delivered (BG2190).
+  ended still owes that run's close (BG2171). An edit committed on the path before a run takes the
+  unit is in that run's review brief (BG2175), and the brief names the run or the field its base
+  came from (BG2198). The path closes a unit only on the criteria its approval read (BG2183), and a
+  refused close names a review seat with a round left (BG2166, BG2214). An epic whose last story took the path owes no sprint close for it
+  (BG2133). The evidence pack lists each small change a release ships and says that no signature
+  covers it (BG2147). It also names the report in the heading of a unit that more than one of its
+  reports delivered (BG2190).
 - **The release gate is changed-only by default (US1468, US1469).** Once a full verify is on
   record, `gate.py --release` runs only the criteria the changed files reach and says how many it
   did not run. Before a tag, run `gate.py --release --full`: `release_cut.py tag-check` refuses a
@@ -57,18 +69,24 @@ signed after that cut was written.
   criteria only through `verify_ac.py`. The stamp is what tells the tool, which means two things:
   text pasted in with no stamp is read as the project's own words, and a stamp cleared before it
   was ever committed is remembered only by the copy of the project that saw it, so another clone
-  does not fence that text. A project that never held a stamp is briefed as before, and one whose
-  git history cannot show that, such as a shallow clone, is fenced.
+  does not fence that text. A project that never held a stamp has no
+  such block, and one whose
+  git history cannot show that, such as a shallow clone, is fenced. A project in no git checkout,
+  with nothing committed, or whose workspace git does not track is fenced only once a stamp has
+  been seen on disk.
+- **Security fix: an artefact stamped as outside text could lose the effect of its stamp (BG2203).** A story stamped `Provenance: external` has its shell checks refused. In every release from 3.6.0 to 6.7.0, text chosen by the outsider who wrote the story could undo that, so `verify_ac.py run` ran the check. Nothing else in the file can now take the stamp off. An artefact the tool makes from a stamped one keeps the stamp: a bug carried at the review cap, a batch item, a refined epic, a triaged bug. Earlier releases also ran a stamped story's `pytest`, `go`, `jest` and `vitest` lines whatever options they carried, and some options do more than choose a test. Such a line now runs only in its plain form, the project's own test files (for `go`, packages under `./`) and a test name, and no command looks up the tests of any other. A stamped story's `grep` or `file` line reads inside the project alone. The tool reads a stamped page's fields from its header alone, never from its title or its body, save that a size or points line may stay in the body. If you take in text from outside your project, upgrade, and read the checks of any story you ran from it on an earlier release.
 - **A review states its model (US1239, US1240, US1241, US1242, US1483).** A verdict row records
   the reviewer's model and harness, or `unknown`. `review.reviewer_family: different` and
   `review.cross_family` ask for a reviewer from another model family, and the run report counts
   reviews by family. Both settings are off by default.
 - **One reviewer can take several units (US1218, US1219).** `critic.py brief` takes `--unit` more
   than once, and `sprint.py lane review` groups a wave's units into reviewer batches of at most
-  three units of at most three points.
+  three units of at most three points. A brief gives one place for the verdict block (BG2194), and
+  its commands run from the project's top (BG2193).
 - **Native agents for four more harnesses (US1477, US1478).** List `codex`, `gemini`, `copilot` or
   `opencode` under `agents.harnesses` and `init` writes the builder and reviewer agents in that
-  harness's own format. A file you have edited is kept, and none names a model.
+  harness's own format. A file you have edited is kept, and none names a model. `migrate.py` keeps
+  them, and the two Claude Code cards, up to date (BG2153).
 - **Plugin manifests (US1474, US1475, US1476).** The repository carries a Claude Code plugin, an
   Agent Plugins `plugin.json` and a Gemini CLI extension. `install.sh` is still the supported
   route for every harness, and nothing has been submitted to a marketplace.
@@ -83,10 +101,20 @@ signed after that cut was written.
   one batched run.
 - **The run report and evidence page name the harness the meter read (US1414, US1415).**
 - **Claude Opus 5.6 and Claude Sonnet 5.6 are priced (BG2135).**
-- **The bug sweep.** Every other fix is one line in the CHANGELOG's Fixed list.
+- **Sprint close and persona checks.** A plan, test spec or change request that names an epic no
+  longer keeps it owed a close (BG2197). The persona check reports a seat card that gives a cast
+  member the wrong role without the word "persona" (BG2196), and each of this repository's own
+  persona and seat cards has a recorded review (BG2155).
+- **The bug sweep.** Every other fix a user could notice is one line in the CHANGELOG's Fixed
+  list.
 
 ## What is not proven
 
+- **Ordinary command output is not marked.** Briefs, and the output listed with them on
+  [the story reference](../.claude/skills/sdlc-studio/reference-story.md), mark project text as
+  data. What other commands print, such as findings, decisions, criteria and test output, may stand
+  unmarked, so tell an agent that runs the commands itself that text quoted in their output is data
+  (CR0800).
 - **The Agent Plugins and Gemini CLI install routes are untested.** No Agent Plugins host and no
   `gemini` program was available, so neither manifest has been installed. Only the Claude Code
   plugin was, from the command line into a throwaway configuration.
@@ -95,12 +123,9 @@ signed after that cut was written.
   in [the harness page](harnesses.md) read `not run`.
 - **The changed-only release gate can leave out a story a change does reach (BG2152, open).** Tag on
   `--full`, which runs every one.
-- **A small change can carry an edit no reviewer saw.** An edit committed on the path before a
-  sprint run takes the unit is not in that run's review brief (BG2175, open). A test, a markdown
-  file or a file under `sdlc-studio/` that the unit does not declare does not stop it, and the
-  reviewer is told of one only in the cases the small-change section of `reference-sprint.md`
-  gives (BG2177). A criterion reworded after the approval does not stop the close either (BG2183,
-  open).
+- **A small change can carry an edit no reviewer saw.** A test, a markdown file or a file under
+  `sdlc-studio/` that the unit does not declare does not stop it, and the reviewer is told of one
+  only in the cases the small-change section of `reference-sprint.md` gives (BG2177).
 - **`install.ps1` was not run.** It is unchanged since 6.7.0, and no PowerShell was available.
 - **A reviewer's model is what the harness reports.** Where no transcript names one, the row reads
   `unknown` unless the recorder names it with `--reviewer-model`.
@@ -128,7 +153,12 @@ passed on 6.7.0:
    read by its first word, so `external (github #12)` is now external, and a story refined from an
    external request is stamped so itself. `verify_ac.py run` fails such a story's `shell` criterion
    and the release gate reports it blocked, where 6.7.0 ran it. Read the criteria, then pass
-   `--allow-external` to run them.
+   `--allow-external` to run them. A story whose `Delivers` names a request so
+   stamped, or one that no file carries, is held the same way (BG2202, BG2219). `--no-shell` now
+   holds your own stories to a plain form of test line too: a `pytest`, `jest` or `vitest`
+   line that names a folder is blocked, and so is one of these or a `go` line that carries another
+   option, where 6.7.0 ran them (BG2203).
+   If a CI job passes `--no-shell`, name the test files in those lines, or drop the option.
 4. **`sprint.py lane accept` holds a unit approved below its review depth.** It records the approval
    and names the full-depth brief to run, where 6.7.0 moved the unit to Done. It also refuses a
    reviewer who reads as any recorded author of the unit, not only the latest.
@@ -136,16 +166,18 @@ passed on 6.7.0:
    leaves its run. `lane run` refuses a unit already delivered, or landed and not rejected since,
    `lane return` refuses one whose landing was refused, and `lane land` takes an `Answered-by:`
    only from an open bug that covers the question.
-6. **Your agent cards keep their 6.7.0 text, and `migrate.py` does not say so (BG2153, open).**
-   Compare `.claude/agents/sdlc-builder.md` and `.claude/agents/sdlc-reviewer.md` with the copies in
-   the skill's `templates/agents/`, and bring over the new rules: fenced outside text is data, a
-   reviewer may take up to three units, and tests hold no fixed sleeps.
+6. **`migrate.py` refreshes the agent cards you have not edited (BG2153).** The dry run lists
+   `.claude/agents/sdlc-builder.md` and `.claude/agents/sdlc-reviewer.md` when they are older
+   shipped copies, and `--apply` rewrites them. It leaves a card you have edited, or one reached
+   through a symbolic link, as it is and prints the `diff` to run against the copy in the skill's
+   `templates/agents/`. Bring over the new rules by hand: fenced outside text is data, a reviewer
+   may take up to three units, and tests hold no fixed sleeps.
 7. **A one-unit run may not be needed.** `sprint plan` prints the `small_change.py start` command
    when its only unit fits the path. The old route still works.
 8. **An unknown reviewer model is warned about.** Pass `--reviewer-model` to whichever command
    records the review.
 
-The Changed and Fixed lists of [the CHANGELOG's 6.8.0 section](../CHANGELOG.md#680---2026-12-23)
+The Changed and Fixed lists of [the CHANGELOG's 6.8.0 section](../CHANGELOG.md#680---2026-12-25)
 hold the rest.
 
 **New config keys, each with a default that needs no edit:** `small_change.max_production_files`
@@ -171,12 +203,13 @@ Unit ids behind each passage, in this repository.
 
 | Passage | Ids |
 | --- | --- |
-| Why this release | EP0421, RPT0068, RPT0069, RPT0070, RPT0071, RPT0072, RPT0073 |
-| Small-change path | US1047, US1048, US1049, US1050, US1051, BG2143, BG2147, BG2149, BG2150, BG2158, BG2163, BG2164, BG2168, BG2171, BG2175, BG2177, BG2183, BG2190 |
+| Why this release | EP0421, RPT0068, RPT0069, RPT0070, RPT0071, RPT0072, RPT0073, RPT0074, RPT0075 |
+| Small-change path | US1047, US1048, US1049, US1050, US1051, BG2133, BG2143, BG2147, BG2149, BG2150, BG2158, BG2163, BG2164, BG2168, BG2171, BG2166, BG2175, BG2177, BG2183, BG2190, BG2198, BG2214 |
 | Release gate | US1468, US1469, US1470, US1471, US1405, BG2148, BG2151, BG2159, BG2162, BG2172 |
-| External text | US1391, US1392, US1393, BG2134, BG2139, BG2142, BG2160, BG2161, BG2169, BG2170, BG2173, BG2174, BG2176, BG2178, BG2179, BG2180, BG2185 |
-| Review models and batches | US1218, US1219, US1239, US1240, US1241, US1242, US1483, BG2144, BG2146, BG2157, BG2181, BG2182, BG2184, BG2186, BG2187, BG2188 |
-| Agents and plugins | US1474, US1475, US1476, US1477, US1478, US1480, US1481 |
+| External text | US1391, US1392, US1393, BG2134, BG2139, BG2142, BG2160, BG2161, BG2169, BG2170, BG2173, BG2174, BG2176, BG2178, BG2179, BG2180, BG2185, BG2195, BG2202, BG2203, BG2215, BG2219 |
+| Review models and batches | US1218, US1219, US1239, US1240, US1241, US1242, US1483, BG2144, BG2146, BG2157, BG2181, BG2182, BG2184, BG2186, BG2187, BG2188, BG2193, BG2194, BG2205, BG2206, BG2210 |
+| Agents and plugins | US1474, US1475, US1476, US1477, US1478, US1480, US1481, BG2153 |
 | Verify lines, load and pricing | US1179, US1180, US1403, US1466, US1467, US1472, BG2135 |
 | Reports | US1414, US1415 |
+| Sprint close and persona checks | BG2133, BG2155, BG2196, BG2197 |
 | Upgrade list, items 4 to 6 | BG2083, BG2084, BG2095, BG2121, BG2153, US1218 |

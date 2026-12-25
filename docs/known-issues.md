@@ -55,15 +55,15 @@ buy honestly.
 
 | Id | Severity | Finding |
 | --- | --- | --- |
-| `BG2133` | Low | An epic closed after its story took the small-change path is reported as owing a sprint close |
 | `BG2152` | Low | The changed-only release verify leaves out stories that a change does reach |
-| `BG2153` | Low | An upgrade leaves a project's agent cards at their old text and says nothing |
-| `BG2155` | Low | No persona or seat card has a recorded review, and nothing records that they were deferred |
-| `BG2166` | Low | A high-risk small fix that both seats reject once cannot close without a ruling |
-| `BG2167` | Low | A brief fences the project's own Japanese text when it shares one six-letter word with outside text |
-| `BG2175` | Low | An edit committed on the small-change path before a run takes the unit is not in that run's review brief |
-| `BG2183` | Low | A small change closes on criteria that were changed after its review approved it |
-| `BG2189` | Low | The review dispatch crashes on a reviewer id too long to be a file name |
+| `BG2199` | Low | An epic whose children are accounted for in different ways stays owed a close until a retro names it |
+| `BG2209` | Low | A run state file damaged in a way JSON allows still stops a brief with a traceback |
+| `BG2211` | Low | A verify run can make its own approval stale where a Unicode line separator stands before a heading mark |
+| `BG2223` | Low | A settings file the tool cannot read has part of its text quoted outside a fence |
+| `BG2224` | Low | A linked worktree misses a stamp seen from the main checkout when .local cannot be written |
+| `BG2225` | Low | `persona_resolve.py` resolve crashes when the personas memory folder cannot be entered |
+| `BG2226` | Low | Six behaviours that v6.8's last reviews read as right have no test that fails without them |
+| `BG2227` | Low | A saved brief that cannot be cut again is kept when the batch spells its unit id another way |
 
 9 findings: 0 Medium, 9 Low.
 
