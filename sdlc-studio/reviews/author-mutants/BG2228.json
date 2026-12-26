@@ -1,41 +1,50 @@
 {
   "unit": "BG2228",
-  "digest": "16af415cb61dc3f6 at 35c76b4b1e43",
-  "report": "sdlc-studio/.local/lane/landed/lane-v69gate/BG2228-mutation-edits.json",
+  "digest": "c9ef44182c389542 at a119c742ced9",
+  "report": "sdlc-studio/.local/lane/landed/lane-v69gate2/BG2228-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "the reach module answers unknown for a vitest or jest line",
+      "mutant": "a changed source file nothing imports is followed like any other",
       "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "        found = node_line(line)\n        if found is None:",
-      "new": "        found = None\n        if found is None:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ProjectLayoutTests::test_a_vitest_jest_or_flagged_pytest_story_is_scoped_by_its_imports",
+      "old": "if not _TEST_FILE.search(path) and not self._loaded(path):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::ReachTests::test_a_file_of_neither_kind_reaches_every_story",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a run that left nothing out is still called changed-only",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "    if not out:\n        return {**full, **extra",
-      "new": "    if not out and not run:\n        return {**full, **extra",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ProjectLayoutTests::test_a_run_that_left_nothing_out_is_recorded_as_full",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a rename hides the old name",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "(\"diff\", \"--name-only\", \"--no-renames\", base)",
-      "new": "(\"diff\", \"--name-only\", \"-M\", base)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ProjectLayoutTests::test_a_renamed_module_still_reaches_its_importer",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "no runner alias is followed",
+      "mutant": "an undeclared import counts as known",
       "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "if spec == key or spec.startswith(key.rstrip(\"/\") + \"/\")]",
-      "new": "if False]",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::ReachTests::test_an_alias_given_as_a_literal_path_is_followed",
+      "old": "elif not known and (",
+      "new": "elif False and (",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::OrdinaryProjectTests::test_an_import_is_known_only_when_it_is_declared",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a plugin's fixture counts as known",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
+      "old": "if missing := sorted(wants - gives - _BUILTIN_FIXTURES):",
+      "new": "if missing := []:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::OrdinaryProjectTests::test_a_fixture_no_file_here_defines_is_unknown",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a file named in a string is not followed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
+      "old": "go(reading.named, loose, by, rel)",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::ReachTests::test_a_source_file_named_in_a_string_is_followed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the installed skill's file joins every same-named import",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
+      "old": "        out.skill |= skill\n        return found - skill",
+      "new": "        return found",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::OrdinaryProjectTests::test_an_ordinary_python_project_leaves_out_what_a_change_cannot_reach",
       "result": "killed",
       "answer": ""
     }

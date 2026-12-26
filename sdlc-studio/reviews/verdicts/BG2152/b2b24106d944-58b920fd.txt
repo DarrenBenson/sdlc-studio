@@ -1,0 +1,15 @@
+UNIT: BG2152
+BRIEF: b2b24106d944-58b920fd
+VERDICT: REJECT
+ISSUES: [regression] AC1 is not met for a changed `pytest.toml`, which pytest 9 reads as its configuration (the project's own venv has 9.2.0). `_REACHES_ALL` and `_PY_CONFIG` (lib/story_reach.py:27) list only pytest.ini. Driven: a full green base, then `pythonpath` changed in pytest.toml. `gate.py --release` leaves the story out and passes, `--release --full` is red, and the parent commit ran the story;
+ [regression] AC2 is not met when a conftest.py loads its plugin by an annotated or added assignment. `pytest_plugins: list[str] = ["shared_fx"]` and `pytest_plugins += ["shared_fx"]` are not read (lib/story_reach.py:489 takes ast.Assign only) and an undotted name makes no edge, so a change in a module shared_fx.py imports is left out. Driven both ways: `--release` passes, `--release --full` is red;
+ [regression] AC1 is not met for an import that resolves to no listed file. Python treats it as third party without saying unknown (lib/story_reach.py:470, 574), although the script side asks for a declared dependency. Driven: a test imports a git-ignored generated module settings_local.py, which imports tracked core.py. After core.py changes, `--release` leaves the story out and passes, `--release --full` is red, and the parent commit ran it;
+ [regression] AC1 is not met for a module loaded by an undotted string name. Only dotted strings make an edge (lib/story_reach.py:540), so `loadTestsFromName('config')` does not reach what config.py imports and is not unknown either. Driven: a change to defaults.py behind config.py passes `--release`, `--release --full` is red, and the parent commit ran it;
+ [regression] AC1 is not met for data files that name one another beyond one step. `_named` (lib/story_reach.py:411) reads a named data file once and goes no further, so one.json extending two.json extending three.json misses a change to three.json. Driven for pytest and for vitest: `--release` passes, `--release --full` is red;
+ [gap] Two rules survive removal under test_story_reach.py and test_gate_changed_only_release.py: `if uncovered:` (lib/story_reach.py:906), which runs a story with a criterion that has no Verify line, and `if self.declared(text) & self.changed:` (lib/story_reach.py:883), which honours a declared census subject
+BLOCKING: [regression] AC1 is not met for a changed `pytest.toml`;
+ [regression] AC2 is not met when a conftest.py loads its plugin by an annotated or added assignment;
+ [regression] AC1 is not met for an import that resolves to no listed file;
+ [regression] AC1 is not met for a module loaded by an undotted string name;
+ [regression] AC1 is not met for data files that name one another beyond one step
+RULINGS: Held when driven: a change behind an intermediate module, a TypeScript re-export, what a conftest imports to two steps, a vitest config that imports another file, and a data file in a folder. An unrelated change is left out as intended. The three criteria pass.

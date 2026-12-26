@@ -1,0 +1,8 @@
+UNIT: BG2226
+BRIEF: 4f462cb92624-6140d994
+VERDICT: APPROVE
+ISSUES: [gap] the stdout half of the hidden-character guard is held by no test: `for name in ("stdout", "stderr")` cut to stderr alone (lib/sdlc_md.py:4193) leaves AC1's test and all of test_command_output_fence.py, test_external_text_fence.py and test_outside_text.py green, because the test reads only a refusal on stderr (test_command_output_fence.py:344);
+ [gap] the fenced check of `recut_prompt` is tested for a round-one prompt only: `brief if later else text` cut to `text` (lib/drive.py:322) leaves the AC2 test and the same three files green, so the check of a later round's prompt can be undone unseen (test_outside_text.py:603);
+ [gap] AC3's Verify line runs only the lane test, so its GitHub sync half is judged by nothing the criterion names. The test exists and does kill the mutant: `line.fullmatch` changed to `line.match` fails `ReportLineTests::test_a_report_line_is_read_whole` (test_github_sync.py:281)
+BLOCKING: none
+RULINGS: Each of the six behaviours in the Summary was undone in a detached worktree and a test this unit adds or changes went red: the `guard_streams()` call removed, the goal line's rule put after its fence (critic.py `brief_goal_line`), the fenced check dropped, `arm.ended()` dropped at the normal end of `_bounded`, the start-only match, and the older kept answer taken or ignored. The lane test passed five runs of five. No production file is in the unit's diff, so revert-check has nothing to revert and says so.

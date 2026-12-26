@@ -1,0 +1,6 @@
+UNIT: US1484
+BRIEF: 39fbd07c3080-0deda2ae
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: AC1's Verify line passes. Every figure in the new row and its paragraph was compared with the release gate's raw log, sdlc-studio/.local/release-6.8.0/relgate1225.log, and matches: 2503.4 s, 1485 stories, 3849 executable, 484 manual, 0 not run, 2824.9 s for the gate, begun 17:30:19, commit dbf3a216f. The evidence file holds the lane's own line with its cuts marked. The 573 s, 30%, 93 criteria and 2% differences recompute. AC2, read by hand: the three rows say not measured, the paragraph gives the reason for each, the log holds no report of a flaky criterion, and no table row reads pending. The word is left only in dated revision history.

@@ -2,7 +2,7 @@
 
 > **Status:** In Progress
 > **Unrefined:** AC2
-> **Decomposed-into:** EP0417, US1484, BG2228, BG2229
+> **Decomposed-into:** EP0417, US1484, BG2228, BG2229, BG2246
 > **Created:** 2026-12-17
 > **Created-by:** sdlc-studio new
 > **Raised-by:** claude; human; v1

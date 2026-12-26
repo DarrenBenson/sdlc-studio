@@ -1,32 +1,41 @@
 {
   "unit": "BG2229",
-  "digest": "3c6fb5ce69deeeb9 at 35c76b4b1e43",
-  "report": "sdlc-studio/.local/lane/landed/lane-v69gate/BG2229-mutation-edits.json",
+  "digest": "3de24ec42c1ce257 at a119c742ced9",
+  "report": "sdlc-studio/.local/lane/landed/lane-v69gate2/BG2229-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "only the pytest batch answer is retried",
-      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
-      "old": "wanted = parallel if retry_red is None else retry_red",
-      "new": "wanted = parallel",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py::EveryVerifierFormTests::test_every_verifier_form_is_retried_alone",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a story claiming no completion is retried too",
+      "mutant": "a job covers a line of another runner",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "retry_red=_claims_completion(_story_status(path)),",
-      "new": "retry_red=True,",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py::EveryVerifierFormTests::test_a_story_claiming_no_completion_is_not_retried",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "CI reuse reads no file from a vitest line",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "        files = [] if None in found else [f for named in found for f in named]",
-      "new": "        files = [] if None in found else [f for named in found for f in named if f.endswith(\".py\")]",
+      "old": "runners == {runner} and all(",
+      "new": "all(",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::EveryVerifierFormTests::test_a_story_whose_lines_name_covered_files_is_referred",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a run with a reference keeps mode full",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "    if referenced:\n        scope",
+      "new": "    if False:\n        scope",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_the_stamp_carries_the_reference_count",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the retry runs beside other stories",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "with turns.alone():",
+      "new": "with turns.beside():",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py::EveryVerifierFormTests::test_a_retry_runs_with_nothing_beside_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a skipped vitest line is green alone",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "if verifier in batched and node_runner_words(verifier) else",
+      "new": "if False else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py::EveryVerifierFormTests::test_a_run_alone_that_skips_is_as_red_as_the_batch",
       "result": "killed",
       "answer": ""
     }

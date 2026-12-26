@@ -1,50 +1,41 @@
 {
   "unit": "BG2152",
-  "digest": "e887a658056a23d8 at 35c76b4b1e43",
-  "report": "sdlc-studio/.local/lane/landed/lane-v69gate/BG2152-mutation-edits.json",
+  "digest": "25fc85ee18f2c214 at a119c742ced9",
+  "report": "sdlc-studio/.local/lane/landed/lane-v69gate2/BG2152-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "imports are not followed past the test file",
+      "mutant": "a bare word that names a module is not followed",
       "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "            for edge in edges:\n                item",
-      "new": "            for edge in (edges if rel == test_file else ()):\n                item",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::ReachTests::test_a_change_behind_an_intermediate_module_is_reached",
+      "old": "go(reading.words, True, by, rel)",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::ReachTests::test_a_source_file_named_in_a_string_is_followed",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "conftest files are not roots",
+      "mutant": "a data file of any kind reaches nobody",
       "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "for n in (\"conftest.py\", \"__init__.py\")",
-      "new": "for n in (\"__init__.py\",)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::ReachTests::test_a_conftest_reaches_every_test_beneath_it",
+      "old": "or not _DOCUMENT.fullmatch(path) \\\n",
+      "new": "or False \\\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::ReachTests::test_a_file_of_neither_kind_reaches_every_story",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "an unknown reach leaves the story out",
+      "mutant": "a package's __init__ above an import is not loaded",
       "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "        return bool(why), why\n",
-      "new": "        return False, why\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::LaneRuleTests::test_each_rule_of_the_lane_is_pinned",
+      "old": "        out.edges = self._with_packages(out.edges)\n        out.named = self",
+      "new": "        out.named = self",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::OrdinaryProjectTests::test_each_remaining_rule_holds_a_story_in",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a red full run becomes the base",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "and not res[\"count\"]\n                and not res.get(\"unbuilt\")",
-      "new": "\n                and not res.get(\"unbuilt\")",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::LaneRuleTests::test_each_rule_of_the_lane_is_pinned",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a composed or kept name piece is not read",
+      "mutant": "a document named by a test is not reached",
       "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "if not config and self._built(pieces):",
+      "old": "if named := self._names_document(rel):",
       "new": "if False:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::ReachTests::test_a_composed_file_name_reaches_its_data_file",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::ReachTests::test_a_document_reaches_a_test_that_names_one",
       "result": "killed",
       "answer": ""
     }

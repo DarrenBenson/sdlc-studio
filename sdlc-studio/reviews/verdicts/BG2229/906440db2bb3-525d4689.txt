@@ -1,0 +1,12 @@
+UNIT: BG2229
+BRIEF: 906440db2bb3-525d4689
+VERDICT: REJECT
+ISSUES: [regression] A deterministic red jest criterion is now reported green. The jest batch counts a skipped test as not ok (verify_ac.py:2855), so a bare line whose pattern matches one passing and one `it.skip` test is red in the batch, and the new retry (verify_ac.py:3813) runs `jest -t`, which exits 0 because partial skips are judged for pytest only. Driven with real jest 29 and `gate.py --release --full` on `jest totals`: the parent commit d3a815721 gives FAIL with 1 red AC, this commit gives PASS with FLAKY UNDER LOAD;
+ [new] CI reuse takes a vitest or jest story from a job that never ran JavaScript. A job is matched by folder alone (gate.py:2510), so a pytest job mapped to `tests`, which until now could only vouch for pytest lines, now covers `tests/a.test.ts` too. Driven with `gate.ci_reuse.jobs` of `py: [tests]`, a green run of that job and a failing `vitest tests/a.test.ts -t "adds"`: `gate.py --release` passes by reference to job py, `--release --full` is red;
+ [new] CI reuse refers a story whose vitest or jest test is gone but still sits in a comment. `test_named` (lib/story_reach.py:925) searches raw text for titles, so `// it('adds', ...)` counts as the test, against the documented rule that a criterion naming a test that is gone is executed. Driven the same way: `--release` passes by reference, `--release --full` is red because no test runs;
+ [gap] A test file the runner's own config excludes (`test.exclude` in vitest.config.ts) is also taken by reference while `--full` is red. The documented limit on skips the files do not show nearly covers this, but the help page does not name it;
+ [gap] Changing `keywords[-1]` to `keywords[0]` (verify_ac.py:3038) survives test_gate_ci_reuse.py, so which of two `-k` options wins is not pinned
+BLOCKING: [regression] A deterministic red jest criterion is now reported green;
+ [new] CI reuse takes a vitest or jest story from a job that never ran JavaScript;
+ [new] CI reuse refers a story whose vitest or jest test is gone but still sits in a comment
+RULINGS: The trust boundary holds. Five refused forms on external stories (shell, shell npx vitest, eval, pytest --junitxml, vitest --outputFile) stayed BLOCKED and left no file behind, retry included. A shell line that is always red ran exactly twice and stayed red. The three criteria pass, and the eight named test files pass (95 tests).

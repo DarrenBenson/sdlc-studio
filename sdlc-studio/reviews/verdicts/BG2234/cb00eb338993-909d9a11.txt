@@ -1,0 +1,6 @@
+UNIT: BG2234
+BRIEF: cb00eb338993-909d9a11
+VERDICT: APPROVE
+ISSUES: [gap] two parts of the limit are unpinned: in docs/release-notes-v6.8.0.md, "(a file or a test, no option)" can become "(any options)" and "directly in" can become "anywhere under" with test_lean_upgrade_page_docs.py still green, because LIMIT pins neither [LC-068]; [pre-existing] the living gate help describes the changed-only scope, the lone retry and CI reuse without the bare-pytest and two-folder limits on scope and retry (.claude/skills/sdlc-studio/help/gate.md:161, :181), which is outside this unit's Reach and belongs with the open BG2228 and BG2229
+BLOCKING: none
+RULINGS: Both criteria pass at d3a815721. I checked the wording against the v6.8.0 tag's own code: `verify_scope`, `suite_modules`, `ci_reuse_split`, `_batchable_pytest_target` and the retry in `verify_story` do what the three pages now say. Restoring an unlimited claim in the notes' lead, the notes' retry entry, or the changelog's US1468, US1470 or US1471 entry goes red. `revert-check` reports rather than passes because the unit names no production file.

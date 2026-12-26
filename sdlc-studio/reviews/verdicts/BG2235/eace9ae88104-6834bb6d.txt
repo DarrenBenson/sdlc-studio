@@ -1,0 +1,6 @@
+UNIT: BG2235
+BRIEF: eace9ae88104-6834bb6d
+VERDICT: APPROVE
+ISSUES: [gap] only the single-command path is pinned: putting the inherited environment back in `_run_phase`, `jest_batch_cache`, `vitest_batch_cache` or `coverage_report` (verify_ac.py:3217, :2866, :3459, :4409) leaves test_a_fixture_red_never_reaches_the_jobs_detail_file green, so four of the five edited call sites could be reverted unseen
+BLOCKING: none
+RULINGS: Both criteria's tests pass, and both go red at the base by revert-check. Removing the switch from lint.yml, setting it to 0, and removing the filter in `_run_in_group` were each applied and killed. Disclosed change to verify_ac.py judged sound: the variable is read only by verify_ac.py itself in its own process, every other variable is passed on unchanged, and every call that runs a criterion is filtered. The calls left alone only collect tests or run git, rg or a version probe. test_corpus_verify_red_detail.py passes, so the job's own reds still reach the file. conftest.py is in the Reach and unchanged, rightly: it already covers pytest sessions, and the hole was a criterion run outside pytest. Not shown: the weekly job itself has not run with the switch, so its time under the 450 s ceiling and the 150 minute job limit is unknown until the next scheduled run.

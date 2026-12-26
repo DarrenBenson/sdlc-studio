@@ -1,0 +1,10 @@
+UNIT: BG2152
+BRIEF: 6f4875b90c5b-de38257c
+VERDICT: APPROVE
+ISSUES: [gap] The paragraph that opens the subject in help/gate.md:161 still says a changed-only run `runs only the stories the files changed since then reach`, without the stories whose reach is not known, which the same page and help/arguments.md now state correctly a few lines on
+BLOCKING: none
+RULINGS: "AC1 is not met when a dependency manifest, lock file or runner configuration outside the `_REACHES_ALL` list changes" CLOSED. All ten Python manifests and settings files I named, and `svelte.config.js`, `postcss.config.js`, `bunfig.toml`, a snapshot and others, now run every story, because a changed file that is neither source nor documentation reaches everything instead of being matched to a list.
+"AC1 is not met for a Python import that resolves to no project file" CLOSED. A changed `.proto` or `.rs` file runs every story, and an import of a git-ignored or undeclared module makes the reach unknown. The mutant dropping the git-ignored check is killed.
+"When a changed-only run executes nothing the verdict opens" CLOSED, it now says which of the two happened, with counts.
+"help/arguments.md:111 says `--release` alone runs only the stories" CLOSED.
+About 80 scope cases of my own in throwaway Python and TypeScript projects (Flask factory and settings string, lazy and computed imports, patch strings, plugin fixtures, `src` layout, `tsconfig` paths, workspace packages, Svelte, mocks) left out no story the change reached. The saving is real: an unrelated source file or README change leaves the story out in both languages. `gate.py --release` run as a command after a green `--full` ran the one reached story, showed it red and named the one left out. The cost to a user is stated on the page: data, manifest and configuration changes, and projects that declare no dependencies, save little.

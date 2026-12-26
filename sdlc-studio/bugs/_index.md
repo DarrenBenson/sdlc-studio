@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 16 |
+| Open | 19 |
 | In Progress | 0 |
-| Fixed | 1744 |
+| Fixed | 1745 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2241** |
+| **Total** | **2245** |
 
 ## All Bugs
 
@@ -481,7 +481,7 @@
 | [BG2226](BG2226-six-behaviours-that-v6-8-s-last-reviews.md) | Six behaviours that v6.8's last reviews read as right have no test that fails without them | Fixed | Low | 2026-12-25 | 2026-12-25 |
 | [BG2227](BG2227-a-saved-brief-that-cannot-be-cut-again.md) | A saved brief that cannot be cut again is kept when the batch spells its unit id another way | Open | Low | 2026-12-25 | 2026-12-25 |
 | [BG2228](BG2228-the-changed-only-release-gate-saves-nothing-outside.md) | The changed-only release gate saves nothing outside this repository's own test layout | Open | Medium | 2026-12-25 | 2026-12-25 |
-| [BG2229](BG2229-the-lone-retry-of-a-red-criterion-and.md) | The lone retry of a red criterion, and CI reuse, cover only criteria written as one bare pytest line | Open | Medium | 2026-12-25 | 2026-12-25 |
+| [BG2229](BG2229-the-lone-retry-of-a-red-criterion-and.md) | The lone retry of a red criterion, and CI reuse, cover only criteria written as one bare pytest line | Fixed | Medium | 2026-12-25 | 2026-12-25 |
 | [BG2230](BG2230-sprint-drive-harness-starts-builders-without-reading-the.md) | `sprint drive --harness` starts builders without reading the host's load | Fixed | Low | 2026-12-25 | 2026-12-25 |
 | [BG2231](BG2231-the-installer-s-auto-setting-does-not-find.md) | The installer's auto setting does not find Grok Build, and the install pages still call it Cursor | Fixed | Low | 2026-12-25 | 2026-12-25 |
 | [BG2232](BG2232-two-statements-about-upgrading-to-6-8-0.md) | Two statements about upgrading to 6.8.0 are broader than what the tools do | Fixed | Low | 2026-12-25 | 2026-12-25 |
@@ -495,6 +495,10 @@
 | [BG2240](BG2240-a-repair-briefed-by-hand-is-landed-by.md) | A repair briefed by hand is landed by drive step as round 1, and no reviewer is named to resume | Open | Low | 2026-12-26 | 2026-12-26 |
 | [BG2241](BG2241-bg2223-did-not-converge-in-review-round-2.md) | BG2223 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-26 | 2026-12-26 |
 | [BG2242](BG2242-an-epic-with-a-settled-story-and-a.md) | An epic with a settled story and a child epic in an unclosed loop is not listed as owed | Open | Low | 2026-12-26 | 2026-12-26 |
+| [BG2243](BG2243-bg2152-did-not-converge-in-review-round-2.md) | BG2152 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-26 | 2026-12-26 |
+| [BG2244](BG2244-one-seat-s-approval-puts-a-unit-carried.md) | One seat's approval puts a unit carried at the cap back in the run while another seat's rejection stands | Open | Low | 2026-12-26 | 2026-12-26 |
+| [BG2245](BG2245-bg2228-did-not-converge-in-review-round-2.md) | BG2228 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-26 | 2026-12-26 |
+| [BG2246](BG2246-the-changed-only-gate-leaves-out-nothing-in.md) | The changed-only gate leaves out nothing in three real TypeScript projects, because of how their Verify lines are written | Open | Medium | 2026-12-26 | 2026-12-26 |
 
 ## Archived Releases
 

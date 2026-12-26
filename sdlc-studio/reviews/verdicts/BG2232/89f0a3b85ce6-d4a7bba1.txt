@@ -1,0 +1,6 @@
+UNIT: BG2232
+BRIEF: 89f0a3b85ce6-d4a7bba1
+VERDICT: APPROVE
+ISSUES: [gap] the closing list of what `--no-shell` now blocks (docs/existing-users.md:89) leaves out three blocked forms that only the general plain-form rule above it covers: `go pkg` with no `./`, `vitest notes.txt -t x`, and a path outside the project such as `jest ../a.test.ts -t x`; [gap] the notes' and changelog's sentence on options is unpinned, since rewriting "an option other than the one naming the test" in docs/release-notes-v6.8.0.md or CHANGELOG.md leaves test_lean_upgrade_page_docs.py green (NOTES_RULE omits it) [LC-068]; [gap] the words limiting `--allow-external` to the stamped story (docs/existing-users.md:89) can be deleted with the tests still green [LC-068]
+BLOCKING: none
+RULINGS: Both criteria pass at d3a815721. I ran 22 further lines through `verify_ac.refusal` with the shell off, and no form the page says is blocked ran, nor the reverse. `revert-check` reports rather than passes because the unit names no production file, so I mutated the pages instead: broadening the diff promise in the notes or in reference-scripts-upgrade.md goes red, and so does letting `jest --ci` through in the tool.

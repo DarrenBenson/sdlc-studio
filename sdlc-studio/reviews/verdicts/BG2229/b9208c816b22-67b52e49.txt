@@ -1,0 +1,13 @@
+UNIT: BG2229
+BRIEF: b9208c816b22-67b52e49
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: "With CI reuse on, a vitest or jest criterion whose test has been commented out" CLOSED. With real vitest 5 through `gate._verify_acs`, reuse off and on now agree for a test that is deleted, commented out by line or block, inside a string or template, in an uncalled function, behind an `if` or `&&`, in an empty loop, skipped by option, alias or context, or excluded by the configuration: no red was hidden in 23 cases, and a live, nested or flagged test is still taken by reference.
+"The verdict line still says `red in the parallel pass and green alone`" CLOSED, it now says red on the first run and green when run again alone.
+"The three pages say `A run that leaves nothing out is recorded as full`" CLOSED, a run with a reference is recorded as changed-only with no base too, and the mutant that removes it is killed.
+"No page or fragment says that a `pytest` line with `-m`" CLOSED in help/gate.md and reference-config.md.
+"templates/workflows/release-gate.md still says a timeout reads as a red AC" CLOSED, the template and pages give the second run and its length.
+"every story runs when a manifest or lock file changes, which is false" CLOSED by the BG2152 repair.
+"The retry is not alone" CLOSED. Three flaky stories beside a slow one logged each retry starting after everything else had ended and none overlapping.
+A flaky vitest, `shell npx vitest`, bare jest, bare pytest and `pytest -q` line is reported flaky and not counted red, and each stays red when its second run is skipped. The named tests pass, and mutants on the comment check, the job runner check, the lone turn and the skip check are killed. The new `{paths, runner}` job form is described alike in the help page, the config reference, the config template and the fragment, and a plain list keeps its 6.8.0 pytest meaning.

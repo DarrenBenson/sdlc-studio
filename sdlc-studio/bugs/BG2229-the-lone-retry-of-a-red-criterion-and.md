@@ -1,6 +1,6 @@
 # BG2229: The lone retry of a red criterion, and CI reuse, cover only criteria written as one bare pytest line
 
-> **Status:** Open
+> **Status:** Fixed
 > **Parent:** CR0793
 > **Severity:** Medium
 > **Points:** 3

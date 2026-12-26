@@ -1,0 +1,42 @@
+# BG2246: The changed-only gate leaves out nothing in three real TypeScript projects, because of how their Verify lines are written
+
+> **Status:** Open
+> **Parent:** CR0793
+> **Severity:** Medium
+> **Points:** 5
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/story_reach.py,.claude/skills/sdlc-studio/scripts/tests/test_story_reach.py,.claude/skills/sdlc-studio/help/gate.md,.claude/skills/sdlc-studio/reference-config.md,.claude/skills/sdlc-studio/reference-scripts-verify.md,changelog.d/
+> **Origin:** gap (BG2228)
+> **Evidence:** sdlc-studio/reviews/verdicts/BG2228/7786152fe37f-1a968216.txt
+> **Distinct-from:** BG2228
+> **Created:** 2026-12-26
+> **Created-by:** sdlc-studio file
+> **Raised-by:** Claude (v6.9 run 1); human; v1
+> **Raised-in-batch:** RUN-01MAR010 - raised during the run, 2026-12-26T05:54:07Z
+
+## Summary
+
+BG2228 made the gate follow vitest and jest lines that name a file and a test. Three real vitest projects on this machine write them otherwise, so with one source file changed 0 of 824 stories were left out. In one, 165 of 168 stories have a line that gives only a test name (vitest "<name>") or runs an end-to-end script. In another, 417 of 593 stories have a criterion with no Verify line, and most vitest lines name a file with no -t. Ordinary code also makes a shared module unknown: a promise's resolve(), lastIndexOf('.') or a field named cwd. Nothing is missed, but these projects gain no time, and the pages do not say plainly that a line with no -t always runs.
+
+## Reach
+
+- `.claude/skills/sdlc-studio/scripts/lib/story_reach.py`
+
+## Steps to Reproduce
+
+1. In a vitest project whose criteria read vitest "<test name>" or shell npx vitest run <file>, record a green full verify. 2. Change one source file, commit and run gate.py --release. 3. Every story runs.
+
+## Proposed Fix
+
+Read a shell line that runs whole files as naming those files. Find the file of a name-only line by its title where one plain title matches, and leave it unknown otherwise. Treat a bare resolve() as the working folder only where it comes from path. Decide what a criterion with no Verify line should cost. Measure on real projects, not on fixtures.
+
+## Acceptance Criteria
+
+- [ ] **AC1 (invariant)** A story whose vitest or jest line names its file, with or without a test name, is left out exactly when the change cannot reach that file
+- [ ] **AC2** shell npx vitest run <file> with no -t is scoped as the same line with -t is
+- [ ] **AC3** A promise's resolve() and a string's lastIndexOf('.') leave a module's reach known
+
+## Revision History
+
+| Date | Author | Change |
+| --- | --- | --- |
+| 2026-12-26 | Claude (v6.9 run 1) | Filed |

@@ -1,0 +1,9 @@
+UNIT: BG2199
+BRIEF: d5d88d890429-662f0d30
+VERDICT: REJECT
+ISSUES: [regression] AC2 fails for epics whose parent links loop: `_children_owe_nothing` skips every child already in `seen` but still answers `bool(children)` (close_owed.py:620-638), so two Done epics that name each other as Epic, or one Done epic that names itself, with no other child and no close, are no longer listed. Executed with `close_owed.owed` on a fixture: the base commit lists EP0001 and EP0002 (and the self-parented EP0001), 138aa80b3 lists nothing. The docstring's "A childless epic answers False" is untrue there too. A real unclosed story in the loop is still listed, and no epic in this repository names a parent epic, so the reach is small and the repair is a line and a test;
+[gap] no test holds the `seen` guard: with `for child in children - seen:` changed to `for child in children:` (close_owed.py:622) test_close_owed.py and test_small_change_terminal.py stay green, 163 passed;
+[gap] no test holds the childless child epic: with `and _breakdown_child_ids(root, child, known)[0]` dropped (close_owed.py:633) test_close_owed.py stays green, although a childless child epic named in a retro is meant to count as covered;
+[gap] AC1's own test is green at the base commit too, because its fixture always holds a child on the small-change path (test_close_owed.py:196-210), the one mix the old code already excused: the bug's reported shape, a retro-covered child beside a Won't Implement one and no small change, is held only by AC2's test and the ruled-out test
+BLOCKING: [regression] AC2 fails for epics whose parent links loop
+RULINGS: Both criteria's tests pass at 138aa80b3 and AC2's fails at the base. Seven other mutants of the rule were applied and killed. On this repository the owed list falls from 97 to 86: all eleven dropped epics were checked child by child, and each has only children a retro covers or a ruling ended. The run time is unchanged at about 2 s.
