@@ -1173,6 +1173,35 @@ class WatchdogDeathTests(unittest.TestCase):
         self.assertEqual([], self._watchdogs())
 
 
+class LastReviewGapTests(unittest.TestCase):
+    """A behaviour no test held (BG2226)."""
+
+    @unittest.skipUnless(hasattr(os, "killpg") and Path("/proc").is_dir(), "needs killpg, /proc")
+    def test_a_command_that_ends_normally_ends_its_arm(self) -> None:
+        """An interrupt after a bounded command has ended, before `_bounded` returns, leaves what
+        the command left running alone: the watchdog was told it is done. MUTANT: `arm.ended()`
+        dropped at the normal end, so the watchdog ends the group."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        noted = Path(tmp.name) / "pid"
+
+        class _Interrupted(subprocess.Popen):
+            def __exit__(self, *exc):
+                super().__exit__(*exc)
+                raise KeyboardInterrupt
+
+        with unittest.mock.patch.object(lanes.subprocess, "Popen", _Interrupted):
+            with self.assertRaises(KeyboardInterrupt):
+                lanes._bounded(["sh", "-c", f"sleep 30 >/dev/null 2>&1 & echo $! > {noted}"],  # noqa: SLF001
+                               30, grace=0.2)
+        pid = int(noted.read_text(encoding="utf-8"))
+        state = Path(f"/proc/{pid}/stat")
+        alive = state.is_file() and state.read_text().rsplit(")", 1)[1].split()[0] != "Z"
+        if alive:
+            self.addCleanup(os.kill, pid, signal.SIGKILL)
+        self.assertTrue(alive, "the watchdog ended a command that had ended normally")
+
+
 class HeadlessEffortTests(_LaneCase):
     """BG1539 AC2: a headless lane's record holds exactly the effort its command carried."""
 

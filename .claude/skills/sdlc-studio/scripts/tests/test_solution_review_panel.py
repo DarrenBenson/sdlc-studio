@@ -144,7 +144,7 @@ class SolutionReviewPanelTests(unittest.TestCase):
                 self.assertEqual(self._ledger(self.root), before)
         self._config(self.root, "[qa, nobody]")
         self._refused(self._record(self.root, "US0001", QA),
-                      f"{KEY} is ['qa', 'nobody'], and 'nobody' is not a seat the project has a "
+                      f"{KEY} is set in ", ", and its entry 2 is not a seat the project has a "
                       f"card for, or `persona`: {ROSTER}")
         self.assertEqual(self._ledger(self.root), before)
         self._config(self.root, None)
@@ -375,10 +375,10 @@ class SolutionReviewPanelTests(unittest.TestCase):
         panel's refusal raised by the settings read again, so every unit is refused for it; a
         seat refusal put before the rule's."""
         for panel, words in (
-                ("qa", f"{KEY} is 'qa', which is not a list of seats, each a seat the project "
-                       f"has a card for, or `persona`"),
-                ("[qa, 3]", f"{KEY} is ['qa', 3], and 3 is not a seat the project has a card "
-                            f"for, or `persona`: {ROSTER}")):
+                ("qa", "to a value which is not a list of seats, each a seat the project has "
+                       "a card for, or `persona`"),
+                ("[qa, 3]", "and its entry 2 is not a seat the project has a card for, or "
+                            f"`persona`: {ROSTER}")):
             with self.subTest(panel):
                 self._config(self.root, panel)
                 self._refused(self._record(self.root, "US0001", QA), words)
@@ -388,9 +388,10 @@ class SolutionReviewPanelTests(unittest.TestCase):
         self._config(self.root, "[qa, nobody]")
         proc = self._record(self.root, "US0005", QA)
         self._refused(proc, "US0005 takes no solution review")
-        self.assertIn(f"warning: {KEY} is ['qa', 'nobody']", proc.stderr)
+        self.assertIn(f"warning: {KEY} is set in ", proc.stderr)
+        self.assertNotIn("nobody", proc.stderr)
         self._refused(self._record(self.root, "US0001", QA),
-                      f"approach record refused: {KEY} is ['qa', 'nobody']")
+                      f"approach record refused: {KEY} is set in ")
         self._config(self.root, "[qa, product, persona]")
         proc = self._record(self.root, "US0005", "Ola Ade (engineering)")
         self._refused(proc, "US0005 takes no solution review")

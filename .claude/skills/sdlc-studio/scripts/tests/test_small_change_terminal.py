@@ -205,8 +205,8 @@ class SmallChangeTerminalTests(_Fixture):
         """BG2133 AC1 to AC3, by the bug's own steps: the epic's last open child closes on the
         path. Beside it a child the baseline forgives and one ruled out owe nothing either.
         MUTANTS: the epic is owed; any child on the path excuses the epic, whatever the others
-        owe; a child still open, or on the path and unreviewed, is passed over; an epic none of
-        whose children took the path is excused."""
+        owe; a child still open, or on the path and unreviewed, is passed over. An epic none of
+        whose children took the path is judged by the same rule (BG2199)."""
         self._child("BG0002", "Fixed")
         self.assertEqual(0, self._run("close_owed.py", "baseline").returncode)
         self._child("BG0003", "Won't Fix")
@@ -224,7 +224,7 @@ class SmallChangeTerminalTests(_Fixture):
         self.assertEqual(["BG0004", "EP0100"], self._owed())
         (self.root / "sdlc-studio" / "bugs" / "BG0004-x.md").unlink()
         self._epic("BG0002", "BG0003")
-        self.assertEqual(["EP0100"], self._owed())
+        self.assertEqual([], self._owed())
 
     def test_a_reopened_child_leaves_its_epic_owed_whatever_accounted_for_it(self) -> None:
         """BG2133 AC2. Beside a child the path excuses, one a retro covers and one the baseline

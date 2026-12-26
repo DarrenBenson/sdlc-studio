@@ -501,6 +501,7 @@ class _Wave:
         self.landed: set[str] = set()
         self.records: dict[str, tuple[str, int]] = {}
         self.held: dict[str, str] = {}
+        self.waiting: list[str] = []
         self.again = f"sprint.py drive --harness {harness}"
 
     def say(self, text: str) -> None:
@@ -552,6 +553,12 @@ def _walk_steps(w: _Wave, unit: str) -> None:
             w.held[unit] = step
             return
         if step == "build":
+            said, wait = _load_lines(root, f"Run `{w.again}` again once the load falls")
+            for line in said:
+                w.say(f"{unit}: {line}")
+            if wait:
+                w.waiting.append(unit)
+                return
             args = ["lane", "run", "--units", unit, "--harness", w.harness]
             args += ["--model", w.model] if w.model else []
             args += ["--timeout", str(w.timeout)] if w.timeout else []
@@ -777,8 +784,10 @@ def walk(root: Path | str, harness: str, model: str | None = None,
     for unit in never:
         print(f"{unit}: not started; an earlier unit of the wave sharing a file with it did "
               f"not land")
-    if w.records or w.held or never:
+    if w.records or w.held or (never and not w.waiting):
         return max([code for _, code in w.records.values()] or [1])
+    if w.waiting:
+        return 0    # withheld for load, as `drive step` withholds: nothing failed
     print(wave_end_record(index + 1, len(every), {u: _status(root, u)[0] for u in wave},
                           harness))
     return 0
@@ -1172,7 +1181,7 @@ def _outside_test_runs(exclude=()) -> list[str]:
 def load_probe(root: Path | str, mode: str | None = None, threshold: float | None = None,
                *, load: float | None = None, runs: list[str] | None = None,
                exclude=()) -> dict:
-    """The one reading of the host's load, for every caller that gates on it (`drive step`; the
+    """The one reading of the host's load, for every caller that gates on it (`sprint drive`; the
     verify_ac timeout label, US1405; the release gate's solo retry, US1470). `mode` and
     `threshold` default to `sprint.drive_load_mode` (wait | warn | off) and
     `sprint.drive_load_threshold`; an unknown mode reads as warn (an unquoted YAML `off`, loaded
@@ -1201,8 +1210,10 @@ def load_probe(root: Path | str, mode: str | None = None, threshold: float | Non
     return {"mode": mode, "threshold": threshold, "load": load, "runs": seen, "over": over}
 
 
-def _load_lines(root: Path) -> tuple[list[str], bool]:
-    """What `drive step` says before it prints a builder start: ([], False) under the threshold
+def _load_lines(root: Path, again: str = "Run the step again once the load falls"
+                ) -> tuple[list[str], bool]:
+    """What `drive step` says before it prints a builder start, and `drive --harness` before it
+    starts one, `again` naming how a withheld start is taken up: ([], False) under the threshold
     or with the probe off; over it, the warning lines and False under `warn`, or the waiting
     lines and True under `wait`, which withholds the start."""
     got = load_probe(root)
@@ -1212,8 +1223,7 @@ def _load_lines(root: Path) -> tuple[list[str], bool]:
             f"{got['threshold']:g} threshold; outside test runs: "
             + (", ".join(got["runs"]) if got["runs"] else "none found"))
     if got["mode"] == "wait":
-        return [f"waiting: {said}; no builder is started. Run the step again once the "
-                f"load falls"], True
+        return [f"waiting: {said}; no builder is started. {again}"], True
     return [f"WARNING {said}; the start follows"], False
 
 

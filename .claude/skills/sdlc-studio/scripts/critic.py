@@ -659,11 +659,13 @@ def row_models(row: dict) -> dict:
             "author_family": model_family.family(got["author_model"])}
 
 
-def _family_setting(value, key: str, default: str, allowed: tuple) -> str:
+def _family_setting(value, key: str, default: str, allowed: tuple, place: str | None) -> str:
     # YAML reads an unquoted `off` as False: that word, judged as any other is
     value = "off" if value is False else str(value).strip().lower()
     if value not in allowed:
-        raise ValueError(f"{key} is {value!r}, not one of {', '.join(allowed)}: refused rather "
+        # with a `place`, the value is named by it: a brief prints no settings text
+        said = f"is set in {place} to a value" if place else f"is {value!r},"
+        raise ValueError(f"{key} {said} not one of {', '.join(allowed)}: refused rather "
                          f"than read as {default}, which would turn the check off unseen")
     return value
 
@@ -718,12 +720,17 @@ def _cross_check(cross_family: str, author_model: str | None, reviewer_model: st
     return None, f"{FAMILY_WARN}:{kind}", f"{what}; {named} counts the review and warns"
 
 
-def _family_settings(repo_root: Path | str) -> tuple[str, str]:
-    """`(reviewer_family, cross_family)` in force; a value outside either vocabulary raises."""
-    return (_family_setting(sdlc_md.project_override(repo_root, "review.reviewer_family", "any"),
-                            model_family.REVIEWER_FAMILY, "any", model_family.REVIEWER_VALUES),
-            _family_setting(sdlc_md.project_override(repo_root, "review.cross_family", "off"),
-                            model_family.CROSS_FAMILY, "off", model_family.CROSS_VALUES))
+def _family_settings(repo_root: Path | str, quote: bool = True) -> tuple[str, str]:
+    """`(reviewer_family, cross_family)` in force; a value outside either vocabulary raises,
+    naming the value, or with `quote` False the file and line that set it."""
+    def setting(key: str, name: str, default: str, allowed: tuple) -> str:
+        return _family_setting(
+            sdlc_md.project_override(repo_root, key, default), name, default, allowed,
+            None if quote else sdlc_md.settings_place(repo_root, key))
+    return (setting("review.reviewer_family", model_family.REVIEWER_FAMILY, "any",
+                    model_family.REVIEWER_VALUES),
+            setting("review.cross_family", model_family.CROSS_FAMILY, "off",
+                    model_family.CROSS_VALUES))
 
 
 def cross_family_check(repo_root: Path | str, unit: str,
@@ -5290,8 +5297,9 @@ def mutant_replay_mode(repo_root: Path | str) -> str:
         return "on" if raw else "off"
     value = str(raw).strip().lower()
     if value not in MUTANT_REPLAY_MODES:
-        raise ValueError(f"review.mutant_replay is `{raw}`, which is not one of "
-                         f"{', '.join(MUTANT_REPLAY_MODES)} - refused rather than read as off")
+        raise ValueError(
+            "review.mutant_replay is set in "
+            f"{sdlc_md.settings_place(repo_root, 'review.mutant_replay')} to a value not one of {', '.join(MUTANT_REPLAY_MODES)} - refused rather than read as off")
     return value
 
 
@@ -5459,7 +5467,8 @@ def author_self_check_mode(repo_root: Path | str) -> str:
         return "off"
     value = str(raw).strip().lower()
     if value not in AUTHOR_SELF_CHECK_MODES:
-        raise ValueError(f"review.author_self_check is `{raw}`, which is not one of "
+        place = sdlc_md.settings_place(repo_root, "review.author_self_check")
+        raise ValueError(f"review.author_self_check is set in {place} to a value not one of "
                          f"{', '.join(AUTHOR_SELF_CHECK_MODES)} - refused rather than read as off")
     return value
 
@@ -5790,7 +5799,7 @@ def _dispatch_block(root: Path, unit: str) -> str:
     the harness and model to dispatch the reviewer to, or why none can be named. The builder's
     harness and model come from its lane run record, else its last recorded `author-model`."""
     from lib import lanes  # noqa: PLC0415 - only a family-setting brief reads the lane records
-    if _family_settings(root)[0] != model_family.REFUSE:
+    if _family_settings(root, quote=False)[0] != model_family.REFUSE:
         return ""
     harness, model = lanes.builder_of(root, unit)
     if not model:
@@ -7771,7 +7780,8 @@ def rendered_paths(repo_root: Path | str) -> list[str]:
     if raw is None:
         return []
     if not isinstance(raw, list) or not all(isinstance(g, str) for g in raw):
-        raise ValueError(f"review.rendered_paths is {raw!r}, not a list of globs - refused "
+        place = sdlc_md.settings_place(repo_root, "review.rendered_paths")
+        raise ValueError(f"review.rendered_paths is set in {place}, not a list of globs - refused "
                          f"rather than read as none")
     return raw
 
@@ -8711,26 +8721,26 @@ def solution_review_settings(repo_root: Path | str) -> tuple[int, list[str]]:
         whole = config.load_config(repo_root)
     except Exception:  # noqa: BLE001 - unloadable: `config.get` below warns and reads defaults
         whole = {}
+
+    def refused(key: str, want: str) -> ValueError:
+        return ValueError(f"`{key}` is set in {sdlc_md.settings_place(repo_root, key)} to a "
+                          f"value which is not {want}")
     parent = whole.get("review", {})
     if not isinstance(parent, dict):
-        raise ValueError(f"`review` is {parent!r}, which is not a mapping - refused rather "
-                         f"than read as off")
+        raise refused("review", "a mapping - refused rather than read as off")
     block = parent.get("solution_review", {})
     if not isinstance(block, dict):
-        raise ValueError(f"`review.solution_review` is {block!r}, which is not a mapping - "
-                         f"refused rather than read as off")
+        raise refused("review.solution_review", "a mapping - refused rather than read as off")
     low = config.get(repo_root, "review.solution_review.min_points", 0)
     classes = config.get(repo_root, "review.solution_review.risk_classes", [])
     if isinstance(low, bool) or not isinstance(low, int) or low < 0:
-        raise ValueError(f"`{_MIN_KEY}` is {low!r}, which is not a whole number of 0 or more "
-                         f"- refused rather than read as off")
+        raise refused(_MIN_KEY, "a whole number of 0 or more - refused rather than read as off")
     names = [c.strip().lower() for c in classes if isinstance(c, str)] \
         if isinstance(classes, list) else None
     if names is None or len(names) != len(classes) \
             or any(c not in risk_class.CLASSES for c in names):
-        raise ValueError(f"`{_CLASSES_KEY}` is {classes!r}, which is not a list of risk "
-                         f"classes ({', '.join(risk_class.CLASSES)}) - refused rather than "
-                         f"read as off")
+        raise refused(_CLASSES_KEY, f"a list of risk classes ({', '.join(risk_class.CLASSES)}) "
+                                    f"- refused rather than read as off")
     _warn_malformed_panel(repo_root)
     return low, names
 
@@ -8827,18 +8837,20 @@ def solution_review_panel(repo_root: Path | str) -> list[str]:
     import config  # noqa: PLC0415 - deferred sibling: only the solution review reads it
     raw = config.get(repo_root, _PANEL_KEY, [])
     if not isinstance(raw, list):
-        raise ValueError(f"`{_PANEL_KEY}` is {raw!r}, which is not a list of seats, each a seat "
-                         f"the project has a card for, or `persona` - refused rather than read "
-                         f"as empty")
+        place = sdlc_md.settings_place(repo_root, _PANEL_KEY)
+        raise ValueError(f"`{_PANEL_KEY}` is set in {place} to a value which is not a list of "
+                         f"seats, each a seat the project has a card for, or `persona` - refused "
+                         f"rather than read as empty")
     if not raw:
         return []
     roster = _seat_cards(repo_root)  # read only when there is an entry to check against it
     seats: list[str] = []
-    for entry in raw:
+    for at, entry in enumerate(raw, 1):
         name = entry.strip().lower() if isinstance(entry, str) else None
         if name not in roster and name != _PERSONA:
-            raise ValueError(f"`{_PANEL_KEY}` is {raw!r}, and {entry!r} is not a seat the "
-                             f"project has a card for, or `persona`: the seats it has a card "
+            place = sdlc_md.settings_place(repo_root, _PANEL_KEY)
+            raise ValueError(f"`{_PANEL_KEY}` is set in {place}, and its entry {at} is not a "
+                             f"seat the project has a card for, or `persona`: the seats it has a card "
                              f"for are {', '.join(roster)} (the shipped seats and the "
                              f"project's own seat cards) - refused rather than read as empty")
         if name == _PERSONA and _PERSONA in roster:

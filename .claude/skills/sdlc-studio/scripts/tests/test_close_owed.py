@@ -13,6 +13,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -172,6 +173,72 @@ class DerivedEpicCoverageTests(CloseOwedBase):
         _epic(self.root, "EP0100", "Done")
         ids = {cid for cid, _ in close_owed.owed(self.root)["owed"]}
         self.assertIn("EP0100", ids)
+
+
+class EpicChildrenTests(CloseOwedBase):
+    """An epic is owed a close only while a child is open or has had no close (BG2199)."""
+
+    def _baseline(self) -> None:
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(close_owed.main(["--root", str(self.root), "baseline"]), 0)
+
+    def _owed_ids(self) -> list[str]:
+        # BG0009 stands for a child the small-change path accounts for; the path itself is
+        # exercised end to end in test_small_change_terminal.
+        with mock.patch.object(close_owed, "_small_change_accounted",
+                               side_effect=lambda _root, cid: cid == "BG0009"):
+            return sorted(cid for cid, _t in close_owed.owed(self.root)["owed"])
+
+    def test_an_epic_is_owed_only_for_a_child_with_no_close(self) -> None:
+        _story_in(self.root, "US0001", "Done", "EP0001")    # forgiven by the baseline
+        self._baseline()
+        _epic(self.root, "EP0001", "Done")
+        _story_in(self.root, "US0002", "Done", "EP0001")    # covered by a retro
+        _story_in(self.root, "US0003", "Won't Implement", "EP0001")
+        _story_in(self.root, "US0004", "Superseded", "EP0001")
+        _bug(self.root, "BG0009", "Fixed")                  # on the small-change path
+        path = self.root / "sdlc-studio" / "bugs" / "BG0009-b.md"
+        path.write_text(path.read_text() + "> **Epic:** EP0001\n", encoding="utf-8")
+        _retro(self.root, "RETRO0001", "US0002")
+        self.assertEqual(self._owed_ids(), [])
+        for sid, status in (("US0001", "In Progress"), ("US0002", "In Progress")):
+            with self.subTest(reopened=sid):
+                _story_in(self.root, sid, status, "EP0001")
+                self.assertEqual(self._owed_ids(), ["EP0001"])
+                _story_in(self.root, sid, "Done", "EP0001")
+        _story_in(self.root, "US0005", "Done", "EP0001")    # delivered, never closed
+        self.assertEqual(self._owed_ids(), ["EP0001", "US0005"])
+
+    def test_an_epic_whose_children_were_all_ruled_out_owes_nothing(self) -> None:
+        self._baseline()
+        _epic(self.root, "EP0001", "Done")
+        self.assertEqual(self._owed_ids(), ["EP0001"])      # childless: nothing to inherit
+        _story_in(self.root, "US0001", "Won't Implement", "EP0001")
+        self.assertEqual(self._owed_ids(), [])
+
+    def _child_epic(self, eid: str, status: str, parent: str) -> None:
+        _write(self.root / "sdlc-studio" / "epics" / f"{eid}-e.md",
+               f"# {eid}: An epic\n\n> **Status:** {status}\n> **Epic:** {parent}\n")
+
+    def test_a_child_epic_is_judged_by_its_own_children(self) -> None:
+        self._baseline()
+        _epic(self.root, "EP0001", "Done")
+        self._child_epic("EP0002", "Done", "EP0001")
+        _story_in(self.root, "US0001", "Done", "EP0002")
+        _story_in(self.root, "US0002", "Won't Implement", "EP0002")
+        _retro(self.root, "RETRO0001", "US0001")
+        self.assertEqual(self._owed_ids(), [])
+        _story_in(self.root, "US0003", "In Progress", "EP0002")     # open grandchild
+        self.assertEqual(self._owed_ids(), ["EP0001", "EP0002"])
+        _story_in(self.root, "US0003", "Done", "EP0002")            # unaccounted grandchild
+        self.assertEqual(self._owed_ids(), ["EP0001", "EP0002", "US0003"])
+        _retro(self.root, "RETRO0002", "US0003")
+        self.assertEqual(self._owed_ids(), [])
+        self._child_epic("EP0002", "In Progress", "EP0001")         # the child itself open
+        self.assertEqual(self._owed_ids(), ["EP0001"])
+        self._child_epic("EP0002", "Done", "EP0001")
+        _story_in(self.root, "US0004", "Done", "EP0001")            # an unaccounted sibling
+        self.assertEqual(self._owed_ids(), ["EP0001", "US0004"])
 
 
 class DeadBreakdownIdTests(CloseOwedBase):

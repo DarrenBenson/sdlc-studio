@@ -413,13 +413,13 @@ class SolutionReviewPanelBriefTests(unittest.TestCase):
 
     def test_the_panel_refuses_what_every_brief_refuses(self) -> None:
         mal = self.project("mal", config=_config("qa"))
-        self.refused(self.panel(root=mal), "`review.solution_review.panel` is 'qa', which is not "
-                                           "a list")
+        self.refused(self.panel(root=mal), "`review.solution_review.panel` is set in ",
+                     "which is not a list")
         rc, out, err = self.brief("qa", root=mal)
         self.assertEqual(rc, 0, err)
         for word in ("Panel:", "Round ", "solution-review/"):
             self.assertNotIn(word, out)
-        self.assertIn("is 'qa', which is not a list", err)
+        self.assertIn("to a value which is not a list", err)
         self.refused(self.panel("US9999"), "no artefact with id 'US9999'")
         self.refused(self.run_cli("approach", "panel", "--unit", UNIT, "--note",
                                   str(self.tmp / "absent.md")), "absent.md names no file")
@@ -536,8 +536,7 @@ class SolutionReviewPanelBriefTests(unittest.TestCase):
         again; the warning dropped; the once-only record of it dropped."""
         bad = ("review:\n  solution_review:\n    min_points: {low}\n    risk_classes: []\n"
                "    panel: [qa, nobody]\n")
-        words = ("warning: `review.solution_review.panel` is ['qa', 'nobody'], and 'nobody' is "
-                 "not a seat the project has a card for")
+        words = "warning: `review.solution_review.panel` is set in "
         env = dict(os.environ, HOME=str(self.tmp / "home"), TMPDIR=str(self.tmp),
                    XDG_CONFIG_HOME=str(self.tmp / "xdg"), PYTHONDONTWRITEBYTECODE="1")
         for low in (0, 4, 3):  # 0: the step off; 4: US0001's 3 points take none; 3: it takes it
@@ -549,7 +548,7 @@ class SolutionReviewPanelBriefTests(unittest.TestCase):
                     capture_output=True, text=True, env=env, timeout=120)
                 if low == 3:
                     self.assertEqual(proc.returncode, 2, proc.stderr)
-                    self.assertRegex(proc.stderr, rf"REFUSED {UNIT} .*'nobody' is not a seat")
+                    self.assertRegex(proc.stderr, rf"REFUSED {UNIT} .*its entry 2 is not a seat")
                     self.assertNotIn(f"Unit: {UNIT}", proc.stdout)
                     continue
                 self.assertEqual(proc.returncode, 0, proc.stderr)

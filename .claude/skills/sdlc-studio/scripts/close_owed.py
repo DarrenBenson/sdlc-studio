@@ -609,22 +609,33 @@ def _small_change_accounted(root: Path, cid: str) -> bool:
             and not transition.small_change_standing(root, sdlc_md.norm_id(cid), text, closed=True))
 
 
-def _closed_by_the_path(root: Path, children: set[str], terminal: set[str], covered: set[str],
-                        forgiven: set[str]) -> bool:
-    """Is no close owed for any of an epic's `children`, at least one of them because the
-    small-change path accounts for it? The others are delivered, and covered by a retro or
-    forgiven by the baseline, or terminal by a ruling, which delivers nothing. A child open now,
-    whatever once accounted for it, or delivered with no close, leaves the epic owed."""
-    def ruled_out(child: str) -> bool:
+def _children_owe_nothing(root: Path, epic: str, known: set[str], delivered: set[str],
+                          accounted: set[str], seen: set[str]) -> bool:
+    """Does every child of `epic` owe no close? One rule, applied to each child: a ruling ended
+    it (which delivers nothing), or it is delivered and then either a retro covers it, the
+    baseline forgives it (`accounted`) or the small-change path accounts for it. A delivered
+    child epic that has children of its own is judged by those instead. An open child leaves
+    the epic owed, whatever once accounted for it. A childless epic answers False: it has
+    nothing to inherit from."""
+    children, _dead = _breakdown_child_ids(root, epic, known)
+    seen = seen | {sdlc_md.norm_id(epic)}
+    for child in children - seen:
         found = sdlc_md.find_by_id(root, child)
-        status = (sdlc_md.canonical_status(sdlc_md.extract_field(
-            sdlc_md.read_text_safe(found[0]), "Status"), sdlc_md.status_vocab(found[1], root))
-            if found else "") or ""
-        return bool(found) and (sdlc_md.is_terminal_status(found[1], status)
-                                and sdlc_md.is_decision_terminal(status))
-    accounted = terminal & (covered | forgiven)
-    by_path = {c for c in (children & terminal) - accounted if _small_change_accounted(root, c)}
-    return bool(by_path) and all(ruled_out(c) for c in children - accounted - by_path)
+        if not found:
+            return False
+        status = sdlc_md.canonical_status(sdlc_md.extract_field(
+            sdlc_md.read_text_safe(found[0]), "Status"), sdlc_md.status_vocab(found[1], root)) or ""
+        if (sdlc_md.is_terminal_status(found[1], status)
+                and sdlc_md.is_decision_terminal(status)):
+            continue
+        if child not in delivered:
+            return False
+        if found[1] == "epic" and _breakdown_child_ids(root, child, known)[0]:
+            if not _children_owe_nothing(root, child, known, delivered, accounted, seen):
+                return False
+        elif child not in accounted and not _small_change_accounted(root, child):
+            return False
+    return bool(children)
 
 
 def _owed(root: Path) -> dict:
@@ -669,15 +680,9 @@ def _owed(root: Path) -> dict:
         if t != "epic":
             uncovered.append((cid, t))
             continue
-        # ONE call per epic: both answers come out of the same walk, and asking twice was
-        # measurably slower for an identical result.
-        child_ids, dead = _breakdown_child_ids(root, cid, known)
-        # A CHILDLESS epic inherits nothing - there is no derivation to inherit from - and an
-        # epic with one unaccounted child stays owed. Without both, the relaxation would be a
-        # blanket exemption for epics, a vacuous pass. A child the small-change path accounts for
-        # owes no close, so it leaves none owed through its epic either.
-        if not child_ids or not (all(c in covered for c in child_ids) or _closed_by_the_path(
-                root, child_ids, delivered, covered, forgiven)):
+        # An epic with one child that is open or has had no close stays owed, and so does a
+        # childless one; without both the relaxation would be a blanket exemption for epics.
+        if not _children_owe_nothing(root, cid, known, delivered, covered | forgiven, set()):
             uncovered.append((cid, t))
             continue
         # Forgiven through its children. Report the dead ids ONLY here - an epic whose
@@ -686,7 +691,7 @@ def _owed(root: Path) -> dict:
         # forgives. Reporting those would put a permanent 33-line advisory on every run to
         # describe records that change no answer, which is the skim-past failure BG0210 was
         # filed for, in advisory form.
-        for bad in sorted(dead):
+        for bad in sorted(_breakdown_child_ids(root, cid, known)[1]):
             dead_ids.append([cid, bad])
     dead_ids.sort()
     if corrupt is not None:

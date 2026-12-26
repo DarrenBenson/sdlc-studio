@@ -9,6 +9,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -72,6 +73,69 @@ class _Fixture(unittest.TestCase):
 
     def memory(self, key: str) -> Path:
         return self.root / "sdlc-studio" / "personas" / "memory" / f"{key}.md"
+
+
+@unittest.skipIf(os.geteuid() == 0, "root enters any folder")
+class UnreachableStoreTests(_Fixture):
+    """A memory store that cannot be reached is one with an error naming the path (BG2225)."""
+
+    def setUp(self):
+        super().setUp()
+        self.closed: list[Path] = []
+
+    def tearDown(self):
+        for folder in self.closed:   # before the fixture removes its tree
+            folder.chmod(0o755)
+        super().tearDown()
+
+    def _close_folder(self, mode: int) -> None:
+        folder = self.memory("qa").parent
+        folder.mkdir(exist_ok=True)
+        folder.chmod(0o755)
+        self.memory("qa").write_text("# qa\n", encoding="utf-8")
+        self.closed.append(folder)
+        folder.chmod(mode)
+
+    def test_a_folder_that_cannot_be_entered_is_named_and_no_traceback(self):
+        # the shipped qa card frames the seat: the fixture's own is too short to pass review
+        (self.root / "sdlc-studio" / "personas" / "seats" / "qa.md").unlink()
+        for mode in (0o000, 0o600):
+            with self.subTest(mode=oct(mode)):
+                self._close_folder(mode)
+                framed = subprocess.run(
+                    [sys.executable, str(Path(pm.__file__).with_name("persona_resolve.py")),
+                     "resolve", "--seat", "qa", "--root", str(self.root)],
+                    capture_output=True, text=True)
+                self.assertEqual(framed.returncode, 0, framed.stderr)
+                self.assertNotIn("Traceback", framed.stderr)
+                self.assertIn("could not be read: sdlc-studio/personas/memory/qa.md: "
+                              "Permission denied", framed.stdout)
+                for argv in (("list", "--persona", "qa"),
+                             ("recall", "--persona", "qa", "--query", "x"),
+                             ("add", "--persona", "qa", "--title", "t", "--body", "b",
+                              "--evidence", "US0001"),
+                             ("learn-brief", "--persona", "qa", "--retro", "RETRO0001"),
+                             ("approve-brief", "--id", "M-0001", "--seat", "qa"),
+                             ("approve", "--id", "M-0001", "--reviewer", "Q (qa)")):
+                    rc, out, err = self.run_cli(*argv)
+                    self.assertEqual(rc, 2, out + err)
+                    self.assertIn("personas/memory", err)
+                with self.assertRaisesRegex(pm.StoreError, "personas/memory"):
+                    pm.all_stores(self.root)
+
+    def test_a_memory_file_linked_into_a_closed_folder_is_named(self):
+        closed = self.root / "closed"
+        closed.mkdir()
+        (closed / "qa.md").write_text("# qa\n", encoding="utf-8")
+        self.memory("qa").parent.mkdir(exist_ok=True)
+        self.memory("qa").symlink_to(closed / "qa.md")
+        self.closed.append(closed)
+        closed.chmod(0o000)
+        rc, out, err = self.run_cli("list", "--persona", "qa")
+        self.assertEqual(rc, 2, out + err)
+        self.assertIn("personas/memory/qa.md", err)
+        self.assertIn("personas/memory/qa.md", pm.digest(self.root, "qa")["error"])
+        self.assertFalse(pm.digest(self.root, "qa")["absent"])
 
 
 class PersonaMemoryStoreTests(_Fixture):

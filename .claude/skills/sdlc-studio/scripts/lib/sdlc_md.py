@@ -2052,12 +2052,31 @@ def _parse_config_text(cfg_path: Path, text: str):
     try:
         parsed = yaml.safe_load(text) or {}
     except Exception as exc:  # noqa: BLE001 - a broken override must never break parsing
-        _warn_unhonoured(cfg_path, f"it could not be parsed ({exc})")
+        # The line alone: the parser's own message quotes the file's text.
+        mark = getattr(exc, "problem_mark", None)
+        where = f" at line {mark.line + 1}" if mark is not None else ""
+        _warn_unhonoured(cfg_path, f"it could not be parsed{where}")
         parsed = None
     # A failed parse is cached too: without it a broken config is re-parsed (and re-fails) on
     # every one of those thousands of calls, which is the slowest possible way to reach a default.
     _CONFIG_PARSE_CACHE[key] = parsed
     return parsed
+
+
+def settings_place(repo_root, dotted: str) -> str:
+    """Where `dotted` is set, for a refusal to name in place of the value: the settings file, and
+    the key's line where it can be found."""
+    cfg_path = Path(repo_root) / "sdlc-studio" / ".config.yaml"
+    line = None
+    try:
+        text = cfg_path.read_text(encoding="utf-8")
+        node = require_pyyaml(cfg_path).compose(text)
+        for part in dotted.split("."):
+            key, node = next((k, v) for k, v in node.value if k.value == part)
+            line = key.start_mark.line + 1
+    except Exception:  # noqa: BLE001 - naming the file alone is still an answer
+        line = None
+    return f"{cfg_path}" + (f" line {line}" if line else "")
 
 
 def config_unparseable(cfg) -> bool:
@@ -2112,7 +2131,8 @@ def project_override(repo_root, dotted: str, default=None):
         # A present-but-unreadable config (a directory, a permissions error) must also WARN and
         # not just return the default: silent-default is the exact failure `_warn_unhonoured`
         # exists to prevent, so returning the right value without the warning is only half right.
-        _warn_unhonoured(cfg_path, f"it could not be read ({exc})")
+        why = getattr(exc, "strerror", None) or "it is not UTF-8 text"
+        _warn_unhonoured(cfg_path, f"it could not be read ({why})")
         return default
     cur = _parse_config_text(cfg_path, text)
     if cur is None:

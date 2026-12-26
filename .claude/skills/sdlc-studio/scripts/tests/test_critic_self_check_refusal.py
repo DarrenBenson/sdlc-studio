@@ -204,7 +204,8 @@ class SelfCheckRefusalTests(unittest.TestCase):
             r = _brief(root, "full")
             self.assertEqual(2, r.returncode, r.stderr)
             self.assertEqual("", r.stdout)
-            self.assertIn("review.author_self_check is `blokc`", r.stderr)
+            self.assertIn("review.author_self_check is set in ", r.stderr)
+            self.assertNotIn("blokc", r.stderr)
 
 
 if __name__ == "__main__":

@@ -18,6 +18,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gitutil
+import test_sprint_drive as walk
 import test_sprint_drive_step as stepfx
 from lib import drive
 
@@ -198,6 +200,72 @@ class DriveWaitResumeTests(stepfx._StepFixture):  # noqa: SLF001
             time.sleep(0.02)
         self.assertIn(child.pid, listed())
         self.assertNotIn(child.pid, listed(exclude={child.pid}))
+
+
+class HeadlessDriveLoadTests(walk._DriveFixture):  # noqa: SLF001
+    """The real `sprint drive --harness` reads the load before each builder start (BG2230)."""
+
+    UNITS = {stepfx.A: ["src/a.py"], stepfx.B: ["src/b.py"]}
+    WAVES = [[stepfx.A, stepfx.B]]
+    mode = "wait"
+
+    def config(self) -> str:
+        return ("review:\n  author_self_check: block\n"
+                f"sprint:\n  drive_load_mode: '{self.mode}'\n  drive_load_threshold: 4.0\n")
+
+    def under(self, mode: str, *loads: float) -> tuple[int, str, list[float]]:
+        """One headless drive under `mode`, the load readings taken from `loads` in turn (the
+        last repeating): its exit, its output and the readings it took."""
+        self.mode = mode
+        walk._write(self.root, "sdlc-studio/.config.yaml", self.config())  # noqa: SLF001
+        gitutil.git(["commit", "-q", "--allow-empty", "-am", "chore: mode"], self.root)
+        read: list[float] = []
+
+        def loadavg():
+            read.append(loads[min(len(read), len(loads) - 1)])
+            return (read[-1], 0.0, 0.0)
+
+        with unittest.mock.patch.object(drive.os, "getloadavg", loadavg), \
+                unittest.mock.patch.object(drive, "_outside_test_runs", lambda *a, **k: list(RUNS)):
+            rc, out, err = self.drive()
+        return rc, out + err, read
+
+    def built(self) -> list[str]:
+        return [u for u in (stepfx.A, stepfx.B)
+                if (self.root / drive.lanes.RUN_WORKTREES / f"lane-{u.lower()}").exists()
+                or self.status_at(u) == "Done"]
+
+    def test_the_headless_drive_reads_the_load_before_each_builder(self) -> None:
+        """AC1. MUTANTS: the walk reads no load; `wait` starts the builder anyway; a held wave
+        printed as ended; one reading stands for every builder."""
+        rc, text, read = self.under("wait", 9.5)
+        self.assertEqual(0, rc, text)
+        self.assertEqual(2, len(read), text)
+        for unit in (stepfx.A, stepfx.B):
+            self.assertIn(f"{unit}: waiting: the one-minute load average is 9.50", text)
+        self.assertIn("4242 pytest tests/test_big.py", text)
+        self.assertIn("sprint.py drive --harness claude", text)
+        self.assertNotIn("DRIVE STOPPED", text)
+        self.assertEqual([], self.sessions(), text)
+        rc, text, read = self.under("warn", 9.5)
+        self.assertEqual(0, rc, text)
+        self.assertEqual(2, len(read), text)
+        for unit in (stepfx.A, stepfx.B):
+            self.assertIn(f"{unit}: WARNING the one-minute load average is 9.50", text)
+        self.assertEqual([stepfx.A, stepfx.B], self.built(), text)
+
+    def test_off_reads_nothing(self) -> None:
+        rc, text, read = self.under("off", 99.0)
+        self.assertEqual(0, rc, text)
+        self.assertEqual([], read)
+        self.assertEqual([stepfx.A, stepfx.B], self.built(), text)
+
+    def test_the_pages_name_both_commands(self) -> None:
+        """AC2. MUTANT: the configuration row names `drive step` alone."""
+        row = next(ln for ln in (SKILL / "reference-config.md").read_text(encoding="utf-8")
+                   .splitlines() if ln.startswith("| `sprint.drive_load_mode`"))
+        for command in ("`sprint drive step`", "`sprint drive --harness <cli>`"):
+            self.assertIn(command, row)
 
 
 if __name__ == "__main__":

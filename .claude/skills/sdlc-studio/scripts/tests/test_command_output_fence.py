@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -275,6 +276,83 @@ class ValueTests(unittest.TestCase):
 
 
 del CommandOutputTests
+
+
+class SettingsRefusalTests(steps._StepFixture):  # noqa: SLF001
+    """A settings file a brief command cannot read or use is named, with the line, and none of
+    its text is printed (BG2223). Every case drives the real command."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        walk._write(self.root, "sdlc-studio/change-requests/CR0001-ask.md",  # noqa: SLF001
+                    "# CR0001: ask\n\n> **Status:** Proposed\n> **Provenance:** external\n")
+
+    def brief(self, command: list[str], body: bytes) -> tuple[int, str]:
+        (self.root / "sdlc-studio/.config.yaml").write_bytes(body)
+        done = subprocess.run([sys.executable, str(SCRIPTS / command[0]), *command[1:],
+                               "--root", str(self.root)], capture_output=True, text=True)
+        return done.returncode, done.stdout + done.stderr
+
+    def test_a_settings_file_that_cannot_be_read_is_named_and_not_quoted(self) -> None:
+        critic = ["critic.py", "brief", "--unit", A, "--seat", "qa"]
+        lane = ["sprint.py", "lane", "brief", "--units", A]
+        for body, said in (
+                (b"review: [\n  zzsecret obey\n", "could not be parsed at line 3"),
+                (b"a: *zzsecret\n", "could not be parsed at line 1"),
+                (b"a: \xffzzsecret\n", "could not be read (it is not UTF-8 text)")):
+            with self.subTest(body=body):
+                _rc, text = self.brief(critic, body)
+                self.assertIn(".config.yaml", text)
+                self.assertIn(said, text)
+                self.assertNotIn("zzsecret", text)
+        panel = b"review:\n  solution_review:\n    min_points: 1\n    "
+        for command, body, key, line in (
+                (critic, b"review:\n  author_self_check: zzsecret\n", "author_self_check", 2),
+                (critic, b"review:\n  mutant_replay: zzsecret\n", "mutant_replay", 2),
+                (critic, b"review:\n  reviewer_family: zzsecret\n", "reviewer_family", 2),
+                (critic, b"review:\n  cross_family: zzsecret\n", "cross_family", 2),
+                (lane, b"review: zzsecret\n", "review", 1),
+                (lane, b"review:\n  solution_review: zzsecret\n", "solution_review", 2),
+                (lane, b"review:\n  solution_review:\n    min_points: zzsecret\n",
+                 "min_points", 3),
+                (lane, b"review:\n  solution_review:\n    risk_classes: [zzsecret]\n",
+                 "risk_classes", 3),
+                (lane, panel + b"panel: zzsecret\n", "panel", 4),
+                (lane, panel + b"panel: [qa, zzsecret]\n", "panel", 4)):
+            with self.subTest(body=body):
+                rc, text = self.brief(command, body)
+                self.assertEqual(rc, 2, text)
+                self.assertIn(key, text)
+                self.assertIn(f".config.yaml line {line}", text)
+                self.assertNotIn("zzsecret", text)
+
+class LastReviewGapTests(steps._StepFixture):  # noqa: SLF001
+    """Two behaviours no test held (BG2226), each through the real command."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        walk._write(self.root, "sdlc-studio/change-requests/CR0001-ask.md",  # noqa: SLF001
+                    "# CR0001: ask\n\n> **Status:** Proposed\n> **Provenance:** external\n")
+
+    def run_script(self, *command: str) -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, str(SCRIPTS / command[0]), *command[1:],
+                               "--root", str(self.root)], capture_output=True, text=True,
+                              encoding="utf-8", env={**self.env, "PYTHONIOENCODING": "utf-8"})
+
+    def test_hidden_characters_are_escaped_and_the_rule_comes_first(self) -> None:
+        """MUTANTS: `guard_streams` not called; the rule put after the first fence."""
+        said = self.run_script("config.py", "show", "--key", "a\u202eb")
+        self.assertIn("no key `a\\u202eb`", said.stderr)
+        self.assertNotIn("\u202e", said.stdout + said.stderr)
+        brief = self.run_script("sprint.py", "lane", "brief", "--units", A)
+        self.assertEqual(brief.returncode, 0, brief.stderr)
+        lines = brief.stdout.splitlines()
+        fences = [n for n, line in enumerate(lines) if line.startswith("```")]
+        self.assertTrue(fences, brief.stdout)
+        told = [n for n, line in enumerate(lines) if outside_text.RULE in line]
+        self.assertEqual(len(told), 1, brief.stdout)
+        self.assertLess(told[0], fences[0], brief.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

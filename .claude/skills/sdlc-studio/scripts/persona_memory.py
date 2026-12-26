@@ -146,9 +146,22 @@ def parse(text: str, source: str = "memory") -> list[dict]:
     return entries
 
 
+def _present(path: Path) -> bool:
+    """Is there a file or folder at `path`? One that cannot be looked at, inside a folder that
+    cannot be entered, raises StoreError naming it: it is neither there nor absent."""
+    try:
+        path.stat()
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    except OSError as exc:
+        raise StoreError(f"{path}: {exc.strerror}") from exc
+    return True
+
+
 def read_store(path: Path) -> list[dict]:
-    """The entries in the memory file at `path`; [] when it does not exist."""
-    if not path.exists():
+    """The entries in the memory file at `path`; [] when it does not exist. Raises StoreError,
+    naming the path, for one that cannot be reached, read or parsed."""
+    if not _present(path):
         return []
     try:
         text = path.read_text(encoding="utf-8")
@@ -163,9 +176,13 @@ def all_stores(root: Path | str) -> dict[Path, list[dict]]:
     (two clones can mint the same one), as StoreError naming both: a write naming it could
     not tell which entry is meant, so none picks the first file it reads."""
     mdir = Path(root) / MEMORY_REL
-    if not mdir.is_dir():
+    try:  # `iterdir`, not `glob`: `glob` finds nothing in a folder it cannot list
+        files = sorted(p for p in mdir.iterdir() if p.name.endswith(".md"))
+    except (FileNotFoundError, NotADirectoryError):
         return {}
-    stores = {p: read_store(p) for p in sorted(mdir.glob("*.md"))}
+    except OSError as exc:
+        raise StoreError(f"{mdir}: {exc.strerror}") from exc
+    stores = {p: read_store(p) for p in files}
     held: dict[str, Path] = {}
     for path, entries in stores.items():
         for e in entries:
@@ -499,11 +516,11 @@ def digest(root: Path | str, key: str, affects=(), *, today: str | None = None) 
     cap = inject_max(root)
     out = {"persona": key, "path": rel, "learnings": [], "live": 0, "withheld": 0,
            "expired": 0, "unsigned": 0, "unreadable": 0, "damaged": [], "unlisted": 0,
-           "cap": cap,
-           "absent": not path.exists(), "error": ""}
-    if out["absent"]:
-        return out
+           "cap": cap, "absent": False, "error": ""}
     try:
+        out["absent"] = not _present(path)
+        if out["absent"]:
+            return out
         entries = read_store(path)
     except StoreError as exc:
         out["error"] = str(exc).replace(str(path), rel)  # names the file, repo-relative

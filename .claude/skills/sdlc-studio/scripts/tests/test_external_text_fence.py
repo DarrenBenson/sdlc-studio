@@ -1450,9 +1450,8 @@ class SourceRuleTests(unittest.TestCase):
             self.assertNotIn("composed again", fresh.stderr)
             self.assertIn("lane-7", "\n".join(blocks(fresh.stdout)[1]))
 
-    def test_a_malformed_setting_a_refusal_quotes_is_fenced(self) -> None:
-        """MUTANTS: a malformed setting quoted in a warning, or in a lane's refusal, trusted as the
-        tool's own words."""
+    def test_a_malformed_setting_a_refusal_names_is_not_quoted(self) -> None:
+        """MUTANT: a malformed setting quoted in a warning or in a lane's refusal (BG2223)."""
         with tempfile.TemporaryDirectory() as d:
             for held in (True, False):
                 root = Path(d) / str(held)
@@ -1470,10 +1469,8 @@ class SourceRuleTests(unittest.TestCase):
                                      str(root)).stderr}
                 for which, text in texts.items():
                     with self.subTest(f"{which} held={held}"):
-                        if held:
-                            assert_only_fenced(self, text, SENTENCE, "project text")
-                        else:
-                            self.assertIn(SENTENCE, "\n".join(blocks(text)[1]))
+                        self.assertIn("review.solution_review.min_points", text)
+                        self.assertNotIn(SENTENCE, text)
 
     def test_every_command_that_reaches_a_brief_is_asked_for_one_above(self) -> None:
         """Read from the code, not from the commands' names: a command counts when its handler

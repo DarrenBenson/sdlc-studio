@@ -11,6 +11,7 @@ from __future__ import annotations
 import ast
 import contextlib
 import io
+import json
 import os
 import re
 import shutil
@@ -25,7 +26,7 @@ SCRIPTS = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SCRIPTS))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gitutil  # noqa: E402
-from lib import outside_text, sdlc_md  # noqa: E402
+from lib import drive, lanes, outside_text, sdlc_md  # noqa: E402
 from lib.outside_text import say, trusted  # noqa: E402
 
 STAMPED = "# CR0001: ask\n\n> **Status:** Proposed\n> **Provenance:** external\n"
@@ -573,6 +574,61 @@ class HistoryTests(unittest.TestCase):
         for damaged in ("", "{", "[]"):
             (root / outside_text.CACHE_REL).write_text(damaged, encoding="utf-8")
             self._held(root, True, damaged)
+
+
+class LastReviewGapTests(unittest.TestCase):
+    """Two behaviours no test held (BG2226)."""
+
+    setUp = HistoryTests.setUp
+    _repo = HistoryTests._repo  # noqa: SLF001
+    _commits_searched = HistoryTests._commits_searched  # noqa: SLF001
+
+    def _prompt_cut_again(self, held: str, cut: str) -> tuple[bool, str | None]:
+        """`drive.recut_prompt` over a review prompt holding `held`, the landing's brief holding
+        `cut`: whether it was cut again, and what the prompt holds after."""
+        root = self.top / "drive"
+        rel = (drive.PROMPTS / "held.txt").as_posix()
+        _write(root, rel, held)
+        _write(root, str(lanes.BRIEFS / "US0001-qa.txt"), cut)
+        _write(root, str(drive.LANES), json.dumps({"US0001": {
+            "unit": "US0001", "stage": "review", "prompt": rel}}))
+        with mock.patch.object(lanes, "fenced_brief", lambda _r, _u, text: "FENCED" in text):
+            again = drive.recut_prompt(root, "US0001")
+        path = root / rel
+        return again, path.read_text(encoding="utf-8").rstrip("\n") if path.is_file() else None
+
+    def test_a_prompt_is_cut_again_and_an_older_answer_is_searched_past(self) -> None:
+        """MUTANTS: a fenced prompt cut again; an unfenced new cut handed out; a read-only store's
+        older answer taken for today's; the whole history searched although it is kept."""
+        self.assertEqual(self._prompt_cut_again("FENCED held", "FENCED new"),
+                         (False, "FENCED held"))
+        self.assertEqual(self._prompt_cut_again("bare held", "FENCED new"), (True, "FENCED new"))
+        self.assertEqual(self._prompt_cut_again("bare held", "bare new"), (True, None))
+        if os.geteuid() == 0:
+            self.skipTest("root writes to a read-only folder")
+        for name, stamped in (("never", False), ("since", True)):
+            with self.subTest(name):
+                root = self._repo(name)
+                older = _git(root, "rev-parse", "HEAD")
+                self.assertEqual((False, [older]), self._commits_searched(root))
+                if stamped:
+                    _write(root, ASK, STAMPED)
+                    _commit(root, "docs: take a request in")
+                    (root / ASK).unlink()
+                    _commit(root, "docs: drop it")
+                else:
+                    _commit(root)
+                head = _git(root, "rev-parse", "HEAD")
+                store = (root / outside_text.CACHE_REL).parent
+                store.chmod(0o500)
+                try:
+                    for _ in range(2):   # it cannot be written, so each call searches again
+                        self.assertEqual((stamped, [f"{older}..{head}"]),
+                                         self._commits_searched(root))
+                        if stamped:
+                            break        # a stamp seen is remembered by the process
+                finally:
+                    store.chmod(0o755)
 
 
 class OneWayOutTests(unittest.TestCase):

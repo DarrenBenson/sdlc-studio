@@ -194,7 +194,8 @@ class BriefMutantReplayOptInTests(unittest.TestCase):
                 refused = _brief(root)
                 self.assertNotEqual(0, refused.returncode, f"`{bad}` was read as a mode")
                 self.assertEqual("", refused.stdout, "a refused brief reached stdout")
-                self.assertIn(f"review.mutant_replay is `{bad}`", refused.stderr)
+                self.assertIn("review.mutant_replay is set in ", refused.stderr)
+                self.assertNotIn(bad, refused.stderr)
                 self.assertIn("off, on", refused.stderr)
                 self.assertFalse(self.marker.exists(), f"`{bad}` started the runner")
 

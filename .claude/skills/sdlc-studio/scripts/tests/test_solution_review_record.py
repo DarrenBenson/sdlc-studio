@@ -255,8 +255,8 @@ class SolutionReviewRecordTests(unittest.TestCase):
                 self._refused(self._record("US0001"), f"`review.solution_review.{key}` is",
                               "refused rather than read as off")
                 self.assertIsNone(self._ledger())
-        blocks = {"review:\n  solution_review: true\n": "`review.solution_review` is True",
-                  "review: [1, 2]\n": "`review` is [1, 2]"}
+        blocks = {"review:\n  solution_review: true\n": "`review.solution_review` is set in",
+                  "review: [1, 2]\n": "`review` is set in"}
         for text, why in blocks.items():
             with self.subTest(text):
                 self._config(text)

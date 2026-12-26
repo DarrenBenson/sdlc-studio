@@ -11,6 +11,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -251,10 +252,15 @@ class HardeningTests(unittest.TestCase):
 _GONE = "issue #42 not found via gh for CR-0002; skipping"
 
 
-#: How each line of a push's report starts.
-_REPORTS = ("[DRY] would create issue for ", "[DRY] would sync labels on issue #",
-            "[APL] created issue #", "[APL] adopted existing issue #", "[APL] synced labels on #",
-            "push: created=")
+#: Each line of a push's report, whole.
+_ID = r"[A-Z]+-?[0-9A-Za-z]+"
+_REPORTS = tuple(re.compile(line) for line in (
+    rf"\[DRY\] would create issue for {_ID}: .+",
+    rf"\[DRY\] would sync labels on issue #\d+ for {_ID}",
+    rf"\[APL\] created issue #\d+ for {_ID}",
+    rf"\[APL\] adopted existing issue #\d+ for {_ID} \(not re-created\)",
+    rf"\[APL\] synced labels on #\d+ for {_ID}: \+\[[^\]]*\] -\[[^\]]*\]",
+    r"push: created=\d+ updated=\d+ blocked=\d+"))
 
 
 def _said(argv: list[str], *said: str) -> int:
@@ -266,9 +272,25 @@ def _said(argv: list[str], *said: str) -> int:
         rc = github_sync.main(argv)
     lines = err.getvalue().splitlines()
     assert lines == list(said), f"exit {rc}, on stderr: {lines}"
-    new = [ln for ln in out.getvalue().splitlines() if not ln.startswith(_REPORTS)]
+    new = [ln for ln in out.getvalue().splitlines()
+           if not any(line.fullmatch(ln) for line in _REPORTS)]
     assert not new, f"exit {rc}, a report line no test knows: {new}"
     return rc
+
+
+class ReportLineTests(unittest.TestCase):
+    def test_a_report_line_is_read_whole(self):
+        """MUTANT: `_said` knows a report line by its start alone, so words added after it,
+        a warning say, pass unread."""
+        line = "push: created=0 updated=0 blocked=0"
+        for said, passes in ((line, True), (f"{line} (nothing was sent)", False)):
+            with self.subTest(said), mock.patch.object(
+                    github_sync, "main", lambda _argv, said=said: print(said) or 0):
+                if passes:
+                    self.assertEqual(_said(["push"]), 0)
+                else:
+                    with self.assertRaisesRegex(AssertionError, "no test knows"):
+                        _said(["push"])
 
 
 def subprocess_result(returncode: int, stdout: str, stderr: str):
