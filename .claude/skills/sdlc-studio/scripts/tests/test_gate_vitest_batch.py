@@ -89,9 +89,11 @@ class GateVitestBatchTests(unittest.TestCase):
         res, calls = self._lane(["passes fine", "goes red"])
         batched = [c for c in calls if "--reporter=json" in c]
         alone = [c for c in calls if "--reporter=json" not in c and " jest " not in f" {c} "]
-        self.assertEqual(len(batched), 1, calls)
-        self.assertEqual(alone, ["--no-install vitest run src/a.test.ts -t goes red"],
-                         "the batch answered both; only the red one runs again, alone")
+        self.assertEqual(len(batched), 2, calls)
+        self.assertNotIn(" -t ", batched[0])
+        self.assertTrue(batched[1].endswith(" src/a.test.ts -t goes red"), batched)
+        self.assertEqual(alone, [], "the batch answered both; only the red one runs again, alone, "
+                                    "and each test's own status is read again")
         self.assertIn("2 executable AC(s)", res["detail"])
         self.assertIn("vitest batch resolved 2 of 2", res["detail"])
         self.assertIn("goes red", res["detail"], "a red answer from the batch is still red")

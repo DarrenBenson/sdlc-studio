@@ -4,7 +4,7 @@
 > **Parent:** CR0793
 > **Severity:** Medium
 > **Points:** 3
-> **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/help/gate.md, .claude/skills/sdlc-studio/reference-scripts-verify.md, .claude/skills/sdlc-studio/reference-config.md, .claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_gate.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_vitest_batch.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_lane_workers.py, .claude/skills/sdlc-studio/templates/workflows/release-gate.md, changelog.d/BG2229.md, .claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py, tools/tests/test_lean_upgrade_page_docs.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/help/gate.md, .claude/skills/sdlc-studio/reference-scripts-verify.md, .claude/skills/sdlc-studio/reference-config.md, .claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_gate.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_vitest_batch.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_lane_workers.py, .claude/skills/sdlc-studio/templates/workflows/release-gate.md, changelog.d/BG2229.md, .claude/skills/sdlc-studio/templates/config-defaults.yaml, .claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py, tools/tests/test_lean_upgrade_page_docs.py
 > **Origin:** gap (US1470)
 > **Escaped:** yes
 > **Shipped-in:** v6.8.0
@@ -40,7 +40,9 @@ Retry any red executable criterion alone, whichever batch or run gave the verdic
 
 ## Root Cause
 
-_Not yet written: why this defect got through the review of the unit that shipped it, and what would have caught it._
+CR0793 promised the retry for "a criterion". US1470 narrowed that to "a criterion red in the parallel pass" and built it for the one batch that pass had, the pytest one. Its five tests use bare pytest nodes only. One review recorded that "the retry runs only for a node red in the parallel pytest pass" as a true claim: it checked the code against the story, and nothing checked the story against the request.
+
+One test that drives each form a Verify line can take through the lane would have caught it, and so would reading the story's words against CR0793's own criteria.
 
 ## Acceptance Criteria
 

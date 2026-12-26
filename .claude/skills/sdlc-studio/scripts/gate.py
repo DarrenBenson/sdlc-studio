@@ -2337,15 +2337,15 @@ def _bug_candidates(root, history: dict | None = None) -> list[str]:
 
 
 def _flaky_clause(flaky: list[dict], candidates: list[str]) -> str:
-    """The sentence the release verdict carries for criteria that were red in the parallel pass
-    and green alone, with the load the shared probe read, and for those that keep flaking."""
+    """The sentence the release verdict carries for criteria that were red on their first run and
+    green alone, with the load the shared probe read, and for those that keep flaking."""
     parts = []
     if flaky:
         shown = "; ".join(
             f"{f['story']}::{f['ac']} (load "
             f"{'unread' if f.get('load') is None else format(f['load'], '.0f')})" for f in flaky)
-        parts.append(f" FLAKY UNDER LOAD: {len(flaky)} criterion/criteria red in the parallel "
-                     f"pass and green alone, not counted red: {shown}.")
+        parts.append(f" FLAKY UNDER LOAD: {len(flaky)} criterion/criteria red on the first "
+                     f"run and green when run again alone, not counted red: {shown}.")
     if candidates:
         parts.append(f" BUG CANDIDATE: {', '.join(candidates)} flaked on repeated consecutive "
                      f"releases; file a bug for each.")
@@ -2374,12 +2374,13 @@ def _declared_subjects(text: str) -> set[str]:
 def verify_scope(root: str, stories: list) -> dict:
     """Which of `stories` the release verify runs, and which are not in scope.
 
-    `{"mode": "full"|"changed-only", "base", "reason", "run", "not_in_scope"}`, with `unknown`
-    and `unknown_reason` when stories run because their reach cannot be known. The change is the
-    files changed since the last green full verify (`changed_paths`). A story is left out only
-    when its reach is known and holds none of them (`story_reach`): its own file, the test files
-    its Verify lines run, what those import or load, the files they name, and the runner's
-    configuration. Where the commit hook's selection (`select_tests`) reaches one of its test
+    `{"mode": "full"|"changed-only", "base", "reason", "run", "not_in_scope"}`, with `why`, the
+    sentence that says how many stories ran because their reach cannot be known, or because of a
+    file that reaches them by more than an import, and the commonest reason for each. The change
+    is the files changed since the last green full verify (`changed_paths`). A story is left out
+    only when its reach is known and holds none of them (`story_reach`): its own file, the test
+    files its Verify lines run, what those import, load or name, and the runner's configuration.
+    Where the commit hook's selection (`select_tests`) reaches one of its test
     files it runs too. With no recorded base, or a probe that cannot answer, every story runs:
     an unanswered question is never an empty scope. Nothing left out is a full run, and said so.
     """
@@ -2401,7 +2402,7 @@ def verify_scope(root: str, stories: list) -> dict:
     if project.files is None:
         return unanswered
     reached = {s.split("::", 1)[0] for s in selection["selectors"]}
-    run, out, unknown = [], [], []
+    run, out, unknown, widened = [], [], [], []
     for story in stories:
         try:
             rel = Path(story).resolve().relative_to(project.root).as_posix()
@@ -2411,19 +2412,20 @@ def verify_scope(root: str, stories: list) -> dict:
         lines = [line for block in blocks for line in block.verifiers
                  if not verify_ac._is_manual(line)]
         try:
-            runs, why = project.story(lines, not blocks or any(not b.verifiers for b in blocks),
-                                      reached)
+            runs, why, known = project.story(
+                lines, not blocks or any(not b.verifiers for b in blocks), reached)
         except Exception as exc:  # noqa: BLE001 - a reading that fails knows nothing
-            runs, why = True, f"its reach could not be read ({type(exc).__name__})"
+            runs, why, known = True, f"its reach could not be read ({type(exc).__name__})", False
         if rel in project.changed or not rel:
             runs = True
         (run if runs else out).append(story)
         if runs and why and rel not in project.changed:
-            unknown.append(why)
-    extra = {}
-    if unknown:
-        extra = {"unknown": len(unknown),
-                 "unknown_reason": max(sorted(set(unknown)), key=unknown.count)}
+            (widened if known else unknown).append(why)
+    extra = {"why": "".join(
+        f" {len(rows)} story/stories ran because {what}, most often: "
+        f"{max(sorted(set(rows)), key=rows.count)}."
+        for rows, what in ((unknown, "their reach is not known"),
+                           (widened, "a change reaches them by more than an import")) if rows)}
     since = f"{len(project.changed)} file(s) changed since the last green full verify at {base[:9]}"
     if not out:
         return {**full, **extra, "base": base,
@@ -2464,13 +2466,23 @@ def _git_out(root: str, *args: str) -> str | None:
     return out.stdout.strip() if out.returncode == 0 and out.stdout.strip() else None
 
 
+def _ci_job(entry) -> tuple[str, list[str]]:
+    """`(runner, test files or folders)` for one job of `gate.ci_reuse.jobs`: `{paths, runner}`, or
+    a plain list, which is a pytest job. A runner that is not known covers nothing."""
+    if isinstance(entry, list):
+        entry = {"paths": entry, "runner": "pytest"}
+    if not isinstance(entry, dict) or not isinstance(entry.get("paths"), list):
+        return "", []
+    return str(entry.get("runner")), [str(p) for p in entry["paths"]]
+
+
 def ci_reuse_split(root: str, stories: list) -> tuple[list, list[dict]]:
     """Split `stories` into those still to execute and the references that replace a run.
 
     `(to_run, by_reference)`. Reuse is opt-in (`gate.ci_reuse.enabled`) and needs a clean tree,
     a CI run that is green on exactly this tree, and a green job in that run which the config
-    maps (`gate.ci_reuse.jobs`: job name to the test files or folders it runs) to every test
-    file the story's Verify lines run. A story with a line that names no test file
+    maps (`gate.ci_reuse.jobs`, read by `_ci_job`) to the runner of every Verify line of the
+    story and to every test file they run. A story with a line that names no test file
     (`story_reach`), or any file no green job covers, executes in full. So does one with a criterion that
     has no verifier, or names a test that is gone or whose file shows a skip
     (`verify_ac.story_tests_defined`). The job shows that the files ran, not that each criterion's
@@ -2494,21 +2506,22 @@ def ci_reuse_split(root: str, stories: list) -> tuple[list, list[dict]]:
         if run.get("tree") != tree or run.get("conclusion") != "success":
             continue
         for job in run.get("jobs") or []:
-            prefixes = jobs.get(job.get("name"))
-            if job.get("conclusion") == "success" and isinstance(prefixes, list):
-                covers.append((run, job["name"], [str(p) for p in prefixes]))
+            runner, prefixes = _ci_job(jobs.get(job.get("name")))
+            if job.get("conclusion") == "success" and prefixes:
+                covers.append((run, job["name"], runner, prefixes))
     to_run, refs = [], []
     nodes: dict = {}
     project = story_reach.Project(root)
     for story in stories:
-        found = [project.line_files(line)[0]
-                 for block in verify_ac.criteria_blocks(sdlc_md.read_text_safe(story) or "")
+        lines = [line for block in verify_ac.criteria_blocks(sdlc_md.read_text_safe(story) or "")
                  for line in block.verifiers]
+        found = [project.line_files(line)[0] for line in lines]
         files = [] if None in found else [f for named in found for f in named]
+        runners = {(verify_ac.node_runner_words(line) or ("pytest",))[0] for line in lines}
         hit = None
-        for run, name, prefixes in covers:
-            if files and all(any(f == p or f.startswith(p.rstrip("/") + "/") for p in prefixes)
-                             for f in files):
+        for run, name, runner, prefixes in covers:
+            if files and runners == {runner} and all(
+                    any(f == p or f.startswith(p.rstrip("/") + "/") for p in prefixes) for f in files):
                 hit = (run, name)
                 break
         if hit is None or not verify_ac.story_tests_defined(story, root, nodes, project):
@@ -2619,7 +2632,7 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
               "reason": forced or "every criterion runs"})
     out_of_scope = scope["not_in_scope"]
     stories, referenced = (scope["run"], []) if full else ci_reuse_split(str(rr), scope["run"])
-    if referenced and scope["base"] and not out_of_scope:
+    if referenced:
         scope = {**scope, "mode": "changed-only"}     # a reference replaced a run
     not_in_scope_acs = sum(
         1 for p in out_of_scope for b in verify_ac.criteria_blocks(sdlc_md.read_text_safe(p) or ""))
@@ -2634,9 +2647,7 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
                          f"(weekly, never or a whole number of 1 or more), so the default "
                          f"weekly schedule applies.")
     ref_acs = sum(len(r["criteria"]) for r in referenced)
-    if scope.get("unknown"):
-        scope_clause += (f" {scope['unknown']} story/stories ran because their reach is not "
-                         f"known, most often: {scope['unknown_reason']}.")
+    scope_clause += scope.get("why", "")
     scope_clause += (f" VERIFY MODE: {scope['mode']}"
                      + (f" ({scope['reason']})" if scope["mode"] == "full" else "")
                      + (f", base {scope['base'][:9]}" if scope["base"] else "")
@@ -2650,7 +2661,7 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
                          f"REFERENCE to green CI run {run_ids} on this tree: not executed here "
                          f"and not counted in the figures above.")
 
-    flaky: list[dict] = []        # criteria red in the parallel pass and green alone
+    flaky: list[dict] = []        # criteria red on their first run and green alone
     ran_ids: set[str] = set()     # every criterion this run judged, for the flake history
     flake_ids: list[str] = []
 
@@ -2663,7 +2674,7 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
         if record_base:
             record_verify_run(str(rr), res)
         if (record_base and scope["mode"] == "full" and not res["count"]
-                and not res.get("unbuilt") and not referenced):
+                and not res.get("unbuilt")):
             record_verify_base(str(rr))
         elif record_base and scope["mode"] == "changed-only" and not res["count"]:
             note_changed_only_run(str(rr))
@@ -2720,6 +2731,8 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
     unspecified: list[str] = []
     acs = manual = unspec = 0
 
+    turns = verify_ac.Turns()
+
     def run(path: Path) -> tuple:
         # Each story resolves against its own view of the batch. `resolve_pytest_from_cache`
         # counts an answer with `+=` on the cache it is handed, which is not atomic across
@@ -2733,7 +2746,7 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
                                         retry_red=_claims_completion(_story_status(path)),
                                         jest_cache=jest_cache, pytest_cache=view,
                                         pytest_collected=pytest_collected,
-                                        vitest_cache=vitest_view,
+                                        vitest_cache=vitest_view, turns=turns,
                                         allow_external=allow_external)
         return report, getattr(view, "resolved", 0), vitest_view.resolved
 
@@ -2862,9 +2875,12 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
                         + scope_clause})
     if acs == 0 and (out_of_scope or referenced):
         return _finish({"count": 0, "blocking": True,
-                        "detail": f"0 criteria ran: nothing is reached by the files changed "
-                                  f"since the last green full verify, or CI covers the rest "
-                                  f"[{cost}]" + scope_note
+                        "detail": "0 criteria ran: " + " and ".join(
+                                      ["no file changed since the last green full verify reaches "
+                                       f"{len(out_of_scope)} story/stories"] * bool(out_of_scope)
+                                      + [f"a green CI run covers {len(referenced)} story/stories"]
+                                      * bool(referenced))
+                                  + f" [{cost}]" + scope_note
                                   + scope_clause})
     if acs == 0:
         return {"count": 1, "blocking": True,

@@ -1,13 +1,16 @@
-"""What can reach a story: the files its Verify lines run, and everything those load or read.
+"""What can reach a story: the files its Verify lines run, and everything those load or name.
 
-One rule outranks every saving: a story is left out of a changed-only verify only when its reach
-is positively known and no changed file is in it. Whatever is not recognised answers "unknown",
-and an unknown story runs. Python is read with `ast`; TypeScript and JavaScript by pattern, with
-import edges read generously and anything that loads a file by a computed name read as unknown.
+One rule outranks every saving: a story is left out of a changed-only verify only when a rule here
+shows the change cannot reach it. A changed file is source, which is followed; documentation, which
+reaches a test that names a document; or anything else, which reaches every story. A test's own
+reach is its imports and every project file, module or folder a string names, to any depth, in
+Python (read with `ast`) and TypeScript or JavaScript (read by pattern). Whatever is not
+recognised is unknown, and an unknown story runs.
 """
 from __future__ import annotations
 
 import ast
+import configparser
 import functools
 import json
 import os
@@ -16,75 +19,152 @@ import re
 import shlex
 import subprocess
 import sys
+from collections import deque
+from dataclasses import dataclass, field
 from pathlib import Path
 
 PY_EXT = (".py", ".pyi", ".pyx", ".so", ".pyd")
 JS_EXT = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".vue", ".svelte")
+#: A changed file with one of these is followed through what loads it.
+SOURCE_EXT = (".py", ".pyi", *JS_EXT[:8])
+DOC_EXT = (".md", ".rst", ".adoc")
 _SWAPPED = {".js": (".ts", ".tsx"), ".jsx": (".tsx",), ".mjs": (".mts",), ".cjs": (".cts",)}
 _SKIP_DIRS = {"node_modules", "__pycache__", ".pytest_cache", ".git"}
 
-#: A change to one of these can alter how any test is collected, built or resolved.
-_REACHES_ALL = re.compile(
-    r"(^|/)(\.?pytest\.ini|pyproject\.toml|setup\.(cfg|py)|tox\.ini|(site|user)customize\.py"
-    r"|requirements[^/]*\.txt|Pipfile(\.lock)?|poetry\.lock|uv\.lock|[^/]*\.pth|package\.json"
-    r"|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-(lock|workspace)\.yaml|bun\.lockb?"
-    r"|[tj]sconfig[^/]*\.json|(vite|vitest|jest|babel)\.(config|workspace)[^/]*|\.babelrc[^/]*"
-    r"|\.swcrc|\.env[^/]*|\.npmrc|\.nvmrc|\.(python|node)-version)$"
-    r"|(^|/)__mocks__/")
-_PY_CONFIG = re.compile(r"(^|/)(\.?pytest\.ini|pyproject\.toml|setup\.(cfg|py)|tox\.ini)$")
+#: Source that configures a tool or is loaded with no import: a change reaches every test.
+_CONFIG_SOURCE = re.compile(r"[^/]\.(config|setup|workspace|preset)\.[cm]?[jt]sx?$|(^|/)\.[\w-]+rc\.[cm]?js$"
+                            r"|(^|/)jest-preset\.[cm]?js$|(^|/)__mocks__/"
+                            r"|(^|/)(setup|noxfile|(site|user)customize)\.py$")
+_TEST_FILE = re.compile(r"(^|/)(test_[^/]*|[^/]*_test|conftest)\.py$|\.(test|spec)\.[cm]?[jt]sx?$")
+_DOCUMENT = re.compile(r"(?i)([^/]+|docs?/.+)\.(md|rst|adoc)$|sdlc-studio/(?!\.config\.yaml$).+")
+_PY_CONFIG = re.compile(r"(^|/)(\.?pytest\.(ini|toml)|pyproject\.toml|setup\.(cfg|py)|tox\.ini)$")
 _JS_CONFIG = re.compile(r"(^|/)((vite|vitest|jest)\.(config|workspace)[^/]*|babel\.config[^/]*"
                         r"|\.babelrc[^/]*)$")
+#: Files whose own words are settings, not something a test that reads them goes on to load.
+_MANIFEST = re.compile(r"(^|/)(package(-lock)?\.json|[tj]sconfig[^/]*\.json|pyproject\.toml|[^/]*\.lock"
+                       r"|pnpm-lock\.yaml)$|\.(css|scss|sass|less|png|jpe?g|gif|webp|ico|pdf|woff2?|zip|gz)$")
+_INSTALLED_SKILL = re.compile(r"^(?:.*/)?skills/sdlc-studio[^/]*/")
 
-# Python names that load or find a file by something other than an import statement.
-_OPAQUE_MODULES = {"subprocess", "runpy", "pkgutil", "pty", "glob", "importlib.util",
-                   "importlib.machinery", "pkg_resources", "imp", "sh",
-                   "plumbum", "pexpect", "django", "pydoc", "code"}
+# Python modules that load or find files, or a project's code, by something other than an import.
+_OPAQUE_MODULES = set(
+    "subprocess runpy pkgutil pty glob importlib.util importlib.machinery importlib.resources "
+    "importlib_resources pkg_resources imp sh plumbum pexpect pydoc code codeop timeit doctest "
+    "cProfile profile trace zipimport modulefinder "
+    "django streamlit celery scrapy airflow alembic hydra dynaconf pytest_bdd approvaltests vcr "
+    "flask.cli flask_migrate kedro dagster dash luigi prefect behave locust invoke fabric nox sphinx "
+    "mkdocs testbook papermill nbclient nbconvert stevedore pluginbase yapsy pyramid venusian "
+    "masonite sanic robot tox pip setuptools posix nt compileall git pygit2 dulwich mypy pylint "
+    "flake8 ruff black griffe jedi rope coverage importlinter grimp astroid setuptools_scm".split())
 _OPAQUE_ATTRS = {"glob", "rglob", "iglob", "iterdir", "cwd", "spec_from_file_location",
                  "SourceFileLoader", "module_from_spec", "entry_points", "run_path",
                  "run_module", "walk_packages", "iter_modules", "getfile", "getsourcefile",
                  "rootpath", "rootdir", "create_subprocess_exec", "create_subprocess_shell",
-                 "__file__", "__path__", "__spec__", "meta_path", "path_hooks"}
+                 "__file__", "__path__", "__spec__", "__loader__", "meta_path", "path_hooks",
+                 "discover", "curdir", "pardir", "co_filename", "inipath", "invocation_params",
+                 "load_setuptools_entrypoints", "addsitedir"}
 _OPAQUE_CALLS = re.compile(
     r"^(os\.(system|popen|startfile|listdir|scandir|walk|fwalk|getcwd|getcwdb|chdir|(posix_)?spawn\w*"
-    r"|exec\w+)|pytest\.main|exec|eval|compile)$")
-_DOTTED = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+(?::[\w.]+)?")
-_PATCHERS = {"patch", "setattr", "delattr", "import_module", "importorskip", "__import__"}
+    r"|exec\w+)|inspect\.(stack|getabsfile)|pytest\.main|exec|eval|compile)$")
+#: What a string may not say without the file being unknown: a loader, or the folder it runs in.
+_OPAQUE_STRINGS = {"import_module", "__import__", "exec", "eval", "PWD", "OLDPWD",
+                   *(a for a in _OPAQUE_ATTRS if a.startswith("__"))}
+_DOTTED = re.compile(r"(?<![\w./-])[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+(?![\w/-])")
+#: Calls whose first argument names the module or object to load.
+_BY_NAME = re.compile(r"(?:import_(?:module|string|object|class|name|attr|from_string|by_path|path)"
+                      r"|importorskip|__import__|load_(?:module|class|object|string)"
+                      r"|loadTestsFromNames?|from_pyfile|from_object|resolve_name)$")
+#: Calls to which "." is text, not a folder.
+_TEXT_CALLS = set("split rsplit partition rpartition strip lstrip rstrip replace startswith endswith count "
+                  "find rfind index rindex join print write append sub".split())
+#: Calls that take a name and load nothing by it.
+_NAMES_ONLY = re.compile(r"(?:^|\.)get_?logger$|^importlib[._]metadata\.(version|distribution|requires"
+                         r"|metadata)$", re.I)
+_BUILTIN_FIXTURES = set(
+    "request tmp_path tmp_path_factory tmpdir tmpdir_factory capsys capsysbinary capfd capfdbinary "
+    "capteesys caplog monkeypatch recwarn record_property record_testsuite_property "
+    "record_xml_attribute cache doctest_namespace pytestconfig subtests "
+    "mocker class_mocker module_mocker package_mocker session_mocker faker benchmark freezer "
+    "requests_mock httpx_mock anyio_backend event_loop".split())
+#: Import names whose distribution is called something else.
+_DISTRIBUTIONS = {
+    "yaml": "pyyaml", "pil": "pillow", "cv2": "opencv-python opencv-python-headless",
+    "sklearn": "scikit-learn", "skimage": "scikit-image", "bs4": "beautifulsoup4",
+    "dateutil": "python-dateutil", "dotenv": "python-dotenv", "jwt": "pyjwt", "attr": "attrs",
+    "google": "protobuf", "jose": "python-jose", "magic": "python-magic", "docx": "python-docx",
+    "pptx": "python-pptx", "multipart": "python-multipart", "slugify": "python-slugify",
+    "serial": "pyserial", "usb": "pyusb", "git": "gitpython", "github": "pygithub",
+    "openssl": "pyopenssl", "crypto": "pycryptodome", "nacl": "pynacl", "zmq": "pyzmq",
+    "mysqldb": "mysqlclient", "psycopg2": "psycopg2-binary", "fitz": "pymupdf",
+    "levenshtein": "python-levenshtein", "markdown_it": "markdown-it-py", "ruamel": "ruamel-yaml",
+    "win32api": "pywin32", "dns": "dnspython", "socks": "pysocks", "mpl_toolkits": "matplotlib",
+    "pytest_mock": "pytest-mock", "typing_extensions": "typing-extensions"}
 
+_PLAIN = r"""(?:'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\$])*`)"""
+_GENERIC = r"(?:<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)*>\s*)?"
+#: The vitest and jest calls that load the module their first argument names. The first group is
+#: named by that word alone, the second only on `vi` or `jest`. Both patterns below are built from
+#: this list, so a loader added here is followed and, with a computed name, is unknown.
+_JS_LOADERS = ("importActual importMock requireActual requireMock createMockFromModule "
+               "genMockFromModule unstable_mockModule unstable_unmockModule doMock doUnmock "
+               "dontMock deepUnmock setMock").split()
+_JS_MOCKS = "mock unmock".split()
+_JS_LOADER = (rf"(?:\b(?:vi|jest)\s*\??\.\s*(?:{'|'.join(_JS_MOCKS)})\b|\b(?:{'|'.join(_JS_LOADERS)})\b)"
+              rf"\s*{_GENERIC}")
 _JS_SPECIFIER = re.compile(
-    r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire(?:\.resolve|Actual|Mock)?\s*\(\s*"""
-    r"""|\b(?:vi|jest)\s*\.\s*(?:mock|doMock|unmock|importActual|importMock|requireActual|"""
-    r"""requireMock|createMockFromModule)\s*(?:<[^>()]*>)?\(\s*(?:import\s*\(\s*)?)"""
+    rf"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire(?:\s*\.\s*resolve)?\s*\(\s*"""
+    rf"""|{_JS_LOADER}\(\s*(?:import\s*\(\s*)?)"""
     r"""(['"`])((?:(?!\$\{)[^'"`\n])+)\1""")
 _JS_OPAQUE = re.compile(
-    r"""\b(?:import|require)\s*\((?!\s*(?:'[^'\n]*'|"[^"\n]*"|`[^`$\n]*`)\s*[,)])"""
-    r"""|['"](?:node:)?(?:child_process|worker_threads|vm|cluster)['"]|['"](?:execa|cross-spawn|shelljs|zx)['"]"""
-    r"""|\b__(?:dirname|filename)\b|\bprocess\s*\.\s*(?:cwd|chdir)\b|\bimport\.meta\b(?!\.(?:env|vitest)\b)"""
-    r"""|\b(?:readdir|readdirSync|opendir|opendirSync|globSync|glob|globby|createRequire)\b|['"]fast-glob['"]"""
-    r"""|\brequire\s*\.\s*context\b|\beval\s*\(|\bnew\s+Function\b"""
+    rf"""(?:\b(?:import|require(?:\s*\.\s*resolve)?)\s*|{_JS_LOADER})\(\s*"""
+    rf"""(?!{_PLAIN}\s*[,)]|import\s*\(\s*{_PLAIN}\s*\))"""
+    rf"""|\b(?:{'|'.join(_JS_LOADERS)})\b(?!\s*[<(])|\brequire\b(?!\s*[.(:\w])|=\s*(?:vi|jest)\b(?![ \t]*[.\w])"""
+    r"""|\bvi\s+as\b|\b(?:vi|jest)\s*\["""
+    r"""|['"](?:node:)?(?:child_process|worker_threads|vm|cluster|module)['"]|\bnew\s+(?:Shared)?Worker\b"""
+    r"""|\b__(?:dirname|filename)\b|\b(?:cwd|chdir|PWD|INIT_CWD|dlopen)\b|\bprocess\s*\.\s*binding\b|\bimport\.meta\b(?!\.(?:env|vitest)\b)"""
+    r"""|\b(?:readdir|readdirSync|opendir|opendirSync|globSync|glob|globby|createRequire)\b"""
+    r"""|\brequire\s*\.\s*(?:context|extensions)\b|\beval\s*\(|\bnew\s+Function\b"""
+    r"""|\bresolve\s*\(\s*\)|\(\s*(?:vi|jest)\s*[,)]"""
+    r"""|(?<!split)(?<!join)(?<!includes)(?<!indexOf)(?<!sWith)(?<!replace)(?<!push)\(\s*\[?\s*(['"`])\.\1"""
     r"""|\b(?:from|import)\s*/[/*]""")     # a comment where the specifier should be
+#: Packages that run a program, or load a project's files by a convention of their own.
+_JS_UNSEEN = re.compile(
+    r"(?:execa|cross-spawn|shelljs|zx|fast-glob|glob|globby|tinyglobby|fdir|jiti|tsx|ts-node|esm|proxyquire"
+    r"|mock-require|rewire|import-(?:fresh|from|local)|resolve(?:-from)?|require-(?:all|dir|directory)"
+    r"|next|nuxt|@nuxt/.*|@remix-run/.*|@sveltejs/kit|astro|gatsby|esbuild|vite|vitest/(?:node|config)"
+    r"|webpack|@?rspack.*|rollup|parcel|@parcel/.*|tsup|unbuild|bun|typescript|ts-morph|@babel/core"
+    r"|@swc/core|@storybook/.*|storybook.*|playwright.*|@playwright/.*|puppeteer.*|cypress|jest|@jest/core"
+    r"|jest-cli|cosmiconfig|lilconfig|c12|unconfig|bundle-require|importx|simple-git|isomorphic-git|madge"
+    r"|dependency-cruiser|readdirp|chokidar|klaw.*|recursive-readdir|@graphql-tools/.*|@fastify/autoload|awilix|typeorm|knex|umzug|sequelize.*|mocha|eslint)(?:/.*)?")
 #: A runner setting that changes what an import means, or injects one that is not written.
 _JS_REMAPS = re.compile(r"moduleNameMapper|modulePaths|moduleDirectories|AutoImport|unplugin"
                         r"|auto-import|preserveSymlinks|module-resolver|rootDirs|\bfind\s*:\s*/"
-                        r"|moduleFileExtensions|mainFields|\bextensions\b")
+                        r"|moduleFileExtensions|mainFields|\bextensions\b"
+                        r"|\b(?:readdir|opendir|glob)(?:Sync)?\s*\(|\bglobby\b|['\"](?:node:)?fs(?:/promises)?['\"]"
+                        r"|\b(?:resolveId|resolver|haste)\b|\brunner['\"]?\s*:|\b(?:load|transform)\s*[(,}]"
+                        r"|\b(?:load|transform)['\"]?\s*:(?!\s*\{)|\btransform['\"]?\s*:\s*\{[^}]*['\"](?:\.|<rootDir>)")
+#: Runner settings that choose which files or tests run.
+_JS_SELECTS = re.compile(
+    r"\b(?:include|exclude|testMatch|testRegex|\w*IgnorePatterns|roots?|rootDir|dir|projects|workspace"
+    r"|testNamePattern|onlyChanged|shard|bail|passWithNoTests|preset|process|extends|mergeConfig|if)\b"
+    r"|\.\.\.|=>|\bfunction\b|\?")
+_PY_SELECTS = re.compile(r"--(?:ignore|deselect|last-failed|lf)\b|norecursedirs|python_(?:classes|functions)"
+                         r"|(?<![\w-])-[km]\b")
 _JS_SETUP = r"(?:setupFiles|setupFilesAfterEnv|globalSetup|globalTeardown)"
-_JS_LITERAL = r"""(?:'[^'\n]*'|"[^"\n]*"|`[^`$\n]*`)"""
 _JS_BUILT_SETUP = re.compile(
-    rf"\b{_JS_SETUP}\b['\"]?(?!['\"]?\s*:\s*(?:{_JS_LITERAL}|\[(?:\s*{_JS_LITERAL}\s*,?)*\s*\]))")
+    rf"\b{_JS_SETUP}\b['\"]?(?!['\"]?\s*:\s*(?:{_PLAIN}|\[(?:\s*{_PLAIN}\s*,?)*\s*\]))")
 _NODE_BUILTINS = set(
     "assert async_hooks buffer child_process cluster console constants crypto dgram "
     "diagnostics_channel dns domain events fs http http2 https inspector module net os path "
     "perf_hooks process punycode querystring readline repl stream string_decoder sys test timers "
     "tls trace_events tty url util v8 vm wasi worker_threads zlib".split())
-_PLACEHOLDER = re.compile(r"\{[^{}]*\}|%(?:\(\w+\))?[-#0 +]*\d*(?:\.\d+)?[sdrif]")
-#: A script line that puts a string together, and each run of text ending inside a string.
-_JS_COMPOSES = re.compile(r"\+|\$\{|\.join\(|\.concat\(|\bformat\(")
-_JS_PIECE = re.compile(r"""(?<=['"`}])[^'"`\n{}$]+(?=['"`]|\$\{)""")
+_PLACEHOLDER = re.compile(r"\{[\w.\[\]]*(?:![rsa])?(?::[^{}\s\"'/]*)?\}|%(?:\(\w+\))?[-#0 +]*\d*(?:\.\d+)?[sdrif]|\*+")
+_JS_COMPOSES = re.compile(r"\+|\.join\(|\.concat\(|\bformat\(|\.replace\(")
 _STRING = r"""('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)"""
 #: An alias value that names one path beside its config, its literal written as L.
 _ALIAS_VALUES = {"path.resolve(__dirname,L)", "path.join(__dirname,L)", "resolve(__dirname,L)",
                  "fileURLToPath(newURL(L,import.meta.url))", "newURL(L,import.meta.url).pathname"}
 _MAY_NOT_RUN_JS = re.compile(r"skip|todo|\.only\b|\b(?:xit|xtest|xdescribe|fit|fdescribe)\b"
-                             r"|runIf|\.fails\b", re.I)
+                             r"|runIf|\.(?:fails|failing)\b", re.I)
 
 
 def _norm(path: str) -> str:
@@ -236,6 +316,89 @@ def verifier_test_files(line: str, repo) -> list[str] | None:
     return Project(repo).line_files(line)[0]
 
 
+def js_scan(text: str) -> tuple[str, list[tuple[int, str, bool]], str, str] | None:
+    """`(code, strings, comments, bare)` for a script, or None when it cannot be told apart.
+    `bare` is the script with its comments blanked and `code` with what quotes hold blanked too,
+    both keeping every position; a string is `(position, text, whether a template puts more
+    beside it)`; `comments` is all their text."""
+    code, bare, strings, comments = list(text), list(text), [], []
+    templates: list[int] = []       # the braces open inside each `${` that is open
+    i, prev, word = 0, "", ""
+
+    def blank(start: int, end: int) -> None:
+        code[start:end] = [c if c == "\n" else " " for c in text[start:end]]
+
+    while i < len(text):
+        c, start = text[i], i
+        if text.startswith(("//", "/*"), i):
+            i = text.find("\n" if text[i + 1] == "/" else "*/", i)
+            if i < 0 and text[start + 1] == "*":
+                return None
+            i = len(text) if i < 0 else i if text[start + 1] == "/" else i + 2
+            comments.append(text[start:i])
+            blank(start, i)
+            bare[start:i] = code[start:i]
+        elif c in "'\"":
+            found = re.compile(_STRING).match(text, i)
+            if not found:
+                return None
+            i = found.end()
+            strings.append((start + 1, text[start + 1:i - 1], False))
+            blank(start + 1, i - 1)
+            prev, word = "a", ""
+        elif c == "`" or c == "}" and templates and not templates[-1]:
+            i = re.compile(r"(?:\\[\s\S]|\$(?!\{)|[^`\\$])*").match(text, i + 1).end()
+            if i >= len(text):
+                return None
+            closes = text[i] == "`"
+            strings.append((start + 1, text[start + 1:i], c == "}" or not closes))
+            blank(start + 1, i)
+            if c == "}" and closes:
+                templates.pop()
+            elif c == "`" and not closes:
+                templates.append(0)
+            i += 1 if closes else 2
+            prev, word = ("a", "") if closes else ("(", "")
+        elif c == "/" and (not prev or prev in "(,=:[!&|?{;+-*%~^" or text[:i].rstrip()[-2:] == "=>"
+                           or word in ("return", "typeof", "case", "in", "of", "delete", "void", "throw",
+                                       "new", "else", "do", "yield", "await")):
+            found = re.compile(r"/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\[\n])+/[a-z]*").match(text, i)
+            if not found:
+                return None
+            i = found.end()
+            blank(start, i)
+            prev, word = "a", ""
+        elif c == "/" and prev in "})":
+            return None             # a regex after a block, or a division: it cannot be told
+        elif found := re.compile(r"[\w$]+").match(text, i):
+            i, prev, word = found.end(), "a", found.group()
+        else:
+            if templates and c in "{}":
+                templates[-1] += 1 if c == "{" else -1
+            if not c.isspace():
+                prev, word = c, ""
+            i += 1
+    return None if templates else ("".join(code), strings, "\n".join(comments), "".join(bare))
+
+
+@dataclass
+class Reading:
+    """What one file loads and names, and what it leaves unknown."""
+    edges: set[str] = field(default_factory=set)    # what it imports
+    named: set[str] = field(default_factory=set)    # what a string in it names as a path or module
+    #: What a bare word in it may name. It counts where it holds the change, and what it leaves
+    #: unknown does not, since the word is as likely to be just a word.
+    words: set[str] = field(default_factory=set)
+    skill: set[str] = field(default_factory=set)    # the installed skill's files a name also fits
+    why: str = ""
+    text: str = ""                                  # its strings, for what names a document
+    wants: set[str] = field(default_factory=set)    # the fixtures it asks for
+    gives: set[str] = field(default_factory=set)    # the fixtures and parameters it defines
+
+    def unknown(self, why: str) -> None:
+        self.why = self.why or why
+
+
 class Project:
     """One run's reading of a project: each file is read and parsed once."""
 
@@ -244,8 +407,9 @@ class Project:
         self.changed = {_norm(p) for p in changed
                         if not str(p).startswith("sdlc-studio/.local/")
                         and not {"__pycache__", ".pytest_cache"} & set(str(p).split("/"))}
-        self.declared = declared or (lambda _text: set())
+        self.census = declared or (lambda _text: set())
         self._memo: dict = {}
+        self._linked: dict[str, set[str]] = {}
 
     # -- the files there are -------------------------------------------------------------
     @functools.cached_property
@@ -255,14 +419,10 @@ class Project:
         cannot say."""
         listed = []
         for args in (("-s", "--recurse-submodules"), ("--others", "--exclude-standard")):
-            try:
-                out = subprocess.run(["git", "ls-files", "-z", *args], cwd=self.root,
-                                     capture_output=True, text=True, timeout=60)
-            except (OSError, subprocess.SubprocessError, UnicodeDecodeError):
+            rows = self._git("ls-files", "-z", *args)
+            if rows is None:
                 return None
-            if out.returncode != 0:
-                return None
-            listed.append([row for row in out.stdout.split("\0") if row])
+            listed.append(rows)
         links, found = [], set()
         for row in listed[0]:
             meta, _, path = row.partition("\t")
@@ -272,9 +432,6 @@ class Project:
         found |= {p for p in listed[1] if not _SKIP_DIRS & set(p.split("/"))
                   and not p.startswith("sdlc-studio/.local/")}
         found |= self.changed
-        # A changed folder is a submodule or a replaced directory: everything under it changed.
-        for folder in list(self.changed):
-            self.changed |= {f for f in found if f.startswith(folder + "/")}
         for link in links:
             try:
                 target = _norm(posixpath.join(posixpath.dirname(link),
@@ -284,15 +441,40 @@ class Project:
             for real in [f for f in found if f == target or f.startswith(target + "/")]:
                 seen = link + real[len(target):]
                 found.add(seen)
-                if real in self.changed or link in self.changed:
-                    self.changed |= {seen, link}
+                if real in self.changed:
+                    self.changed.add(seen)
+                    self._linked.setdefault(real, set()).add(seen)
         return found
 
+    def _git(self, *args: str) -> list[str] | None:
+        try:
+            out = subprocess.run(["git", *args], cwd=self.root, capture_output=True, text=True,
+                                 timeout=60)
+        except (OSError, subprocess.SubprocessError, UnicodeDecodeError):
+            return None
+        return [row for row in out.stdout.split("\0") if row] if out.returncode == 0 else None
+
     @functools.cached_property
-    def py_index(self) -> dict[str, set[str]]:
+    def ignored(self) -> set[str]:
+        """The dotted names of the Python files git ignores, whose changes nobody would see."""
+        found: list[str] = []
+        for row in self._git("ls-files", "-z", "--others", "--ignored", "--exclude-standard",
+                             "--directory") or ():
+            top = row.rstrip("/")
+            if row.endswith("/"):
+                if posixpath.basename(top).startswith(".") or (self.root / top / "pyvenv.cfg").exists() \
+                        or posixpath.basename(top) in _SKIP_DIRS | {"build", "dist", "site"}:
+                    continue
+                found += [p.relative_to(self.root).as_posix() for p in (self.root / top).rglob("*.py")]
+            elif row.endswith(".py"):
+                found.append(row)
+        return set(self._dotted_index(found))
+
+    @staticmethod
+    def _dotted_index(paths) -> dict[str, set[str]]:
         """`{dotted name suffix: files}`, so an import resolves whatever `sys.path` holds."""
         index: dict[str, set[str]] = {}
-        for path in self.files or ():
+        for path in paths:
             stem, ext = posixpath.splitext(path)
             if ext not in PY_EXT:
                 continue
@@ -305,10 +487,60 @@ class Project:
         return index
 
     @functools.cached_property
+    def py_index(self) -> dict[str, set[str]]:
+        return self._dotted_index(self.files or ())
+
+    @functools.cached_property
     def by_name(self) -> dict[str, list[str]]:
         out: dict[str, list[str]] = {}
         for path in self.files or ():
             out.setdefault(posixpath.basename(path).lower(), []).append(path)
+        return out
+
+    @functools.cached_property
+    def by_stem(self) -> dict[str, list[str]]:
+        """The source files under the name each has without its extension; an index file under its
+        folder's name too."""
+        out: dict[str, list[str]] = {}
+        for path in self.source:
+            stem = posixpath.basename(path).split(".")[0].lower()
+            out.setdefault(stem, []).append(path)
+            if stem in ("index", "__init__"):
+                out.setdefault(posixpath.basename(posixpath.dirname(path)).lower(), []).append(path)
+        return out
+
+    @functools.cached_property
+    def endings(self) -> dict[str, set[str]]:
+        """The files under every ending of their names, for a name put together from parts."""
+        return self._pieces(self.by_name, ends_only=True)
+
+    @functools.cached_property
+    def pieces(self) -> dict[str, set[str]]:
+        """The source files under every start and ending of the name each has."""
+        return self._pieces(self.by_stem)
+
+    @staticmethod
+    def _pieces(names: dict[str, list[str]], ends_only: bool = False) -> dict[str, set[str]]:
+        out: dict[str, set[str]] = {}
+        for name, paths in names.items():
+            for i in range(len(name)):
+                for piece in {name[i:], "" if ends_only else name[:i + 1]} - {""}:
+                    out.setdefault(piece, set()).update(paths)
+        return out
+
+    @functools.cached_property
+    def source(self) -> list[str]:
+        return sorted(f for f in self.files or () if f.endswith(SOURCE_EXT + JS_EXT))
+
+    @functools.cached_property
+    def folders(self) -> dict[str, dict[str, set[str]]]:
+        """`{last name: {folder: the files anywhere under it}}`, documents apart."""
+        out: dict[str, dict[str, set[str]]] = {}
+        for path in self.files:
+            for folder in _ancestors(path):
+                if folder and not _DOCUMENT.fullmatch(path):
+                    out.setdefault(posixpath.basename(folder).lower(), {}).setdefault(
+                        folder, set()).add(path)
         return out
 
     def text(self, rel: str) -> str | None:
@@ -326,8 +558,7 @@ class Project:
             if words is None:
                 return None, "a pytest line with no file, or an option that changes what loads"
             files = [_norm(w.split("::", 1)[0]) for w in words[0]]
-            if any(not f.endswith(".py") or f.startswith(("/", "..")) or
-                   not ((self.root / f).is_file() or f in self.changed) for f in files):
+            if any(not f.endswith(".py") or f not in self.files for f in files):
                 return None, "a pytest line naming no test file in the project"
             return files, ""
         found = node_line(line)
@@ -349,95 +580,183 @@ class Project:
 
     # -- the change ------------------------------------------------------------------------
     @functools.cached_property
-    def everything(self) -> bool:
-        return any(_REACHES_ALL.search(p) or p.startswith('"') for p in self.changed)
+    def everything(self) -> str:
+        """Why the change reaches every story, or "" when it can be followed."""
+        for path in sorted(self.changed):
+            here = self.root / path
+            if path.endswith(SOURCE_EXT) and not here.is_symlink() and not here.is_dir():
+                if _CONFIG_SOURCE.search(path):
+                    return f"{path} changed, which sets up a tool or a runner"
+                if self._shadows(path):
+                    return f"{path} changed, which stands in for a library module"
+                if not _TEST_FILE.search(path) and not self._loaded(path):
+                    return f"{path} changed, and nothing in the project imports or names it"
+            elif here.is_symlink() or here.is_dir() or not _DOCUMENT.fullmatch(path) \
+                    or _PY_CONFIG.search(path):
+                return f"{path} changed, which is neither source nor documentation"
+        return ""
 
-    @functools.cached_property
-    def names(self) -> re.Pattern:
-        """The stem, folder names and extension of every changed file, as whole words."""
-        words, exts = set(), set()
-        for path in self.changed:
-            stem, ext = posixpath.splitext(posixpath.basename(path))
-            words |= {stem.lower(), *path.lower().split("/")[:-1]}
-            exts.add(ext.lower())
-        alts = [rf"(?<!\w){re.escape(w)}(?!\w)" for w in sorted(words) if w]
-        # An extension on its own is how a name gets built ("{stem}.json", "*.json").
-        alts += [rf"(?<!\w){re.escape(e)}(?!\w)" for e in sorted(exts) if e]
-        return re.compile("|".join(alts) or r"(?!)")
+    def _shadows(self, path: str) -> bool:
+        """Whether a Python file sits where a library's own imports would find it."""
+        folder, name = posixpath.split(path)
+        if name == "__init__.py":
+            folder, name = posixpath.split(folder)
+        name = name.split(".")[0]
+        return path.endswith(".py") and posixpath.join(folder, "__init__.py") not in self.files \
+            and (name in sys.stdlib_module_names or name != "conftest" and self._installed(name, ()))
 
-    @functools.cached_property
-    def basenames(self) -> re.Pattern:
-        alts = [re.escape(posixpath.basename(p).lower()) for p in sorted(self.changed)]
-        return re.compile(rf"(?<!\w)(?:{'|'.join(alts)})(?!\w)" if alts else r"(?!)")
-
-    @functools.cached_property
-    def endings(self) -> tuple[tuple[str, ...], list[str]]:
-        """`(changed extensions, names of the changed files that have none)`."""
-        split = [posixpath.splitext(p.lower()) for p in self.changed]
-        return (tuple({ext for _, ext in split if ext}),
-                [posixpath.basename(stem) for stem, ext in split if not ext])
-
-    def _built(self, pieces) -> bool:
-        """Whether a piece of a file name, `(text, part of a composed string)`, can end up
-        naming a changed file."""
-        exts, bare = self.endings
-        for text, composed in pieces:
-            text = text.lower()
-            ends = text.endswith(exts)
-            if not ends and not bare:
-                continue
-            composed = composed or bool(_PLACEHOLDER.search(text))
-            # The last word, read from the back: a search anchored at the end is quadratic.
-            last = re.match(r"[\w.-]*", text[::-1]).group()[::-1]
-            if ends and (composed or last not in self.by_name):
-                return True                 # no file is called that, so it is a part of one
-            first = re.match(r"[\w.-]*", text).group()
-            if composed and any(last and n.startswith(last) or first and n.endswith(first)
-                                for n in bare):
+    def _loaded(self, path: str) -> bool:
+        """Whether some other file here imports `path` or names it, as a path or a module."""
+        twins = {path} | self._linked.get(path, set()) | {
+            real for real, seen in self._linked.items() if path in seen}
+        settings = [(c, True) for c in self.js_setup[0]]
+        found = self.py_config.edges | self.py_config.named
+        folder = posixpath.basename(posixpath.dirname(path))
+        words = {posixpath.basename(path).split(".")[0], folder} - {""}
+        for rel in self.source:
+            if rel not in twins and (raw := self.text(rel)) and ("import *" in raw
+                                                               or any(w in raw for w in words)):
+                settings.append((rel, False))
+        for item in settings:
+            if found & twins:
                 return True
-        return False
+            reading = self.info(*item)
+            found = reading.edges | reading.named
+        return bool(found & twins)
 
-    def _named(self, literals: list[str], config: bool, pieces=()) -> bool:
-        """Whether a string in a file names a changed file, directly, as a part of a composed
-        name, or through a data file it names."""
-        if not config and self._built(pieces):
-            return True
-        rx = self.basenames if config else self.names
-        blob = "\n".join(literals).lower()
-        if rx.search(blob):
-            return True
-        for word in set(re.findall(r"[\w.-]+\.\w+", blob)):
-            for path in self.by_name.get(word, ()):
-                key = ("data", path, config)
-                if key not in self._memo:
-                    data = None if path.endswith(PY_EXT + JS_EXT) or _REACHES_ALL.search(path) \
-                        else self.text(path)
-                    self._memo[key] = bool(data is not None and len(data) < 262144
-                                           and rx.search(data.lower()))
-                if self._memo[key]:
-                    return True
-        return False
+    @functools.cached_property
+    def documents(self) -> re.Pattern | None:
+        """What a string says to name a changed document: any document, a docs folder, or the
+        name of a changed one. None when no document changed."""
+        docs = [p for p in self.changed if not p.endswith(SOURCE_EXT)]
+        if not docs:
+            return None
+        stems = {posixpath.splitext(posixpath.basename(p))[0].lower() for p in docs}
+        return re.compile(r"\.(?:md|rst|adoc)(?!\w)|(?<![\w.])(?:docs?|sdlc-studio)(?![\w.])"
+                          + "".join(rf"|(?<!\w){re.escape(s)}(?!\w)" for s in sorted(stems) if s))
 
     # -- one file ----------------------------------------------------------------------------
-    def info(self, rel: str, config: bool = False) -> tuple[set[str], str, bool]:
-        """`(files it loads, why its reach is unknown or "", whether it names a changed file)`."""
+    def info(self, rel: str, config: bool = False) -> Reading:
         key = (rel, config)
         if key not in self._memo:
-            edges: set[str] = set()
-            why, literals, pieces = "", [], []
-            text = self.text(rel) if (self.root / rel).is_file() else ""
-            if text is None:
-                why = "a file that cannot be read"
+            out = self._memo[key] = Reading()
+            if not (self.root / rel).is_file() or _MANIFEST.search(rel) and not config:
+                pass
+            elif not rel.endswith(SOURCE_EXT + JS_EXT) and not config:
+                self._data(rel, out)
+            elif (text := self._config_text(rel) if config else self.text(rel)) is None:
+                out.unknown("a file that cannot be read")
             elif config:
-                edges, why, literals, pieces = self._script(rel, self._config_text(rel), config)
-            elif rel.endswith(".py"):
-                edges, why, literals, pieces = self._python(rel, text)
-            elif rel.endswith(JS_EXT):
-                edges, why, literals, pieces = self._script(rel, text, config)
-            elif rel.endswith((".css", ".scss", ".sass", ".less")):
-                literals = [text]           # a style sheet's own imports are read by name
-            self._memo[key] = (edges, why, self._named(literals, config, pieces))
+                self._settings(rel, text, out)
+            elif rel.endswith(PY_EXT):
+                self._python(rel, text, out)
+            else:
+                self._script(rel, text, out)
         return self._memo[key]
+
+    def _data(self, rel: str, out: Reading) -> None:
+        """A data file a test names: each path, module or word in it is read as a string is, since
+        what loads it can go on to load them."""
+        if rel.endswith(PY_EXT):
+            return out.unknown("a compiled module")
+        if rel.lower().endswith(DOC_EXT):
+            return None                 # only that it is named counts
+        text = self.text(rel)
+        if text is None or len(text) > 8 << 20 or rel.endswith((".pkl", ".pickle", ".joblib")):
+            return out.unknown("a data file that is not plain text")
+        for token in set(re.findall(r"[\w@$./\\*-]+", text)):
+            self._string(token.strip("."), False, rel, out)
+
+    def _string(self, value: str, composed: bool, rel: str, out: Reading) -> None:
+        """Add to `out` every project file, module and folder the string `value` can name.
+        `composed` says it is a part of a longer one."""
+        value = re.sub(r"(?i)\bhttps?://\S*", " ", value).replace("\\", "/")
+        out.text += value.lower() + "\n"
+        parts = _PLACEHOLDER.split(value)
+        composed = composed or len(parts) > 1
+        for part in parts:
+            if part.strip():
+                self._paths(part, composed, rel, out)
+                self._modules(part, composed, rel, out)
+
+    def _unseen(self, path: str, rel: str) -> bool:
+        """Whether `path` is on this disk, beside `rel` or from the root, and not in git."""
+        spots = {_norm(posixpath.join(base, path.lstrip("/"))) for base in ("", posixpath.dirname(rel))}
+        return any(not p.startswith("..") and p not in self.files and (self.root / p).is_file() for p in spots)
+
+    def _paths(self, part: str, composed: bool, rel: str, out: Reading) -> None:
+        low = part.lower()
+        if re.fullmatch(r"\s*(\.\.?/)+(\.\.)?\s*|\s*\.\.\s*", part):
+            out.unknown("a path built from the folder it runs in")
+        for found in re.finditer(r"\.(\w+)(?!\w)", low):
+            ext = "." + found[1]
+            if ext not in self.extensions or ext in DOC_EXT:
+                continue
+            whole = low[:found.end()]
+            last = whole.rsplit("/", 1)[-1]
+            word = re.split(r"[\s'\"`,;:=<>|]", last)[-1]
+            hits = self.by_name.get(last) or self.by_name.get(word) or ()
+            if hits and not composed:
+                tail = re.split(r"[\s'\"`,;=<>|]", whole)[-1] if hits is not self.by_name.get(last) \
+                    else whole
+                tail = _norm(tail).lstrip("./")
+                out.named |= {h for h in hits if f"/{h.lower()}".endswith("/" + tail)} or set(hits)
+            elif word == ext and ext in SOURCE_EXT:
+                out.unknown("the name of a source file put together as it runs")
+            elif self._unseen(re.split(r"[\s'\"`,;=<>|]", part[:found.end()])[-1], rel):
+                out.unknown("a file git ignores")
+            else:
+                out.named |= self.endings.get(word, set())
+        for token in re.split(r"[\s'\"`,;:=<>|]+", low):
+            if "/" not in token:
+                continue
+            path = _norm(token).strip("/").lstrip("./")
+            if not path:
+                continue
+            stem = posixpath.basename(path)
+            out.named |= {p for p in self.by_stem.get(stem, ())
+                          if f"/{posixpath.splitext(p.lower())[0]}".endswith(
+                              (f"/{path}", f"/{path}/index", f"/{path}/__init__"))}
+            # `/users` is as likely a web address as a folder; `src/users` and `./users` are not.
+            sure = "/" in path or not token.startswith("/")
+            for folder in {path, posixpath.dirname(path)} if composed else {path}:
+                self._folder(folder, sure, out)
+
+    def _folder(self, path: str, sure: bool, out: Reading) -> None:
+        for folder, inside in self.folders.get(posixpath.basename(path), {}).items() if path else ():
+            if f"/{folder.lower()}".endswith("/" + path) and not _INSTALLED_SKILL.match(folder + "/"):
+                (out.named if sure else out.words).update(inside)
+
+    def _modules(self, part: str, composed: bool, rel: str, out: Reading) -> None:
+        for name in _DOTTED.findall(part):
+            out.named |= self._mine(self._dotted(name), rel, out, named=True)
+            self._folder(name.lower().replace(".", "/"), True, out)
+        for name in re.findall(r"\b(?:import|from)\s+(\w+)", part):
+            out.words |= self._mine(self._module(name), rel, out, named=True)
+        bare = part.strip(" .:/")
+        names = [bare] if re.fullmatch(r"[\w-]+", bare) else re.split(r"\s*[,;:|]\s*", bare) \
+            if re.fullmatch(r"\w+(?:\s*[,;:|]\s*\w+)+", bare) else []
+        for name in names:
+            out.words |= self._mine(self._module(name), rel, out, named=True)
+            self._folder(name.lower(), False, out)
+            if composed and len(name) > 2:
+                out.words |= self.pieces.get(name.lower(), set())
+
+    def _mine(self, found: set[str], rel: str, out: Reading, named: bool = False) -> set[str]:
+        """`found` without the files of the skill installed here, which are kept apart in `out`:
+        `import config` in a project means the project's own, and a word never means the skill's.
+        A file that is the only one an import fits stays, and the skill's own files see theirs."""
+        skill = {f for f in found if _INSTALLED_SKILL.match(f)}
+        if not skill or skill == found and not named:
+            return found
+        if _INSTALLED_SKILL.match(rel):
+            return skill
+        out.skill |= skill
+        return found - skill
+
+    @functools.cached_property
+    def extensions(self) -> set[str]:
+        return {posixpath.splitext(name)[1] for name in self.by_name} | set(SOURCE_EXT)
 
     def _module(self, dotted: str) -> set[str]:
         return self.py_index.get(dotted, set())
@@ -446,31 +765,154 @@ class Project:
         parts = name.split(".")
         return set().union(*(self._module(".".join(parts[:i])) for i in range(1, len(parts) + 1)))
 
-    def _ours(self, head: str) -> bool:
-        return head not in sys.stdlib_module_names and any(
-            posixpath.basename(f) == "__init__.py" for f in self._module(head))
+    # -- Python --------------------------------------------------------------------------------
+    @functools.cached_property
+    def dependencies(self) -> set[str]:
+        """The distributions the project's own files declare, their names normalised. One it
+        takes from a folder here is left out: it is source, not a library."""
+        out: set[str] = set()
 
-    def _python(self, rel: str, text: str) -> tuple[set[str], str, list[str], list]:
+        def add(line) -> None:
+            found = re.match(r"\s*([A-Za-z0-9][\w.-]*)\s*(?:\[[^\]]*\])?\s*(?:$|[=<>!~;,#(]|@(?!\s*(?:file:|\.|/)))",
+                             str(line))
+            if found:
+                out.add(_dist(found[1]))
+
+        def walk(data, inside: bool) -> None:
+            for key, value in data.items() if isinstance(data, dict) else ():
+                deps = inside or bool(re.search(r"dependenc|requires$|^(dev-)?packages$", str(key)))
+                if isinstance(value, list) and deps:
+                    for row in value:
+                        add(row) if isinstance(row, str) else None
+                elif isinstance(value, dict) and not (deps and {"version", "path", "git", "workspace",
+                                                                "url", "extras"} & set(value)):
+                    walk(value, deps and key != "sources")
+                elif deps and not (isinstance(value, dict) and {"path", "workspace"} & set(value)):
+                    add(key)
+
+        for path in sorted(self.files or ()):
+            name = posixpath.basename(path)
+            if name == "pyproject.toml" or name == "Pipfile":
+                data = _toml(self.text(path) or "")
+                walk(data, False)
+                own = (data.get("tool") or {}).get("uv", {}).get("sources", {})
+                out -= {_dist(k) for k, v in own.items() if isinstance(v, dict) and {"path", "workspace"} & set(v)}
+                out -= {_dist(str((data.get(t) or {}).get("name", ""))) for t in ("project",)}
+            elif name == "setup.cfg":
+                parser = configparser.RawConfigParser(strict=False)
+                try:
+                    parser.read_string(self.text(path) or "")
+                except configparser.Error:
+                    continue
+                for section in parser.sections():
+                    for key, value in parser.items(section):
+                        if key.endswith("_requires") or key in ("install_requires", "tests_require") \
+                                or section == "options.extras_require":
+                            for line in value.splitlines():
+                                add(line)
+            elif name == "setup.py":
+                try:
+                    tree = ast.parse(self.text(path) or "")
+                except (SyntaxError, ValueError):
+                    continue
+                for node in ast.walk(tree):
+                    if isinstance(node, ast.keyword) and re.search("require", node.arg or "") or \
+                            isinstance(node, ast.Assign) and re.search("(?i)requir", ast.unparse(node.targets[0])):
+                        for sub in ast.walk(node.value):
+                            add(sub.value) if isinstance(sub, ast.Constant) else None
+            elif re.fullmatch(r"environment[^/]*\.ya?ml", name):
+                for line in (self.text(path) or "").splitlines():
+                    if found := re.match(r"\s+-\s+['\"]?([^'\"\s].*)", line):
+                        add(found[1])
+            elif name.endswith(".in") and name != "MANIFEST.in" or re.search(r"requirements[^/]*(/[^/]*)?\.txt$", path):
+                for line in (self.text(path) or "").splitlines():
+                    add(line)
+        return out
+
+    def _installed(self, module: str, names) -> bool:
+        """Whether an import is of a distribution the project declares."""
+        parts = module.split(".")
+        tries = {_dist("-".join(parts[:i])) for i in range(1, len(parts) + 1)}
+        tries |= {_dist(f"{module}-{n}") for n in names}
+        tries |= set(_DISTRIBUTIONS.get(parts[0].lower(), "").split())
+        return bool(self.dependencies and (tries & self.dependencies
+                                           or {_dist(d) for d in _distributions().get(parts[0], ())}
+                                           & self.dependencies))
+
+    def _imports(self, module: str, names, rel: str, out: Reading) -> set[str]:
+        """The files `import module` or `from module import names` can load. One that is neither
+        a file here, the standard library nor a declared dependency is unknown."""
+        top = module.split(".")[0]
+        full = [module, *(f"{module}.{n}" for n in names)]
+        if any(".".join(f.split(".")[:i]) in _OPAQUE_MODULES for f in full
+               for i in range(1, f.count(".") + 2)):
+            out.unknown(f"it imports {module}")
+        own = self._module(module)
+        subs = {n: self._module(f"{module}.{n}") for n in names if n != "*"}
+        known = top in sys.stdlib_module_names or top in ("pytest", "_pytest") \
+            or self._installed(module, names)
+        if set(full) & self.ignored:
+            out.unknown("an import of a file git ignores")
+        elif not known and (not own and not (subs and all(subs.values())) or self._missing(own, subs)):
+            out.unknown(f"an import that is neither a project file nor a declared dependency ({module})")
+        return self._mine(self._dotted(module).union(*subs.values()), rel, out)
+
+    def _missing(self, own: set[str], subs: dict[str, set[str]]) -> bool:
+        """Whether a name imported from a package is neither a module in it nor written in its
+        `__init__`: something generated, that no change to a file here would name."""
+        inits = [f for f in own if posixpath.basename(f) == "__init__.py"]
+        if not inits or len(inits) != len(own):
+            return False
+        text = "\n".join(self.text(f) or "" for f in inits)
+        return any(not found and not re.search(rf"\b{re.escape(n)}\b|import \*|__getattr__", text)
+                   for n, found in subs.items())
+
+    def _from(self, rel: str, node: ast.ImportFrom, out: Reading) -> set[str]:
+        module = node.module or ""
+        names = [a.name for a in node.names]
+        if node.level:
+            base = rel
+            for _ in range(node.level):
+                base = posixpath.dirname(base)
+            folder = posixpath.join(base, *module.split(".")) if module else base
+
+            def files(path: str) -> set[str]:
+                return {f for f in (*(path + e for e in PY_EXT),
+                                    posixpath.join(path, "__init__.py")) if f in self.files}
+
+            own = files(folder)
+            subs = {n: files(posixpath.join(folder, n)) for n in names if n != "*"}
+            found = own.union(*subs.values())
+            if not found or self._missing(own, subs):
+                out.unknown("a relative import that resolves to no file")
+        else:
+            folder, own = None, self._module(module)
+            found = self._imports(module, names, rel, out)
+        if "*" in names:
+            if module == "os":
+                out.unknown("it imports * from os")
+            folders = {posixpath.dirname(f) for f in own
+                       if posixpath.basename(f) == "__init__.py"} | ({folder} if folder else set())
+            found |= {f for f in self.files if f.endswith(PY_EXT)
+                      and posixpath.dirname(f) in folders}
+        return found
+
+    def _python(self, rel: str, text: str, out: Reading) -> None:
         try:
             tree = ast.parse(text)
         except (SyntaxError, ValueError, RecursionError):
-            return set(), "a Python file that does not parse", [], []
-        edges: set[str] = set()
-        why: list[str] = []
+            return out.unknown("a Python file that does not parse")
         aliases: dict[str, str] = {}
         nodes = list(ast.walk(tree))
         for node in nodes:
             if isinstance(node, ast.Import):
                 for a in node.names:
-                    aliases[a.asname or a.name.split(".")[0]] = (a.name if a.asname
-                                                                 else a.name.split(".")[0])
-                    edges |= self._dotted(a.name)
-                    if a.name in _OPAQUE_MODULES or a.name.split(".")[0] in _OPAQUE_MODULES:
-                        why.append(f"it imports {a.name}")
-                    elif not self._module(a.name) and self._ours(a.name.split(".")[0]):
-                        why.append(f"a project import that resolves to no file")
+                    aliases[a.asname or a.name.split(".")[0]] = a.name if a.asname else a.name.split(".")[0]
+                    out.edges |= self._imports(a.name, (), rel, out)
             elif isinstance(node, ast.ImportFrom):
-                edges |= self._from(rel, node, aliases, why)
+                aliases.update({a.asname or a.name: f"{node.module or ''}.{a.name}" for a in node.names
+                                if not node.level})
+                out.edges |= self._from(rel, node, out)
 
         def dotted_of(expr) -> str:
             if isinstance(expr, ast.Name):
@@ -479,125 +921,183 @@ class Project:
                 return f"{dotted_of(expr.value)}.{expr.attr}"
             return ""
 
-        skip = self._path_setup(tree, nodes, dotted_of)
+        classes = {n.name for n in nodes if isinstance(n, ast.ClassDef)}
+        setup = self._path_setup(tree, nodes, dotted_of)
         called = {id(n.func) for n in nodes if isinstance(n, ast.Call)}
-        specifiers: set[int] = set()
-        for node in nodes:
-            if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
-                specifiers.add(id(node.value))          # a docstring names nothing that is read
-            if isinstance(node, ast.Assign) and any(
-                    isinstance(t, ast.Name) and t.id == "pytest_plugins" for t in node.targets):
-                for sub in ast.walk(node.value):
-                    if isinstance(sub, ast.Constant) and isinstance(sub.value, str):
-                        edges |= self._dotted(sub.value)
-                        specifiers.add(id(sub))
-                    elif not isinstance(sub, (ast.List, ast.Tuple, ast.Load)):
-                        why.append("pytest_plugins built without a literal")
-            if isinstance(node, ast.Call):
-                name = dotted_of(node.func)
-                last = name.rsplit(".", 1)[-1]
-                if _OPAQUE_CALLS.match(name):
-                    why.append(f"it calls {name}")
-                first = node.args[0] if node.args else None
-                literal = first.value if isinstance(first, ast.Constant) \
-                    and isinstance(first.value, str) else None
-                if last in ("import_module", "__import__", "importorskip"):
-                    if literal is None or literal.startswith("."):
-                        why.append("an import by a computed name")
-                    else:
-                        edges |= self._dotted(literal)
-                if last in _PATCHERS and literal and _DOTTED.fullmatch(literal) \
-                        and self._dotted(literal):
-                    specifiers.add(id(first))     # a module path, not a file read by name
-            if isinstance(node, (ast.Name, ast.Attribute)) and id(node) not in skip:
-                attr = node.id if isinstance(node, ast.Name) else node.attr
-                full = dotted_of(node)
-                if attr in ("exec", "eval", "__import__", "import_module") \
-                        and id(node) not in called:
-                    why.append(f"it passes {attr} on")     # called later, by a name unseen
-                elif attr == "walk" and isinstance(node, ast.Attribute) and full != "ast.walk":
-                    why.append("it lists a folder")
-                elif attr in _OPAQUE_ATTRS and (isinstance(node, ast.Attribute)
-                                                or attr.startswith("__") or full != attr):
-                    why.append(f"it uses {attr}")
-                elif full != attr and _OPAQUE_CALLS.match(full):
-                    why.append(f"it uses {full}")
+        plain: set[int] = set(setup)        # the strings that name nothing that is loaded
         composed: set[int] = set()
-        for node in nodes:              # parents come first, so one pass reaches every child
+        for node in nodes:                  # parents come first, so one pass reaches every child
+            if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
+                plain.add(id(node.value))   # a docstring
+            elif isinstance(node, ast.Subscript) and isinstance(node.ctx, ast.Load):
+                plain.add(id(node.slice))   # an index and what a comparison holds go nowhere
+            elif isinstance(node, ast.Compare):
+                plain.update(id(s) for side in (node.left, *node.comparators)
+                             for s in (side, *getattr(side, "elts", ())))
+            elif isinstance(node, ast.keyword) and node.arg in ("prog", "help", "description"):
+                plain.add(id(node.value))
+            elif isinstance(node, ast.BinOp) and (whole := _joined(node)):
+                self._string(whole, False, rel, out)
+            elif isinstance(node, ast.Call):
+                self._call(node, dotted_of(node.func), aliases, classes, plain, rel, out)
+            elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+                targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                named = {t.id for t in targets if isinstance(t, ast.Name)}
+                if "__all__" in named and node.value:
+                    plain.update(map(id, ast.walk(node.value)))
+                if "pytest_plugins" in named and node.value:
+                    self._plugins(node.value, rel, out)
+            if isinstance(node, ast.Subscript) and dotted_of(node.value) == "sys.path" and id(node) not in setup:
+                out.unknown("a path taken from sys.path")
+            if isinstance(node, ast.Name) and node.id == "pytest_plugins" and isinstance(node.ctx, ast.Load):
+                out.unknown("pytest_plugins built without a literal")
+            if isinstance(node, (ast.Name, ast.Attribute)) and id(node) not in setup:
+                self._attribute(node, dotted_of(node), id(node) in called, out)
             if id(node) in composed or isinstance(node, ast.JoinedStr) \
                     or isinstance(node, (ast.BinOp, ast.AugAssign)) \
                     and isinstance(node.op, (ast.Add, ast.Mod)) \
                     or isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) \
-                    and node.func.attr in ("format", "join"):
+                    and node.func.attr in ("format", "join", "replace"):
                 composed.update(map(id, ast.iter_child_nodes(node)))
-        literals: list[str] = []
-        pieces: list[tuple[str, bool]] = []
         for node in nodes:
-            if isinstance(node, ast.Constant) and isinstance(node.value, (str, bytes)) \
-                    and id(node) not in skip:
+            if isinstance(node, ast.Constant) and isinstance(node.value, (str, bytes)):
                 value = node.value if isinstance(node.value, str) \
                     else node.value.decode("utf-8", "replace")
-                if _DOTTED.fullmatch(value):
-                    name = value.split(":")[0]
-                    edges |= self._dotted(name)
-                if id(node) not in specifiers:
-                    literals.append(value)
-                    pieces.append((value, id(node) in composed))
-        return self._with_packages(edges), (why[0] if why else ""), literals, pieces
+                if value in _OPAQUE_STRINGS:
+                    out.unknown(f"it names {value} in a string")
+                if id(node) not in plain:
+                    self._string(value, id(node) in composed, rel, out)
+                elif id(node) in setup:
+                    out.text += value.lower() + "\n"
+        self._fixtures(tree, nodes, rel, dotted_of, out)
+        out.edges = self._with_packages(out.edges)
+        out.named = self._with_packages(out.named)
+        out.words = self._with_packages(out.words)
 
-    def _from(self, rel: str, node: ast.ImportFrom, aliases: dict, why: list) -> set[str]:
-        module = node.module or ""
-        names = [a.name for a in node.names]
-        if node.level:
-            base = rel
-            for _ in range(node.level):
-                base = posixpath.dirname(base)
-            stem = posixpath.join(base, *module.split(".")) if module else base
+    def _plugins(self, value, rel: str, out: Reading) -> None:
+        for sub in ast.walk(value):
+            if isinstance(sub, ast.Constant) and isinstance(sub.value, str):
+                out.edges |= self._imports(sub.value, (), rel, out)
+            elif not isinstance(sub, (ast.List, ast.Tuple, ast.Load)):
+                out.unknown("pytest_plugins built without a literal")
 
-            def files(path: str) -> set[str]:
-                return {f for f in (*(path + e for e in PY_EXT),
-                                    posixpath.join(path, "__init__.py")) if f in self.files}
+    def _call(self, node: ast.Call, name: str, aliases: dict, classes: set, plain: set, rel: str,
+              out: Reading) -> None:
+        last = name.rsplit(".", 1)[-1]
+        if _OPAQUE_CALLS.match(name):
+            out.unknown(f"it calls {name}")
+        first = node.args[0] if node.args else None
+        if first is None and node.keywords and _BY_NAME.search(last):
+            first = node.keywords[0].value
+        literal = first.value if isinstance(first, ast.Constant) and isinstance(first.value, str) else None
+        if _NAMES_ONLY.search(name) or last == "parametrize":
+            plain.add(id(first))
+        elif last not in _TEXT_CALLS and any(
+                isinstance(s, ast.Constant) and s.value == "." for a in node.args
+                for s in (a, *getattr(a, "elts", ()))) or literal == "" and re.search(r"[Pp]ath$", last) \
+                or first is None and last in ("Path", "PurePath"):
+            out.unknown("a path built from the folder it runs in")
+        elif _BY_NAME.search(last) and first is not None:
+            known = last == "from_object" and isinstance(first, (ast.Name, ast.Attribute)) \
+                and dotted_head(first) in classes | set(aliases)
+            if literal is None and not known and not (
+                    last == "loadTestsFromNames" and isinstance(first, (ast.List, ast.Tuple))
+                    and all(isinstance(e, ast.Constant) for e in first.elts)):
+                out.unknown("an import by a computed name")
+            elif literal is not None and last != "from_pyfile":
+                if literal.startswith("."):
+                    out.unknown("an import by a computed name")
+                elif last in ("import_module", "__import__", "importorskip"):
+                    out.edges |= self._imports(literal, (), rel, out)
+                    plain.add(id(first))
+                else:
+                    out.named |= self._mine(self._dotted(literal.replace(":", ".")), rel, out)
+        elif last == "getattr" and isinstance(first, ast.Name) and len(node.args) > 1 \
+                and aliases.get(first.id) in ("os", "sys", "importlib", "builtins"):
+            wanted = getattr(node.args[1], "value", None)
+            if not isinstance(wanted, str) or wanted in _OPAQUE_ATTRS \
+                    or _OPAQUE_CALLS.match(f"{aliases[first.id]}.{wanted}"):
+                out.unknown("a system call by a computed name")
+        elif last == "from_envvar":
+            out.unknown("settings named by the environment")
 
-            own = files(stem)
-            found = own | set().union(*(files(posixpath.join(stem, n)) for n in names))
-            if not found or self._missing(own, names,
-                                          lambda n: files(posixpath.join(stem, n))):
-                why.append("a relative import that resolves to no file")
-            folder = stem
-        else:
-            for a in node.names:
-                aliases[a.asname or a.name] = f"{module}.{a.name}"
-                full = f"{module}.{a.name}"
-                if module in _OPAQUE_MODULES or full in _OPAQUE_MODULES \
-                        or module.split(".")[0] in _OPAQUE_MODULES:
-                    why.append(f"it imports {module}")
-            own = self._module(module)
-            found = self._dotted(module).union(
-                *(self._module(f"{module}.{n}") for n in names))
-            if self._ours(module.split(".")[0]) \
-                    and (not own and not all(self._module(f"{module}.{n}") for n in names)
-                         or self._missing(own, names, lambda n: self._module(f"{module}.{n}"))):
-                why.append("a project import that resolves to no file")
-            folder = None
-        if "*" in names:
-            if module == "os":
-                why.append("it imports * from os")
-            folders = {posixpath.dirname(f) for f in own
-                       if posixpath.basename(f) == "__init__.py"} | ({folder} if folder else set())
-            found |= {f for f in self.files if f.endswith(PY_EXT)
-                      and posixpath.dirname(f) in folders}
-        return found
+    def _attribute(self, node, full: str, called: bool, out: Reading) -> None:
+        attr = node.id if isinstance(node, ast.Name) else node.attr
+        if attr in ("exec", "eval", "__import__", "import_module") and not called:
+            out.unknown(f"it passes {attr} on")     # called later, by a name unseen
+        elif attr == "walk" and isinstance(node, ast.Attribute) and full != "ast.walk":
+            out.unknown("it lists a folder")
+        elif attr in _OPAQUE_ATTRS and (isinstance(node, ast.Attribute)
+                                        or attr.startswith("__") or full != attr):
+            out.unknown(f"it uses {attr}")
+        elif full != attr and _OPAQUE_CALLS.match(full):
+            out.unknown(f"it uses {full}")
 
-    def _missing(self, own: set[str], names: list[str], submodule) -> bool:
-        """Whether a name imported from a package is neither a module in it nor written in its
-        `__init__`: something generated, that no change to a file here would name."""
-        inits = [f for f in own if posixpath.basename(f) == "__init__.py"]
-        if not inits or len(inits) != len(own):
-            return False
-        text = "\n".join(self.text(f) or "" for f in inits)
-        return any(n != "*" and not submodule(n)
-                   and not re.search(rf"\b{re.escape(n)}\b|import \*|__getattr__", text)
-                   for n in names)
+    def _fixtures(self, tree, nodes: list, rel: str, dotted_of, out: Reading) -> None:
+        """The fixtures the tests and fixtures of a file ask for, and the names it defines."""
+        def last(expr) -> str:
+            return dotted_of(expr.func if isinstance(expr, ast.Call) else expr)
+
+        def defs(body, case: bool, method: bool):
+            for node in body:
+                if isinstance(node, ast.ClassDef):
+                    yield from defs(node.body, any(last(b).endswith("TestCase") for b in node.bases), True)
+                elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    yield node, case, method and not any(last(d) == "staticmethod" for d in node.decorator_list)
+                else:
+                    for part in ("body", "orelse", "handlers", "finalbody"):
+                        yield from defs(getattr(node, part, ()), case, method)
+
+        for node in nodes:
+            if isinstance(node, ast.Call) and node.args:
+                name, first = last(node).rsplit(".", 1)[-1], node.args[0]
+                strings = [s.value for s in (first, *getattr(first, "elts", ()))
+                           if isinstance(s, ast.Constant) and isinstance(s.value, str)]
+                if name == "parametrize":
+                    out.gives.update(w for s in strings for w in re.findall(r"\w+", s))
+                elif name == "usefixtures":
+                    out.wants.update(s.value if isinstance(s, ast.Constant) else "(computed)" for s in node.args)
+                elif name == "getfixturevalue":
+                    out.wants.update(strings or ["(computed)"])
+        for node in tree.body:
+            if isinstance(node, ast.Assign) and any(isinstance(s, ast.Call) and "fixture" in last(s)
+                                                    for s in ast.walk(node.value)):
+                out.gives.update(t.id for t in node.targets if isinstance(t, ast.Name))
+        for node, case, method in defs(tree.body, False, False):
+            marks = node.decorator_list
+            fixture = next((d for d in marks if last(d).endswith("fixture")), None)
+            if fixture is not None:
+                given = [k.value for k in getattr(fixture, "keywords", ()) if k.arg == "name"]
+                out.gives.add(given[0].value if given and isinstance(given[0], ast.Constant) else node.name)
+            elif case or not (node.name.startswith("test") and "test" in rel.lower()):
+                continue
+            params = [a.arg for a in (*node.args.posonlyargs, *node.args.args)]
+            params = params[:len(params) - len(node.args.defaults)][1 if method else 0:]
+            for mark in marks:
+                name = last(mark)
+                if re.search(r"(^|\.)patch(\.object)?$", name) and isinstance(mark, ast.Call):
+                    own = 2 if name.endswith("object") else 1
+                    if len(mark.args) <= own and not any(k.arg == "new" for k in mark.keywords):
+                        params = params[1:]
+                elif name.endswith("given") and isinstance(mark, ast.Call):
+                    params = params[:len(params) - len(mark.args)]
+                    params = [p for p in params if p not in {k.arg for k in mark.keywords}]
+            params += [a.arg for a, d in zip(node.args.kwonlyargs, node.args.kw_defaults) if d is None]
+            out.wants.update(params)
+            if "request" in params and not self._plain_request(node):
+                out.unknown("a fixture that reads the test asking for it")
+
+    @staticmethod
+    def _plain_request(node) -> bool:
+        """Whether every use of `request` reads only what is written where it is used."""
+        fine = 0
+        for sub in ast.walk(node):
+            if isinstance(sub, ast.Attribute) and isinstance(sub.value, ast.Name) and sub.value.id == "request":
+                fine += sub.attr in ("param", "addfinalizer", "getfixturevalue")
+            elif isinstance(sub, ast.Attribute) and sub.attr == "getoption" \
+                    and ast.unparse(sub.value) == "request.config":
+                fine += 1
+        return fine == sum(isinstance(s, ast.Name) and s.id == "request" for s in ast.walk(node))
 
     @staticmethod
     def _path_setup(tree, nodes: list, dotted_of) -> set[int]:
@@ -638,6 +1138,54 @@ class Project:
             out |= {p for d in _ancestors(path)
                     if (p := posixpath.join(d, "__init__.py")) in self.files}
         return out
+
+    @functools.cached_property
+    def py_config(self) -> Reading:
+        """What the configuration makes every Python test load."""
+        out = Reading()
+        for path in sorted(self.files):
+            if path.endswith(".pth"):
+                out.unknown(f"{path} changes where imports resolve")
+            name = posixpath.basename(path)
+            if not _PY_CONFIG.search(path) and name != "conftest.py" and not name.startswith(".env"):
+                continue
+            text = self.text(path) or ""
+            if re.search(r"DJANGO_SETTINGS_MODULE|DJANGO_CONFIGURATION|--d[sc]\b", text):
+                out.unknown(f"{path} names Django settings, which load the whole project")
+            if not _PY_CONFIG.search(path):
+                continue
+            section = re.search(r"(?ms)^\[(?:tool\.setuptools\.package-dir|options\.package_dir)\]"
+                                r"(.*?)(?=^\[|\Z)", text)
+            if (re.search(r"(?m)--doctest|^\s*sources\s*=|\.sources\]|\bforce-include\b"
+                          r"|package[-_]dir\s*=\s*\{[^}]*?\w['\"]?\s*[=:]", text)
+                    or section and re.search(r"(?m)^\s*['\"]?\w", section.group(1))
+                    or re.search(r"(?m)^\s*package_dir\s*=\s*\n(\s+\w+\s*=)", text)):
+                out.unknown(f"{path} remaps imports or runs doctests")
+            if "pytest11" in text:
+                for name in re.findall(r"=\s*['\"]?([A-Za-z_][\w.]*)", text):
+                    out.edges |= self._dotted(name)
+            runner = self._runner_section(path, text)
+            for names in re.findall(r"(?m)^\s*python_functions\s*=\s*(.*)$", runner):
+                if re.search(r"(?<!\w)(?!test)[A-Za-z]\w*", names):
+                    out.unknown(f"{path} gives tests names of its own")
+            for names in re.findall(r"(?m)^\s*usefixtures\s*=\s*(\[[^\]]*\]|.*)", runner):
+                out.wants.update(re.findall(r"\w+", names))
+            out.text += "\n".join(re.findall(r"(?m)^\s*pythonpath\s*=\s*(.*)$", runner)).lower()
+            for word in re.findall(r"[\w./]+", re.sub(r"(?<![\w-])-p\s*=?", " ", runner)):
+                if word.endswith(".py"):
+                    self._paths(word, False, "", out)
+                out.edges |= self._mine(self._dotted(word), "", out, named=True)
+        out.edges = self._with_packages(out.edges)
+        if "pytest-django" in self.dependencies:
+            out.unknown("pytest-django loads the whole project")
+        return out
+
+    @staticmethod
+    def _runner_section(path: str, text: str) -> str:
+        """The part of a configuration file that pytest reads."""
+        if posixpath.basename(path).lstrip(".").startswith("pytest."):
+            return text
+        return "\n".join(re.findall(r"(?ms)^\[(?:tool[.:])?pytest[^\]\n]*\]\s*$(.*?)(?=^\[|\Z)", text))
 
     # -- TypeScript and JavaScript ------------------------------------------------------------
     def _candidates(self, base: str) -> set[str]:
@@ -686,10 +1234,21 @@ class Project:
         return configs, why, aliases
 
     def _config_text(self, rel: str) -> str:
+        """A runner configuration's text, without the sections that load nothing for a test: what
+        coverage measures and what a build bundles."""
         if posixpath.basename(rel) == "package.json":
             jest = self._json(rel).get("jest")
-            return json.dumps(jest) if jest else ""
-        return self.text(rel) or ""
+            text = json.dumps(jest) if jest else ""
+        else:
+            text = self.text(rel) or ""
+        for found in reversed(list(re.finditer(r"\b(?:coverage|build|collectCoverageFrom)['\"]?\s*:\s*(?=[\[{])",
+                                               text))):
+            if (inner := _items(text, found.end())) is not None:
+                end = found.end()
+                for item in inner:
+                    end = text.index(item, end) + len(item)
+                text = text[:found.end() + 1] + re.sub(r"[^\]}]", "", text[end:end + 1]) + text[end:]
+        return text
 
     def _json(self, rel: str) -> dict:
         key = ("json", rel)
@@ -792,142 +1351,262 @@ class Project:
                     break
         return set(), "an import that is neither a file nor a registry dependency"
 
-    def _script(self, rel: str, text: str, config: bool) -> tuple[set[str], str, list[str], list]:
-        edges: set[str] = set()
-        why = "" if config else self.js_setup[1]
-        if not config and (found := _JS_OPAQUE.search(text)):
-            why = why or f"it uses {found.group(0).strip(chr(34) + chr(39))[:30]}"
-        specs = list(_JS_SPECIFIER.finditer(text))
-        for match in specs:
+    def _script(self, rel: str, text: str, out: Reading) -> None:
+        out.unknown(self.js_setup[1])
+        scanned = js_scan(text)
+        if scanned and not rel.endswith(("x", ".vue", ".svelte")):
+            # Only comments go; a page of markup is read with them, since its text can look like one.
+            text = scanned[3]
+        if found := _JS_OPAQUE.search(text):
+            out.unknown(f"it uses {found.group(0).strip(chr(34) + chr(39))[:30]}")
+        for spec in re.findall(r"@(?:jest|vitest)-environment\s+(\S+)", self.text(rel) or ""):
+            if spec not in ("node", "jsdom", "happy-dom", "edge-runtime"):
+                out.unknown("a test environment of its own")
+        inside = set()
+        for match in _JS_SPECIFIER.finditer(text):
+            inside.add(match.start(2))
             spec = match.group(2)
-            if config:
-                if spec.startswith("."):
-                    edges |= self._candidates(posixpath.join(posixpath.dirname(rel), spec))
-                continue
+            if _JS_UNSEEN.fullmatch(spec):
+                out.unknown(f"it imports {spec}")
             found, problem = self._specifier(spec, rel)
-            edges |= found
-            why = why or problem
-        rest = text
-        for match in reversed(specs):
-            rest = rest[:match.start(2)] + rest[match.end(2):]
-        literals = re.findall(r"`([^`]*)`", rest)
-        for line in rest.splitlines():
-            quotes = [m.start() for m in re.finditer(r"""['"`]""", line)]
-            if len(quotes) > 1:
-                literals.append(line[quotes[0] + 1:quotes[-1]])
-        pieces = [(piece, bool(_JS_COMPOSES.search(line)))
-                  for line in re.sub(r"\+[ \t]*\n\s*|\n\s*\+", "+", rest).splitlines()
-                  for piece in _JS_PIECE.findall(line)]
-        if config:
-            # A folder is read as its index only where a setup key names it: an alias names
-            # folders too, and an import through one is resolved where it is written.
-            for value in re.findall(r"""['"`]([^'"`\n]+)['"`]""", text):
-                if "/" in value or value.endswith(JS_EXT):
-                    edges |= self._suffixed(value, folder=False)
-            for block in re.findall(rf"\b{_JS_SETUP}\b['\"]?\s*:\s*(\[[^\]]*\]|[^,}}\n]*)", text):
-                for value in re.findall(r"""['"`]([^'"`\n]+)['"`]""", block):
-                    edges |= self._suffixed(value)
-        return edges, why, literals, pieces
+            out.edges |= found
+            out.unknown(problem)
+        out.edges |= set().union(*(self._specifier(s, rel)[0]
+                                   for s in re.findall(r"<script[^>]*\bsrc\s*=\s*['\"]([^'\"]+)", text)))
+        if scanned:
+            code = scanned[0]
+            for at, value, composed in scanned[1]:
+                if at not in inside:
+                    line = code[code.rfind("\n", 0, at) + 1:(code.find("\n", at) + 1 or len(code) + 1) - 1]
+                    beside = code[:at - 1].rstrip()[-1:] == "+" or code[at + len(value) + 1:].lstrip()[:1] == "+"
+                    self._string(value, composed or beside or bool(_JS_COMPOSES.search(line)), rel, out)
+        else:                               # every word that could be one, whatever quotes it
+            for value in set(re.findall(r"[\w@$./*-]*[./][\w@$./*-]*|(?<=['\"`])\w+(?=['\"`])", text)):
+                if value not in {m.group(2) for m in _JS_SPECIFIER.finditer(text)}:
+                    self._string(value, False, rel, out)
+
+    def _settings(self, rel: str, text: str, out: Reading) -> None:
+        """A runner configuration, whose own imports are read as configuration too."""
+        for match in _JS_SPECIFIER.finditer(text):
+            if match.group(2).startswith("."):
+                out.edges |= self._candidates(posixpath.join(posixpath.dirname(rel), match.group(2)))
+        # A folder is read as its index only where a setup key names it: an alias names
+        # folders too, and an import through one is resolved where it is written.
+        for value in re.findall(r"""['"`]([^'"`\n]+)['"`]""", text):
+            if "/" in value or value.endswith(JS_EXT):
+                out.named |= self._suffixed(value, folder=False)
+        for block in re.findall(rf"\b{_JS_SETUP}\b['\"]?\s*:\s*(\[[^\]]*\]|[^,}}\n]*)", text):
+            for value in re.findall(r"""['"`]([^'"`\n]+)['"`]""", block):
+                out.named |= self._suffixed(value)
+
+    def _text_of(self, rel: str) -> str:
+        """The strings of a file already read, `rel` "" for the pytest configuration."""
+        return self.py_config.text if not rel else self.info(rel, False).text
+
+    def _names_document(self, rel: str) -> str:
+        """The words in `rel` that name a changed document, or ""."""
+        key = ("documents", rel)
+        if key not in self._memo:
+            found = self.documents and self.documents.search(self._text_of(rel))
+            self._memo[key] = found.group(0) if found else ""
+        return self._memo[key]
 
     # -- one test file and one story ------------------------------------------------------------
-    @functools.cached_property
-    def py_config_roots(self) -> tuple[set[str], str]:
-        edges: set[str] = set()
-        why = ""
-        for path in sorted(self.files):
-            if path.endswith(".pth"):
-                why = f"{path} changes where imports resolve"
-            if not _PY_CONFIG.search(path):
-                continue
-            text = self.text(path) or ""
-            section = re.search(r"(?ms)^\[(?:tool\.setuptools\.package-dir|options\.package_dir)\]"
-                                r"(.*?)(?=^\[|\Z)", text)
-            if (re.search(r"(?m)--doctest|^\s*sources\s*=|\.sources\]|\bforce-include\b"
-                          r"|package[-_]dir\s*=\s*\{[^}]*?\w['\"]?\s*[=:]", text)
-                    or section and re.search(r"(?m)^\s*['\"]?\w", section.group(1))
-                    or re.search(r"(?m)^\s*package_dir\s*=\s*\n(\s+\w+\s*=)", text)):
-                why = f"{path} remaps imports or runs doctests"
-            plugins = re.findall(r"=\s*['\"]?([A-Za-z_]\w*)", text) if "pytest11" in text else []
-            for name in (*re.findall(r"-p[ =]?([A-Za-z_][\w.]*)", text), *_DOTTED.findall(text),
-                         *plugins):
-                edges |= self._dotted(name.split(":")[0])
-        return edges, why
-
     def reach(self, test_file: str) -> tuple[bool, str]:
-        """`(a changed file is in what this test can load or read, why that is unknown)`."""
+        """`(the change reaches this test, why)`, or `(False, why that is not known or "")`."""
         key = ("reach", test_file)
         if key not in self._memo:
             self._memo[key] = self._reach(test_file)
         return self._memo[key]
 
     def _reach(self, test_file: str) -> tuple[bool, str]:
-        roots: set[str] = {test_file}
         configs: list[str] = []
-        folders = list(_ancestors(test_file))
-        stem = posixpath.splitext(posixpath.basename(test_file))[0]
-        why = ""
+        first = Reading()
         if test_file.endswith(".py"):
-            roots |= {posixpath.join(d, n) for d in folders
-                      for n in ("conftest.py", "__init__.py")} & self.files
-            edges, why = self.py_config_roots
-            roots |= edges
+            first.edges = {test_file} | {posixpath.join(d, n) for d in _ancestors(test_file)
+                                         for n in ("conftest.py", "__init__.py")} & self.files
         else:
             configs = self.js_setup[0]
-        # A snapshot, or a data folder, a plugin finds by the test's own name.
-        for path in self.changed:
-            parts = path.split("/")
-            if stem in parts[:-1] or posixpath.splitext(parts[-1])[0] == stem \
-                    and "__snapshots__" in parts:
-                return True, ""
-        text = self.text(test_file) or ""
-        if self.declared(text) & self.changed:
-            return True, ""
-        todo = [(r, False) for r in roots] + [(c, True) for c in configs]
-        seen = set(todo)
-        while todo:
-            rel, config = todo.pop()
-            edges, problem, named = self.info(rel, config)
-            if rel in self.changed or named:
-                return True, ""
-            why = why or problem
-            for edge in edges:
-                item = (edge, edge in configs)
-                if item not in seen:
-                    seen.add(item)
-                    todo.append(item)
+            first.edges = {test_file} | {f for f in self.source if "__mocks__/" in f}
+        if self.census(self.text(test_file) or "") & self.changed:
+            return True, f"{test_file} declares a changed file as its subject"
+        why, wants, gives, skill, texts = "", set(), set(), set(), []
+        sure: set[tuple[str, bool]] = set()     # what is met by more than a bare word
+        met: set[tuple[str, bool]] = set()      # and all that is met: `(file, read as config)`
+        todo: deque = deque()
+
+        def go(files, loose: bool, by: str = "", rel: str = "") -> None:
+            """Put what is new of `files` on the walk; `rel` is the file whose string names them."""
+            for file in files:
+                item = (file, file in configs)
+                if item not in (met if loose else sure):
+                    met.add(item)
+                    if not loose:
+                        sure.add(item)
+                    todo.append((item, loose, by or (f"a string in {rel} names {file}" if rel else "")))
+
+        def add(reading: Reading, rel: str, loose: bool, by: str) -> None:
+            nonlocal why
+            texts.append(rel)
+            if not loose:
+                why = why or reading.why
+                wants.update(reading.wants)
+                skill.update(reading.skill)
+            gives.update(reading.gives)
+            go(reading.edges, loose, by)
+            go(reading.named, loose, by, rel)
+            go(reading.words, True, by, rel)
+
+        go([*first.edges, *configs], False)
+        if test_file.endswith(".py"):
+            add(self.py_config, "", False, "")
+        spare = 60          # files more to look at, for a better reason, once the story runs anyway
+        while todo and spare:
+            item, loose, by = todo.popleft()
+            if item[0] in self.changed:
+                return True, by
+            add(self.info(*item), item[0], loose, by)
+            spare -= bool(why)
+            if not todo and skill and any("skills" in t or "sdlc-studio" in t for t in map(self._text_of, texts)):
+                go(skill, False)
+                skill.clear()
+        for rel in texts:
+            if named := self._names_document(rel):
+                return True, f"a string in {rel or 'the pytest configuration'} names documentation ({named})"
+        if missing := sorted(wants - gives - _BUILTIN_FIXTURES):
+            why = why or f"a fixture from a plugin that cannot be read ({missing[0]})"
         return False, why
 
-    def story(self, lines: list[str], uncovered: bool, also: set[str]) -> tuple[bool, str]:
-        """`(run it, why its reach is unknown)` for a story with these executable Verify lines.
-        `uncovered` says a criterion has no Verify line; `also` holds test files another
-        selection has already reached."""
+    def story(self, lines: list[str], uncovered: bool, also: set[str]) -> tuple[bool, str, bool]:
+        """`(run it, why, the change is known to reach it)` for a story with these executable
+        Verify lines. `uncovered` says a criterion has no Verify line; `also` holds test files
+        another selection has already reached. `why` is "" where the reach needs no telling: a
+        changed test, or a changed file its imports lead to."""
         if self.files is None:
-            return True, "git could not list the project's files"
+            return True, "git could not list the project's files", False
+        if self.everything:
+            return True, self.everything, True
         if uncovered:
-            return True, "a criterion with no Verify line"
+            return True, "a criterion with no Verify line", False
         if not lines:
-            return True, "no executable Verify line"
+            return True, "no executable Verify line", False
         why = ""
         files: list[str] = []
         for line in lines:
             found, problem = self.line_files(line)
             why = why or problem
             files.extend(found or ())
-        if self.everything or any(f in also or f in self.changed for f in files):
-            return True, ""
+        if any(f in also or f in self.changed for f in files):
+            return True, "", True
         for test_file in dict.fromkeys(files):
-            hit, problem = self.reach(test_file)
+            hit, reason = self.reach(test_file)
             if hit:
-                return True, ""
-            why = why or problem
-        return bool(why), why
+                return True, reason, True
+            why = why or reason
+        return bool(why), why, False
+
+    # -- a CI job's word ---------------------------------------------------------------------
+    def pytest_narrowed(self, files: list[str]) -> bool:
+        """Whether a pytest configuration over one of `files` leaves tests out of a run."""
+        return any(_PY_CONFIG.search(path) and _PY_SELECTS.search(self._runner_section(path, self.text(path) or ""))
+                   for folder in {d for f in files for d in _ancestors(f)}
+                   for path in self.files if posixpath.dirname(path) == folder)
 
     def test_named(self, files: list[str], name: str) -> bool:
-        """Whether a vitest or jest test whose title holds `name` is in `files`, and none of
-        them shows a skip, a todo, an only or a conditional skip."""
-        texts = [self.text(f) for f in files]
-        if any(t is None or _MAY_NOT_RUN_JS.search(t) for t in texts):
+        """Whether a green run of `files` ran a vitest or jest test whose full title holds `name`.
+        Only a test written plainly counts: `it` or `test` with a literal title, under nothing but
+        `describe`, in a file with no skip, no condition round its tests and no title of that name
+        in a comment, which the runner collects by its defaults. Anything else answers False."""
+        if self.js_setup[1] or any(_JS_SELECTS.search(self._config_text(c)) for c in self.js_setup[0]):
             return False
-        titles = re.compile(r"""\b(?:it|test|describe)(?:\.each\([^)]*\))?\s*\(\s*(['"`])"""
-                            r"""((?:\\.|(?!\1).)*)\1""")
-        return any(name in m.group(2) for t in texts for m in titles.finditer(t))
+        titles: list[str] = []
+        for file in files:
+            text = self.text(file)
+            if text is None or not re.search(r"\.(test|spec)\.[cm]?[jt]sx?$", file) \
+                    or re.search(r"(^|/)(\.[^/]+|dist|cypress|node_modules)/", file) \
+                    or _MAY_NOT_RUN_JS.search(text) or (found := _plain_tests(text, name)) is None:
+                return False
+            titles += found
+        return any(name in title for title in titles)
+
+
+def _plain_tests(text: str, name: str) -> list[str] | None:
+    """The full titles of the tests in a script that are written plainly, or None when a condition
+    stands round them, `it` is not the runner's own or a comment holds `name`."""
+    scanned = js_scan(text)
+    if scanned is None or name in scanned[2]:
+        return None
+    code, strings = scanned[0], {at: value for at, value, composed in scanned[1] if not composed}
+    runner = r"\b(?:it|test|describe)\b"
+    for names, source in re.findall(r"\bimport\s+([^;'\"]*?)\s*from\s*['\"]([^'\"\n]+)", text):
+        if re.search(runner, names) and (source not in ("vitest", "@jest/globals")
+                                         or re.search(rf"\bas\s+{runner}", names)):
+            return None
+    if re.search(rf"\b(?:const|let|var|function|class)\s*[{{\[]?[^=;()\n]*{runner}|{runner}\s*=(?![=>])", code):
+        return None
+    titles: list[str] = []
+    level: list[str] = []               # the code no test's own body holds
+    stack: list[tuple[str, str]] = []   # (what each open bracket is, its describe title)
+    for at, char in enumerate(code):
+        open_ = all(kind for kind, _ in stack)
+        if open_:
+            level.append(char)
+        if char in "([{":
+            before = code[:at].rstrip() if open_ else ""
+            call = re.search(r"(?<![\w$.])(it|test|describe)$", before) if char == "(" else None
+            quote = re.compile(r"\(\s*['\"`]").match(code, at)
+            title = strings.get(quote.end()) if call and quote else None
+            if call and call[1] != "describe" and title is not None:
+                titles.append(" ".join([*(t for _, t in stack if t), title]))
+            if call and call[1] == "describe" and title is not None:
+                stack.append(("describe", title))
+            elif char == "{" and stack and stack[-1][0] == "describe" and re.search(r"=>$|\bfunction\b[^{}]*\)$", before):
+                stack.append(("body", ""))
+            else:
+                stack.append(("", ""))
+        elif char in ")]}" and stack:
+            stack.pop()
+    if re.search(r"\b(?:return|throw|if|else|for|while|switch|try|do|exit)\b|&&|\|\||\?(?!\.)", "".join(level)):
+        return None
+    return titles
+
+
+def dotted_head(expr) -> str:
+    """The first name of `a.b.c`."""
+    while isinstance(expr, ast.Attribute):
+        expr = expr.value
+    return expr.id if isinstance(expr, ast.Name) else ""
+
+
+def _joined(node) -> str:
+    """The text two or more literals added together spell, or ""."""
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        left, right = _joined(node.left), _joined(node.right)
+        return left and right and left + right
+    return node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else ""
+
+
+def _dist(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+@functools.lru_cache(maxsize=1)
+def _distributions() -> dict[str, list[str]]:
+    """`{import name: distributions}` of what is installed beside this interpreter."""
+    from importlib import metadata  # noqa: PLC0415 - read once, only when a name needs it
+    try:
+        return dict(metadata.packages_distributions())
+    except Exception:  # noqa: BLE001 - a broken installation names nothing
+        return {}
+
+
+def _toml(text: str) -> dict:
+    """A TOML file's data; {} where it does not parse or this Python cannot read one."""
+    try:
+        import tomllib  # noqa: PLC0415 - in the standard library from 3.11
+    except ImportError:
+        return {}
+    try:
+        return tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        return {}

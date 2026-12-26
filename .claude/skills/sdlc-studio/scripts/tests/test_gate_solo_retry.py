@@ -141,6 +141,9 @@ seen = log.read_text() if log.exists() else ""
 log.write_text(seen + " ".join(sys.argv[1:]) + "\\n")
 red = not seen or (here / ".local" / "always").exists()
 status = "failed" if red else "passed"
+mode = here / ".local" / "second"       # what the second run says, where it is not a pass
+if not red and mode.exists():
+    status = mode.read_text()
 if "--json" in sys.argv or "--reporter=json" in sys.argv:
     rows = [{"title": "adds", "fullName": "adds", "status": status}]
     print(json.dumps({"testResults": [{"name": str(here / "web/a.test.js"),
@@ -171,7 +174,8 @@ FORMS = {
 
 
 class EveryVerifierFormTests(unittest.TestCase):
-    def _lane(self, line: str, always: bool, status: str = "Done") -> tuple[dict, Path]:
+    def _lane(self, line: str, always: bool, status: str = "Done",
+              second: str = "") -> tuple[dict, Path]:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
@@ -190,6 +194,9 @@ class EveryVerifierFormTests(unittest.TestCase):
         if always:
             (root / ".local").mkdir()
             (root / ".local" / "always").write_text("", encoding="utf-8")
+        if second:
+            (root / ".local").mkdir(exist_ok=True)
+            (root / ".local" / "second").write_text(second, encoding="utf-8")
         path = f"{root / 'bin'}{os.pathsep}{os.environ['PATH']}"
         with mock.patch.dict(os.environ, {"PATH": path}):
             res = gate._verify_acs(str(root), batch=True, changed_only=False, record_base=False)
@@ -215,6 +222,39 @@ class EveryVerifierFormTests(unittest.TestCase):
                 if runner:
                     calls = (root / ".local" / f"{runner}.log").read_text().splitlines()
                     self.assertEqual(len(calls), 2)
+
+    def test_a_run_alone_that_skips_is_as_red_as_the_batch(self) -> None:
+        lines = {"jest": FORMS["jest"][0], "vitest": FORMS["vitest"][0],
+                 "shell": 'shell npx vitest run web/a.test.js -t "adds"'}
+        for form, line in lines.items():
+            for second in ("pending", "skipped", "todo"):
+                with self.subTest(form=form, second=second):
+                    res, _ = self._lane(line, always=False, second=second)
+                    self.assertEqual(res["count"], 1, res["detail"])
+                    self.assertNotIn("FLAKY", res["detail"])
+            with self.subTest(control=form):
+                self.assertEqual(self._lane(line, always=False)[0]["count"], 0)
+
+    def test_a_retry_runs_with_nothing_beside_it(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        (root / "sdlc-studio" / "stories").mkdir(parents=True)
+        # Each check logs its start and end, and is red the first time.
+        for n in range(1, 5):
+            line = (f"shell echo s{n} >> log; sleep 0.2; echo e{n} >> log; "
+                    f"test -e m{n} || {{ touch m{n}; exit 1; }}")
+            (root / "sdlc-studio" / "stories" / f"US000{n}-demo.md").write_text(
+                STORY.replace("US0001", f"US000{n}").replace(NODE, line), encoding="utf-8")
+        with mock.patch.dict(os.environ, {gate.VERIFY_WORKERS_ENV: "4"}):
+            res = gate._verify_acs(str(root), batch=False, changed_only=False, record_base=False)
+        self.assertIn("FLAKY UNDER LOAD: 4 criterion", res["detail"])
+        self.assertIn("red on the first run and green when run again alone", res["detail"])
+        log = (root / "log").read_text(encoding="utf-8").split()
+        for n in "1234":
+            again = len(log) - 1 - log[::-1].index(f"s{n}")
+            self.assertEqual(log[again + 1], f"e{n}", log)
+        self.assertNotEqual(log[1][0], "e", "positive control: first runs go beside one another")
 
     def test_the_vitest_report_is_read_from_a_file_outside_the_project(self) -> None:
         tmp = tempfile.TemporaryDirectory()

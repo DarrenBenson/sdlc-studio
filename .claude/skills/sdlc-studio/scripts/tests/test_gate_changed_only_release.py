@@ -32,7 +32,7 @@ def _git(root: Path, *args: str) -> None:
 
 def _fixture(root: Path, record: bool = True, names: tuple = NAMES) -> None:
     """Three stories, one per module: each names `tools/tests/test_<name>.py`, which holds one
-    passing test, and `scripts/<name>.py` is the source it is named for."""
+    passing test and imports the source it is named for, `scripts/<name>.py`."""
     (root / "tools" / "tests").mkdir(parents=True)
     (root / "scripts").mkdir()
     (root / "sdlc-studio" / "stories").mkdir(parents=True)
@@ -40,7 +40,8 @@ def _fixture(root: Path, record: bool = True, names: tuple = NAMES) -> None:
     for i, name in enumerate(names, 1):
         (root / "scripts" / f"{name}.py").write_text("X = 1\n", encoding="utf-8")
         (root / "tools" / "tests" / f"test_{name}.py").write_text(
-            "def test_ok():\n    assert True\n", encoding="utf-8")
+            f"import sys\n\nsys.path.insert(0, 'scripts')\nimport {name}\n\n\n"
+            f"def test_ok():\n    assert {name}.X\n", encoding="utf-8")
         (root / "sdlc-studio" / "stories" / f"US{i:04d}-{name}.md").write_text(
             f"# US{i:04d}: {name}\n\n> **Status:** Done\n\n## Acceptance Criteria\n\n"
             f"### AC1: {name} works\n\n"
@@ -105,7 +106,8 @@ class ChangedOnlyReleaseTests(unittest.TestCase):
         self.assertEqual(res["scope"]["not_in_scope"], 2)
         # a red criterion that is in scope still blocks, beside the not-in-scope clause
         (root / "tools" / "tests" / "test_gamma.py").write_text(
-            "def test_ok():\n    assert False\n", encoding="utf-8")
+            "import sys\n\nsys.path.insert(0, 'scripts')\nimport gamma\n\n\n"
+            "def test_ok():\n    assert not gamma.X\n", encoding="utf-8")
         res, _ = _lane(root)
         self.assertEqual(res["count"], 1, res["detail"])
         self.assertIn("NOT IN SCOPE", res["detail"])
@@ -181,10 +183,13 @@ class ReleaseModeReportTests(unittest.TestCase):
         return root
 
     def _config(self, root: Path, value: str) -> None:
+        """The setting, committed under a new base, and one source file changed after it."""
         (root / "sdlc-studio" / ".config.yaml").write_text(
             f"gate:\n  full_verify_every: {value}\n", encoding="utf-8")
         _git(root, "add", "-A")
         _git(root, "commit", "-q", "-m", "config")
+        gate.record_verify_base(str(root))
+        (root / "scripts" / "mod0.py").write_text(f"X = {value!r}\n", encoding="utf-8")
 
     def _record_at(self, root: Path, days_ago: int, since_full: int = 0) -> None:
         import json
@@ -306,7 +311,7 @@ class ChangedOnlySafetyTests(unittest.TestCase):
         (root / "data").mkdir()
         (root / "data" / "rules.txt").write_text("ok\n", encoding="utf-8")
         (root / "docs").mkdir()
-        (root / "docs" / "notes.txt").write_text("n\n", encoding="utf-8")
+        (root / "docs" / "notes.md").write_text("n\n", encoding="utf-8")
         (root / "tools" / "tests" / "test_alpha.py").write_text(
             "from pathlib import Path\n\n\ndef test_ok():\n"
             "    assert Path('data/rules.txt').read_text().strip() == 'ok'\n", encoding="utf-8")
@@ -315,38 +320,43 @@ class ChangedOnlySafetyTests(unittest.TestCase):
         self.assertIsNotNone(gate.record_verify_base(str(root)))
         return root
 
-    def test_a_data_file_a_test_reads_widens_the_scope_to_that_story(self) -> None:
+    def test_a_changed_data_file_runs_every_story(self) -> None:
         root = self._root()
         (root / "data" / "rules.txt").write_text("broken\n", encoding="utf-8")
         for committed in (False, True):
             if committed:
                 _git(root, "commit", "-q", "-am", "edit the data")
             res, ran = _lane(root)
-            self.assertEqual(ran, ["US0001"], f"committed={committed}")
+            self.assertEqual(ran, ["US0001", "US0002", "US0003"], f"committed={committed}")
             self.assertEqual(res["count"], 1, res["detail"])
+            self.assertIn("3 story/stories ran because a change reaches them by more than an import, "
+                          "most often: data/rules.txt changed, which is neither source nor "
+                          "documentation", res["detail"])
 
-    def test_a_file_no_test_names_is_still_out_of_scope(self) -> None:
+    def test_a_document_no_test_names_is_still_out_of_scope(self) -> None:
         root = self._root()
-        (root / "docs" / "notes.txt").write_text("changed\n", encoding="utf-8")
+        (root / "docs" / "notes.md").write_text("changed\n", encoding="utf-8")
         res, ran = _lane(root)
-        self.assertEqual(ran, [], "positive control: the widening is by name, not for everything")
+        self.assertEqual(ran, [], "positive control: the widening is by kind, not for everything")
         self.assertEqual(res["count"], 0)
+        self.assertIn("0 criteria ran: no file changed since the last green full verify reaches 3 "
+                      "story/stories [", res["detail"])
 
     def test_an_unreadable_test_file_cannot_be_ruled_out(self) -> None:
         root = self._root()
         (root / "tools" / "tests" / "test_beta.py").write_bytes(b"\xff\xfe\x00")
         _git(root, "commit", "-q", "-am", "unreadable")
         self.assertIsNotNone(gate.record_verify_base(str(root)))
-        (root / "docs" / "notes.txt").write_text("changed\n", encoding="utf-8")
+        (root / "docs" / "notes.md").write_text("changed\n", encoding="utf-8")
         stories = sorted((root / "sdlc-studio" / "stories").glob("US*.md"))
         scope = gate.verify_scope(str(root), stories)
         self.assertEqual([p.name[:6] for p in scope["run"]], ["US0002"])
-        self.assertEqual((scope["unknown"], scope["unknown_reason"]),
-                         (1, "a file that cannot be read"))
+        self.assertEqual(scope["why"], " 1 story/stories ran because their reach is not known, "
+                                       "most often: a file that cannot be read.")
 
     def test_a_run_that_ran_nothing_is_recorded_as_changed_only(self) -> None:
         root = self._root()
-        (root / "docs" / "notes.txt").write_text("changed\n", encoding="utf-8")
+        (root / "docs" / "notes.md").write_text("changed\n", encoding="utf-8")
         res, ran = _lane(root)
         self.assertEqual((ran, res["count"], res["scope"]["run"]), ([], 0, 0))
         record = json.loads((root / gate.VERIFY_RUN_FILE).read_text(encoding="utf-8"))
@@ -357,7 +367,7 @@ class ChangedOnlySafetyTests(unittest.TestCase):
         root = self._root()
         sha = gitutil.git(["rev-parse", "HEAD"], root, text=True).stdout.strip()
         with mock.patch.dict(os.environ, gitutil.git_env(), clear=True):
-            (root / "docs" / "notes.txt").write_text("changed\n", encoding="utf-8")
+            (root / "docs" / "notes.md").write_text("changed\n", encoding="utf-8")
             _lane(root)
             _git(root, "commit", "-q", "-am", "notes")
             sha = gitutil.git(["rev-parse", "HEAD"], root, text=True).stdout.strip()
@@ -515,7 +525,8 @@ class ProjectLayoutTests(_Project):
 
     def test_a_renamed_module_still_reaches_its_importer(self) -> None:
         root = self.project({**SRC, "tests/test_front.py": _test("front"),
-                             "tests/test_other.py": _test("other")},
+                             "tests/test_other.py": _test("other"),
+                             "src/app/spare.py": "from app import base\n"},
                             ["pytest tests/test_front.py::test_ok",
                              "pytest tests/test_other.py::test_ok"])
         _git(root, "mv", "src/app/core.py", "src/app/base.py")

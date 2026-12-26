@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -32,10 +33,8 @@ IT = "import { it } from 'vitest'\n"
 PATHS = '{"compilerOptions": {/* c */ "paths": {"@/*": ["./src/*"],}}}'
 
 
-class ReachTests(unittest.TestCase):
-    def reached(self, files: dict, changed, line: str = PY, links=()) -> bool:
-        """Whether the story with Verify line `line` runs after `changed` in a project holding
-        `files`: each changed path is deleted when it was there and `files` maps it to None."""
+class _Reach(unittest.TestCase):
+    def project(self, files: dict, links=()) -> Path:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
@@ -46,6 +45,12 @@ class ReachTests(unittest.TestCase):
             os.symlink(target, root / link)
         gitutil.git(["init", "-q"], cwd=root)
         gitutil.git(["add", "-A"], cwd=root)
+        return root
+
+    def reached(self, files: dict, changed, line: str = PY, links=()) -> bool:
+        """Whether the story with Verify line `line` runs after `changed` in a project holding
+        `files`: each changed path is deleted when it was there and `files` maps it to None."""
+        root = self.project(files, links)
         for rel, body in files.items():
             if body is None:
                 (root / rel).unlink()
@@ -57,6 +62,8 @@ class ReachTests(unittest.TestCase):
     def js(self, test: str, changed=("src/a.ts",), more: dict | None = None, line: str = VT) -> bool:
         return self.reached({**JS, "tests/a.test.ts": IT + test, **(more or {})}, changed, line)
 
+
+class ReachTests(_Reach):
     def test_a_change_behind_an_intermediate_module_is_reached(self) -> None:
         self.assertTrue(self.py("from pkg import front\n" + TEST))
         self.assertFalse(self.py("from pkg import other\n" + TEST), "positive control")
@@ -124,61 +131,103 @@ class ReachTests(unittest.TestCase):
         self.assertFalse(self.py(TEST, ["docs/x.md"], {"pyproject.toml":
                          '[tool.setuptools.package-dir]\n"" = "src"\n'}), "a src layout")
 
-    def test_config_and_files_read_by_name(self) -> None:
-        for config in ("pytest.ini", "sub/pyproject.toml", "requirements-dev.txt", "package.json",
-                       "vite.config.ts", "tsconfig.base.json", ".env.test", "__mocks__/x.js"):
-            with self.subTest(config=config):
-                self.assertTrue(self.py(TEST, [config]))
-        read = "open('data/rules.txt')\n"
-        self.assertTrue(self.py(read, ["data/rules.txt"], {"data/rules.txt": "a"}))
-        self.assertTrue(self.py(read, ["data/new.json"]), "a folder it names")
-        self.assertFalse(self.py(read, ["docs/notes.md"]), "positive control")
-        self.assertTrue(self.py("open('café.txt')\n", ["café.txt"]))
-        self.assertTrue(self.py("open('list.json')\n", ["rules.txt"],
-                                {"list.json": '["rules.txt"]', "rules.txt": "a"}),
-                        "named through a data file")
-        self.assertTrue(self.py(TEST, ["tests/__snapshots__/test_a.ambr"]))
+    def test_a_file_of_neither_kind_reaches_every_story(self) -> None:
+        for changed in ("pytest.ini", "pytest.toml", "sub/pyproject.toml", "requirements/base.txt",
+                        "dev-requirements.txt", "requirements.in", "constraints.txt", "pdm.lock",
+                        "pylock.toml", "environment.yml", ".tool-versions", "svelte.config.js",
+                        "package.json", "vite.config.ts", "tsconfig.base.json", ".env.test",
+                        "vitest.setup.ts", ".babelrc.js", "__mocks__/x.js", "setup.py", "data/rules.txt",
+                        "noxfile.py", "sitecustomize.py", "tests/__snapshots__/a.test.ts.snap",
+                        "tests/cassettes/t.yaml", "proto/foo.proto", "src/lib.rs", "Makefile",
+                        ".github/workflows/ci.yml", "web/x.css", "changes/note.md", "src/prompt.md",
+                        "docs/logo.png", "sdlc-studio/.config.yaml", "odd \"name.py\"", "json.py"):
+            with self.subTest(changed=changed):
+                self.assertTrue(self.py(TEST, [changed]))
+        for changed in ("README.md", "docs/a/b.rst", "doc/c.adoc", "sdlc-studio/stories/US1.md"):
+            with self.subTest(control=changed):
+                self.assertFalse(self.py(TEST, [changed]))
+        used = {"main.py": "import pkg.core\n"}
+        self.assertFalse(self.py(TEST, more=used), "a module something else imports")
+        self.assertTrue(self.py(TEST, ["pages/report.py"], used), "one that nothing does")
+        self.assertTrue(self.py(TEST, ["pages/report.py"], {**used, "pages/report.py": None}))
+        self.assertFalse(self.py(TEST, ["tests/test_b.py"], used), "another test")
+        self.assertTrue(self.reached({"tests/test_a.py": TEST, "real.py": ""}, ["link.py"],
+                                     links=[("link.py", "real.py")]), "a link")
+        self.assertTrue(self.reached({"tests/test_a.py": TEST, "sub.py/x.py": ""}, ["sub.py"]),
+                        "a folder that changed whole")
+
+    def test_a_document_reaches_a_test_that_names_one(self) -> None:
+        for test in ("open('README.md')\n", "open('other.md')\n", "load('docs')\n",
+                     "load(f'{n}.md')\n", "load('docs/' + n)\n", "load('readme')\n",
+                     "load('sdlc-studio/x.json')\n"):
+            with self.subTest(test=test):
+                self.assertTrue(self.py(test, ["README.md"]))
+                self.assertTrue(self.js(test.replace("(f'{n}", "('a").replace("#", "//"), ["README.md"]))
+        self.assertTrue(self.py("from pkg import front\n", ["README.md"],
+                                {"pkg/core.py": "open('README.md')\n"}), "behind an import")
+        self.assertTrue(self.js("import t from '../README.md?raw'\n", ["README.md"], {"README.md": "x"}))
+        for test in ("load('https://x.io/docs/README.md')\n", "'See docs/x.md.'\n", "load('notes')\n"):
+            with self.subTest(control=test):
+                self.assertFalse(self.py(test, ["README.md"]))
+
+    def test_what_the_configuration_loads_is_followed(self) -> None:
         for name, files in {"addopts": {"pytest.ini": "[pytest]\naddopts = -p pkg.front\n"},
+                            "joined": {"setup.cfg": "[tool:pytest]\naddopts = -ppkg.front\n"},
+                            "toml": {"pyproject.toml": '[tool.pytest.ini_options]\naddopts = "-p pkg.front"\n'},
+                            "file": {"tox.ini": "[pytest]\naddopts = pkg/front.py\n"},
                             "entry point": {"plug.py": "from pkg import core\n", "pyproject.toml":
                                             '[project.entry-points.pytest11]\nx = "plug"\n'}}.items():
             with self.subTest(name):
                 self.assertTrue(self.py(TEST, more=files))
+        script = '[project.scripts]\nshop = "pkg.front:main"\n[tool.pytest.ini_options]\npythonpath = "./pkg"\n'
+        self.assertFalse(self.py(TEST, more={"pyproject.toml": script}), "a command is not a plugin")
 
-    def test_a_composed_file_name_reaches_its_data_file(self) -> None:
-        data = "tests/data/fixture_3_v2.json"
-        files = {data: "1", "tests/data/kept.json": "1", "tests/data/kept": "1",
-                 "tests/data/NOTICE_v2": "1"}
+    def test_a_source_file_named_in_a_string_is_followed(self) -> None:
+        files = {"plug/calc_v2.py": "from pkg import core\n", "plug/kept.py": "",
+                 "main.py": "import plug.calc_v2, plug.kept\n", "conf.yaml": "use: plug.calc_v2\n",
+                 "more.json": '["conf.yaml"]'}
         for name, test in {
-                "f-string": 'load(f"fixture_{n}_v2.json")\n',
-                "plus": 'load("fixture_" + n + "_v2.json")\n',
-                "percent": 'load("fixture_%s_v2.json" % n)\n',
-                "format": 'load("fixture_{}_v2.json".format(n))\n',
-                "join": 'load("".join(["fixture_", n, "_v2.json"]))\n',
-                "kept placeholder": 'NAME = "fixture_%d_v2.json"\n',
-                "kept piece": 'SUFFIX = "_v2.json"\n',
-                "composed from an existing name": 'load(n + "kept.json")\n',
+                "basename": "load('calc_v2.py')\n", "path": "load('plug/calc_v2.py')\n",
+                "path up": "load('../plug/calc_v2.py')\n", "no extension": "load('plug/calc_v2')\n",
+                "bytes": "load(b'plug/calc_v2.py')\n", "module": "load('plug.calc_v2')\n",
+                "undotted module": "load('calc_v2')\n", "attribute": "load('plug.calc_v2:run')\n",
+                "list": "load('kept,calc_v2')\n", "written import": "load('import calc_v2')\n",
+                "f-string": "load(f'plug/calc_{n}.py')\n", "plus": "load('calc_' + n + '.py')\n",
+                "suffix": "load(n + '_v2.py')\n", "percent": "load('calc_%s.py' % n)\n",
+                "format": "load('plug/{}.py'.format(n))\n", "extension kept": "EXT = '.py'\n",
+                "composed module": "load('plug.' + n)\n", "module prefix": "load(f'calc_{n}')\n",
+                "folder": "load('plug/')\n", "bare folder": "load(Path('plug'))\n",
+                "here": "load(Path('.') / n)\n", "up": "load('../' + n)\n",
+                "through data": "load('conf.yaml')\n", "through two": "load('more.json')\n",
         }.items():
             with self.subTest(name):
-                self.assertTrue(self.py(test, [data], files))
-        self.assertFalse(self.py('load("tests_of/kept.json")\n', [data], files),
-                         "a literal naming an unchanged file keeps the saving")
+                self.assertTrue(self.py(test, more=files))
         for name, test in {
-                "template": "load(`fixture_${n}_v2.json`)\n",
-                "plus": "load('fixture_' + n + '_v2.json')\n",
-                "plus over lines": "load(dir +\n  'kept.json')\n",
-                "join": "load(['fixture', n, 'kept.json'].join('_'))\n",
-                "kept piece": "const SUFFIX = '_v2.json'\n",
-                "placeholder": "format('fixture_%s_v2.json', n)\n",
+                "another file": "load('plug/kept.py')\n", "a docstring": "'plug/calc_v2.py'\n",
+                "a logger": "import logging\nlogging.getLogger('calc_v2')\n",
+                "a version": "from importlib import metadata\nmetadata.version('calc_v2')\n",
+                "a comparison": "assert n == 'calc_v2' or n in ('calc_v2',)\n",
+                "an index": "n['calc_v2']\n", "a program name": "Parser(prog='calc_v2')\n",
+                "exports": "__all__ = ['calc_v2']\n",
+        }.items():
+            with self.subTest(control=name):
+                self.assertFalse(self.py(test, more=files))
+        script = {"lib/calc_v2.ts": "import '../src/a'\n", "lib/kept.ts": "", "use.json": '["lib/calc_v2.ts"]',
+                  "src/main.ts": "import '../lib/calc_v2'\nimport '../lib/kept'\nimport './b'\n"}
+        for name, test in {
+                "path": "load('lib/calc_v2.ts')\n", "no extension": "load('../lib/calc_v2')\n",
+                "template": "load(`lib/calc_${n}.ts`)\n", "plus": "load('calc_' + n + '.ts')\n",
+                "plus over lines": "load(dir +\n  'calc_v2.ts')\n",
+                "join": "load(['calc', 'v2.ts'].join('_'))\n", "folder": "load('../lib')\n",
+                "glob": "load('lib/*.ts')\n", "through data": "load('use.json')\n",
+                "in a page": "const p = <p>it's</p>; load('lib/calc_v2.ts')\n",
         }.items():
             with self.subTest(script=name):
-                self.assertTrue(self.js(test, [data], files))
-        self.assertFalse(self.js("load('x/kept.json')\n", [data], files), "script control")
-        bare = "tests/data/NOTICE_v2"
-        for name, test in {"prefix": 'load(f"NOTICE_{n}")\n', "suffix": 'load(n + "_v2")\n'}.items():
-            with self.subTest(bare=name):
-                self.assertTrue(self.py(test, [bare], files))
-        self.assertTrue(self.js("load(`NOTICE_${n}`)\n", [bare], files))
-        self.assertFalse(self.py('load("NOTICE_")\n', [bare], files), "not composed")
+                self.assertTrue(self.js(test, more=script))
+        for name, test in {"another": "load('lib/kept.ts')\n", "a comment": "// see lib/calc_v2.ts\n",
+                           "an address": "load('https://x.io/lib/calc_v2.ts')\n"}.items():
+            with self.subTest(control=name):
+                self.assertFalse(self.js(test, more=script))
 
     def test_an_alias_given_as_a_literal_path_is_followed(self) -> None:
         def config(alias: str) -> dict:
@@ -198,7 +247,7 @@ class ReachTests(unittest.TestCase):
                 with self.subTest(alias=alias):
                     self.assertTrue(reached(alias), "followed, and on through what it imports")
                     self.assertFalse(reached(alias, "@/y"), "positive control")
-                    self.assertFalse(reached(alias, "@/y", "web/other/x.ts"))
+                    self.assertFalse(reached(alias, "@/y", "web/other/x.ts", {"main.ts": "import './web/other/x'\n"}))
         lib = "resolve(__dirname, 'lib')"
         two = f"[{{find: '@', replacement: {lib}}}, {{find: '@', replacement: resolve(__dirname, 'other')}}]"
         self.assertTrue(reached(two, changed="web/other/x.ts"), "every matching key")
@@ -223,6 +272,8 @@ class ReachTests(unittest.TestCase):
 
     def test_each_script_way_to_a_module_is_followed(self) -> None:
         for name, test in {
+                "a comment before the specifier": "import x from /* c */ '../src/a'\n",
+                "a type beside it": "await vi.importActual<typeof import('../src/a')>('../src/a')\n",
                 "dynamic literal, .js for .ts": "await import('../src/a.js')\n",
                 "require": "require('../src/a')\n",
                 "mock": "vi.mock('../src/a')\n",
@@ -253,7 +304,6 @@ class ReachTests(unittest.TestCase):
         for name, test in {
                 "computed import": "await import(`../src/${n}`)\n",
                 "computed require": "require(n)\n",
-                "comment before the specifier": "import x from /* c */ '../src/b'\n",
                 "import.meta": "new URL('./w', import.meta.url)\n",
                 "child process": "import { execSync } from 'node:child_process'\n",
                 "folder listing": "fs.readdirSync('x')\n",
@@ -316,6 +366,355 @@ class ReachTests(unittest.TestCase):
                      "shell pytest tests/test_a.py", "go ./... -run X", "grep x f"):
             with self.subTest(line=line):
                 self.assertIsNone(story_reach.verifier_test_files(line, root))
+
+
+
+SHOP = {"pyproject.toml": '[project]\nname = "shop"\ndependencies = ["requests>=2", "PyYAML"]\n'
+                          '[project.scripts]\nshop = "shop.cli:main"\n'
+                          '[dependency-groups]\ndev = ["pytest"]\n'
+                          '[tool.pytest.ini_options]\npythonpath = ["src"]\ntestpaths = ["tests"]\n',
+        "src/shop/__init__.py": 'import logging\nfrom importlib.metadata import version\n'
+                                '__version__ = version("shop")\nlog = logging.getLogger("shop")\n',
+        "src/shop/cart.py": "import requests, yaml\nfrom shop.money import add\n",
+        "src/shop/money.py": "import decimal\n", "src/shop/user.py": "X = 1\n",
+        "src/shop/mail.py": "from . import user\n",
+        "src/shop/cli.py": "from argparse import ArgumentParser\nfrom shop import cart, mail\n"
+                           "P = ArgumentParser(prog='shop')\n",
+        "tests/conftest.py": "import pytest\n\n@pytest.fixture\ndef basket():\n    return []\n"}
+SHOP_TESTS = {"cart": "from shop.cart import add\n\ndef test_a(basket, tmp_path, mocker):\n    pass\n",
+              "money": "import pytest\nfrom shop import money\n\n@pytest.mark.parametrize('a,b', [(1, 2)])\n"
+                       "def test_a(a, b):\n    pass\n",
+              "user": "from unittest.mock import patch\n\n@patch('shop.user.X')\ndef test_a(x):\n    pass\n",
+              "mail": "from shop import mail\n\nclass TestMail:\n    def test_a(self, monkeypatch):\n        pass\n"}
+WEB = {"package.json": '{"name": "web", "devDependencies": {"vitest": "^3.0.0", "react": "^19.0.0"}}',
+       "src/lib/money.ts": "export const add = 1\n", "src/lib/user.ts": "export const u = 1\n",
+       "src/cart.ts": "import { add } from './lib/money'\n", "src/mail.ts": "import { u } from './lib/user'\n",
+       "src/main.ts": "import './cart'\nimport './mail'\nimport './lib/user'\n",
+       "vitest.config.ts": "import { defineConfig } from 'vitest/config'\nexport default defineConfig({\n"
+                           "  test: { environment: 'jsdom', coverage: { include: ['src/main.ts'] } },\n"
+                           "  build: { lib: { entry: 'src/main.ts' } },\n})\n"}
+ALIAS = {"vitest.config.ts": "import path from 'node:path'\nexport default { resolve: { alias: "
+                             "{ '@': path.resolve(__dirname, './src') } } }\n"}
+SKILL = ".claude/skills/sdlc-studio/scripts/"
+
+
+def _web_tests(spec: str, at: str = "tests/{}.test.ts") -> dict:
+    return {at.format(n.rsplit("/", 1)[-1]): f"import {{ it }} from 'vitest'\nimport '{spec}{n}'\nit('x', () => {{}})\n"
+            for n in ("cart", "mail", "lib/money", "lib/user")}
+
+
+class OrdinaryProjectTests(_Reach):
+    """What an ordinary project saves, pinned beside what it must not miss."""
+
+    def left_out(self, files: dict, changed: str, line: str) -> list[str]:
+        """The tests whose stories a change to `changed` leaves out."""
+        root = self.project(files)
+        project = story_reach.Project(root, [changed])
+        tests = sorted(f for f in files if story_reach._TEST_FILE.search(f) and "conftest" not in f
+                       and not f.startswith(".claude"))
+        out = {t: project.story([line.format(t)], False, set()) for t in tests}
+        self.reasons = {t: why for t, (_, why, _) in out.items() if why}
+        return [t for t, (runs, _, _) in out.items() if not runs]
+
+    def test_an_ordinary_python_project_leaves_out_what_a_change_cannot_reach(self) -> None:
+        def tests(at: str) -> dict:
+            return {at.format(n): body for n, body in SHOP_TESTS.items()}
+        installed = {SKILL + "config.py": "import subprocess\n", SKILL + "gate.py": "import config\n",
+                     SKILL + "tests/test_gate.py": "import gate\n"}
+        named = {"src/shop/config.py": "RATE = 1\n", "src/shop/user.py": "from shop.config import RATE\n"}
+        flat = {"config.py": "R = 1\n", "cart.py": "from config import R\n", "user.py": "",
+                "requirements.txt": "pytest\n", "tests/test_cart.py": "import cart\n",
+                "tests/test_user.py": "import user\n"}
+        for name, files, changed, out in (
+                ("src layout", {**SHOP, **tests("tests/test_{}.py")}, "src/shop/money.py", 2),
+                ("src layout, a leaf", {**SHOP, **tests("tests/test_{}.py")}, "src/shop/cart.py", 3),
+                ("src layout, a document", {**SHOP, **tests("tests/test_{}.py")}, "docs/guide.md", 4),
+                ("tests beside the code", {**SHOP, **tests("src/shop/tests/test_{}.py")}, "src/shop/cart.py", 3),
+                ("the skill installed", {**SHOP, **named, **installed, **tests("tests/test_{}.py")},
+                 "src/shop/config.py", 2),
+                ("flat, the skill installed", {**flat, **installed}, "config.py", 1),
+                ("the skill installed, a document", {**flat, **installed}, "README.md", 2)):
+            with self.subTest(name):
+                left = self.left_out(files, changed, "pytest {}")
+                self.assertEqual(len(left), out, (left, self.reasons))
+
+    def test_an_ordinary_script_project_leaves_out_what_a_change_cannot_reach(self) -> None:
+        for name, files, changed, out in (
+                ("tests folder", {**WEB, **_web_tests("../src/")}, "src/lib/money.ts", 2),
+                ("beside the code", {**WEB, **_web_tests("./", "src/{}.test.ts"),
+                                     "src/money.test.ts": "import './lib/money'\n"}, "src/cart.ts", 3),
+                ("runner alias", {**WEB, **ALIAS, **_web_tests("@/")}, "src/cart.ts", 3),
+                ("tsconfig paths", {**WEB, "tsconfig.json": PATHS, **_web_tests("@/")}, "src/lib/user.ts", 2),
+                ("a document", {**WEB, **_web_tests("../src/")}, "docs/guide.md", 4)):
+            with self.subTest(name):
+                left = self.left_out(files, changed, 'vitest {} -t "x"')
+                self.assertEqual(len(left), out, (left, self.reasons))
+
+    def test_every_miss_a_review_drove_now_runs(self) -> None:
+        core = "from pkg import core\n"
+        dep = {"requirements.txt": "flask\nstreamlit\napprovaltests\nvcrpy\npytest-django\n"}
+        rows = {
+            # Each file a project holds, the change, and the test.
+            "Flask from_pyfile": ("def t(app):\n    app.config.from_pyfile('conf/prod.py')\n",
+                                  {**dep, "conf/prod.py": core, "run.py": "import conf.prod\n"}, CORE),
+            "Streamlit AppTest": ("from streamlit.testing.v1 import AppTest\n", {**dep, "app.py": core}, CORE),
+            "templates": ("import jinja2\n", dep, ("pkg/templates/_menu.html",)),
+            "data behind data": ("open('one.json')\n", {"one.json": "two.json"}, ("three.json",)),
+            "approved file": (TEST, dep, ("tests/test_a.test_r.approved.txt",)),
+            "cassette": (TEST, dep, ("tests/cassettes/test_get.yaml",)),
+            "a file named by the test": ("import pytest\n@pytest.fixture\ndef f(request):\n    return "
+                                         "request.path.with_name(request.node.name)\ndef test_a(f):\n    pass\n",
+                                         {"main.py": "import pkg.core\n"}, CORE),
+            "Django settings with no dot": ("def test_a(client):\n    pass\n",
+                                            {"pytest.ini": "[pytest]\nDJANGO_SETTINGS_MODULE = settings\n",
+                                             "settings.py": "X = 'web'\n", "web.py": core}, CORE),
+            "annotated plugins": (TEST, {"tests/conftest.py": "pytest_plugins: list[str] = ['shared_fx']\n",
+                                         "shared_fx.py": core}, CORE),
+            "added plugins": (TEST, {"tests/conftest.py": "pytest_plugins = []\npytest_plugins += ['shared_fx']\n",
+                                     "shared_fx.py": core}, CORE),
+            "a file git ignores": ("import settings_local\n", {".gitignore": "settings_local.py\n",
+                                   "settings_local.py": core, "main.py": "import pkg.core\n"}, CORE),
+            "one that a project name hides": ("import conf\n", {".gitignore": "/conf.py\n", "conf.py": core,
+                                              "pkg/conf.py": "", "main.py": "import pkg.core\n"}, CORE),
+            "loadTestsFromName": ("import unittest\nunittest.defaultTestLoader.loadTestsFromName('config')\n",
+                                  {"config.py": core}, CORE),
+            "a generated module": ("import foo_pb2\n", {"main.py": "import pkg.core\n"}, CORE),
+        }
+        for name, (test, files, changed) in rows.items():
+            with self.subTest(name):
+                self.assertTrue(self.py(test, changed, files))
+        scripts = {
+            "a snapshot": ("\n", {}, ("tests/__snapshots__/a.test.ts.snap",)),
+            "esbuild": ("import { build } from 'esbuild'\nbuild({ entryPoints: ['src/mid.ts'] })\n",
+                        {"package.json": '{"devDependencies": {"vitest": "1", "esbuild": "1"}}'}, ("src/a.ts",)),
+            "a computed importActual": ("const mod = '../src/mid'\nawait vi.importActual(mod)\n", {}, ("src/a.ts",)),
+            "rules behind rules": ("import r from '../rules/app.json'\n",
+                                   {"rules/app.json": '{"extends": "./base.json"}'}, ("shared/limits.json",)),
+        }
+        for name, (test, files, changed) in scripts.items():
+            with self.subTest(name):
+                self.assertTrue(self.js(test, changed, files))
+
+    def test_every_loader_is_followed_and_unknown_with_a_computed_name(self) -> None:
+        used = {"main.ts": "import './src/mid'\nimport './src/b'\n"}
+        calls = [f"vi.{n}" for n in (*story_reach._JS_LOADERS, *story_reach._JS_MOCKS)]
+        for call in (*calls, *(c.replace("vi.", "jest.") for c in calls), "import", "require", "require.resolve"):
+            for generic in ("", "<typeof import('../src/b')>") if "." in call and "require." not in call else ("",):
+                with self.subTest(call=call, generic=generic):
+                    self.assertTrue(self.js(f"{call}{generic}('../src/mid')\n", more=used))
+                    self.assertFalse(self.js(f"{call}{generic}('../src/b')\n", more=used), "control")
+                    self.assertTrue(self.js(f"{call}{generic}(name)\n", ["docs/x.md"]))
+                    self.assertTrue(self.js(f"{call}{generic}('../src/' + name)\n", ["docs/x.md"]))
+        for call in ("vi.mock(import('../src/mid'))\n", "vi.mock(import(name))\n", "const v = vi\nv.mock(name)\n",
+                     "const { importActual } = vi\n", "const load = require\n", "vi['mock'](name)\n",
+                     "import { vi as v } from 'vitest'\n"):
+            with self.subTest(call=call):
+                self.assertTrue(self.js(call))
+
+    def test_an_import_is_known_only_when_it_is_declared(self) -> None:
+        for name, files in {
+                "requirements": {"requirements/dev.txt": "-r base.txt\nPillow==10 ; python_version > '3'\n"},
+                "input": {"requirements.in": "pillow\n"}, "setup.cfg": {"setup.cfg":
+                    "[options]\ninstall_requires =\n    pillow>=1\n"},
+                "setup.py": {"setup.py": "setup(install_requires=['pillow'])\n"},
+                "Pipfile": {"Pipfile": '[packages]\npillow = "*"\n'},
+                "conda": {"environment.yml": "dependencies:\n  - pillow=10\n"},
+                "extras": {"pyproject.toml": '[project.optional-dependencies]\nimg = ["pillow[x]>1"]\n'},
+                "poetry": {"pyproject.toml": '[tool.poetry.dependencies]\npillow = {version = "1"}\n'}}.items():
+            with self.subTest(name):
+                if ".toml" in str(files) or "Pipfile" in files:
+                    self.addCleanup(lambda: None) if sys.version_info >= (3, 11) else self.skipTest("no tomllib")
+                self.assertFalse(self.py("import PIL\n", ["docs/x.md"], files))
+                self.assertTrue(self.py("import nowhere\n", ["docs/x.md"], files))
+        for name, files in {
+                "nothing declared": {}, "its own name": {"pyproject.toml": '[project]\nname = "pillow"\n'},
+                "a folder": {"requirements.txt": "pillow @ file:///x\n-e ./pillow\n./pillow\n"},
+                "a workspace": {"pyproject.toml": '[project]\ndependencies = ["pillow"]\n'
+                                                  '[tool.uv.sources]\npillow = {workspace = true}\n'},
+                "a poetry folder": {"pyproject.toml": '[tool.poetry.dependencies]\npillow = {path = "x"}\n'}}.items():
+            with self.subTest(undeclared=name):
+                self.assertTrue(self.py("import PIL\n", ["docs/x.md"], files))
+        cloud = {"requirements.txt": "google-cloud-storage\n"}
+        self.assertFalse(self.py("from google.cloud import storage\n", ["docs/x.md"], cloud))
+        with mock.patch.object(story_reach, "_distributions", lambda: {"odd": ["Google.Cloud_Storage"]}):
+            self.assertFalse(self.py("import odd\n", ["docs/x.md"], cloud), "an installed one's own name")
+
+    def test_a_fixture_no_file_here_defines_is_unknown(self) -> None:
+        def test(args: str, before: str = "") -> str:
+            return f"import pytest\nfrom unittest import mock\n{before}\ndef test_a({args}):\n    pass\n"
+        docs = ["docs/x.md"]
+        known = {
+            "builtins": test("tmp_path, capsys, mocker"), "parameters": test("a, b", "@pytest.mark.parametrize('a, b', X)"),
+            "a list": test("a, b", "@pytest.mark.parametrize(['a', 'b'], X)"),
+            "a mock": test("m", "@mock.patch('u.y')"), "an object": test("m", "@mock.patch.object(X, 'y')"),
+            "a default": test("a=1"), "own": test("f", "@pytest.fixture\ndef f():\n    pass\n"),
+            "named": test("g", "@pytest.fixture(name='g')\ndef f():\n    pass\n"),
+            "request": test("f", "@pytest.fixture\ndef f(request):\n    request.addfinalizer(request.param)\n"
+                            "    request.config.getoption('u')\n    request.getfixturevalue('tmp_path')\n"),
+            "a method": "class TestA:\n    def test_a(self, tmp_path):\n        pass\n",
+            "a case": "import unittest\nclass A(unittest.TestCase):\n    def test_a(self, x):\n        pass\n"}
+        for name, body in known.items():
+            with self.subTest(name):
+                self.assertFalse(self.py(body, docs))
+        self.assertFalse(self.py(test("shared"), docs, {"conftest.py": "import pytest\n@pytest.fixture\ndef shared():\n    pass\n"}))
+        unknown = {
+            "a plugin's": test("client"), "asked of a fixture": test("f", "@pytest.fixture\ndef f(live_server):\n    pass\n"),
+            "by mark": test("", "@pytest.mark.usefixtures('db')"), "by value": test("request", "").replace(
+                "pass", "request.getfixturevalue('db')"), "by a name": test("request", "").replace(
+                "pass", "request.getfixturevalue(n)"), "past the mock": test("m, db", "@mock.patch('u.y')"),
+            "a mock with its own": test("m", "@mock.patch('u.y', 1)"),
+            "the request itself": test("request").replace("pass", "load(request.node.name)"),
+            "a method": "class TestA:\n    def test_a(self, db):\n        pass\n"}
+        for name, body in unknown.items():
+            with self.subTest(name):
+                self.assertTrue(self.py(body, docs))
+        self.assertTrue(self.py(TEST, docs, {"pytest.ini": "[pytest]\nusefixtures = db\n"}))
+        self.assertTrue(self.py(TEST, docs, {"pytest.ini": "[pytest]\npython_functions = check_*\n"}))
+
+    def test_a_library_that_loads_by_its_own_rule_is_unknown(self) -> None:
+        docs = ["docs/x.md"]
+        for module in story_reach._OPAQUE_MODULES:
+            with self.subTest(module=module):
+                declared = {"requirements.txt": module.split(".")[0] + "\n"}
+                self.assertTrue(self.py(f"import {module}\n", docs, declared))
+                self.assertTrue(self.py("from pkg import front\n", docs, {
+                    **declared, "pkg/core.py": f"from {module} import x\n"}), "behind an import")
+        for package in ("next/link", "nuxt", "@remix-run/node", "@sveltejs/kit", "astro", "gatsby", "esbuild",
+                        "vite", "webpack", "rollup", "parcel", "tsup"):
+            with self.subTest(package=package):
+                name = "/".join(package.split("/")[:2 if package[0] == "@" else 1])
+                self.assertTrue(self.js(f"import '{package}'\n", docs, {
+                    "package.json": f'{{"dependencies": {{"{name}": "^1"}}}}'}))
+        for config in ({"pytest.ini": "[pytest]\nDJANGO_SETTINGS_MODULE = a.b\n"}, {"requirements.txt": "pytest-django\n"},
+                       {"tox.ini": "[pytest]\naddopts = --ds=conf\n"}, {".env": "DJANGO_SETTINGS_MODULE=a\n"}):
+            with self.subTest(config=config):
+                self.assertTrue(self.py(TEST, docs, config))
+        flask = "def make(app, C):\n    app.config.from_object({})\n"
+        self.assertTrue(self.py(flask.format("name"), docs))
+        self.assertFalse(self.py("from pkg import other as o\n" + flask.format("o.C"), docs), "an object it holds")
+
+    def test_a_folder_or_loader_reached_another_way_is_unknown(self) -> None:
+        docs = ["docs/x.md"]
+        rows = {name: f"import thing_of\nX.{name}\n".replace("import thing_of\n", "")
+                for name in story_reach._OPAQUE_ATTRS}
+        rows |= {f"string {name}": f"load({name!r})\n" for name in story_reach._OPAQUE_STRINGS}
+        rows |= {"the folder it runs in": "load('.')\n", "in a list": "api.run(['.'])\n",
+                 "above it": "load('../')\n", "an empty path": "from os import path\npath.abspath('')\n",
+                 "no path": "from pathlib import Path\nPath()\n",
+                 "sys.path": "import sys\nload(sys.path[0])\n",
+                 "a computed call": "import os\ngetattr(os, 'sys' + 'tem')('make')\n",
+                 "a named call": "import os\ngetattr(os, 'system')(X)\n",
+                 "an import by keyword": "import importlib\nimportlib.import_module(name=x)\n",
+                 "a stack": "import inspect\ninspect.stack()\n",
+                 "pickled": "load('a.pkl')\n", "not text": "load('a.bin')\n"}
+        more = {"a.pkl": "x", "a.bin": "x"}
+        for name, test in rows.items():
+            with self.subTest(name):
+                if name == "not text":
+                    root = self.project({"tests/test_a.py": test, **CODE, **more})
+                    (root / "a.bin").write_bytes(b"\xff\x00")
+                    self.assertTrue(story_reach.Project(root, docs).story([PY], False, set())[0])
+                else:
+                    self.assertTrue(self.py(test, docs, more))
+        for test in ("'a.b'.split('.')\n", "import os\ngetattr(os, 'getuid', None)\n",
+                     "import sys\nsys.path.insert(0, 'lib')\n", "X = {'k': 1}['PW']\n"):
+            with self.subTest(control=test):
+                self.assertFalse(self.py(test, docs, more))
+        self.assertTrue(self.py(TEST, docs, {"pyproject.toml":
+                        '[tool.pytest.ini_options]\nusefixtures = [\n  "db",\n]\n'}))
+        self.assertTrue(self.py("load('pkg/co' + 're.py')\n"), "a name in two literals")
+        self.assertTrue(self.py("load(x + 're.py')\n"), "the end of a name")
+
+    def test_a_script_that_can_see_the_folder_it_runs_in_is_unknown(self) -> None:
+        docs = ["docs/x.md"]
+        for test in ("import { cwd } from 'node:process'\ncp(cwd())\n", "const { env } = process\ncp(env.PWD)\n",
+                     "path.resolve()\n", "cp('.', d)\n", "wrap(vi)\n", "process.binding('fs')\n",
+                     "const load = vi\n", "import /* a */ './b'\n"):
+            with self.subTest(test=test):
+                self.assertTrue(self.js(test, docs))
+        for body in ("resolver: './r.js'", "haste: {}", "runner: './r.js'", "transform: {'y': './t.js'}",
+                     "plugins: [{resolveId() {}}]", "plugins: [{load: read}]", "plugins: [{transform}]",
+                     "plugins: [{name: fs.readdirSync('src')}]", "define: {a: 'fs'}"):
+            with self.subTest(config=body):
+                self.assertTrue(self.js("\n", docs, {"vitest.config.ts": f"export default {{{body}}}\n",
+                                                     "r.js": "", "t.js": ""}))
+        for body in ("transform: {'y': 'ts-jest'}", "plugins: [react()]", "environment: 'jsdom'"):
+            with self.subTest(control=body):
+                self.assertFalse(self.js("\n", docs, {"vitest.config.ts": f"export default {{{body}}}\n"}))
+
+    def test_a_file_git_ignores_is_unknown(self) -> None:
+        root = self.project({"tests/test_a.py": "load('gen/made.py')\n", **CODE, ".gitignore": "gen/\n"})
+        story = lambda: story_reach.Project(root, ["docs/x.md"]).story([PY], False, set())[0]  # noqa: E731
+        self.assertFalse(story(), "nothing there")
+        (root / "gen").mkdir()
+        (root / "gen/made.py").write_text("")
+        self.assertTrue(story(), "a path to one")
+        (root / "tests/test_a.py").write_text("import made\n")
+        (root / "requirements.txt").write_text("made\n")
+        self.assertTrue(story(), "an import of one, whatever is declared")
+        (root / ".gitignore").write_text("gen/\ntests/test_c.py\n")
+        (root / "tests/test_c.py").write_text(TEST)
+        self.assertTrue(story_reach.Project(root, ["docs/x.md"]).story(
+            ["pytest tests/test_c.py"], False, set())[0], "a test that is one")
+
+    def test_a_module_that_stands_in_for_a_library_reaches_every_story(self) -> None:
+        used = {"requirements.txt": "yaml-thing\nattrs\n", "tests/test_b.py": "import json, attrs, pkg.json\n"}
+        for changed in ("json.py", "attrs.py", "src/attrs/__init__.py"):
+            with self.subTest(changed=changed):
+                self.assertTrue(self.py(TEST, [changed], {**used, changed: ""}))
+        self.assertFalse(self.py(TEST, ["pkg/json.py"], {**used, "pkg/json.py": ""}), "one inside a package")
+
+    def test_each_remaining_rule_holds_a_story_in(self) -> None:
+        docs = ["docs/x.md"]
+        for name, test, changed, more in (
+                ("a setup file something imports", TEST, ["app.config.js"], {"b.js": "import './app.config.js'\n"}),
+                ("a name in pieces", "load('c' + 'o' + 're')\n", CORE, {}),
+                ("an extension alone", "load(x + '.py')\n", docs, {}),
+                ("a compiled module", "load('a.so')\n", docs, {"a.so": ""}),
+                ("settings from the environment", "app.config.from_envvar('CONF')\n", docs, {}),
+                ("a folder walked", "X.walk()\n", docs, {}),
+                ("computed plugins", TEST, docs, {"conftest.py": "pytest_plugins = [str(n) for n in N]\n"}),
+                ("plugins added to", TEST, docs, {"conftest.py": "pytest_plugins = []\npytest_plugins.append(N)\n"}),
+                ("a .pth file", TEST, docs, {"a.pth": ""}),
+                ("a package above a relative import", "from ..lib.m import f\n", ["lib/__init__.py"],
+                 {"lib/__init__.py": "", "lib/m.py": "", "lib/n.py": "import lib\n"}),
+                ("documents on the path", "import sys\nsys.path.insert(0, 'docs')\n", docs, {}),
+                ("the installed skill, by its path", "import config\nload('.claude/skills/sdlc-studio')\n",
+                 [".claude/skills/sdlc-studio/scripts/config.py"],
+                 {".claude/skills/sdlc-studio/scripts/config.py": "", "config.py": "",
+                  ".claude/skills/sdlc-studio/scripts/b.py": "import config\n"})):
+            with self.subTest(name):
+                self.assertTrue(self.py(test, changed, more))
+        for name, test, changed, more in (
+                ("settings from a package here", "\n", docs, {
+                    "vitest.config.ts": "import c from '@me/conf'\nexport default c\n",
+                    "packages/conf/package.json": '{"name": "@me/conf"}'}),
+                ("an environment of its own", "// @vitest-environment ./env.ts\n", docs, {}),
+                ("a mock's own import", "\n", ["src/a.ts"], {"src/__mocks__/b.ts": "import '../a'\n"})):
+            with self.subTest(name):
+                self.assertTrue(self.js(test, changed, more))
+        self.assertFalse(self.js("// require(n)\n/* fs.readdirSync('src') */\n", docs), "code in a comment")
+
+    def test_the_guards_that_hold_a_story_in(self) -> None:
+        self.assertTrue(self.py("from os import *\n", ["docs/x.md"]))
+        for name in ("getfile", "getsourcefile"):
+            self.assertTrue(self.py(f"import inspect\ninspect.{name}(X)\n", ["docs/x.md"]))
+        root = self.project({"tests/test_a.py": "# subject: docs/x.md\n", "docs/x.md": ""})
+        census = lambda text: set(text.split()[-1:])  # noqa: E731
+        for project, runs in ((story_reach.Project(root, ["docs/x.md"], census), True),
+                              (story_reach.Project(root, ["docs/y.md"], census), False)):
+            self.assertEqual(project.story([PY], False, set())[0], runs)
+        project = story_reach.Project(root, ["docs/y.md"])
+        self.assertTrue(project.story([PY], True, set())[0], "a criterion with no Verify line")
+        self.assertTrue(project.story([], False, set())[0], "no line at all")
+
+    def test_the_reason_names_the_file(self) -> None:
+        root = self.project({**CODE, "tests/test_a.py": "load('pkg/front.py')\n"})
+        self.assertEqual(story_reach.Project(root, CORE).story([PY], False, set()),
+                         (True, "a string in tests/test_a.py names pkg/front.py", True))
+        self.assertEqual(story_reach.Project(root, ["a.txt"]).story([PY], False, set()),
+                         (True, "a.txt changed, which is neither source nor documentation", True))
+        self.assertIn("lonely.py", story_reach.Project(root, ["lonely.py"]).story([PY], False, set())[1])
 
 
 if __name__ == "__main__":

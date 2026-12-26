@@ -47,11 +47,11 @@ Related: reference-reconcile.md (drift check), reference-verify.md (AC verificat
       It writes no tracked file (no `Verified:` back-annotation, no report rewrite), only its
       records under `sdlc-studio/.local/`, so it is safe to run repeatedly. An executable
       criterion red on a story that claims completion runs again alone, with a longer timeout,
-      before it counts, whichever batch or run gave the red, and nothing is taken from a CI run
+      before it counts, whichever run gave the red, and nothing is taken from a CI run
       by reference (`gate.ci_reuse` applies only without `--full`). Each verifier runs under a 900 s ceiling, so no
-      override is needed for a criterion that takes minutes; a timeout reads as a
-      red AC, so on a slower machine set `SDLC_VERIFY_TIMEOUT=<seconds>` higher rather than
-      chase a regression that is not there. It fails on a red AC carried by a story that claims
+      override is needed for a criterion that takes minutes; one that times
+      out runs again for up to three times as long, and a second timeout is a red AC, so on a slower
+      machine set `SDLC_VERIFY_TIMEOUT=<seconds>` higher rather than chase a regression that is not there. It fails on a red AC carried by a story that claims
       completion - a criterion failing on unbuilt or abandoned work is reported, with that
       story's status, on its own line and does not fail the lane. It fails on an AC whose verifier the
       trust boundary refused to run (reported **BLOCKED** - unproven is not proof;

@@ -44,7 +44,9 @@ Take the test files from the project's own stories, not from two fixed folders. 
 
 ## Root Cause
 
-_Not yet written: why this defect got through the review of the unit that shipped it, and what would have caught it._
+US1468 took its test selection from the commit hook, which knows only this repository's two suite folders. Its criteria never said "in a consuming project", and every fixture in its test file kept its tests in `tools/tests`, so the one layout that works was the only one tried. Its four review verdicts probed in throwaway projects built the same way, and looked for criteria wrongly left out, not for a saving that never came.
+
+A fixture in the shape of the project CR0793 describes, TypeScript with vitest and its tests outside those folders, run through `gate.py --release` with the number of stories left out asserted, would have caught it.
 
 ## Acceptance Criteria
 
