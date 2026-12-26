@@ -9,7 +9,7 @@ It also holds the 6.8.0 pages to what the tools do: which lines `--no-shell` blo
 agent cards get a `diff`, and which stories a changed-only release gate leaves out.
 """
 # test-census-subject: docs/existing-users.md
-# test-selection: reaches docs/release-notes-v6.8.0.md CHANGELOG.md .claude/skills/sdlc-studio/reference-scripts-upgrade.md
+# test-selection: reaches docs/release-notes-v6.8.0.md .claude/skills/sdlc-studio/reference-scripts-upgrade.md
 from __future__ import annotations
 
 import json

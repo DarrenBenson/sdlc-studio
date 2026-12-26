@@ -2941,23 +2941,6 @@ def pytest_batch_targets(paths: list[Path], *, allow_shell: bool = True,
             if (target := _batchable_pytest_target(line))]
 
 
-def story_pytest_files(path: Path) -> list[str] | None:
-    """The test files a story's criteria name, or None when its reach cannot be known.
-
-    None covers a story with no Verify line and any Verify line that is not one bare
-    `pytest <node>`: a flagged run, another verb or a shell line names no file this can trust,
-    so a scope that depends on the answer must run the story rather than skip it.
-    """
-    files: list[str] = []
-    verifiers = [v for block in criteria_blocks(_read_body(path)) for v in block.verifiers]
-    for line in verifiers:
-        target = _batchable_pytest_target(line)
-        if target is None:
-            return None
-        files.append(target.split("::", 1)[0])
-    return list(dict.fromkeys(files)) or None
-
-
 #: The usual ways a test module or a conftest.py skips, deselects or does not collect a test.
 _MAY_NOT_RUN = re.compile(r"SkipTest|skipTest|importorskip|\bskip(?:if|If|Unless)?\s*\(|\.skip\b"
                           r"|import[^\n]*\bskip\b|\b__test__\b|\bcollect_ignore|\bpytest_(?:collect"
@@ -3010,34 +2993,51 @@ def _tests_ci_names(test_file: str, root: Path) -> set[str]:
             and ("::" not in n or n.split("::", 1)[0] in classes)}
 
 
-def story_tests_defined(path: Path, root, nodes: dict | None = None) -> bool:
+def story_tests_defined(path: Path, root, nodes: dict | None = None, project=None) -> bool:
     """Whether the criteria of `path` can be taken from a green run of the test files they name.
 
-    True only when every criterion has a Verify line, every line is one bare `pytest <node>`,
-    each node holds a test a default run of its file collects (`_tests_ci_names`), and
-    no criterion records an author's `Verified:` value that is not a positive one. The files are
-    parsed and never collected, so anything only pytest could resolve answers False: an inherited
-    method, a parametrised id, a file that does not parse. It is no proof that CI ran the test:
-    a skip can sit where this does not look. That is why no tag passes on a reference
-    (`gate.py --release --full` takes none, and `release_cut.tag_check` refuses a green that did).
-    `nodes` keeps each file's tests across calls."""
+    True only when every criterion has a Verify line, each line names its test files
+    (`story_reach.Project.line_files`), the test it selects is in them and no skip is in sight,
+    and no criterion records an author's `Verified:` value that is not a positive one. A pytest
+    node must hold a test a default run of its file collects (`_tests_ci_names`), `-k` must
+    select one and `-m` is not read. A vitest or jest line's name must be in a test title of its
+    files, which show no skip, todo or only. The files are parsed and never collected, so
+    anything only the runner could resolve answers False: an inherited method, a parametrised
+    id, a file that does not parse. It is no proof that CI ran the test: a skip can sit where
+    this does not look. That is why no tag passes on a reference (`gate.py --release --full`
+    takes none, and `release_cut.tag_check` refuses a green that did). `nodes` keeps each file's
+    tests across calls, and `project` the files' listing."""
+    from lib import story_reach  # noqa: PLC0415 - it reads this module's line parsers
     nodes = {} if nodes is None else nodes
+    project = story_reach.Project(root) if project is None else project
     blocks = criteria_blocks(_read_body(path))
     for block in blocks:
         recorded = (block.verified_state or "").strip().lower()
         if not block.verifiers or (recorded and recorded not in sdlc_md.VERIFIED_POSITIVE):
             return False
         for line in block.verifiers:
-            target = _batchable_pytest_target(line)
-            if target is None:
+            files = project.line_files(line)[0]
+            if not files:
                 return False
-            test_file, _, address = target.partition("::")
-            if test_file not in nodes:
-                nodes[test_file] = _tests_ci_names(test_file, Path(root).resolve())
-            # A node selects itself and, for a class, its methods; a bare file selects them all.
-            if not any(not address or name == address or name.startswith(address + "::")
-                       for name in nodes[test_file]):
+            head, _, tail = line.strip().partition(" ")
+            if head.lower() != "pytest":
+                if not project.test_named(files, story_reach.node_line(line)[2]):
+                    return False
+                continue
+            words, keywords, marked = story_reach.pytest_words(tail)
+            if marked:
                 return False
+            for target in words:
+                test_file, _, address = target.partition("::")
+                if test_file not in nodes:
+                    nodes[test_file] = _tests_ci_names(test_file, Path(root).resolve())
+                # A node selects itself and, for a class, its methods; a bare file selects all.
+                selected = [name for name in nodes[test_file]
+                            if not address or name == address or name.startswith(address + "::")]
+                if keywords:
+                    selected = [n for n in selected if _k_selects(keywords[-1], [n])]
+                if not selected:
+                    return False
     return bool(blocks)
 
 
@@ -3396,38 +3396,42 @@ def resolve_jest_from_cache(verifier: str, asserts: list[dict]) -> VerifierResul
                           "" if ok else f"cached jest failure for {pat!r}", 0)
 
 
+def node_runner_words(verifier: str) -> tuple[str, str] | None:
+    """`(runner, arguments)` for a `vitest` or `jest` verb line, or the shell line
+    `shell npx vitest run ...`, else None. A shell line with a variable or an expansion is not
+    read; an operator stays in the arguments as its own word."""
+    head, _, tail = verifier.strip().partition(" ")
+    head = head.lower()
+    if head in _NODE_RUNNERS:
+        return (head, tail) if tail.strip() else None
+    if head != "shell" or re.search(r"[$`\\]", tail):
+        return None
+    lexer = shlex.shlex(tail, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    try:
+        tokens = list(lexer)
+    except ValueError:
+        return None
+    if tokens[:1] == ["npx"]:
+        tokens = tokens[1:]
+        if tokens[:1] == ["--no-install"]:
+            tokens = tokens[1:]
+    if tokens[:2] != ["vitest", "run"] or not tokens[2:]:
+        return None
+    return "vitest", shlex.join(tokens[2:])
+
+
 def vitest_criterion(verifier: str) -> tuple[str, str] | None:
     """`(file, name)` for a Verify line that runs one named test of one vitest file, else None.
 
     Two spellings are read: `vitest <file> -t "<name>"` and the shell line
     `shell npx vitest run <file> -t "<name>"`. Anything else, such as the bare form, a line with
     flags, several files, a pipe or a variable, is not read, so it runs on its own."""
-    head, _, tail = verifier.strip().partition(" ")
-    head = head.lower()
-    if head == "vitest":
-        words = tail
-    elif head == "shell":
-        if re.search(r"[$`\\]", tail):
-            return None
-        lexer = shlex.shlex(tail, posix=True, punctuation_chars=True)
-        lexer.whitespace_split = True
-        try:
-            tokens = list(lexer)
-        except ValueError:
-            return None
-        if tokens[:1] == ["npx"]:
-            tokens = tokens[1:]
-            if tokens[:1] == ["--no-install"]:
-                tokens = tokens[1:]
-        if tokens[:2] != ["vitest", "run"]:
-            return None
-        words = shlex.join(tokens[2:])
-    else:
-        return None
-    if not words:
+    found = node_runner_words(verifier)
+    if found is None or found[0] != "vitest":
         return None
     try:
-        named = _node_runner_args("vitest", words)
+        named = _node_runner_args(*found)
     except ValueError:
         return None
     if named is None:
@@ -3448,21 +3452,28 @@ def vitest_batch_targets(paths: list[Path], *, allow_shell: bool = True,
 
 def vitest_batch_cache(repo_root: Path, files: list[str], timeout: float) -> list[dict]:
     """One `vitest run --reporter=json` over the named test files, flattened to
-    `{file, name, status}` rows. Empty on any failure (no runner, a timeout, output that is not
+    `{file, name, status}` rows. The report is asked for in a temporary file, which keeps a
+    vitest that writes it to the project by default from leaving an untracked file there; one
+    that prints it instead is read from its output. Empty on any failure (no runner, a timeout, output that is not
     JSON), so every criterion then runs on its own. A red run still prints its JSON, so the
     exit code is not read; each assertion's own status is."""
     if not files:
         return []
-    argv = _node_runner_argv(["vitest", "run", "--reporter=json", *files], repo_root)
+    with tempfile.TemporaryDirectory() as tmp:
+        report = Path(tmp) / "vitest.json"
+        argv = _node_runner_argv(["vitest", "run", "--reporter=json",
+                                  f"--outputFile={report}", *files], repo_root)
+        try:
+            done = subprocess.run(argv, cwd=str(repo_root), capture_output=True, text=True,
+                                  timeout=timeout, env=_verifier_env())  # nosec B603
+            out = (report.read_text(encoding="utf-8")  # bare-read-ok: the runner's JSON report
+                   if report.is_file() else done.stdout)
+        except (OSError, UnicodeDecodeError, subprocess.TimeoutExpired) as exc:
+            sdlc_md.debug("vitest_batch_cache", exc)  # advisory: fall back to the per-AC path
+            return []
+    start = out.find("{")
     try:
-        done = subprocess.run(argv, cwd=str(repo_root), capture_output=True, text=True,
-                              timeout=timeout, env=_verifier_env())  # nosec B603
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        sdlc_md.debug("vitest_batch_cache", exc)  # advisory: fall back to the per-AC path
-        return []
-    start = done.stdout.find("{")
-    try:
-        data = json.loads(done.stdout[start:]) if start >= 0 else {}
+        data = json.loads(out[start:]) if start >= 0 else {}
     except ValueError:
         return []
     rows: list[dict] = []
@@ -3729,6 +3740,7 @@ def verify_story(
     allow_fallback: bool = False,
     prior_fingerprints: dict[str, str] | None = None,
     vitest_cache: list[dict] | None = None,
+    retry_red: bool | None = None,
 ) -> StoryReport:
     """Run every AC verifier in one story and update its Verified state. With `jest_cache`
     (batch mode) a jest verifier resolves against the cached single run; anything not
@@ -3738,6 +3750,10 @@ def verify_story(
     stamped `Provenance: external` (unless `allow_external` overrides) - the technical control
     matching the documented trust boundary, so externally ingested content cannot reach a
     shell just because a workflow copied it into a story.
+
+    `retry_red` says which red lines are run again alone, on a longer timeout, before they
+    count: True, every one that ran, batched or on its own (the release lane, for a story that
+    claims completion); False, none; None, only one the pytest batch judged.
 
     `prior_fingerprints` maps each criterion to the hash of the expression it last passed under
     (the previous report's `verifier_fingerprints`; a red run carries the last passing hash
@@ -3793,18 +3809,17 @@ def verify_story(
             result = run_alone(verifier)
         else:
             batched.add(verifier)
-            if parallel and not result.ok:
-                # Red in the parallel pass: run it alone, on a longer timeout, before it counts.
-                # Green alone is a flake under load, reported and not failed; red alone leaves
-                # the batch's verdict standing, as it always has.
-                factor = solo_retry_factor(repo_root)
-                again = run_verifier(verifier, max(1, int(timeout * factor)), repo_root,
-                                     allow_shell=story_allow_shell,
-                                     allow_fallback=allow_fallback)
-                if again.ok:
-                    batched.discard(verifier)
-                    retried.append({"verifier": verifier, **_load_reading(repo_root)})
-                    result = again
+        wanted = parallel if retry_red is None else retry_red
+        if wanted and not result.ok and result.kind != "blocked":
+            # Red once: run it alone, on a longer timeout, before it counts. Green alone is a
+            # flake under load, reported and not failed; red alone leaves the first verdict.
+            factor = solo_retry_factor(repo_root)
+            again = run_verifier(verifier, max(1, int(timeout * factor)), repo_root,
+                                 allow_shell=story_allow_shell, allow_fallback=allow_fallback)
+            if again.ok:
+                batched.discard(verifier)
+                retried.append({"verifier": verifier, **_load_reading(repo_root)})
+                result = again
         return result
 
     for block in blocks:

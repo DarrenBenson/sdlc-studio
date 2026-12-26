@@ -135,15 +135,15 @@ class ChangedOnlyReleaseTests(unittest.TestCase):
         root = self._root()
         story = root / "sdlc-studio" / "stories" / "US0002-beta.md"
         story.write_text(story.read_text(encoding="utf-8").replace(
-            "pytest tools/tests/test_beta.py::test_ok", "pytest -q tools/tests/test_beta.py")
+            "pytest tools/tests/test_beta.py::test_ok",
+            "pytest -p no:cacheprovider tools/tests/test_beta.py")
             + "\n### AC2: and the plain one\n\n"
               "- **Verify:** pytest tools/tests/test_beta.py::test_ok\n", encoding="utf-8")
         _git(root, "commit", "-q", "-am", "flagged run")
         gate.record_verify_base(str(root))
         (root / "scripts" / "alpha.py").write_text("X = 2\n", encoding="utf-8")
         _, ran = _lane(root)
-        self.assertEqual(ran, ["US0001", "US0002"], "a flagged run names no file to scope by")
-        self.assertIsNone(verify_ac.story_pytest_files(story))
+        self.assertEqual(ran, ["US0001", "US0002"], "a plugin option changes what loads")
 
     def test_a_changed_story_file_always_runs(self) -> None:
         root = self._root()
@@ -333,8 +333,16 @@ class ChangedOnlySafetyTests(unittest.TestCase):
         self.assertEqual(res["count"], 0)
 
     def test_an_unreadable_test_file_cannot_be_ruled_out(self) -> None:
-        self.assertTrue(gate._names_any(Path("/nonexistent/test_x.py"), ["rules.txt"]))
-        self.assertFalse(gate._names_any(Path("/nonexistent/test_x.py"), []))
+        root = self._root()
+        (root / "tools" / "tests" / "test_beta.py").write_bytes(b"\xff\xfe\x00")
+        _git(root, "commit", "-q", "-am", "unreadable")
+        self.assertIsNotNone(gate.record_verify_base(str(root)))
+        (root / "docs" / "notes.txt").write_text("changed\n", encoding="utf-8")
+        stories = sorted((root / "sdlc-studio" / "stories").glob("US*.md"))
+        scope = gate.verify_scope(str(root), stories)
+        self.assertEqual([p.name[:6] for p in scope["run"]], ["US0002"])
+        self.assertEqual((scope["unknown"], scope["unknown_reason"]),
+                         (1, "a file that cannot be read"))
 
     def test_a_run_that_ran_nothing_is_recorded_as_changed_only(self) -> None:
         root = self._root()
@@ -387,6 +395,193 @@ class ChangedOnlySafetyTests(unittest.TestCase):
         cut = loader.load_script("release_cut")
         self.assertEqual(cut.VERIFY_RUN_REL, gate.VERIFY_RUN_FILE)
         self.assertEqual(cut.VERIFY_BASE_REL, gate.VERIFY_BASE_FILE)
+
+
+SRC = {"src/app/__init__.py": "", "src/app/core.py": "X = 1\n",
+       "src/app/front.py": "from app.core import X\n", "src/app/other.py": "Y = 1\n"}
+
+
+def _test(module: str) -> str:
+    return (f"import sys\nfrom pathlib import Path\n\n"
+            f"sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n"
+            f"from app import {module}\n\n\ndef test_ok():\n    assert {module}\n")
+
+
+class _Project(unittest.TestCase):
+    def project(self, files: dict, lines: list[str], install: bool = False) -> Path:
+        """A committed project holding `files`, one Done story per Verify line, with HEAD
+        recorded as the last green full verify."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        files = {".gitignore": ".local/\n__pycache__/\n.pytest_cache/\n", **files}
+        for i, line in enumerate(lines, 1):
+            files[f"sdlc-studio/stories/US{i:04d}-s.md"] = (
+                f"# US{i:04d}: s\n\n> **Status:** Done\n\n## Acceptance Criteria\n\n"
+                f"### AC1: works\n\n- **Verify:** {line}\n")
+        if install:
+            scripts = ".claude/skills/sdlc-studio/scripts"
+            files[f"{scripts}/gate.py"] = "X = 1\n"
+            files[f"{scripts}/tests/test_gate.py"] = "def test_ok():\n    assert True\n"
+        for rel, body in files.items():
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_text(body, encoding="utf-8")
+        _git(root, "init", "-q", "-b", "main")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "base")
+        self.assertIsNotNone(gate.record_verify_base(str(root)))
+        return root
+
+    def scope(self, root: Path, path: str | None, body: str = "Z = 2\n") -> list[str]:
+        """The stories in scope after `path` alone changes (None: nothing does)."""
+        _git(root, "checkout", "-q", ".")
+        if path:
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
+            (root / path).write_text(body, encoding="utf-8")
+        stories = sorted((root / "sdlc-studio" / "stories").glob("US*.md"))
+        ran = [p.name[:6] for p in gate.verify_scope(str(root), stories)["run"]]
+        _git(root, "clean", "-qfd", "-e", "sdlc-studio/.local")
+        return ran
+
+
+class ProjectLayoutTests(_Project):
+    def test_a_projects_own_test_folder_scopes_like_tools_tests(self) -> None:
+        for folder in ("tests", "tools/tests"):
+            with self.subTest(folder=folder):
+                up = "[1]" if folder == "tests" else "[2]"
+                files = {**SRC, **{f"{folder}/test_{m}.py": _test(m).replace("[1]", up)
+                                   for m in ("front", "other")}}
+                root = self.project(files, [f"pytest {folder}/test_front.py::test_ok",
+                                            f"pytest {folder}/test_other.py::test_ok"])
+                self.assertEqual(self.scope(root, "src/app/front.py"), ["US0001"])
+                self.assertEqual(self.scope(root, "src/app/core.py"), ["US0001"])
+                self.assertEqual(self.scope(root, "src/app/other.py"), ["US0002"])
+                self.assertEqual(self.scope(root, "docs/n.md"), [])
+
+    def test_an_installed_skills_tests_are_not_the_projects_suites(self) -> None:
+        root = self.project({**SRC, "tests/test_front.py": _test("front"),
+                             "tests/test_other.py": _test("other")},
+                            ["pytest tests/test_front.py::test_ok",
+                             "pytest tests/test_other.py::test_ok"], install=True)
+        (root / "src/app/front.py").write_text("from app.core import X  # edited\n",
+                                               encoding="utf-8")
+        res, ran = _lane(root)
+        self.assertEqual(ran, ["US0001"], res["detail"])
+        self.assertEqual((res["count"], res["scope"]["mode"]), (0, "changed-only"), res["detail"])
+
+    def test_a_vitest_jest_or_flagged_pytest_story_is_scoped_by_its_imports(self) -> None:
+        files = {**SRC, "tests/test_front.py": _test("front"),
+                 "package.json": '{"devDependencies": {"vitest": "^3.0.0"}}',
+                 "src/add.ts": "export const add = 1\n",
+                 "src/double.ts": "import { add } from './add'\n",
+                 "web/double.test.ts": "import '../src/double'\n",
+                 "web/plain.test.js": "test('x', () => {})\n"}
+        root = self.project(files, ['vitest web/double.test.ts -t "x"',
+                                    'jest web/plain.test.js -t "x"',
+                                    "pytest -q tests/test_front.py"])
+        self.assertEqual(self.scope(root, "src/add.ts"), ["US0001"])
+        self.assertEqual(self.scope(root, "src/double.ts"), ["US0001"])
+        self.assertEqual(self.scope(root, "web/plain.test.js", "//\n"), ["US0002"])
+        self.assertEqual(self.scope(root, "src/app/core.py"), ["US0003"])
+        self.assertEqual(self.scope(root, "docs/n.md"), [])
+
+    def test_a_run_that_left_nothing_out_is_recorded_as_full(self) -> None:
+        cut = loader.load_script("release_cut")
+        root = self.project({**SRC, "tests/test_front.py": _test("front")},
+                            ["pytest tests/test_front.py::test_ok"])
+        (root / "src/app/core.py").write_text("X = 3\n", encoding="utf-8")
+        with mock.patch.dict(os.environ, gitutil.git_env(), clear=True):
+            _git(root, "commit", "-q", "-am", "core")
+            sha = gitutil.git(["rev-parse", "HEAD"], root, text=True).stdout.strip()
+            res, ran = _lane(root)
+            self.assertEqual(ran, ["US0001"])
+            self.assertEqual(res["scope"]["mode"], "full", res["detail"])
+            self.assertIn("VERIFY MODE: full", res["detail"])
+            self.assertNotIn("changed-only", res["detail"])
+            self.assertEqual(gate.read_verify_base(str(root)), sha, "its green is the base")
+            cut.record_green(root, sha)
+            allowed, reason = cut.tag_check(root, sha)
+            self.assertTrue(allowed, reason)
+
+    def test_the_verdict_says_how_many_ran_for_unknown_reach(self) -> None:
+        root = self.project({**SRC, "tests/test_front.py": _test("front")},
+                            ["pytest tests/test_front.py::test_ok", "shell true",
+                             "shell true && true"])
+        (root / "docs.md").write_text("x\n", encoding="utf-8")
+        res, ran = _lane(root)
+        self.assertEqual(ran, ["US0002", "US0003"])
+        self.assertIn("2 story/stories ran because their reach is not known, most often: a "
+                      "Verify line that names no test file", res["detail"])
+
+    def test_a_renamed_module_still_reaches_its_importer(self) -> None:
+        root = self.project({**SRC, "tests/test_front.py": _test("front"),
+                             "tests/test_other.py": _test("other")},
+                            ["pytest tests/test_front.py::test_ok",
+                             "pytest tests/test_other.py::test_ok"])
+        _git(root, "mv", "src/app/core.py", "src/app/base.py")
+        self.assertIn("src/app/core.py", gate.changed_paths(str(root)))
+        stories = sorted((root / "sdlc-studio" / "stories").glob("US*.md"))
+        self.assertEqual([p.name[:6] for p in gate.verify_scope(str(root), stories)["run"]],
+                         ["US0001"])
+
+
+class LaneRuleTests(_Project):
+    def test_each_rule_of_the_lane_is_pinned(self) -> None:
+        files = {**SRC, "tests/test_front.py": _test("front"),
+                 "tests/test_other.py": _test("other")}
+        lines = ["pytest tests/test_front.py::test_ok", "pytest tests/test_other.py::test_ok"]
+        root = self.project(files, lines)
+        base = gate.read_verify_base(str(root))
+        stories = sorted((root / "sdlc-studio" / "stories").glob("US*.md"))
+        story = stories[1]
+        green = story.read_text(encoding="utf-8")
+        with self.subTest("a red full run never becomes the base"):
+            story.write_text(green.replace(lines[1], "shell false"), encoding="utf-8")
+            _git(root, "commit", "-q", "-am", "red")
+            res, _ = _lane(root, full=True)
+            self.assertEqual(res["count"], 1, res["detail"])
+            self.assertEqual(gate.read_verify_base(str(root)), base)
+        with self.subTest("an unbuilt full run never becomes the base"):
+            story.write_text(green.replace(lines[1], "shell false").replace("Done", "Ready"),
+                             encoding="utf-8")
+            _git(root, "commit", "-q", "-am", "unbuilt")
+            res, _ = _lane(root, full=True)
+            self.assertEqual((res["count"], res.get("unbuilt")), (0, 1), res["detail"])
+            self.assertEqual(gate.read_verify_base(str(root)), base)
+        story.write_text(green, encoding="utf-8")
+        _git(root, "commit", "-q", "-am", "green")
+        self.assertIsNotNone(gate.record_verify_base(str(root)))
+        with self.subTest("a test file that cannot be placed keeps its story"):
+            story.write_text(green.replace("tests/test_other.py", "tests/test_gone.py"),
+                             encoding="utf-8")
+            _git(root, "commit", "-q", "-am", "gone")
+            self.assertIsNotNone(gate.record_verify_base(str(root)))
+            self.assertEqual(self.scope(root, "docs/n.md"), ["US0002"])
+            story.write_text(green, encoding="utf-8")
+            _git(root, "commit", "-q", "-am", "back")
+            self.assertIsNotNone(gate.record_verify_base(str(root)))
+            self.assertEqual(self.scope(root, "docs/n.md"), [], "positive control")
+        with self.subTest("an unanswerable selection forces a full run"):
+            no = {"resolved": False, "total": 1, "selectors": [], "reason": "nothing is known"}
+            with mock.patch.object(gate, "select_tests", lambda *a: no):
+                self.assertEqual(self.scope(root, "docs/n.md"), ["US0001", "US0002"])
+            with mock.patch.object(gate, "changed_paths", lambda *a: None):
+                self.assertEqual(self.scope(root, "docs/n.md"), ["US0001", "US0002"])
+            with mock.patch("lib.story_reach.Project.files", None):
+                self.assertEqual(self.scope(root, "docs/n.md"), ["US0001", "US0002"])
+        with self.subTest("CI reuse needs every test file covered"):
+            story.write_text(green + f"- **Verify:** {lines[0]}\n", encoding="utf-8")
+            (root / "sdlc-studio" / ".config.yaml").write_text(
+                "gate:\n  ci_reuse:\n    enabled: true\n    jobs:\n"
+                "      unit: [tests/test_other.py]\n", encoding="utf-8")
+            _git(root, "add", "-A")
+            _git(root, "commit", "-q", "-m", "two files")
+            tree = gitutil.git(["rev-parse", "HEAD^{tree}"], root, text=True).stdout.strip()
+            run = {"id": "1", "commit": "c", "tree": tree, "conclusion": "success",
+                   "jobs": [{"name": "unit", "conclusion": "success"}]}
+            with mock.patch.object(gate, "_ci_runs", lambda _r: [run]):
+                to_run, refs = gate.ci_reuse_split(str(root), stories)
+            self.assertEqual(([p.name[:6] for p in to_run], refs), (["US0001", "US0002"], []))
 
 
 SKILL = Path(__file__).resolve().parents[2]

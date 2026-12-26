@@ -163,7 +163,10 @@ runs only the stories the files changed since then reach, and the rest are left 
 not in scope, not run and never as green. That is a quick check between releases, not a green to tag on, and
 `release_cut.py tag-check` refuses a changed-only green. With no full verify recorded every story
 runs, and `gate.full_verify_every` (weekly by default) makes a due run full. The verdict's
-`VERIFY MODE` names the mode, the base commit and the count not run.
+`VERIFY MODE` names the mode, the base commit and the count not run, and says how many stories ran
+because their reach is not known, with the commonest reason.
+
+**What a changed-only run leaves out.** A story is left out only when its reach is known and no changed file is in it. Reach is known for `pytest` lines naming test files, with no option beyond `-q -v -x -s -k -m -r --tb --maxfail --no-header`, and for `vitest` or `jest` lines naming files beside `-t` (also `shell npx vitest run <file> -t`, with `--run` or `--reporter` allowed), in any folder, and is followed through Python and TypeScript or JavaScript imports, `tsconfig` paths and literal runner aliases included, and to the files those name, whole or in part. Always run: a changed story; a criterion with no `Verify:` line; any other line (another shell command, go, grep, file, http, a test name with no file); a test that can reach a subprocess, a computed import, a path built from a file's own location, a folder listing, an import through a runner alias whose value is not a literal path, or another construct not read; and every story when a test, package or compiler configuration, manifest or lock file changes. A run that leaves nothing out is recorded as full, unless a CI reference replaced a run.
 
 `--release` restores the `conformance` and `validate` lanes to the **whole workspace** - the debt a
 pre-commit run reported as advisory is judged here - and adds a blocking `verify` lane:
@@ -177,12 +180,10 @@ pre-commit run reported as advisory is judged here - and adds a blocking `verify
   stamp), `last-green-verify.json` (the base a changed-only run starts from, moved only by a green
   full run on a clean tree that executed every story) and `verify-flakes.json` (the criteria that
   keep flaking).
-- **It retries a red alone.** A criterion red in the parallel pass runs again on its own with a
-  longer timeout (`gate.solo_retry_timeout_factor`). Green alone, it is reported as
-  `FLAKY UNDER LOAD` and not counted red; red alone, it stays red.
+- **It retries a red alone.** An executable criterion that is red on a story claiming completion runs again alone with a longer timeout, whichever batch or run gave the red (`gate.solo_retry_timeout_factor`). Green alone, it is reported as `FLAKY UNDER LOAD` and not counted red; red alone, it stays red. A line refused as unsafe is never run by the retry.
 - **It can take a green CI run's word between tags, when told to.** With `gate.ci_reuse` on (off by
   default) `--release` verifies a story by reference, not by running it, when a CI job green on
-  exactly this tree ran its test files. A story with a criterion that has no `Verify:` line, or that
+  exactly this tree ran the test files its `pytest`, `vitest` or `jest` lines name. A story with a criterion that has no `Verify:` line, or that
   names a test that is gone or whose file or `conftest.py` shows a skip, is executed. A job can pass
   with a test skipped in ways the files do not show, so `--full` takes nothing by reference and
   `tag-check` refuses a green that did. The verdict counts the references apart, and the green stamp
@@ -191,8 +192,8 @@ pre-commit run reported as advisory is judged here - and adds a blocking `verify
   `vitest <file> -t "<name>"`, are resolved from one batched vitest run (JSON reporter) over the
   named files, beside the jest and pytest batches. A criterion the batch cannot answer (no test
   of that name, or only skipped ones) falls back to its own subprocess, and so does every
-  criterion when the batch run itself fails; a red one stays red either way. The cost line says
-  how many the batch answered.
+  criterion when the batch run itself fails; a red one is retried alone, as above. The cost line
+  says how many the batch answered.
 - **It names the failures.** `2 red AC(s): US0001::AC3 (pytest tests/test_x.py::test_y), ...` -
   and the whole thing is one exit code, so tagging over a red AC layer means *ignoring a failing
   command* rather than misreading a passing-looking one.

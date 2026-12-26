@@ -45,8 +45,9 @@ Related: reference-reconcile.md (drift check), reference-verify.md (AC verificat
       reading the stored verify-report, because a merged report carries a story's last
       green forward and a stale green is exactly how a rotted verify layer reaches a tag.
       It writes no tracked file (no `Verified:` back-annotation, no report rewrite), only its
-      records under `sdlc-studio/.local/`, so it is safe to run repeatedly. A criterion red in
-      the parallel pass runs again alone before it counts, and nothing is taken from a CI run
+      records under `sdlc-studio/.local/`, so it is safe to run repeatedly. An executable
+      criterion red on a story that claims completion runs again alone, with a longer timeout,
+      before it counts, whichever batch or run gave the red, and nothing is taken from a CI run
       by reference (`gate.ci_reuse` applies only without `--full`). Each verifier runs under a 900 s ceiling, so no
       override is needed for a criterion that takes minutes; a timeout reads as a
       red AC, so on a slower machine set `SDLC_VERIFY_TIMEOUT=<seconds>` higher rather than

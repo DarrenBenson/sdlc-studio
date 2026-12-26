@@ -334,6 +334,10 @@ class LandCommitTimeoutKillsHooksTests(base._LaneFixture):
         """MUTANT: only a timeout ends the group (`except subprocess.TimeoutExpired` in
         `_bounded`), so a Ctrl-C leaves the child running, out of reach in its own session."""
         script = f'sleep 300 & echo $! > "{self.dir}/child.pid"; wait'
+        # `verify_ac`, once imported here, handles SIGINT and holds back every later verifier on a
+        # worker thread, so a pool test that ran next in this process was interrupted.
+        self.addCleanup(signal.signal, signal.SIGINT,
+                        signal.signal(signal.SIGINT, signal.default_int_handler))
         timer = _CtrlCTimer((self.dir / "child.pid").exists).start()
         try:
             with self.assertRaises(KeyboardInterrupt):

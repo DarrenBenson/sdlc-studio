@@ -9,6 +9,7 @@ Run from the repo root:
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 import tempfile
@@ -126,6 +127,126 @@ class SoloRetryTests(unittest.TestCase):
         saved = json.loads((root / gate.FLAKE_HISTORY_FILE).read_text(encoding="utf-8"))
         self.assertNotIn("US0001::AC1", saved)
         self.assertIsNone(re.search(r"\d{4}-\d\d-\d\d", json.dumps(saved)))
+
+
+#: A stand-in runner: each call is logged; a test named in FAILS is red on its first answer
+#: (the batch's, where there is one) and, with `always`, on every later one.
+STUB = """#!/usr/bin/env python3
+import json, pathlib, sys
+here = pathlib.Path.cwd()
+runner = pathlib.Path(sys.argv[0]).name
+log = here / ".local" / (runner + ".log")
+log.parent.mkdir(exist_ok=True)
+seen = log.read_text() if log.exists() else ""
+log.write_text(seen + " ".join(sys.argv[1:]) + "\\n")
+red = not seen or (here / ".local" / "always").exists()
+status = "failed" if red else "passed"
+if "--json" in sys.argv or "--reporter=json" in sys.argv:
+    rows = [{"title": "adds", "fullName": "adds", "status": status}]
+    print(json.dumps({"testResults": [{"name": str(here / "web/a.test.js"),
+                                       "assertionResults": rows}]}))
+else:
+    print(f" Tests  1 {status} (1)" if runner == "vitest" else f"Tests:       1 {status}, 1 total")
+    sys.exit(1 if red else 0)
+"""
+
+FLAKY = """import pathlib
+def test_ok():
+    mark = pathlib.Path('.local/{name}')
+    mark.parent.mkdir(exist_ok=True)
+    first = not mark.exists()
+    mark.write_text('x')
+    assert not first and not pathlib.Path('.local/always').exists()
+"""
+
+#: Each form a criterion can take, and whether a batch answers it first.
+FORMS = {
+    "bare pytest": ("pytest tests/test_bare.py::test_ok", ""),
+    "flagged pytest": ("pytest -q tests/test_flag.py::test_ok", ""),
+    "shell": ("shell test -e .local/s && test ! -e .local/always || "
+              "{ mkdir -p .local; touch .local/s; exit 1; }", ""),
+    "vitest": ('vitest web/a.test.js -t "adds"', "vitest"),
+    "jest": ("jest adds", "jest"),
+}
+
+
+class EveryVerifierFormTests(unittest.TestCase):
+    def _lane(self, line: str, always: bool, status: str = "Done") -> tuple[dict, Path]:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        for rel, body in {
+                "sdlc-studio/stories/US0001-demo.md": STORY.replace(NODE, line).replace(
+                    "Done", status),
+                "tests/test_bare.py": FLAKY.format(name="b"),
+                "tests/test_flag.py": FLAKY.format(name="f"),
+                "web/a.test.js": "test('adds', () => {})\n",
+                "bin/vitest": STUB, "bin/jest": STUB,
+                "node_modules/.bin/jest": STUB}.items():   # the jest batch goes through npx
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_text(body, encoding="utf-8")
+        for stub in ("bin/vitest", "bin/jest", "node_modules/.bin/jest"):
+            (root / stub).chmod(0o755)
+        if always:
+            (root / ".local").mkdir()
+            (root / ".local" / "always").write_text("", encoding="utf-8")
+        path = f"{root / 'bin'}{os.pathsep}{os.environ['PATH']}"
+        with mock.patch.dict(os.environ, {"PATH": path}):
+            res = gate._verify_acs(str(root), batch=True, changed_only=False, record_base=False)
+        return res, root
+
+    def test_every_verifier_form_is_retried_alone(self) -> None:
+        for form, (line, runner) in FORMS.items():
+            with self.subTest(form):
+                res, root = self._lane(line, always=False)
+                self.assertEqual(res["count"], 0, res["detail"])
+                self.assertIn("FLAKY UNDER LOAD: 1 criterion", res["detail"])
+                if runner:
+                    calls = (root / ".local" / f"{runner}.log").read_text().splitlines()
+                    self.assertEqual(len(calls), 2, "the batch, then once alone")
+                    self.assertIn("json", calls[0])
+
+    def test_every_verifier_form_red_alone_still_fails(self) -> None:
+        for form, (line, runner) in FORMS.items():
+            with self.subTest(form):
+                res, root = self._lane(line, always=True)
+                self.assertEqual(res["count"], 1, res["detail"])
+                self.assertNotIn("FLAKY", res["detail"])
+                if runner:
+                    calls = (root / ".local" / f"{runner}.log").read_text().splitlines()
+                    self.assertEqual(len(calls), 2)
+
+    def test_the_vitest_report_is_read_from_a_file_outside_the_project(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        stub = root / "node_modules" / ".bin" / "vitest"
+        stub.parent.mkdir(parents=True)
+        stub.write_text("#!/usr/bin/env python3\nimport json, sys\n"
+                        "out = [a for a in sys.argv if a.startswith('--outputFile=')]\n"
+                        "open(out[0].split('=', 1)[1], 'w').write(json.dumps({'testResults': "
+                        "[{'name': 'a.test.js', 'assertionResults': [{'title': 'adds', "
+                        "'status': 'passed'}]}]}))\nprint('JSON report written')\n",
+                        encoding="utf-8")
+        stub.chmod(0o755)
+        with mock.patch("shutil.which", lambda _name: None):
+            rows = verify_ac.vitest_batch_cache(root, ["a.test.js"], 60)
+        self.assertEqual([r["status"] for r in rows], ["passed"])
+        self.assertEqual(sorted(p.name for p in root.iterdir()), ["node_modules"])
+
+    def test_a_story_claiming_no_completion_is_not_retried(self) -> None:
+        res, root = self._lane(FORMS["vitest"][0], always=True, status="Ready")
+        self.assertEqual((res["count"], res["unbuilt"]), (0, 1), res["detail"])
+        self.assertEqual(len((root / ".local" / "vitest.log").read_text().splitlines()), 1)
+
+    def test_a_refused_line_is_never_run_by_the_retry(self) -> None:
+        live = loader.load_script("verify_ac")   # the gate's copy, which others replace
+        with mock.patch.object(live, "shell_allowed_for", lambda *a, **kw: False), \
+                mock.patch.object(live, "run_verifier", wraps=live.run_verifier) as ran:
+            res, root = self._lane(FORMS["shell"][0], always=False)
+        self.assertIn("BLOCKED", res["detail"])
+        self.assertEqual(ran.call_count, 1, "the refusal itself, and no second run")
+        self.assertFalse((root / ".local" / "s").exists())
 
 
 if __name__ == "__main__":

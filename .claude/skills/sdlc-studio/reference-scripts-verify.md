@@ -57,10 +57,9 @@ counted, while a status the vocabulary cannot resolve counts as a completion cla
 report carries a story's last green forward - a stale green is how a rotted verify layer reaches a
 tag), and it writes no tracked file: no `- **Verified:**` back-annotation, no report rewrite. Its
 records go under `sdlc-studio/.local/` (`last-release-verify.json`, `last-green-verify.json`,
-`verify-flakes.json`). Without `--full` the lane is changed-only: it leaves out the stories the
-files changed since the last green full verify do not reach, says how many criteria it did not run,
-and `release_cut.py tag-check` refuses that green. A criterion red in the parallel pass runs again
-alone before it counts, and `gate.ci_reuse` (off by default, and never under `--full`) takes a story from a green CI run
+`verify-flakes.json`). Without `--full` the lane is changed-only over the files changed since the
+last green full verify: it says how many criteria it did not run, and `release_cut.py tag-check`
+refuses that green. A story is left out only when its reach is known and no changed file is in it. Reach is known for `pytest` lines naming test files, with no option beyond `-q -v -x -s -k -m -r --tb --maxfail --no-header`, and for `vitest` or `jest` lines naming files beside `-t` (also `shell npx vitest run <file> -t`, with `--run` or `--reporter` allowed), in any folder, and is followed through Python and TypeScript or JavaScript imports, `tsconfig` paths and literal runner aliases included, and to the files those name, whole or in part. Always run: a changed story; a criterion with no `Verify:` line; any other line (another shell command, go, grep, file, http, a test name with no file); a test that can reach a subprocess, a computed import, a path built from a file's own location, a folder listing, an import through a runner alias whose value is not a literal path, or another construct not read; and every story when a test, package or compiler configuration, manifest or lock file changes. A run that leaves nothing out is recorded as full, unless a CI reference replaced a run. An executable criterion that is red on a story claiming completion runs again alone with a longer timeout, whichever batch or run gave the red (`gate.solo_retry_timeout_factor`). Green alone, it is reported as `FLAKY UNDER LOAD` and not counted red; red alone, it stays red. A line refused as unsafe is never run by the retry. And `gate.ci_reuse` (off by default, and never under `--full`) takes a story from a green CI run
 on the same tree by reference; `help/gate.md` has both. The lane is absent without `--release` - the standard gate does not
 run test suites.
 

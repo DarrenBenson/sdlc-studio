@@ -90,7 +90,8 @@ class GateVitestBatchTests(unittest.TestCase):
         batched = [c for c in calls if "--reporter=json" in c]
         alone = [c for c in calls if "--reporter=json" not in c and " jest " not in f" {c} "]
         self.assertEqual(len(batched), 1, calls)
-        self.assertEqual(alone, [], "the batch answered both, so none runs on its own")
+        self.assertEqual(alone, ["--no-install vitest run src/a.test.ts -t goes red"],
+                         "the batch answered both; only the red one runs again, alone")
         self.assertIn("2 executable AC(s)", res["detail"])
         self.assertIn("vitest batch resolved 2 of 2", res["detail"])
         self.assertIn("goes red", res["detail"], "a red answer from the batch is still red")
@@ -98,14 +99,14 @@ class GateVitestBatchTests(unittest.TestCase):
     def test_an_unanswered_criterion_falls_back_to_its_own_run(self) -> None:
         res, calls = self._lane(["passes fine", "is missing"])
         alone = [c for c in calls if "--reporter=json" not in c and " jest " not in f" {c} "]
-        self.assertEqual(len(alone), 1, calls)
-        self.assertIn("is missing", alone[0])
+        self.assertEqual(len(alone), 2, calls)       # its own run, then the retry of a red
+        self.assertTrue(all("is missing" in c for c in alone), alone)
         self.assertTrue(res["blocking"], "the missing criterion ran alone and read red")
         self.assertIn("vitest batch resolved 1 of 2", res["detail"])
         # the batch itself fails: every criterion runs alone, a red one stays red
         res, calls = self._lane(["passes fine", "goes red"], batch_fails=True)
         alone = [c for c in calls if "--reporter=json" not in c and " jest " not in f" {c} "]
-        self.assertEqual(len(alone), 2, calls)
+        self.assertEqual(len(alone), 3, calls)       # both, then the red one again
         self.assertTrue(res["blocking"])
         self.assertIn("goes red", res["detail"])
         # positive control: with every criterion green and the batch failed, the lane is green

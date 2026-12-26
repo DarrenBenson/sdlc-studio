@@ -376,5 +376,47 @@ class ReuseNeverHidesARedTests(unittest.TestCase):
         self.assertNotIn("by reference", reason)
 
 
+class EveryVerifierFormTests(unittest.TestCase):
+    def test_a_story_whose_lines_name_covered_files_is_referred(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        lines = {
+            "US0001": "pytest -q -k ok tools/tests/test_alpha.py",
+            "US0002": 'vitest web/a.test.ts -t "adds"',
+            "US0003": 'shell npx vitest run web/a.test.ts -t "adds"',
+            "US0004": 'jest web/a.test.ts -t "adds"',
+            "US0005": 'vitest -t "adds"',                      # names no file
+            "US0006": 'vitest web/a.test.ts -t "missing"',     # no such test
+            "US0007": 'vitest web/skip.test.ts -t "adds"',     # a skip in sight
+            "US0008": "pytest -k nothing tools/tests/test_alpha.py",
+            "US0009": "pytest -m slow tools/tests/test_alpha.py",
+            "US0010": 'vitest a.test.ts -t "adds"',            # also selects an uncovered file
+        }
+        _fixture(root, "gate:\n  ci_reuse:\n    enabled: true\n    jobs:\n"
+                       "      unit: [tools/tests, web/a.test.ts, web/skip.test.ts]\n")
+        for sid, line in lines.items():
+            (root / "sdlc-studio" / "stories" / f"{sid}-form.md").write_text(
+                f"# {sid}: x\n\n> **Status:** Done\n\n## Acceptance Criteria\n\n"
+                f"### AC1: x\n\n- **Verify:** {line}\n", encoding="utf-8")
+        (root / "web").mkdir()
+        (root / "other").mkdir()
+        test = "describe('sum', () => {\n  it('adds two', () => {})\n})\n"
+        (root / "web" / "a.test.ts").write_text(test, encoding="utf-8")
+        (root / "web" / "skip.test.ts").write_text(test + "it.skip('later')\n",
+                                                   encoding="utf-8")
+        (root / "other" / "a.test.ts").write_text(test, encoding="utf-8")
+        (root / "other" / "a.test.ts").rename(root / "other" / "ba.test.ts")
+        _git(root, "add", "-A")
+        _git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "forms")
+        tree = _git(root, "rev-parse", "HEAD^{tree}")
+        runs = [_run(_git(root, "rev-parse", "HEAD"), tree)]
+        stories = sorted((root / "sdlc-studio" / "stories").glob("US*-form.md"))
+        with mock.patch.object(gate, "_ci_runs", lambda _root: runs), \
+                mock.patch.dict(sys.modules, {"verify_ac": verify_ac}):
+            _run_these, refs = gate.ci_reuse_split(str(root), stories)
+        self.assertEqual([r["story"] for r in refs], ["US0001", "US0002", "US0003", "US0004"])
+
+
 if __name__ == "__main__":
     unittest.main()

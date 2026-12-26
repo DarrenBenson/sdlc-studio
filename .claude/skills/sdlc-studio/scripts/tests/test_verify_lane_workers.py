@@ -219,8 +219,8 @@ class VerifyLaneWorkersTests(unittest.TestCase):
 
     def test_a_timeout_on_the_pool_still_reads_red(self) -> None:
         """AC2. MUTANTS: the worker catching the slow story's overrun and dropping its report
-        (the lane reads green); the red stories re-run alone after the pool, keeping the second
-        verdict (the slow probe starts twice); the pool reduced to one worker (the quick probes run only
+        (the lane reads green); the lone retry of a red timeout left out, or repeated (the slow
+        probe starts twice: its own run and the one retry); the pool reduced to one worker (the quick probes run only
         after the slow one is killed, so it never leaves `released-slow`). Proved by order, not
         seconds: each quick probe parks until the slow probe's start line is in the log, and the
         slow probe parks until the three quick probes' end lines are, then leaves a `released-slow` marker and hangs past the ceiling. `released-slow` (the quick probes leave none) therefore means
@@ -241,12 +241,12 @@ class VerifyLaneWorkersTests(unittest.TestCase):
         serial = _lane(self.root, "1", timeout=_CEILING)
         self.assertEqual(1, pooled["count"], pooled["detail"])
         self.assertIn("[ids: US9101::AC1]", pooled["detail"])
-        self.assertEqual(1, len(runs["slow"]), f"the slow verifier ran once: {runs}")
+        self.assertEqual(2, len(runs["slow"]), f"the slow verifier ran, and once again: {runs}")
         self.assertTrue(released, f"the others did not all end while the slow one was open: {log}")
         slow_start = log.index(next(ln for ln in log if ln.startswith("slow start")))
         self.assertTrue(all(any(ln.startswith(f"{n} end") for ln in log[slow_start:])
                             for n in quick), f"the others ended before the slow start: {log}")
-        self.assertEqual(1, len(_intervals(self.root)["slow"]))
+        self.assertEqual(2, len(_intervals(self.root)["slow"]))
         self.assertEqual((serial["count"], re.findall(r"\[ids: [^]]*\]", serial["detail"])),
                          (pooled["count"], re.findall(r"\[ids: [^]]*\]", pooled["detail"])))
 
