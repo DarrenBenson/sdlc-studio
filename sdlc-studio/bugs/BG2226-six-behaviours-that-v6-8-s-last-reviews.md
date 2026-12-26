@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 3
-> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_command_output_fence.py, .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py, .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_run.py, .claude/skills/sdlc-studio/scripts/tests/test_github_sync.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_command_output_fence.py, .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py, .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_run.py, .claude/skills/sdlc-studio/scripts/tests/test_github_sync.py, changelog.d/BG2226.md
 > **Origin:** gap (BG2142)
 > **Evidence:** the last reviews of BG2142, BG2213, BG2220 and BG2222
 > **Distinct-from:** BG2142
@@ -42,12 +42,16 @@ Give each a test that fails when it is undone.
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** Each of the six behaviours has a test that fails when it is undone
-- [ ] **AC2** The behaviour described is corrected: The reviewers removed or undid each of these and the tests they ran stayed green.
-- [ ] **AC3** The proposed fix lands, pinned by a test: Give each a test that fails when it is undone.
+- [ ] **AC1 (invariant)** Hidden characters a command prints are written as escapes, and a brief states the rule before its first fence: each has a test that fails when it is undone
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_command_output_fence.py::LastReviewGapTests::test_hidden_characters_are_escaped_and_the_rule_comes_first
+- [ ] **AC2** The fenced check of `recut_prompt` and the search of a read-only store that holds an older answer each have a test that fails when it is undone
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::LastReviewGapTests::test_a_prompt_is_cut_again_and_an_older_answer_is_searched_past
+- [ ] **AC3** A bounded command that ends normally ends its arm, and a GitHub sync test reads the whole of the line it expects
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::LastReviewGapTests::test_a_command_that_ends_normally_ends_its_arm
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-25 | sdlc-studio | Filed |
+| 2026-12-26 | Claude (v6.9 run 1) | Groomed for the run: criteria given their tests, and the files it touches named |

@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_second_seat.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_second_seat.py, changelog.d/BG2227.md
 > **Origin:** pre-existing (before 2026-12-25)
 > **Evidence:** the qa review of BG2218, fd9cd3bc7a62-289b21d6
 > **Distinct-from:** BG2218
@@ -32,12 +32,13 @@ Delete the files that `saved_briefs` found, not one named from the raw id.
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** A saved brief that could not be cut again is never handed to a reviewer, however the batch spells the id
-- [ ] **AC2** The behaviour described is corrected: When a project first holds outside text, `lanes.refence` cuts each saved review brief again, and deletes one it cannot cut.
-- [ ] **AC3** The proposed fix lands, pinned by a test: Delete the files that `saved_briefs` found, not one named from the raw id.
+- [ ] **AC1 (invariant)** A saved brief that could not be cut again is never handed to a reviewer, however the batch spells the unit id
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RecutBriefTests::test_a_brief_that_cannot_be_cut_again_is_deleted_however_the_id_is_spelled
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-25 | sdlc-studio | Filed |
+| 2026-12-26 | Claude (v6.9 run 1) | Groomed for the run: criteria given their tests, and the files it touches named |
+| 2026-12-26 | Claude (v6.9 run 1) | Taken out of run 1. D0763 has every brief mark all project text in every project, which should make this unnecessary, since the code it mends serves only a mark that is conditional. To be confirmed and closed in v6.9 run 3 |

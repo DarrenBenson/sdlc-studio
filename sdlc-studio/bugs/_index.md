@@ -1,19 +1,19 @@
 # Bug Index
 
-**Last Updated:** 2026-12-25
+**Last Updated:** 2026-12-26
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Open | 15 |
+| Open | 17 |
 | In Progress | 0 |
 | Fixed | 1736 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2232** |
+| **Total** | **2234** |
 
 ## All Bugs
 
@@ -486,6 +486,8 @@
 | [BG2231](BG2231-the-installer-s-auto-setting-does-not-find.md) | The installer's auto setting does not find Grok Build, and the install pages still call it Cursor | Open | Low | 2026-12-25 | 2026-12-25 |
 | [BG2232](BG2232-two-statements-about-upgrading-to-6-8-0.md) | Two statements about upgrading to 6.8.0 are broader than what the tools do | Open | Low | 2026-12-25 | 2026-12-25 |
 | [BG2233](BG2233-the-links-on-a-github-release-page-lead.md) | The links on a GitHub release page lead nowhere | Open | Low | 2026-12-25 | 2026-12-25 |
+| [BG2234](BG2234-the-6-8-0-pages-say-the-release.md) | The 6.8.0 pages say the release gate runs only what the changes reach, which is untrue for most projects | Open | Low | 2026-12-26 | 2026-12-26 |
+| [BG2235](BG2235-the-weekly-lint-run-is-red-most-weeks.md) | The weekly Lint run is red most weeks because its corpus job runs the criteria under settings no other gate uses | Open | Low | 2026-12-26 | 2026-12-26 |
 
 ## Archived Releases
 

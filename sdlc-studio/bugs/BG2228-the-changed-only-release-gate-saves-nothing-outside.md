@@ -4,7 +4,7 @@
 > **Parent:** CR0793
 > **Severity:** Medium
 > **Points:** 5
-> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/help/gate.md, .claude/skills/sdlc-studio/reference-scripts-verify.md, .claude/skills/sdlc-studio/reference-config.md, .claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py, .claude/skills/sdlc-studio/scripts/tests/test_gate.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/story_reach.py, .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/help/gate.md, .claude/skills/sdlc-studio/reference-scripts-verify.md, .claude/skills/sdlc-studio/reference-config.md, .claude/skills/sdlc-studio/scripts/tests/test_story_reach.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py, .claude/skills/sdlc-studio/scripts/tests/test_gate.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py, tools/test-noise-baseline.json, changelog.d/BG2228.md
 > **Origin:** gap (US1468)
 > **Escaped:** yes
 > **Shipped-in:** v6.8.0
@@ -62,3 +62,4 @@ _Not yet written: why this defect got through the review of the unit that shippe
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-25 | sdlc-studio | Filed |
+| 2026-12-26 | Claude (v6.9 run 1) | Groomed for the run: the files it touches named |

@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** docs/existing-users.md, .claude/skills/sdlc-studio/reference-scripts-upgrade.md, tools/tests/test_lean_upgrade_page_docs.py
+> **Affects:** docs/existing-users.md, .claude/skills/sdlc-studio/reference-scripts-upgrade.md, tools/tests/test_lean_upgrade_page_docs.py, changelog.d/BG2232.md
 > **Origin:** regression (BG2203)
 > **Escaped:** yes
 > **Shipped-in:** v6.8.0

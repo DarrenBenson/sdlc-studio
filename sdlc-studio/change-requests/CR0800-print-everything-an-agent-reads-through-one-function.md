@@ -28,3 +28,4 @@ An agent that runs the sprint commands itself can take a stranger's words for th
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-24 | Claude (v6.8 run 5) | Created via `new` (deterministic) |
+| 2026-12-26 | Claude (v6.9 run 1) | D0763: every brief is to mark all project text as data in every project, stamped or not. It is to be sized as its own unit beside this request in v6.9 run 3, and it widens the condition in the first criterion above from "where the project holds outside text" to every project |

@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/sdlc_md.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_command_output_fence.py, .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/sdlc_md.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_command_output_fence.py, changelog.d/BG2223.md
 > **Origin:** pre-existing (before 2026-12)
 > **Evidence:** BG2142's last QA review, 7041fc474ded-20b90f41
 > **Distinct-from:** BG2142
@@ -32,12 +32,12 @@ Name the file and the line number alone, as the warning about a damaged verdict 
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** No refusal of a brief command quotes the text of a file it could not read
-- [ ] **AC2** The behaviour described is corrected: When `sdlc-studio/.config.yaml` is not valid YAML, or `review.solution_review.panel` in it is not a list, the refusal of `critic.py brief` quotes part of the...
-- [ ] **AC3** The proposed fix lands, pinned by a test: Name the file and the line number alone, as the warning about a damaged verdict row does.
+- [ ] **AC1 (invariant)** No refusal of a brief command quotes the text of a settings file it could not read or use: it names the file, and the line where there is one
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_command_output_fence.py::SettingsRefusalTests::test_a_settings_file_that_cannot_be_read_is_named_and_not_quoted
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-25 | sdlc-studio | Filed |
+| 2026-12-26 | Claude (v6.9 run 1) | Groomed for the run: criteria given their tests, and the files it touches named |

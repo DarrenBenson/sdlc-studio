@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/persona_memory.py, .claude/skills/sdlc-studio/scripts/persona_resolve.py, .claude/skills/sdlc-studio/scripts/tests/test_persona_memory_store.py, .claude/skills/sdlc-studio/scripts/tests/test_persona_resolve.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/persona_memory.py, .claude/skills/sdlc-studio/scripts/persona_resolve.py, .claude/skills/sdlc-studio/scripts/tests/test_persona_memory_store.py, .claude/skills/sdlc-studio/scripts/tests/test_persona_resolve.py, changelog.d/BG2225.md
 > **Origin:** pre-existing (before 2026-12)
 > **Evidence:** the last reviews of v6.8 run 5
 > **Distinct-from:** BG2216
@@ -32,12 +32,12 @@ Read a store that cannot be reached as one with an error, naming the path, as a 
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** No persona command ends in a traceback for a memory store it cannot reach
-- [ ] **AC2** The behaviour described is corrected: `persona_resolve.py resolve --seat qa` ends in a PermissionError traceback when `sdlc-studio/personas/memory` cannot be entered: `persona_memory.py` asks...
-- [ ] **AC3** The proposed fix lands, pinned by a test: Read a store that cannot be reached as one with an error, naming the path, as a store that cannot be parsed already is.
+- [ ] **AC1 (invariant)** No persona command ends in a traceback for a memory store it cannot reach: the store reads as one with an error that names the path
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_persona_memory_store.py::UnreachableStoreTests::test_a_folder_that_cannot_be_entered_is_named_and_no_traceback
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-25 | sdlc-studio | Filed |
+| 2026-12-26 | Claude (v6.9 run 1) | Groomed for the run: criteria given their tests, and the files it touches named |

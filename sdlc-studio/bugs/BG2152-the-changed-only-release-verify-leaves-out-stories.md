@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 3
-> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py, .claude/skills/sdlc-studio/scripts/tests/test_gate.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/story_reach.py, .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_story_reach.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py, changelog.d/BG2152.md
 > **Origin:** gap (US1468)
 > **Evidence:** five-leg review before v6.8.0, CODE-4, TRD-2 and TSD-2
 > **Created:** 2026-12-22
@@ -31,12 +31,16 @@ Treat a changed `conftest.py` as reaching every test beneath it, follow imports 
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** A story the changed-only verify leaves out cannot have been reached by the change, or the verdict says so
-- [ ] **AC2** The behaviour described is corrected: `gate.verify_scope` says a story runs when its reach cannot be known.
-- [ ] **AC3** The proposed fix lands, pinned by a test: Treat a changed `conftest.py` as reaching every test beneath it, follow imports through project modules, and pin the five rules.
+- [ ] **AC1 (invariant)** A story the changed-only verify leaves out cannot have been reached by the change: imports are followed through project modules to any depth, and a story whose reach cannot be known runs
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::ReachTests::test_a_change_behind_an_intermediate_module_is_reached
+- [ ] **AC2** A changed `conftest.py` reaches every test beneath it, and what a `conftest.py` imports reaches them too
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::ReachTests::test_a_conftest_reaches_every_test_beneath_it
+- [ ] **AC3** Five rules each have a test that fails without them: a red or unbuilt full run never becomes the base, a test file that cannot be placed keeps its story in scope, an unanswerable selection forces a full run, and CI reuse needs every test file covered
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::LaneRuleTests::test_each_rule_of_the_lane_is_pinned
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
+| 2026-12-26 | Claude (v6.9 run 1) | Groomed for the run: criteria given their tests, and the files it touches named |
