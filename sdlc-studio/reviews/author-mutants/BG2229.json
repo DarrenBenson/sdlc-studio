@@ -1,0 +1,34 @@
+{
+  "unit": "BG2229",
+  "digest": "3c6fb5ce69deeeb9 at 35c76b4b1e43",
+  "report": "sdlc-studio/.local/lane/landed/lane-v69gate/BG2229-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "only the pytest batch answer is retried",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "wanted = parallel if retry_red is None else retry_red",
+      "new": "wanted = parallel",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py::EveryVerifierFormTests::test_every_verifier_form_is_retried_alone",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a story claiming no completion is retried too",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "retry_red=_claims_completion(_story_status(path)),",
+      "new": "retry_red=True,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py::EveryVerifierFormTests::test_a_story_claiming_no_completion_is_not_retried",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "CI reuse reads no file from a vitest line",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "        files = [] if None in found else [f for named in found for f in named]",
+      "new": "        files = [] if None in found else [f for named in found for f in named if f.endswith(\".py\")]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::EveryVerifierFormTests::test_a_story_whose_lines_name_covered_files_is_referred",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

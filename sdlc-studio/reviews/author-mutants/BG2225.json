@@ -1,0 +1,34 @@
+{
+  "unit": "BG2225",
+  "digest": "d2f273718d7ff2c8 at 138aa80b31c5",
+  "report": "sdlc-studio/.local/lane/landed/lane-v69small/BG2225-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "an unreachable path reads as absent",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_memory.py",
+      "old": "        raise StoreError(f\"{path}: {exc.strerror}\") from exc\n    return True",
+      "new": "        return False\n    return True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_persona_memory_store.py::UnreachableStoreTests::test_a_folder_that_cannot_be_entered_is_named_and_no_traceback",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the digest asks exists() again",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_memory.py",
+      "old": "        out[\"absent\"] = not _present(path)\n",
+      "new": "        out[\"absent\"] = not path.exists()\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_persona_memory_store.py::UnreachableStoreTests::test_a_folder_that_cannot_be_entered_is_named_and_no_traceback",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a folder that cannot be listed reads as empty",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_memory.py",
+      "old": "        raise StoreError(f\"{mdir}: {exc.strerror}\") from exc\n",
+      "new": "        return {}\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_persona_memory_store.py::UnreachableStoreTests::test_a_folder_that_cannot_be_entered_is_named_and_no_traceback",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "unit": "BG2152",
+  "digest": "e887a658056a23d8 at 35c76b4b1e43",
+  "report": "sdlc-studio/.local/lane/landed/lane-v69gate/BG2152-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "imports are not followed past the test file",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
+      "old": "            for edge in edges:\n                item",
+      "new": "            for edge in (edges if rel == test_file else ()):\n                item",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::ReachTests::test_a_change_behind_an_intermediate_module_is_reached",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "conftest files are not roots",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
+      "old": "for n in (\"conftest.py\", \"__init__.py\")",
+      "new": "for n in (\"__init__.py\",)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::ReachTests::test_a_conftest_reaches_every_test_beneath_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unknown reach leaves the story out",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
+      "old": "        return bool(why), why\n",
+      "new": "        return False, why\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::LaneRuleTests::test_each_rule_of_the_lane_is_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a red full run becomes the base",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "and not res[\"count\"]\n                and not res.get(\"unbuilt\")",
+      "new": "\n                and not res.get(\"unbuilt\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::LaneRuleTests::test_each_rule_of_the_lane_is_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a composed or kept name piece is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
+      "old": "if not config and self._built(pieces):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::ReachTests::test_a_composed_file_name_reaches_its_data_file",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

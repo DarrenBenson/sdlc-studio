@@ -1,0 +1,43 @@
+{
+  "unit": "BG2199",
+  "digest": "777afac1c542d0d1 at bd7e7ef244f3",
+  "report": "sdlc-studio/.local/lane/landed/lane-v69rep2/BG2199-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "a link back up the chain is followed again",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "known)[0] - seen:",
+      "new": "known)[0]:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::EpicChildrenTests::test_an_epic_in_a_parent_loop_with_no_other_child_is_still_owed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an epic with nothing to judge owes nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "return clear(epic) and judged",
+      "new": "return clear(epic)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::EpicChildrenTests::test_an_epic_in_a_parent_loop_with_no_other_child_is_still_owed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a childless child epic is opened instead of judged",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "if found[1] == \"epic\" and _breakdown_child_ids(root, child, known)[0]:",
+      "new": "if found[1] == \"epic\":",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::EpicChildrenTests::test_a_childless_child_epic_a_retro_names_is_covered",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a covered child is excused only by the small-change path",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "if child not in accounted and not _small_change_accounted(root, child):",
+      "new": "if not _small_change_accounted(root, child):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::EpicChildrenTests::test_an_epic_is_owed_only_for_a_child_with_no_close",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

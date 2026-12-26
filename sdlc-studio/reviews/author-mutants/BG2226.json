@@ -1,0 +1,16 @@
+{
+  "unit": "BG2226",
+  "digest": "cdd35325ce7ef2a6 at 138aa80b31c5",
+  "report": "sdlc-studio/.local/lane/landed/lane-v69small/BG2226-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "report lines matched by their start",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_github_sync.py",
+      "old": "if not any(line.fullmatch(ln) for line in _REPORTS)]",
+      "new": "if not any(line.match(ln) for line in _REPORTS)]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_github_sync.py::ReportLineTests::test_a_report_line_is_read_whole",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

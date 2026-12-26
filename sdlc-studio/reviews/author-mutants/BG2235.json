@@ -1,0 +1,25 @@
+{
+  "unit": "BG2235",
+  "digest": "141e53b14680088c at d3a815721609",
+  "report": "sdlc-studio/.local/lane/landed/lane-v69pages/BG2235-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the corpus job leaves the boundary switch off",
+      "file": ".github/workflows/lint.yml",
+      "old": "SDLC_STUDIO_BOUNDARY_SUITE: \"1\"\n          SDLC_VERIFY_RED_DETAIL",
+      "new": "SDLC_STUDIO_BOUNDARY_SUITE: \"0\"\n          SDLC_VERIFY_RED_DETAIL",
+      "test": "tools/tests/test_boundary_marker.py::CorpusJobTests::test_the_corpus_job_sets_the_switches_the_release_gate_sets",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a verifier inherits the red-detail file",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "cwd=str(cwd), env=_verifier_env(), start_new_session=True) as proc:",
+      "new": "cwd=str(cwd), start_new_session=True) as proc:",
+      "test": "tools/tests/test_conftest_env.py::RedDetailTests::test_a_fixture_red_never_reaches_the_jobs_detail_file",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # BG2230: `sprint drive --harness` starts builders without reading the host's load
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/drive.py, .claude/skills/sdlc-studio/reference-config.md, .claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py, changelog.d/BG2230.md, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/reference-sprint.md
@@ -33,14 +33,16 @@ Read the load in `walk` before each builder start, through the same probe and se
 
 ## Root Cause
 
-_Not yet written: why this defect got through the review of the unit that shipped it, and what would have caught it._
+US1403 put the load check on `drive step`, and its criteria and tests named that command alone. The other ways `sprint drive` starts a builder were not listed, so nobody asked whether each one reads the load. A criterion written over every builder start, as this bug's is, would have caught it: its first repair missed one too, and the review found that by listing them.
 
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every way `sprint drive` starts a builder reads the host's load first: over the threshold, `drive --harness` warns under `warn`, holds the start under `wait`, and reads nothing under `off`
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py::HeadlessDriveLoadTests::test_the_headless_drive_reads_the_load_before_each_builder
+  - **Verified:** yes (2026-12-26)
 - [ ] **AC2** The configuration page names both commands that read the load
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py::HeadlessDriveLoadTests::test_the_pages_name_both_commands
+  - **Verified:** yes (2026-12-26)
 
 ## Revision History
 

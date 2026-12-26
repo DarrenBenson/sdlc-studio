@@ -1,0 +1,34 @@
+{
+  "unit": "BG2231",
+  "digest": "46d4082aa0b6e781 at d3a815721609",
+  "report": "sdlc-studio/.local/lane/landed/lane-v69pages/BG2231-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "install.sh auto does not look for grok",
+      "file": "install.sh",
+      "old": "|| command -v grok >/dev/null 2>&1 || command -v copilot",
+      "new": "|| command -v copilot",
+      "test": "tools/tests/test_install_copilot_global.py::GrokBuildDetectionTests::test_auto_finds_grok_build_by_its_command",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "install.ps1 does not look for grok",
+      "file": "install.ps1",
+      "old": " -or [bool](Get-Command grok -ErrorAction SilentlyContinue)",
+      "new": "",
+      "test": "tools/tests/test_install_copilot_global.py::GrokBuildDetectionTests::test_auto_finds_grok_build_by_its_command",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "INSTALL.md names Cursor again",
+      "file": "docs/INSTALL.md",
+      "old": "and Grok Build, so one `agents` install",
+      "new": "and Cursor, so one `agents` install",
+      "test": "tools/tests/test_install_copilot_global.py::GrokBuildDetectionTests::test_the_install_pages_name_grok_build_and_keep_the_meters_cursor",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

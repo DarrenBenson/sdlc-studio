@@ -1,0 +1,52 @@
+{
+  "unit": "BG2230",
+  "digest": "e3dea481fd23f957 at bd7e7ef244f3",
+  "report": "sdlc-studio/.local/lane/landed/lane-v69rep/BG2230-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the repair hand-out reads no load",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "unit, rounds = entry[\"unit\"], entry[\"round\"]\n    said, held = _load_lines(root)",
+      "new": "unit, rounds = entry[\"unit\"], entry[\"round\"]\n    said, held = [], False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py::DriveRepairLoadTests::test_a_withheld_repair_is_handed_out_by_the_same_step_run_again",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a re-run does not resume the withheld repair",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "if entry.get(\"stage\") == REPAIR_OWED:",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py::DriveRepairLoadTests::test_a_withheld_repair_is_handed_out_by_the_same_step_run_again",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a withheld repair no longer holds its files",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "in (\"build\", \"repair\", REPAIR_OWED)])",
+      "new": "in (\"build\", \"repair\")])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py::DriveRepairLoadTests::test_a_withheld_repair_holds_back_a_unit_sharing_its_files",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the repair warning is dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "return said + [f\"{unit}: the repair builder",
+      "new": "return [f\"{unit}: the repair builder",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py::DriveRepairLoadTests::test_warn_hands_out_the_repair_under_a_warning",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a unit never started fails a withheld drive",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "(never and not w.waiting)",
+      "new": "never",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py::HeadlessSharedFileLoadTests::test_a_unit_behind_a_withheld_one_does_not_fail_the_drive",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

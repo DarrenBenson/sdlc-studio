@@ -1,0 +1,6 @@
+UNIT: BG2225
+BRIEF: 738ae93cbdaa-3a7d71eb
+VERDICT: APPROVE
+ISSUES: [pre-existing] `persona_memory.py add` still ends in a traceback on a write it cannot make, the same at the base: a memory folder that can be read but not written (mode 500) gives PermissionError, and a plain file standing where the folder belongs gives FileExistsError (persona_memory.py:366-367). In the first the store was reached and read, in the second there is no store, so AC1 is not failed, but both want one bug
+BLOCKING: none
+RULINGS: AC1 was executed at modes 000, 600, 400, 300, 100 and 500, with a memory file that is unreadable, a symlink loop, a folder or not UTF-8, through `persona_resolve.py resolve`, `persona_memory.py` list, recall, add, learn-brief, approve-brief and approve, and `validate.py`: no traceback for a store that cannot be reached, and `resolve` names the path. At the base `resolve` ends in a traceback at 000, 600 and 400, and `add` does on the loop. The criterion's test fails at the base and passes here, and three mutants were killed. persona_resolve.py and its test are in Affects and unchanged, which is right: the fault was in persona_memory.py and the test drives the real `resolve` command. The close and the signature catch the new StoreError (sprint.py:7019, 14456), read and not run.

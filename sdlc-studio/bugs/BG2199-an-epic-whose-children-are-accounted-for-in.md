@@ -1,6 +1,6 @@
 # BG2199: An epic whose children are accounted for in different ways stays owed a close until a retro names it
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/close_owed.py, .claude/skills/sdlc-studio/scripts/tests/test_close_owed.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py, changelog.d/BG2199.md
@@ -32,8 +32,10 @@ Judge each child once by the rule `_closed_by_the_path` applies, covered, forgiv
 
 - [ ] **AC1 (invariant)** An epic is owed a close only while a child of it is open or has had no close: each child is judged once, as covered by a retro, forgiven by the baseline, ruled out, or accounted for by the small-change path, whatever the mix
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::EpicChildrenTests::test_an_epic_is_owed_only_for_a_child_with_no_close
+  - **Verified:** yes (2026-12-26)
 - [ ] **AC2** A child that is itself an epic is judged by its own children, and an epic with one child that is open or unaccounted for is still listed
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::EpicChildrenTests::test_a_child_epic_is_judged_by_its_own_children
+  - **Verified:** yes (2026-12-26)
 
 ## Revision History
 

@@ -1,0 +1,52 @@
+{
+  "unit": "BG2223",
+  "digest": "79fe0832e80bcac3 at bd7e7ef244f3",
+  "report": "sdlc-studio/.local/lane/landed/lane-v69rep2/BG2223-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the override is parsed with the parser's own errors",
+      "file": ".claude/skills/sdlc-studio/scripts/config.py",
+      "old": "_parse_override(yaml, override))",
+      "new": "_parse_cached(yaml, override))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_output_fence.py::SettingsRefusalTests::test_a_settings_file_that_cannot_be_read_is_named_and_not_quoted",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a word or a list is merged as a mapping",
+      "file": ".claude/skills/sdlc-studio/scripts/config.py",
+      "old": "if not isinstance(parsed, dict):\n        raise",
+      "new": "if False:\n        raise",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_output_fence.py::SettingsRefusalTests::test_a_settings_file_that_cannot_be_read_is_named_and_not_quoted",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a conventions refusal quotes the value",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/conventions.py",
+      "old": "raise _refused(repo_root, key, \"must be a list of strings\")",
+      "new": "raise _refused(repo_root, key, f\"must be a list of strings, got {value!r}\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_output_fence.py::SettingsRefusalTests::test_a_settings_file_that_cannot_be_read_is_named_and_not_quoted",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the rendered paths refusal quotes the value",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "f\"review.rendered_paths is set in {place}, not a list of globs - refused \"",
+      "new": "f\"review.rendered_paths is {raw!r} in {place}, not a list of globs - refused \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_output_fence.py::SettingsRefusalTests::test_a_settings_file_that_cannot_be_read_is_named_and_not_quoted",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the kind, a key of the file, is named",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/conventions.py",
+      "old": "\"must give each kind a list\")",
+      "new": "f\"must give {kind} a list\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_output_fence.py::SettingsRefusalTests::test_no_convention_refusal_quotes_the_file",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

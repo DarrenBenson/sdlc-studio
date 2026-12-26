@@ -1,6 +1,6 @@
 # BG2226: Six behaviours that v6.8's last reviews read as right have no test that fails without them
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_command_output_fence.py, .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py, .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_run.py, .claude/skills/sdlc-studio/scripts/tests/test_github_sync.py, changelog.d/BG2226.md
@@ -44,10 +44,13 @@ Give each a test that fails when it is undone.
 
 - [ ] **AC1 (invariant)** Hidden characters a command prints are written as escapes, and a brief states the rule before its first fence: each has a test that fails when it is undone
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_command_output_fence.py::LastReviewGapTests::test_hidden_characters_are_escaped_and_the_rule_comes_first
+  - **Verified:** yes (2026-12-26)
 - [ ] **AC2** The fenced check of `recut_prompt` and the search of a read-only store that holds an older answer each have a test that fails when it is undone
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::LastReviewGapTests::test_a_prompt_is_cut_again_and_an_older_answer_is_searched_past
+  - **Verified:** yes (2026-12-26)
 - [ ] **AC3** A bounded command that ends normally ends its arm, and a GitHub sync test reads the whole of the line it expects
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::LastReviewGapTests::test_a_command_that_ends_normally_ends_its_arm
+  - **Verified:** yes (2026-12-26)
 
 ## Revision History
 

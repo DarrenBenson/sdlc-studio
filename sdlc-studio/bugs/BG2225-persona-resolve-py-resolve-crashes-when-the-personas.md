@@ -1,6 +1,6 @@
 # BG2225: `persona_resolve.py` resolve crashes when the personas memory folder cannot be entered
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/persona_memory.py, .claude/skills/sdlc-studio/scripts/persona_resolve.py, .claude/skills/sdlc-studio/scripts/tests/test_persona_memory_store.py, .claude/skills/sdlc-studio/scripts/tests/test_persona_resolve.py, changelog.d/BG2225.md
@@ -34,6 +34,7 @@ Read a store that cannot be reached as one with an error, naming the path, as a 
 
 - [ ] **AC1 (invariant)** No persona command ends in a traceback for a memory store it cannot reach: the store reads as one with an error that names the path
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_persona_memory_store.py::UnreachableStoreTests::test_a_folder_that_cannot_be_entered_is_named_and_no_traceback
+  - **Verified:** yes (2026-12-26)
 
 ## Revision History
 

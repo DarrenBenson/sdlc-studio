@@ -1,0 +1,34 @@
+{
+  "unit": "BG2232",
+  "digest": "787307dfad99d1a3 at d3a815721609",
+  "report": "sdlc-studio/.local/lane/landed/lane-v69pages/BG2232-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "upgrade page drops that -t makes a jest or vitest folder blocked",
+      "file": "docs/existing-users.md",
+      "old": "line with `-t` that names a folder, or a",
+      "new": "line that names a folder, or a",
+      "test": "tools/tests/test_lean_upgrade_page_docs.py::UpgradePageTests::test_the_no_shell_rule_matches_what_the_tool_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "upgrade page drops that the bare form runs",
+      "file": "docs/existing-users.md",
+      "old": "so it runs unless it starts with `-` or `@`",
+      "new": "so it is blocked",
+      "test": "tools/tests/test_lean_upgrade_page_docs.py::UpgradePageTests::test_the_no_shell_rule_matches_what_the_tool_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "notes promise a diff for every card",
+      "file": "docs/release-notes-v6.8.0.md",
+      "old": "those two `.claude/agents` cards alone",
+      "new": "every agent card",
+      "test": "tools/tests/test_lean_upgrade_page_docs.py::UpgradePageTests::test_the_diff_is_promised_for_the_claude_cards_alone",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

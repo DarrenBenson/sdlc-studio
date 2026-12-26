@@ -1,0 +1,34 @@
+{
+  "unit": "BG2234",
+  "digest": "697db5727de81f8e at d3a815721609",
+  "report": "sdlc-studio/.local/lane/landed/lane-v69pages/BG2234-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "upgrade page drops that other stories run",
+      "file": "docs/existing-users.md",
+      "old": "`tools/tests` or the skill's own `scripts/tests`. Every other story runs, so",
+      "new": "`tools/tests` or the skill's own `scripts/tests`, so",
+      "test": "tools/tests/test_lean_upgrade_page_docs.py::ChangedOnlyClaimTests::test_each_page_states_what_6_8_0_leaves_out",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "notes lead loses its limit",
+      "file": "docs/release-notes-v6.8.0.md",
+      "old": "lines over two test folders; every other story runs)",
+      "new": "lines over two test folders)",
+      "test": "tools/tests/test_lean_upgrade_page_docs.py::ChangedOnlyClaimTests::test_each_page_states_what_6_8_0_leaves_out",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "changelog CI reuse loses its limit",
+      "file": "CHANGELOG.md",
+      "old": "`pytest` line is taken from CI.",
+      "new": "line is taken from CI.",
+      "test": "tools/tests/test_lean_upgrade_page_docs.py::ChangedOnlyClaimTests::test_each_page_limits_the_retry_and_ci_reuse_to_bare_pytest_lines",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

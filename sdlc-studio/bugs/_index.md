@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 17 |
+| Open | 16 |
 | In Progress | 0 |
-| Fixed | 1736 |
+| Fixed | 1744 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2234** |
+| **Total** | **2241** |
 
 ## All Bugs
 
@@ -451,7 +451,7 @@
 | [BG2196](BG2196-the-persona-check-passes-a-seat-card-that.md) | The persona check passes a seat card that calls a cast member by the wrong role without the word persona | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2197](BG2197-an-epic-that-a-plan-test-spec-or.md) | An epic that a plan, test spec or change request names as its Epic is owed a close for good | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2198](BG2198-a-review-brief-gives-the-wrong-source-or.md) | A review brief gives the wrong source, or an unclear one, for a small change's base commit | Fixed | Low | 2026-12-23 | 2026-12-23 |
-| [BG2199](BG2199-an-epic-whose-children-are-accounted-for-in.md) | An epic whose children are accounted for in different ways stays owed a close until a retro names it | Open | Low | 2026-12-23 | 2026-12-23 |
+| [BG2199](BG2199-an-epic-whose-children-are-accounted-for-in.md) | An epic whose children are accounted for in different ways stays owed a close until a retro names it | Fixed | Low | 2026-12-23 | 2026-12-23 |
 | [BG2200](BG2200-bg2142-did-not-converge-in-review-round-2.md) | BG2142 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-24 | 2026-12-24 |
 | [BG2201](BG2201-the-team-lead-card-test-does-not-hold.md) | The team lead card test does not hold what its Evidence section says | Fixed | Low | 2026-12-24 | 2026-12-24 |
 | [BG2202](BG2202-a-unit-written-by-hand-under-an-outside.md) | A unit written by hand under an outside request runs its shell checks | Fixed | Low | 2026-12-24 | 2026-12-24 |
@@ -477,17 +477,24 @@
 | [BG2218](BG2218-a-saved-brief-for-a-second-seat-whose.md) | A saved brief for a second seat whose role holds a hyphen or a digit is no longer found | Fixed | Low | 2026-12-24 | -- |
 | [BG2223](BG2223-a-settings-file-the-tool-cannot-read-has.md) | A settings file the tool cannot read has part of its text quoted outside a fence | Open | Low | 2026-12-25 | 2026-12-25 |
 | [BG2224](BG2224-a-linked-worktree-misses-a-stamp-seen-from.md) | A linked worktree misses a stamp seen from the main checkout when .local cannot be written | Open | Low | 2026-12-25 | 2026-12-25 |
-| [BG2225](BG2225-persona-resolve-py-resolve-crashes-when-the-personas.md) | `persona_resolve.py` resolve crashes when the personas memory folder cannot be entered | Open | Low | 2026-12-25 | 2026-12-25 |
-| [BG2226](BG2226-six-behaviours-that-v6-8-s-last-reviews.md) | Six behaviours that v6.8's last reviews read as right have no test that fails without them | Open | Low | 2026-12-25 | 2026-12-25 |
+| [BG2225](BG2225-persona-resolve-py-resolve-crashes-when-the-personas.md) | `persona_resolve.py` resolve crashes when the personas memory folder cannot be entered | Fixed | Low | 2026-12-25 | 2026-12-25 |
+| [BG2226](BG2226-six-behaviours-that-v6-8-s-last-reviews.md) | Six behaviours that v6.8's last reviews read as right have no test that fails without them | Fixed | Low | 2026-12-25 | 2026-12-25 |
 | [BG2227](BG2227-a-saved-brief-that-cannot-be-cut-again.md) | A saved brief that cannot be cut again is kept when the batch spells its unit id another way | Open | Low | 2026-12-25 | 2026-12-25 |
 | [BG2228](BG2228-the-changed-only-release-gate-saves-nothing-outside.md) | The changed-only release gate saves nothing outside this repository's own test layout | Open | Medium | 2026-12-25 | 2026-12-25 |
 | [BG2229](BG2229-the-lone-retry-of-a-red-criterion-and.md) | The lone retry of a red criterion, and CI reuse, cover only criteria written as one bare pytest line | Open | Medium | 2026-12-25 | 2026-12-25 |
-| [BG2230](BG2230-sprint-drive-harness-starts-builders-without-reading-the.md) | `sprint drive --harness` starts builders without reading the host's load | Open | Low | 2026-12-25 | 2026-12-25 |
-| [BG2231](BG2231-the-installer-s-auto-setting-does-not-find.md) | The installer's auto setting does not find Grok Build, and the install pages still call it Cursor | Open | Low | 2026-12-25 | 2026-12-25 |
-| [BG2232](BG2232-two-statements-about-upgrading-to-6-8-0.md) | Two statements about upgrading to 6.8.0 are broader than what the tools do | Open | Low | 2026-12-25 | 2026-12-25 |
+| [BG2230](BG2230-sprint-drive-harness-starts-builders-without-reading-the.md) | `sprint drive --harness` starts builders without reading the host's load | Fixed | Low | 2026-12-25 | 2026-12-25 |
+| [BG2231](BG2231-the-installer-s-auto-setting-does-not-find.md) | The installer's auto setting does not find Grok Build, and the install pages still call it Cursor | Fixed | Low | 2026-12-25 | 2026-12-25 |
+| [BG2232](BG2232-two-statements-about-upgrading-to-6-8-0.md) | Two statements about upgrading to 6.8.0 are broader than what the tools do | Fixed | Low | 2026-12-25 | 2026-12-25 |
 | [BG2233](BG2233-the-links-on-a-github-release-page-lead.md) | The links on a GitHub release page lead nowhere | Open | Low | 2026-12-25 | 2026-12-25 |
-| [BG2234](BG2234-the-6-8-0-pages-say-the-release.md) | The 6.8.0 pages say the release gate runs only what the changes reach, which is untrue for most projects | Open | Low | 2026-12-26 | 2026-12-26 |
-| [BG2235](BG2235-the-weekly-lint-run-is-red-most-weeks.md) | The weekly Lint run is red most weeks because its corpus job runs the criteria under settings no other gate uses | Open | Low | 2026-12-26 | 2026-12-26 |
+| [BG2234](BG2234-the-6-8-0-pages-say-the-release.md) | The 6.8.0 pages say the release gate runs only what the changes reach, which is untrue for most projects | Fixed | Low | 2026-12-26 | 2026-12-26 |
+| [BG2235](BG2235-the-weekly-lint-run-is-red-most-weeks.md) | The weekly Lint run is red most weeks because its corpus job runs the criteria under settings no other gate uses | Fixed | Low | 2026-12-26 | 2026-12-26 |
+| [BG2236](BG2236-the-run-cost-meter-counts-another-claude-session.md) | The run cost meter counts another Claude session's spend, and one transcript reached by two paths twice | Open | Medium | 2026-12-26 | 2026-12-26 |
+| [BG2237](BG2237-persona-memory-py-add-ends-in-a-traceback.md) | `persona_memory.py` add ends in a traceback when the memory folder cannot be written | Open | Low | 2026-12-26 | 2026-12-26 |
+| [BG2238](BG2238-a-refused-conventions-setting-ends-three-commands-in.md) | A refused conventions setting ends three commands in a traceback, and so does config.py show on an unusable settings file | Open | Low | 2026-12-26 | 2026-12-26 |
+| [BG2239](BG2239-bg2233-did-not-converge-in-review-round-2.md) | BG2233 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-26 | 2026-12-26 |
+| [BG2240](BG2240-a-repair-briefed-by-hand-is-landed-by.md) | A repair briefed by hand is landed by drive step as round 1, and no reviewer is named to resume | Open | Low | 2026-12-26 | 2026-12-26 |
+| [BG2241](BG2241-bg2223-did-not-converge-in-review-round-2.md) | BG2223 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-26 | 2026-12-26 |
+| [BG2242](BG2242-an-epic-with-a-settled-story-and-a.md) | An epic with a settled story and a child epic in an unclosed loop is not listed as owed | Open | Low | 2026-12-26 | 2026-12-26 |
 
 ## Archived Releases
 

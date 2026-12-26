@@ -1,6 +1,6 @@
 # BG2231: The installer's auto setting does not find Grok Build, and the install pages still call it Cursor
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** install.sh, install.ps1, llms.txt, docs/INSTALL.md, docs/enterprise.md, README.md, tools/tests/test_install_copilot_global.py, changelog.d/BG2231.md, tools/tests/test_lean_docs_v63.py
@@ -35,14 +35,16 @@ First check which skills folders Grok Build reads. Then detect `grok` in both in
 
 ## Root Cause
 
-_Not yet written: why this defect got through the review of the unit that shipped it, and what would have caught it._
+US1482 renamed Cursor to Grok Build in the harness table and `docs/harnesses.md`, and its criteria named those pages alone. Nothing asked where else the old name was in use, so the installers kept looking for the old command and the install pages kept the old name. A search of the shipped files for the name being retired, and an installer run with only `grok` on PATH, would have caught it.
 
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** On both installers, `auto` picks the `agents` target on a host whose only sign of a harness it serves is a `grok` command
   - **Verify:** pytest tools/tests/test_install_copilot_global.py::GrokBuildDetectionTests::test_auto_finds_grok_build_by_its_command
+  - **Verified:** yes (2026-12-26)
 - [ ] **AC2** The install pages name Grok Build where they mean the harness, and keep Cursor where they name the token meter or `--harness cursor`
   - **Verify:** pytest tools/tests/test_install_copilot_global.py::GrokBuildDetectionTests::test_the_install_pages_name_grok_build_and_keep_the_meters_cursor
+  - **Verified:** yes (2026-12-26)
 
 ## Revision History
 

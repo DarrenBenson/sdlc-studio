@@ -1,6 +1,6 @@
 # BG2232: Two statements about upgrading to 6.8.0 are broader than what the tools do
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** docs/existing-users.md, .claude/skills/sdlc-studio/reference-scripts-upgrade.md, tools/tests/test_lean_upgrade_page_docs.py, changelog.d/BG2232.md, docs/release-notes-v6.8.0.md, CHANGELOG.md
@@ -34,14 +34,16 @@ Correct both sentences in the living pages. Correct the 6.8.0 notes and changelo
 
 ## Root Cause
 
-_Not yet written: why this defect got through the review of the unit that shipped it, and what would have caught it._
+The release pages were brought up to date for BG2203, which changed what `--no-shell` blocks, and for BG2153, which widened the agent card upgrade. Each sentence was read beside its fix and not run against the tool, and the older upgrade reference was not read again. Running each stated form through `verify_ac.py run --no-shell`, and `migrate.py` over an edited card for each harness, would have caught both.
 
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** The upgrade page's account of `--no-shell` names every form the tool blocks and none it runs: a `jest` or `vitest` line that names a folder is blocked only when it has `-t`
   - **Verify:** pytest tools/tests/test_lean_upgrade_page_docs.py::UpgradePageTests::test_the_no_shell_rule_matches_what_the_tool_blocks
+  - **Verified:** yes (2026-12-26)
 - [ ] **AC2** Each page that says `migrate.py` prints a `diff` for an edited agent card says that it does so for the `.claude/agents` cards alone
   - **Verify:** pytest tools/tests/test_lean_upgrade_page_docs.py::UpgradePageTests::test_the_diff_is_promised_for_the_claude_cards_alone
+  - **Verified:** yes (2026-12-26)
 
 ## Revision History
 

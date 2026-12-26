@@ -1,6 +1,6 @@
 # BG2235: The weekly Lint run is red most weeks because its corpus job runs the criteria under settings no other gate uses
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .github/workflows/lint.yml, conftest.py, tools/tests/test_conftest_env.py, tools/tests/test_boundary_marker.py, .claude/skills/sdlc-studio/scripts/tests/boundary.py, changelog.d/BG2235.md, .claude/skills/sdlc-studio/scripts/verify_ac.py
@@ -34,8 +34,10 @@ Set the boundary switch on the corpus job's verification step, as the release ga
 
 - [ ] **AC1 (invariant)** The weekly corpus job sets each switch the release gate sets for its criteria, so a criterion that names a boundary-only test is run there and not skipped
   - **Verify:** pytest tools/tests/test_boundary_marker.py::CorpusJobTests::test_the_corpus_job_sets_the_switches_the_release_gate_sets
+  - **Verified:** yes (2026-12-26)
 - [ ] **AC2** A red that a test makes in its own fixture is not written to the file the weekly job prints
   - **Verify:** pytest tools/tests/test_conftest_env.py::RedDetailTests::test_a_fixture_red_never_reaches_the_jobs_detail_file
+  - **Verified:** yes (2026-12-26)
 
 ## Revision History
 

@@ -1,6 +1,6 @@
 # BG2234: The 6.8.0 pages say the release gate runs only what the changes reach, which is untrue for most projects
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** docs/release-notes-v6.8.0.md, docs/existing-users.md, CHANGELOG.md, tools/tests/test_lean_upgrade_page_docs.py, changelog.d/BG2234.md
@@ -35,14 +35,16 @@ Say in each page what 6.8.0 does: which stories it leaves out, that every other 
 
 ## Root Cause
 
-_Not yet written: why this defect got through the review of the unit that shipped it, and what would have caught it._
+US1468's saving was measured on this repository and on small fixtures built for it. The release pages then stated it for every project. Nobody ran the gate over a TypeScript project or an ordinary Python layout before the pages were written. One run in each, as BG2228 now has, would have shown the limit.
 
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Each page that describes the 6.8.0 changed-only release gate says which stories 6.8.0 leaves out and that every other story runs, and none says without that limit that the gate runs only what the changes reach
   - **Verify:** pytest tools/tests/test_lean_upgrade_page_docs.py::ChangedOnlyClaimTests::test_each_page_states_what_6_8_0_leaves_out
+  - **Verified:** yes (2026-12-26)
 - [ ] **AC2** Each page that says a red criterion is run again alone, or taken from CI, says that 6.8.0 does so for bare pytest lines only
   - **Verify:** pytest tools/tests/test_lean_upgrade_page_docs.py::ChangedOnlyClaimTests::test_each_page_limits_the_retry_and_ci_reuse_to_bare_pytest_lines
+  - **Verified:** yes (2026-12-26)
 
 ## Revision History
 

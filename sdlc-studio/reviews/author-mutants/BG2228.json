@@ -1,0 +1,43 @@
+{
+  "unit": "BG2228",
+  "digest": "16af415cb61dc3f6 at 35c76b4b1e43",
+  "report": "sdlc-studio/.local/lane/landed/lane-v69gate/BG2228-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the reach module answers unknown for a vitest or jest line",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
+      "old": "        found = node_line(line)\n        if found is None:",
+      "new": "        found = None\n        if found is None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ProjectLayoutTests::test_a_vitest_jest_or_flagged_pytest_story_is_scoped_by_its_imports",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a run that left nothing out is still called changed-only",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "    if not out:\n        return {**full, **extra",
+      "new": "    if not out and not run:\n        return {**full, **extra",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ProjectLayoutTests::test_a_run_that_left_nothing_out_is_recorded_as_full",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a rename hides the old name",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "(\"diff\", \"--name-only\", \"--no-renames\", base)",
+      "new": "(\"diff\", \"--name-only\", \"-M\", base)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ProjectLayoutTests::test_a_renamed_module_still_reaches_its_importer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no runner alias is followed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
+      "old": "if spec == key or spec.startswith(key.rstrip(\"/\") + \"/\")]",
+      "new": "if False]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::ReachTests::test_an_alias_given_as_a_literal_path_is_followed",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
