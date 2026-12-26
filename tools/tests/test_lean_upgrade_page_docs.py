@@ -4,8 +4,12 @@ The retired surface is US0924's one list, `retired_surface` in the skill's tests
 here rather than copied: a verb, flag, key or check id retired later is read without an edit.
 The older-project path is checked against what `migrate` itself reports on a v4-era fixture, so
 a report item the page does not explain reddens this module rather than surprising a reader.
+
+It also holds the 6.8.0 pages to what the tools do: which lines `--no-shell` blocks, which edited
+agent cards get a `diff`, and which stories a changed-only release gate leaves out.
 """
 # test-census-subject: docs/existing-users.md
+# test-selection: reaches docs/release-notes-v6.8.0.md CHANGELOG.md .claude/skills/sdlc-studio/reference-scripts-upgrade.md
 from __future__ import annotations
 
 import json
@@ -23,9 +27,15 @@ SCRIPTS = SKILL_TESTS.parent
 PAGE = REPO / "docs" / "existing-users.md"
 #: The real-project rehearsal record (US0962), which AC3's older-project path links.
 REHEARSAL = REPO / "docs" / "upgrade-rehearsal-v6.md"
+NOTES = REPO / "docs" / "release-notes-v6.8.0.md"
+CHANGELOG = REPO / "CHANGELOG.md"
+SCRIPT_REF = SCRIPTS.parent / "reference-scripts-upgrade.md"
+UPGRADE_REF = SCRIPTS.parent / "reference-upgrade.md"
 
 sys.path.insert(0, str(SKILL_TESTS))
+sys.path.insert(0, str(SCRIPTS))
 import retired_surface  # noqa: E402
+import verify_ac  # noqa: E402
 
 #: What the page's older-project path must say for each item `migrate` reports on a v4-era
 #: project, keyed by the item's `kind` (or `source` where it carries no kind).
@@ -70,6 +80,32 @@ def _rows(section: str) -> list[list[str]]:
             continue
         out.append([c.strip() for c in re.split(r"(?<!\\)\|", line.strip()[1:-1])])
     return out
+
+
+def _flat(text: str) -> str:
+    return " ".join(text.split())
+
+
+def _release_section() -> str:
+    """The CHANGELOG's 6.8.0 section."""
+    text = CHANGELOG.read_text(encoding="utf-8")
+    start = text.index("\n## [6.8.0]")
+    return text[start:text.index("\n## [6.7.0]", start)]
+
+
+def _v680_pages() -> dict[str, str]:
+    """The three pages that say what 6.8.0 changed, each cut to its 6.8.0 text."""
+    upgrade = PAGE.read_text(encoding="utf-8")
+    start = upgrade.index("### From 6.7.0 to 6.8.0")
+    return {"notes": NOTES.read_text(encoding="utf-8"),
+            "upgrade page": upgrade[start:upgrade.index("\n### ", start + 1)],
+            "changelog": _release_section()}
+
+
+def _entries(text: str) -> list[str]:
+    """Each paragraph or list item of `text`, flattened. A list item's indented continuation
+    lines stay with it."""
+    return [_flat(p) for p in re.split(r"\n\s*\n|\n(?=- |\d+\. )", text) if p.strip()]
 
 
 def _env() -> dict:
@@ -160,6 +196,137 @@ class UpgradePageTests(unittest.TestCase):
                 self.assertIn(MIGRATE_ITEM_WORDS[kind], older,
                               f"migrate reports `{kind}` on a v4-era project and the page's "
                               f"older-project path does not mention it")
+
+    def test_the_no_shell_rule_matches_what_the_tool_blocks(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            story = "# US0001: own\n\n> **Status:** Ready\n"
+            for line, blocked in NO_SHELL_LINES.items():
+                with self.subTest(line=line):
+                    why = verify_ac.refusal(story, line, cwd=d, allow_shell=False)
+                    self.assertEqual(blocked, why is not None, why)
+        pages = _v680_pages()
+        for name, rules in (("upgrade page", UPGRADE_RULE), ("notes", NOTES_RULE),
+                            ("changelog", NOTES_RULE)):
+            text = _flat(pages[name])
+            for rule in rules:
+                with self.subTest(page=name, rule=rule):
+                    self.assertIn(rule, text)
+            with self.subTest(page=name):
+                self.assertNotIn("but for `go`, names a folder", text)
+                self.assertNotIn("`jest` or `vitest` line that names a folder is blocked", text)
+
+    def test_the_diff_is_promised_for_the_claude_cards_alone(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            report = _migrate_edited_cards(Path(d))
+        named = {i["path"]: i for i in report["needs_human"] if "agents/" in str(i.get("path"))}
+        self.assertEqual({".claude/agents/sdlc-builder.md", ".codex/agents/sdlc-builder.toml"},
+                         set(named))
+        self.assertIn("diff -u", json.dumps(named[".claude/agents/sdlc-builder.md"]))
+        self.assertNotIn("diff -u", json.dumps(named[".codex/agents/sdlc-builder.toml"]))
+        for page, words in DIFF_PAGES.items():
+            with self.subTest(page=page.name):
+                self.assertIn(words, _flat(page.read_text(encoding="utf-8")))
+
+
+#: Verify lines an unstamped story may carry, and whether `--no-shell` blocks each.
+NO_SHELL_LINES = {
+    "vitest tests": False, "jest tests": False, "vitest tests --silent": False,
+    "jest --ci": True, "vitest @tests": True,
+    'vitest tests -t "name"': True, "jest tests --testNamePattern name": True,
+    'vitest a.test.ts -t "name"': False, "jest a.test.ts --ci -t name": True,
+    'vitest a.test.ts -t "-name"': True,
+    "pytest tests": True, "pytest -k name": True, "pytest test_a.py -x": True,
+    "pytest test_a.py -q -rfEs --verbosity=-1 -k name": False,
+    "go ./pkg": False, "go ./pkg -run Name": False, "go ./pkg -v": True, "go ./pkg -q": True,
+    "grep x notes.txt": False, "grep x ../notes.txt": True, "file ../notes.txt": True,
+    "grep x **/a/**": True,
+}
+
+#: What the upgrade page says of them.
+UPGRADE_RULE = (
+    "A `jest` or `vitest` line with no `-t` or `--testNamePattern` is different: it is read "
+    "whole as a test name, so it runs unless it starts with `-` or `@`.",
+    "a `pytest` line naming a folder or no test file",
+    "a `jest` or `vitest` line with `-t` that names a folder",
+    "a `pytest` or `go` line, or a `jest` or `vitest` line with `-t`, that carries an option "
+    "other than the one naming the test (a `pytest` line may also carry `-q`, `-rfEs` and "
+    "`--verbosity=-1`)",
+    "or a test name that starts with `-` or `@`",
+    "A `grep` or `file` line, in a stamped story or under `--no-shell`, reads inside the "
+    "project alone, with one `**` at most.",
+)
+
+#: What the notes and the changelog say of them.
+NOTES_RULE = (
+    "a `pytest` line that names a folder or no test file",
+    "a `jest` or `vitest` line with `-t` that names a folder",
+    "A `jest` or `vitest` line with no `-t` is read whole as a test name, so it runs unless it "
+    "starts with `-` or `@`.",
+)
+
+#: Each page that promises a `diff` for an edited card, and the words that keep it to
+#: `.claude/agents`.
+DIFF_PAGES = {
+    NOTES: "It prints a `diff` for those two `.claude/agents` cards alone",
+    PAGE: "an edited one is named with no `diff`",
+    SCRIPT_REF: "an edited `.claude/agents` card -> a `diff`, an edited card of another "
+                "harness -> move it aside and run again",
+    UPGRADE_REF: "a `.claude/agents` one with the `diff` to run",
+    CHANGELOG: "except that an edited one is named without a `diff`",
+}
+
+
+class ChangedOnlyClaimTests(unittest.TestCase):
+    """BG2234: what the 6.8.0 pages say its changed-only gate, lone retry and CI reuse cover."""
+
+    LIMIT = ("every `Verify` line is a bare `pytest` line",
+             "`tools/tests` or the skill's own `scripts/tests`",
+             "Every other story runs, so a vitest, jest or Playwright project, or a Python "
+             "project with its tests elsewhere, saves nothing")
+
+    def test_each_page_states_what_6_8_0_leaves_out(self) -> None:
+        for name, text in _v680_pages().items():
+            with self.subTest(page=name):
+                for words in self.LIMIT:
+                    self.assertIn(words, _flat(text))
+            for entry in _entries(text):
+                if re.search(r"(?i)\b(changes|changed files?)( do not)? reach", entry):
+                    with self.subTest(page=name, entry=entry[:70]):
+                        self.assertRegex(entry, r"(?i)every other story runs")
+
+    def test_each_page_limits_the_retry_and_ci_reuse_to_bare_pytest_lines(self) -> None:
+        said = re.compile(r"(?i)run again (on its own|alone)|re-runs a criterion|"
+                          r"from a green CI|green CI run covers")
+        found = []
+        for name, text in _v680_pages().items():
+            for entry in _entries(text):
+                if said.search(entry):
+                    found.append(name)
+                    with self.subTest(page=name, entry=entry[:70]):
+                        self.assertRegex(entry, r"6\.8\.0[^.]*bare `pytest` line")
+        self.assertEqual({"notes", "changelog"}, set(found))
+        self.assertGreaterEqual(found.count("changelog"), 2, "US1470 and US1471 are both read")
+
+
+def _migrate_edited_cards(root: Path) -> dict:
+    """A project listing `codex`, its Claude and Codex builder cards edited, and `migrate`'s
+    dry-run report on it."""
+    def run(script: str, *args: str) -> str:
+        r = subprocess.run([sys.executable, "-B", str(SCRIPTS / script), "--root", str(root),
+                            *args],
+                           capture_output=True, text=True, timeout=300, check=False, env=_env())
+        assert r.returncode == 0, r.stdout + r.stderr
+        return r.stdout
+
+    run("init.py", "run")
+    cfg = root / "sdlc-studio" / ".config.yaml"
+    cfg.write_text(cfg.read_text(encoding="utf-8") + "\nagents:\n  harnesses: [codex]\n",
+                   encoding="utf-8")
+    run("init.py", "run")
+    for rel in (".claude/agents/sdlc-builder.md", ".codex/agents/sdlc-builder.toml"):
+        card = root / rel
+        card.write_text(card.read_text(encoding="utf-8") + "# mine\n", encoding="utf-8")
+    return json.loads(run("migrate.py", "--format", "json"))
 
 
 def _migrate_v4_fixture(root: Path) -> dict:

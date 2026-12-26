@@ -22,6 +22,8 @@ import tempfile
 import textwrap
 import unittest
 
+import yaml
+
 REPO = pathlib.Path(__file__).resolve().parents[2]
 TESTS = REPO / ".claude/skills/sdlc-studio/scripts/tests"
 MARKER = "SDLC_STUDIO_BOUNDARY_SUITE"
@@ -266,6 +268,26 @@ MARKED_RED = textwrap.dedent('''
 ''').lstrip()
 
 SENTINEL = "MARKED-TEST-EXECUTED-c41d02"
+
+
+class CorpusJobTests(unittest.TestCase):
+    """BG2235: the weekly corpus job runs the criteria the release gate runs, so it runs them
+    under the release gate's switches. A criterion naming a `boundary_only` test skips without
+    one, and the corpus lane reads a skip as red."""
+
+    def test_the_corpus_job_sets_the_switches_the_release_gate_sets(self) -> None:
+        gate = (REPO / "tools" / "remote-gate.sh").read_text(encoding="utf-8")
+        found = re.search(r"(?m)^BOUNDARY_SWITCHES=\(([^)]*)\)", gate)
+        self.assertTrue(found, "remote-gate.sh no longer declares BOUNDARY_SWITCHES")
+        switches = found.group(1).split()
+        self.assertIn(MARKER, switches, "the premise: the boundary marker is one of them")
+        job = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["corpus-verify"]
+        steps = [s for s in job["steps"] if "verify-corpus.sh" in str(s.get("run", ""))]
+        self.assertEqual(1, len(steps), "the corpus job's verification step moved")
+        env = {**job.get("env", {}), **steps[0].get("env", {})}
+        for switch in switches:
+            with self.subTest(switch=switch):
+                self.assertEqual("1", str(env.get(switch)))
 
 
 class MarkerPromiseTests(unittest.TestCase):

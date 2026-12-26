@@ -1,3 +1,4 @@
+# test-selection: reaches tools/release_body.py .github/workflows/release.yml
 """BG0575: the release assets, and the verified install that consumes them.
 
 README and the website offer `SDLC_STUDIO_REQUIRE_CHECKSUM=1` with a pinned tag as the path for a
@@ -32,6 +33,8 @@ import unittest
 import zipfile
 from pathlib import Path
 
+import yaml
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import release_assets  # noqa: E402
@@ -47,6 +50,9 @@ ARCHIVE_URL = f"{BASE}/archive/refs/tags/{TAG}.tar.gz"
 #: install.sh passes, and reports an HTTP status the way real curl does under `-w`.
 #: `HTTP_STATUS` lets a test say which status a given URL should answer with, so the difference
 #: between 404 (absent, fall back) and 503 (a fault, refuse) is exercised rather than assumed.
+WORKFLOW = REPO / ".github" / "workflows" / "release.yml"
+BASH = shutil.which("bash") or "/bin/bash"
+
 CURL_STUB = r"""#!/usr/bin/env bash
 url=""; dest=""; want_code=0
 while [[ $# -gt 0 ]]; do
@@ -383,6 +389,144 @@ class WgetBranch(unittest.TestCase):
             'd=$(mktemp -d); download_to "http://x/a.tar.gz" "$d/f"; echo "RC=$?"',
             WGET_STATUS=503, WGET_RC=8)
         self.assertIn("RC=1", proc.stdout, proc.stdout + proc.stderr)
+
+
+#: The workflow's two steps that decide what a release page says, run as the release runs them.
+PIN_STEP = "Pin the release notes' links to the tag"
+PUBLISH_STEP = "Publish the Release with its assets"
+SLUG = "owner/name"
+AT = f"https://github.com/{SLUG}"
+
+#: A stub `gh`: no Release exists yet, and a create copies the body it was handed.
+GH_BODY_STUB = r"""#!/usr/bin/env bash
+if [[ "$1 $2" == "release view" ]]; then exit 1; fi
+while [[ $# -gt 0 ]]; do
+  if [[ "$1" == --notes-file ]]; then cp "$2" "$BODY_OUT"; fi
+  shift
+done
+"""
+
+#: The files the fixture tag holds beside its notes.
+TAGGED = {
+    "CHANGELOG.md": "# Log\n\n## [9.9.9] - 2030-01-02\n",
+    "docs/other page.md": "# Other\n",
+    "docs/other.md": ("# Other\n\n## A `code` [linked](x.md) heading\n\n## Twice\n\n## Twice\n\n"
+                      "```text\n## Fenced\n```\n"),
+    "docs/shot.png": "png\n",
+    "src/tool.py": "x = 1\n",
+}
+
+#: Each relative link form as the notes write it, and what the published body must say.
+RELATIVE = (
+    ("[a](other.md)", f"[a]({AT}/blob/{TAG}/docs/other.md)"),
+    ("[b](../CHANGELOG.md#999---2030-01-02)",
+     f"[b]({AT}/blob/{TAG}/CHANGELOG.md#999---2030-01-02)"),
+    ("[c](other.md#a-code-linked-heading)",
+     f"[c]({AT}/blob/{TAG}/docs/other.md#a-code-linked-heading)"),
+    ("[d](other.md#twice-1)", f"[d]({AT}/blob/{TAG}/docs/other.md#twice-1)"),
+    ("[`e`\nwrapped](../src/tool.py#L1)", f"[`e`\nwrapped]({AT}/blob/{TAG}/src/tool.py#L1)"),
+    ("[f](<other%20page.md> \"title\")", f"[f](<{AT}/blob/{TAG}/docs/other%20page.md> \"title\")"),
+    ("![g](shot.png)", f"![g]({AT}/raw/{TAG}/docs/shot.png)"),
+    ("[h](../src/)", f"[h]({AT}/tree/{TAG}/src)"),
+    ("[i](/src/tool.py)", f"[i]({AT}/blob/{TAG}/src/tool.py)"),
+    ("[j](#notes)", f"[j]({AT}/blob/{TAG}/docs/release-notes-{TAG}.md#notes)"),
+    ("[k]: other.md", f"[k]: {AT}/blob/{TAG}/docs/other.md"),
+    ('<a href="other.md">l</a>', f'<a href="{AT}/blob/{TAG}/docs/other.md">l</a>'),
+)
+#: What must reach the page as written.
+AS_WRITTEN = ("[m](https://example.invalid/x.md)", "[n](mailto:someone@example.invalid)",
+              "[o](//example.invalid/y)", "`[p](nowhere.md)`",
+              "```text\n[q](nowhere.md)\n```")
+
+
+def _step(name: str) -> dict:
+    steps = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["publish"]["steps"]
+    matches = [s for s in steps if s.get("name") == name]
+    if len(matches) != 1:
+        raise AssertionError(f"expected one step named {name!r}, found {len(matches)}")
+    return matches[0]
+
+
+def _release(root: Path, notes: str, after_tag: dict | None = None):
+    """Tag a fixture holding `notes`, run the pin step and then, only if it passed (as Actions
+    does), the publish step. Returns (pin step result, published body or None)."""
+    work, bindir, out = root / "work", root / "bin", root / "body.md"
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    files = {**TAGGED, f"docs/release-notes-{TAG}.md": notes,
+             "tools/release_body.py": (REPO / "tools" / "release_body.py").read_text("utf-8")}
+    for rel, text in files.items():
+        (work / rel).parent.mkdir(parents=True, exist_ok=True)
+        (work / rel).write_text(text, encoding="utf-8")
+    for argv in (("init", "-q"), ("add", "-A"),
+                 ("-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c",
+                  "commit.gpgsign=false", "commit", "-qm", "fixture"),
+                 ("-c", "tag.gpgsign=false", "tag", TAG)):
+        subprocess.run(["git", "-c", "core.hooksPath=/dev/null", *argv], cwd=work, env=env,
+                       check=True, capture_output=True)
+    for rel, text in (after_tag or {}).items():
+        (work / rel).write_text(text, encoding="utf-8")
+    (work / "dist").mkdir()
+    (work / "dist" / "asset").write_bytes(b"asset")
+    bindir.mkdir()
+    (bindir / "gh").write_text(GH_BODY_STUB, encoding="utf-8")
+    (bindir / "gh").chmod(0o755)
+    env.update(PATH=f"{bindir}{os.pathsep}{env['PATH']}", BODY_OUT=str(out), REPO=SLUG,
+               GH_TOKEN="stub")
+
+    def run(name: str):
+        script = _step(name)["run"].replace("${{ steps.tag.outputs.tag }}", TAG)
+        return subprocess.run([BASH, "-c", script], cwd=work, env=env, capture_output=True,
+                              text=True, timeout=60)
+
+    pin = run(PIN_STEP)
+    if pin.returncode == 0:
+        published = run(PUBLISH_STEP)
+        if published.returncode != 0:
+            raise AssertionError(published.stderr)
+    return pin, out.read_text(encoding="utf-8") if out.exists() else None
+
+
+class ReleaseBodyLinkTests(unittest.TestCase):
+    """BG2233: the notes are written from `docs/`, and GitHub reads a release body from the
+    repository root."""
+
+    def test_every_relative_link_is_pinned_to_the_tag(self) -> None:
+        notes = "# Notes\n\n" + "\n\n".join([w for w, _ in RELATIVE] + list(AS_WRITTEN)) + "\n"
+        want = "# Notes\n\n" + "\n\n".join([p for _, p in RELATIVE] + list(AS_WRITTEN)) + "\n"
+        with tempfile.TemporaryDirectory() as d:
+            pin, body = _release(Path(d), notes)
+        self.assertEqual(pin.returncode, 0, pin.stderr)
+        self.assertEqual(body, want)
+        names = [s.get("name") for s in yaml.safe_load(
+            WORKFLOW.read_text(encoding="utf-8"))["jobs"]["publish"]["steps"]]
+        self.assertLess(names.index(PIN_STEP), names.index(PUBLISH_STEP))
+
+    def test_a_link_to_a_file_or_heading_the_tag_lacks_stops_the_publish(self) -> None:
+        cases = {
+            "no such file": ("[a](missing.md)", None),
+            "no such heading": ("[a](other.md#nothing)", None),
+            "a heading only inside a fence": ("[a](other.md#fenced)", None),
+            "a third of two": ("[a](other.md#twice-2)", None),
+            "outside the repository": ("[a](../../x.md)", None),
+            "a heading of a folder": ("[a](../src#x)", None),
+            "an empty target": ("[a]()", None),
+            "a file written after the tag": ("[a](late.md)", {"docs/late.md": "# Late\n"}),
+            "a heading written after the tag": (
+                "[a](other.md#late)", {"docs/other.md": "## Late\n"}),
+        }
+        for name, (link, after) in cases.items():
+            with self.subTest(case=name), tempfile.TemporaryDirectory() as d:
+                pin, body = _release(Path(d), f"# Notes\n\n{link}\n", after)
+                self.assertEqual(pin.returncode, 1, pin.stderr)
+                self.assertIn("release notes link:", pin.stderr)
+                self.assertIsNone(body, "a body was published past the refusal")
+        step = _step(PIN_STEP)
+        self.assertNotIn("continue-on-error", step)
+        self.assertNotIn("if", _step(PUBLISH_STEP), "the publish step runs whatever failed")
+        with tempfile.TemporaryDirectory() as d:        # the control: a good link publishes
+            pin, body = _release(Path(d), "# Notes\n\n[a](other.md#twice)\n")
+        self.assertEqual(pin.returncode, 0, pin.stderr)
+        self.assertIn(f"{AT}/blob/{TAG}/docs/other.md#twice", body)
 
 
 if __name__ == "__main__":

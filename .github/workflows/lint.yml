@@ -484,6 +484,10 @@ jobs:
         id: verify
         env:
           SDLC_VERIFY_TIMEOUT: 450
+          # The switch the release gate sets for its criteria (`BOUNDARY_SWITCHES` in
+          # tools/remote-gate.sh). Without it a criterion naming a `boundary_only` test skips,
+          # which this lane reads as red.
+          SDLC_STUDIO_BOUNDARY_SUITE: "1"
           SDLC_VERIFY_RED_DETAIL: ${{ runner.temp }}/corpus-red-detail.log
         run: bash tools/verify-corpus.sh full
 

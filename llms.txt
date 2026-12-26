@@ -4,7 +4,7 @@
 > development lifecycle - PRD, epics, stories with executable acceptance criteria,
 > implementation, testing, verification, reconciliation - with deterministic gates that hold the
 > agent to what the files actually say, and people in the lead on intent and sign-off. Installs
-> into Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot and opencode, and meters a run's
+> into Claude Code, Codex, Gemini CLI, GitHub Copilot, Grok Build and opencode, and meters a run's
 > token cost on Claude Code, Codex, Copilot CLI, Cursor and opencode; invoked as
 > /sdlc-studio [type] [action] or model-invoked from plain language.
 

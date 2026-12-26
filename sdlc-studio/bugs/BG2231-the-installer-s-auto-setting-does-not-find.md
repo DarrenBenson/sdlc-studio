@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** install.sh, install.ps1, llms.txt, docs/INSTALL.md, docs/enterprise.md, README.md, tools/tests/test_install_copilot_global.py, changelog.d/BG2231.md
+> **Affects:** install.sh, install.ps1, llms.txt, docs/INSTALL.md, docs/enterprise.md, README.md, tools/tests/test_install_copilot_global.py, changelog.d/BG2231.md, tools/tests/test_lean_docs_v63.py
 > **Origin:** gap (US1482)
 > **Escaped:** yes
 > **Shipped-in:** v6.8.0

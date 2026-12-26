@@ -2,9 +2,12 @@
 
 CI's corpus-verify step exports `SDLC_VERIFY_RED_DETAIL` in the environment that starts the test
 session, so every Done fixture story a test verified red wrote a block there. These tests start a
-nested session with the variable set, as CI does, and ask what a test inside it sees.
+nested session with the variable set, as CI does, and ask what a test inside it sees. A test
+run outside pytest loads no conftest, so `verify_ac` keeps the variable from the verifiers it
+runs, which the last test asks through the CLI.
 """
 # test-census-subject: conftest.py
+# test-selection: reaches .claude/skills/sdlc-studio/scripts/verify_ac.py
 from __future__ import annotations
 
 import os
@@ -15,6 +18,7 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+VERIFY_AC = REPO / ".claude" / "skills" / "sdlc-studio" / "scripts" / "verify_ac.py"
 VAR = "SDLC_VERIFY_RED_DETAIL"
 
 PROBE = '''
@@ -86,6 +90,37 @@ class RedDetailTests(unittest.TestCase):
                                  env=_env(PROBE_DIR=str(probe)), capture_output=True, text=True,
                                  timeout=120, check=False)
         self.assertIn("AFTER=kept", run.stdout, run.stdout + run.stderr)
+
+
+    def test_a_fixture_red_never_reaches_the_jobs_detail_file(self) -> None:
+        """BG2235. A criterion run as a shell line, as `python -m unittest` is, loads no root
+        conftest, so a test it runs that verifies a failing fixture of its own wrote that red to
+        the job's file. The outer red, the run's own, is the control."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            detail = root / "detail.txt"
+            _story(root / "fixture", "US0001", "shell exit 1")
+            _story(root / "outer", "US0002",
+                   f"shell {sys.executable} -B {VERIFY_AC} run --root ../fixture --story "
+                   f"../fixture/sdlc-studio/stories/US0001-x.md; exit 3")
+            run = subprocess.run(
+                [sys.executable, "-B", str(VERIFY_AC), "run", "--root", str(root / "outer"),
+                 "--story", str(root / "outer" / "sdlc-studio" / "stories" / "US0002-x.md")],
+                cwd=root / "outer", env=_env(**{VAR: str(detail)}), capture_output=True,
+                text=True, timeout=120, check=False)
+            self.assertNotEqual(0, run.returncode, run.stdout + run.stderr)
+            said = detail.read_text(encoding="utf-8")
+            reds = [ln.split(" - ")[0] for ln in said.splitlines() if ln.startswith("red: ")]
+            self.assertEqual(["red: US0002::AC1"], reds, said)
+            self.assertIn("US0001", said, "the fixture was verified, so it had a red to write")
+
+
+def _story(project: Path, sid: str, verify: str) -> None:
+    """A Done story, so a red of it is one the detail file records."""
+    path = project / "sdlc-studio" / "stories" / f"{sid}-x.md"
+    path.parent.mkdir(parents=True)
+    path.write_text(f"# {sid}: x\n\n> **Status:** Done\n\n## Acceptance Criteria\n\n"
+                    f"- **AC1:** x\n  - **Verify:** {verify}\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

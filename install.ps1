@@ -57,7 +57,7 @@ Usage:
 Options:
     -Target LIST    Comma-separated tools: claude,codex,gemini,opencode,
                     copilot,agents (generic .agents/skills - read by Codex,
-                    Gemini, Copilot, Cursor) or "all" or "auto". Default: claude
+                    Gemini, Copilot, Grok Build) or "all" or "auto". Default: claude
     -Global         Per-user skills dir (default)
     -Local          Current project's skills dir
     -Uninstall      Remove SDLC Studio from the resolved target dirs
@@ -103,7 +103,7 @@ Native alternatives (sdlc-studio is a standard skill):
             # gh and a .github folder are repo signals, so they count only for a -Local install: a
             # global one must not be steered by the directory it happens to run from.
             'copilot'  { [bool](Get-Command copilot  -ErrorAction SilentlyContinue) -or (Test-Path (Join-Path $HOME '.copilot')) -or ($Scope -eq 'local' -and ([bool](Get-Command gh -ErrorAction SilentlyContinue) -or (Test-Path '.github'))) }
-            'agents'   { (Test-Path (Join-Path $HOME '.agents')) -or [bool](Get-Command codex -ErrorAction SilentlyContinue) -or [bool](Get-Command cursor -ErrorAction SilentlyContinue) }
+            'agents'   { (Test-Path (Join-Path $HOME '.agents')) -or [bool](Get-Command codex -ErrorAction SilentlyContinue) -or [bool](Get-Command cursor -ErrorAction SilentlyContinue) -or [bool](Get-Command grok -ErrorAction SilentlyContinue) }
             default    { $false }
         }
     }
@@ -193,7 +193,7 @@ Native alternatives (sdlc-studio is a standard skill):
             'gemini'   { 'Gemini CLI: run /skills to confirm discovery; then it is used automatically.' }
             'opencode' { 'opencode: discovered automatically via the skill tool.' }
             'copilot'  { 'Copilot: Copilot CLI reads ~/.agents/skills, and .github/skills in a repo; run `copilot skill list` to confirm, then invoke from chat.' }
-            'agents'   { 'Generic .agents/skills: read by Codex, Gemini CLI, Copilot, and Cursor (Claude Code does NOT read it).' }
+            'agents'   { 'Generic .agents/skills: read by Codex, Gemini CLI, Copilot, and Grok Build (Claude Code does NOT read it).' }
         }
     }
 

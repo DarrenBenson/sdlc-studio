@@ -205,7 +205,7 @@ class DocsV63Tests(unittest.TestCase):
                               if ln.startswith(">")))
         installs = re.search(r"Installs into (.*?)(?:, and meters|;)", llms)
         self.assertIsNotNone(installs, "llms.txt names no harness it installs into")
-        self.assertIn("Cursor", installs.group(1))
+        self.assertIn("Grok Build", installs.group(1))   # the harness, formerly Cursor
         meters = re.search(r"meters a run's token cost on (.*?);", llms)
         self.assertIsNotNone(meters, "llms.txt names no harness it meters")
         for name in ("Claude Code", "Codex", "Copilot CLI", "opencode", "Cursor"):

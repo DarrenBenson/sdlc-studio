@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .github/workflows/release.yml, tools/tests/test_release_assets.py, changelog.d/BG2233.md
+> **Affects:** .github/workflows/release.yml, tools/tests/test_release_assets.py, changelog.d/BG2233.md, tools/release_body.py
 > **Origin:** pre-existing (before v6.7.0)
 > **Escaped:** yes
 > **Shipped-in:** v6.8.0

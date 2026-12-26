@@ -18,7 +18,8 @@ and CI - the runs whose own command sets the marker - and is deferred only in th
 selected run. The pre-push hook sets it on both of its gate invocations, so the `full-suite` lane
 (and at a tag `module-alone`'s per-module interpreters) execute every marked test at the push and
 release boundaries; CI sets it
-on its suite commands. Nothing on a sprint close sets it, so a close is not one of those runs.
+on its suite commands and on the weekly corpus job's verification step, whose criteria may name a
+marked test. Nothing on a sprint close sets it, so a close is not one of those runs.
 Nothing here reduces what is ever executed; it moves when. A guard that quietly stopped running
 would be the very defect this repository files bugs about, so `test_boundary_marker.py` asserts
 that the marked set is non-empty, that the runs named here are exactly the ones a live command
@@ -38,7 +39,8 @@ from __future__ import annotations
 import os
 import unittest
 
-#: Set by the pre-push hook's two gate invocations and by CI's suite commands. Absent in the
+#: Set by the pre-push hook's two gate invocations, by CI's suite commands and by CI's weekly
+#: corpus job. Absent in the
 #: per-commit gate's selected run.
 BOUNDARY_ENV = "SDLC_STUDIO_BOUNDARY_SUITE"
 

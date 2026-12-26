@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .github/workflows/lint.yml, conftest.py, tools/tests/test_conftest_env.py, tools/tests/test_boundary_marker.py, .claude/skills/sdlc-studio/scripts/tests/boundary.py, changelog.d/BG2235.md
+> **Affects:** .github/workflows/lint.yml, conftest.py, tools/tests/test_conftest_env.py, tools/tests/test_boundary_marker.py, .claude/skills/sdlc-studio/scripts/tests/boundary.py, changelog.d/BG2235.md, .claude/skills/sdlc-studio/scripts/verify_ac.py
 > **Origin:** pre-existing (before 2026-09)
 > **Evidence:** GitHub Actions logs of the scheduled Lint runs, read 2026-12-26
 > **Distinct-from:** BG2117, BG1578, BG1731, BG1799, BG1518

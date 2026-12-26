@@ -12,7 +12,7 @@ the agent does the work in between. For how one run's record reads at a change b
 SDLC Studio is an Agent Skill: a folder of markdown instructions and standard-library Python
 scripts that runs inside the coding agent your organisation already approves. The installer
 copies it into the skills directory each supported tool reads: Claude Code, OpenAI Codex,
-Gemini CLI, opencode, GitHub Copilot, and Cursor through the shared `.agents/skills` directory
+Gemini CLI, opencode, GitHub Copilot, and Grok Build through the shared `.agents/skills` directory
 ([where each tool reads skills](INSTALL.md#where-each-tool-reads-skills)).
 
 The skill never calls a model API. Every model call is your harness's own, on the models it

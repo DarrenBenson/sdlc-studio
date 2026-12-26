@@ -78,7 +78,7 @@ Targets (global / local skills directory):
     agents     ~/.agents/skills            .agents/skills
 
 The generic .agents/skills directory is read by Codex, Gemini CLI,
-Copilot CLI, and Cursor - one "agents" install serves all four. Claude Code
+Copilot CLI, and Grok Build - one "agents" install serves all four. Claude Code
 does not read it; keep the claude target for Claude Code. (codex, copilot
 and agents resolve to the same directory globally; it is installed once.)
 
@@ -169,7 +169,7 @@ is_detected() {
         copilot)  command -v copilot >/dev/null 2>&1 || [[ -d "$HOME/.copilot" ]] \
                       || { [[ "$INSTALL_MODE" == local ]] && { command -v gh >/dev/null 2>&1 || [[ -d ".github" ]]; }; } ;;
         agents)   [[ -d "$HOME/.agents" ]] || command -v codex >/dev/null 2>&1 || command -v cursor >/dev/null 2>&1 \
-                      || command -v copilot >/dev/null 2>&1 ;;
+                      || command -v grok >/dev/null 2>&1 || command -v copilot >/dev/null 2>&1 ;;
         *) return 1 ;;
     esac
 }
@@ -182,7 +182,7 @@ invoke_note() {
         gemini)   echo "Gemini CLI: run /skills to confirm it is discovered; then it is used automatically." ;;
         opencode) echo "opencode: discovered automatically via the skill tool." ;;
         copilot)  echo "Copilot: Copilot CLI reads ~/.agents/skills, and .github/skills in a repo; run \`copilot skill list\` to confirm, then invoke from chat." ;;
-        agents)   echo "Generic .agents/skills: read by Codex, Gemini CLI, Copilot, and Cursor (one copy serves all four; Claude Code does NOT read it)." ;;
+        agents)   echo "Generic .agents/skills: read by Codex, Gemini CLI, Copilot, and Grok Build (one copy serves all four; Claude Code does NOT read it)." ;;
     esac
 }
 
@@ -209,20 +209,21 @@ tool_name() {
         gemini)   echo "Gemini CLI" ;;
         opencode) echo "opencode" ;;
         copilot)  echo "Copilot CLI" ;;
-        agents)   echo "Cursor" ;;
+        agents)   echo "Grok Build" ;;
     esac
 }
 
 # Is the tool itself on this host? Stricter than is_detected, which serves --target auto: a shared
 # folder (~/.agents) or a repo signal (gh, .github) is no evidence of a tool, and the hint below
-# must not name one the host lacks. Cursor is what the agents target stands for here.
+# must not name one the host lacks. Grok Build is what the agents target stands for here, found by
+# its own command, `grok`, or by `cursor`.
 tool_present() {
     case "$1" in
         codex)    command -v codex >/dev/null 2>&1 || [[ -d "$HOME/.codex" ]] ;;
         gemini)   command -v gemini >/dev/null 2>&1 || [[ -d "$HOME/.gemini" ]] ;;
         opencode) command -v opencode >/dev/null 2>&1 || [[ -d "$HOME/.config/opencode" ]] ;;
         copilot)  command -v copilot >/dev/null 2>&1 || [[ -d "$HOME/.copilot" ]] ;;
-        agents)   command -v cursor >/dev/null 2>&1 ;;
+        agents)   command -v grok >/dev/null 2>&1 || command -v cursor >/dev/null 2>&1 ;;
         *) return 1 ;;
     esac
 }
@@ -230,7 +231,7 @@ tool_present() {
 # Every skills folder each tool reads, one per line: its personal folders for a global install,
 # its project folders for a --local one. Wider than target_dir, which names the one folder this
 # installer writes. Sources: `copilot skill --help` (Copilot CLI 1.0.71); the skills docs of
-# opencode, Gemini CLI, Codex and Cursor (Cursor stands for the agents target).
+# opencode, Gemini CLI, Codex and Cursor (Cursor's folders are the agents target's).
 read_dirs() {
     case "$1:$2" in
         claude:global)   printf '%s\n' "$HOME/.claude/skills" ;;

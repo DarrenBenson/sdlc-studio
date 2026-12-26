@@ -27,7 +27,7 @@ BASH = shutil.which("bash") or "/bin/bash"
 # What install.sh calls, and nothing that names a coding agent.
 UTILITIES = ("bash", "sh", "cp", "mv", "rm", "mkdir", "grep", "sed", "tr", "sort", "head",
              "awk", "find", "mktemp", "cat", "tar", "curl", "sha256sum", "dirname", "env")
-AGENT_CLIS = ("gh", "copilot", "codex", "cursor", "claude", "gemini", "opencode")
+AGENT_CLIS = ("gh", "copilot", "codex", "cursor", "claude", "gemini", "opencode", "grok")
 
 
 def curated_path(root: Path, stubs: tuple[str, ...] = ()) -> str:
@@ -433,6 +433,72 @@ class CopilotDetectionTests(unittest.TestCase):
                            if ln.split()[:1] == ["copilot"])
                 rows[mode] = row.split()[-1]
             self.assertEqual(rows, {"--global": "no", "--local": "yes"})
+
+
+class GrokBuildDetectionTests(unittest.TestCase):
+    """BG2231: Grok Build's command is `grok` (https://docs.grok.com/build/overview.md), and it
+    reads `~/.agents/skills`, the folder the `agents` target writes."""
+
+    def _auto_targets(self, *stubs: str) -> list[str]:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            proc = run_install(root, curated_path(root, stubs), "--target", "auto", "--dry-run",
+                               "--no-sweep")
+            lines = [ln for ln in proc.stdout.splitlines() if "Targets:" in ln]
+            return lines[0].split("Targets:")[1].split() if lines else []
+
+    def test_auto_finds_grok_build_by_its_command(self) -> None:
+        self.assertEqual(self._auto_targets("grok"), ["agents"])
+        self.assertEqual(self._auto_targets(), [], "the control: an empty host has no target")
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            # The next-step hint asks the same of one tool, and names it.
+            asked = subprocess.run(
+                [BASH, "-c", f'source "{INSTALL_SH}"; tool_present agents && tool_name agents'],
+                env={"PATH": curated_path(root, ("grok",)), "HOME": str(root)},
+                capture_output=True, text=True, timeout=30)
+            self.assertEqual(asked.stdout.strip(), "Grok Build", asked.stderr)
+        ps1 = (REPO / "install.ps1").read_text(encoding="utf-8")
+        row = next(ln for ln in ps1.splitlines() if ln.strip().startswith("'agents'   { (Test-Path"))
+        self.assertIn("[bool](Get-Command grok -ErrorAction SilentlyContinue)", row)
+
+    #: Where each file names Grok Build as the harness.
+    NAMED = {
+        "install.sh": ("Copilot CLI, and Grok Build", "Copilot, and Grok Build (one copy",
+                       'echo "Grok Build"'),
+        "install.ps1": ("Gemini, Copilot, Grok Build)", "Copilot, and Grok Build (Claude Code"),
+        "llms.txt": ("GitHub Copilot, Grok Build and opencode,",),
+        "docs/INSTALL.md": ("Claude Code, Grok Build, OpenAI Codex", "(Grok Build via",
+                            "Copilot + Grok Build in one copy", "and Grok Build, so one `agents`",
+                            "opencode and Grok Build also read"),
+        "docs/enterprise.md": ("GitHub Copilot, and Grok Build through",),
+        "README.md": ("Codex, Copilot, Grok Build and",),
+    }
+    #: Every `Cursor` each page keeps: the token meter and `--harness cursor`, where it is named.
+    KEPT = {
+        "llms.txt": ("token cost on Claude Code, Codex, Copilot CLI, Cursor and opencode",),
+        "docs/enterprise.md": ("for a Cursor cloud agent's token usage",
+                               "The meter reads the harness running the session: Claude Code, "
+                               "Codex, Copilot CLI, opencode or Cursor."),
+        "README.md": ("priced per model from the running harness's store: Claude Code, Codex CLI, "
+                      "Copilot CLI, OpenCode or Cursor.",),
+    }
+
+    def test_the_install_pages_name_grok_build_and_keep_the_meters_cursor(self) -> None:
+        for name, named in self.NAMED.items():
+            text = (REPO / name).read_text(encoding="utf-8")
+            if name.startswith("install."):     # a comment names whose folders a row came from
+                text = "\n".join(ln for ln in text.splitlines()
+                                 if not ln.lstrip().startswith("#"))
+            flat = " ".join(ln.removeprefix("> ") for ln in text.split("\n"))
+            flat = " ".join(flat.split())
+            with self.subTest(page=name):
+                for words in named:
+                    self.assertIn(words, flat)
+                for words in self.KEPT.get(name, ()):
+                    self.assertIn(words, flat)
+                    flat = flat.replace(words, "")
+                self.assertNotRegex(flat, r"\bCursor\b", "Cursor still names the harness")
 
 
 if __name__ == "__main__":

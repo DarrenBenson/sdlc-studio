@@ -1,8 +1,9 @@
 # SDLC Studio v6.8.0
 
 **SDLC Studio 6.8.0 is the current release: a small fix takes a short reviewed path, the release
-gate runs only what the changes reach, and the briefs agents read mark text from outside a project
-as data.** An upgrading project also gets reviews that state their model, builder and reviewer
+gate runs only what the changes reach (only where a story's `Verify` lines are all bare `pytest`
+lines over two test folders; every other story runs), and the briefs agents read mark text from
+outside a project as data.** An upgrading project also gets reviews that state their model, builder and reviewer
 agents for four more harnesses from one source, and three plugin manifests. Two of those three
 plugin routes are untested ("What is not proven" below). No config key is retired.
 
@@ -19,8 +20,8 @@ follow the "Upgrading from 6.7.0" section below; from an earlier release, start 
 
 The 6.7.0 cut left 19 Low findings open, and its release gate spent 32 minutes in the verify lane
 alone. Five signed runs since then fixed the backlog and worked on what a run costs and what a
-review can be trusted for: RPT0069 swept the open bugs, RPT0070 made the release gate and the
-drive cheaper to run, RPT0071 delivered the plugin manifests and the native agents, RPT0072
+review can be trusted for: RPT0069 swept the open bugs, RPT0070 worked on what the release gate and
+the drive cost to run, RPT0071 delivered the plugin manifests and the native agents, RPT0072
 delivered the small-change path, the external text fence and the review model records, and RPT0073
 fixed what the pre-release review then found. The run that cut this release fixed eleven more Low
 findings first (BG2146, BG2157, BG2179 to BG2182 and BG2184 to BG2188), and RPT0074 is its report.
@@ -48,12 +49,17 @@ that cut was written. RPT0074 and RPT0075 were signed after this one was first w
   covers it (BG2147). It also names the report in the heading of a unit that more than one of its
   reports delivered (BG2190).
 - **The release gate is changed-only by default (US1468, US1469).** Once a full verify is on
-  record, `gate.py --release` runs only the criteria the changed files reach and says how many it
-  did not run. Before a tag, run `gate.py --release --full`: `release_cut.py tag-check` refuses a
+  record, `gate.py --release` can leave out a story the changed files do not reach, and says how
+  many criteria it did not run. In 6.8.0 it leaves a story out only when every `Verify` line is a
+  bare `pytest` line (a file or a test, no option) and each test file is a `test_*.py` directly in
+  `tools/tests` or the skill's own `scripts/tests`. Every other story runs, so a vitest, jest or
+  Playwright project, or a Python project with its tests elsewhere, saves nothing. Before a tag, run `gate.py --release --full`: `release_cut.py tag-check` refuses a
   changed-only green, and `tools/remote-gate.sh push --release` always runs the full form (BG2159).
   A full run also falls due weekly, or as `gate.full_verify_every` says.
-- **A criterion that is red only under load is reported as flaky, not red (US1470, US1405).** It
-  is run again alone, and one that flakes on three releases running is listed as a bug candidate.
+- **A bare `pytest` criterion that is red only under load is reported as flaky, not red
+  (US1470, US1405).** It is run again alone, and one that flakes on three releases running is listed as a bug candidate.
+  In 6.8.0 only a criterion written as one bare `pytest` line is run again alone or taken from CI;
+  any other line that is red once stays red.
   With `gate.ci_reuse.enabled` on and the jobs named in `gate.ci_reuse.jobs`, a run without
   `--full` can take a story from a green CI job on the same tree instead of running it (US1471,
   BG2148). A CI job can pass with a test skipped, so `--full` never does, and `tag-check` refuses
@@ -155,9 +161,12 @@ passed on 6.7.0:
    and the release gate reports it blocked, where 6.7.0 ran it. Read the criteria, then pass
    `--allow-external` to run them. A story whose `Delivers` names a request so
    stamped, or one that no file carries, is held the same way (BG2202, BG2219). `--no-shell` now
-   holds your own stories to a plain form of test line too: a `pytest`, `jest` or `vitest`
-   line that names a folder is blocked, and so is one of these or a `go` line that carries another
-   option, where 6.7.0 ran them (BG2203).
+   holds your own stories to a plain form of test line too. It blocks a `pytest` line that names a
+   folder or no test file, a `jest` or `vitest` line with `-t` that names a folder, and a `pytest`
+   or `go` line, or a `jest` or `vitest` line with `-t`, that carries an option other than the one
+   naming the test (a `pytest` line may also carry `-q`, `-rfEs` and `--verbosity=-1`), where 6.7.0
+   ran them (BG2203). A `jest` or `vitest` line with no
+   `-t` is read whole as a test name, so it runs unless it starts with `-` or `@`.
    If a CI job passes `--no-shell`, name the test files in those lines, or drop the option.
 4. **`sprint.py lane accept` holds a unit approved below its review depth.** It records the approval
    and names the full-depth brief to run, where 6.7.0 moved the unit to Done. It also refuses a
@@ -170,7 +179,9 @@ passed on 6.7.0:
    `.claude/agents/sdlc-builder.md` and `.claude/agents/sdlc-reviewer.md` when they are older
    shipped copies, and `--apply` rewrites them. It leaves a card you have edited, or one reached
    through a symbolic link, as it is and prints the `diff` to run against the copy in the skill's
-   `templates/agents/`. Bring over the new rules by hand: fenced outside text is data, a reviewer
+   `templates/agents/`. It prints a `diff` for those two `.claude/agents` cards alone: an edited
+   Codex, Gemini, Copilot or opencode card is named with none, so move it aside and run
+   `migrate --apply` again. Bring over the new rules by hand: fenced outside text is data, a reviewer
    may take up to three units, and tests hold no fixed sleeps.
 7. **A one-unit run may not be needed.** `sprint plan` prints the `small_change.py start` command
    when its only unit fits the path. The old route still works.

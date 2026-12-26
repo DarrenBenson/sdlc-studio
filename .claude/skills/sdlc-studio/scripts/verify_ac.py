@@ -778,6 +778,13 @@ def _install_reaper() -> None:
 _install_reaper()
 
 
+def _verifier_env(env: dict[str, str] | None = None) -> dict[str, str]:
+    """The environment a verifier's process starts with: `env`, or this process's own, without
+    `RED_DETAIL_ENV`. The file it names takes this run's reds alone, and a test that verifies a
+    failing fixture of its own would otherwise append to it, however the test is run."""
+    return {k: v for k, v in (os.environ if env is None else env).items() if k != RED_DETAIL_ENV}
+
+
 def _run_in_group(cmd: str | list[str], timeout: float, cwd: Path) -> subprocess.CompletedProcess:
     """Run a verifier's command, a string under the shell, in its own session and return what
     `subprocess.run(..., capture_output=True, text=True)` would. On a timeout, or any exit
@@ -789,7 +796,7 @@ def _run_in_group(cmd: str | list[str], timeout: float, cwd: Path) -> subprocess
     _refuse_if_stopping()
     with subprocess.Popen(cmd, shell=isinstance(cmd, str),  # nosec B602 - gated by allow_shell + provenance
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                          cwd=str(cwd), start_new_session=True) as proc:
+                          cwd=str(cwd), env=_verifier_env(), start_new_session=True) as proc:
         _LIVE_GROUPS[proc.pid] = proc
         try:
             _refuse_if_stopping()
@@ -2855,7 +2862,8 @@ def jest_batch_cache(repo_root: Path, timeout: int) -> list[dict]:
     failure -> callers fall back to the per-AC path."""
     try:
         result = subprocess.run(["npx", "--no-install", "jest", "--json", "--silent"], cwd=str(repo_root),
-                                capture_output=True, text=True, timeout=timeout)  # nosec B603 B607
+                                capture_output=True, text=True, timeout=timeout,
+                                env=_verifier_env())  # nosec B603 B607
     except (FileNotFoundError, OSError, subprocess.TimeoutExpired) as exc:
         sdlc_md.debug("jest_batch_cache", exc)  # advisory: fall back to the per-AC path
         return []
@@ -3206,7 +3214,7 @@ def _run_phase(argv: list[str], cwd: Path, sink: Path, seconds: float,
     (`start_new_session`), captured while it lives, and it is killed on every exit."""
     with sink.open("w", encoding="utf-8") as out:
         proc = subprocess.Popen(argv, cwd=str(cwd), stdout=out, stderr=subprocess.STDOUT,
-                                env=env, start_new_session=True)  # nosec B603 B607
+                                env=_verifier_env(env), start_new_session=True)  # nosec B603 B607
         try:
             return proc.wait(timeout=max(seconds, 0.001))
         except subprocess.TimeoutExpired:
@@ -3448,7 +3456,7 @@ def vitest_batch_cache(repo_root: Path, files: list[str], timeout: float) -> lis
     argv = _node_runner_argv(["vitest", "run", "--reporter=json", *files], repo_root)
     try:
         done = subprocess.run(argv, cwd=str(repo_root), capture_output=True, text=True,
-                              timeout=timeout)  # nosec B603
+                              timeout=timeout, env=_verifier_env())  # nosec B603
     except (OSError, subprocess.TimeoutExpired) as exc:
         sdlc_md.debug("vitest_batch_cache", exc)  # advisory: fall back to the per-AC path
         return []
@@ -4398,7 +4406,7 @@ def coverage_report(root, unit_path: Path, unit: str, *, base_ref: str | None = 
                           encoding="utf-8")
             for stale in data_dir.glob(f"{uid}.coverage*"):
                 stale.unlink()
-            env = {**os.environ, "COVERAGE_RCFILE": str(rc)}
+            env = {**_verifier_env(), "COVERAGE_RCFILE": str(rc)}
 
             def run_cov(argv: list, *, must_succeed: bool = False) -> None:
                 # A run cut short by the timeout has written a partial data file; left behind,

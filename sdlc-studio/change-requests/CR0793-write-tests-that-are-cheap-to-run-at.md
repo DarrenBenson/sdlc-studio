@@ -79,15 +79,16 @@ Recorded by US1473 on 2026-12-22. Every figure names its source. A figure not me
 | Run | Mode | Wall-clock | Criteria run | Not run | Reused by reference | Host (cores) | Date | Commit |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Before | full | 1930 s | 3756 executable (479 manual) over 1465 stories | 0 | 0 | devserver1 (8) | 2026-12-17 | 5b5e27ce0 |
-| After, changed-only | changed-only | pending (v6.8 cut release gate) | pending (v6.8 cut release gate) | pending (v6.8 cut release gate) | pending (v6.8 cut release gate) | devserver1 (8) | pending (v6.8 cut release gate) | pending (v6.8 cut release gate) |
-| After, solo retry | n/a | pending (v6.8 cut release gate) | pending (v6.8 cut release gate) | n/a | n/a | devserver1 (8) | pending (v6.8 cut release gate) | pending (v6.8 cut release gate) |
-| After, CI reuse | n/a | pending (v6.8 cut release gate) | pending (v6.8 cut release gate) | n/a | pending (v6.8 cut release gate) | devserver1 (8) | pending (v6.8 cut release gate) | pending (v6.8 cut release gate) |
+| After, full | full | 2503 s | 3849 executable (484 manual) over 1485 stories | 0 | 0 | devserver1 (8) | 2026-12-25 | dbf3a216f |
+| After, changed-only | changed-only | not measured | not measured | not measured | not measured | devserver1 (8) | - | - |
+| After, solo retry | n/a | not measured | not measured | not measured | not measured | devserver1 (8) | - | - |
+| After, CI reuse | n/a | not measured | not measured | not measured | not measured | devserver1 (8) | - | - |
 
 Before row: the verify lane of this repository's own v6.7.0 release gate on devserver1, `remote-gate.sh push --commit 5b5e27ce0 --release`, which recorded its green on 2026-12-17 at 17:55 UTC, before US1466 to US1471 landed (from 2026-12-21). The date is that of the green record (`sdlc-studio/.local/release-gate-green.json`) and the core count is devserver1's `nproc`. The timing and counts are the lane's own printed line, kept in `sdlc-studio/retros/evidence/release-gate-v6.7.0-verify-lane.txt`: 1930.2 s, 1465 stories, 3756 executable criteria and 479 manual. The whole gate took 2212.1 s. The lane walks stories only, so bug criteria are not in the count. It walks every story whatever its status, so 690 criteria failing on stories that claim no completion ran as well.
 
-After rows, pending: no release gate has run since US1466 to US1471 landed, and none is started for a measurement alone, because a release gate records a release green. Under US1473 AC3 as reworded on 2026-12-22, the after figures stay pending until the v6.8 cut's release gate runs, and are taken from that run.
+After, full row: the verify lane of the v6.8.0 cut's release gate, `remote-gate.sh push --commit dbf3a216f --release` on devserver1, begun on 2026-12-25 at 17:30 UTC. The timing and counts are the lane's own printed line, kept in `sdlc-studio/retros/evidence/release-gate-v6.8.0-verify-lane.txt`: 2503.4 s, 1485 stories, 3849 executable criteria and 484 manual. The whole gate took 2824.9 s. The lane was 573 s (30%) slower than the Before row on 93 more criteria (2%). The two runs do not say why: the pytest batch alone took 1665 s against 1113 s.
 
-Corrected 2026-12-23: that gate can fill one row only. Since BG2159 and BG2162 landed in v6.8 run 5, the gate before a tag always runs the full form (`gate.py --release --full`), which leaves no story out and takes none from CI. So the v6.8 cut's gate gives a full after figure to set beside the Before row, and shows a solo retry if a criterion goes red under load. It cannot give the changed-only or the CI reuse figure. US1484 records what the gate measured and marks those two not measured.
+Not measured, and why. The gate before a tag always runs the full form (BG2159), so it leaves no story out and takes none from CI: it can say nothing of the changed-only or CI reuse rows. No criterion was reported flaky under load, so it shows no lone retry either. Nothing here shows a saving on this repository yet.
 
 `~/sdlc-gate/run.holder` read stale on the morning of 2026-12-22; commit gates took `run.lock` normally later that day, so the lock is free for the cut's measurement.
 
@@ -115,3 +116,4 @@ The consuming project's figures in Evidence (about 1.7 hours on a 16-core workst
 | 2026-12-22 | Claude (v6.8 run 4) | BG2122: the Before row now holds the release gate's own printed verify-lane figures; the earlier 2561 s and 6273 criteria came from a different gate and a different corpus |
 | 2026-12-23 | Claude (orchestrator) | US1473 correction: the cut's gate runs the full form (BG2159), so the changed-only and CI reuse rows cannot come from it |
 | 2026-12-25 | Claude (orchestrator) | The third to fifth criteria do not yet hold for a project like the one in Evidence: BG2228 and BG2229 filed as children |
+| 2026-12-26 | Claude (v6.9 run 1) | US1484: the full after row filled from the v6.8.0 cut's release gate, and the other three marked not measured with the reason |

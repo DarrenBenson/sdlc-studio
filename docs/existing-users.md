@@ -57,8 +57,12 @@ this list is what 6.8.0 changes for a project's gate, runs and reviews ([the 6.8
 notes](release-notes-v6.8.0.md)).
 
 1. **Tag on `gate.py --release --full`.** Once a full verify is on record, `gate.py --release`
-   runs only the criteria the changed files reach, and `release_cut.py tag-check` refuses a
-   changed-only green. `gate.full_verify_every` sets how often a full run falls due (`weekly`).
+   can leave out a story the changed files do not reach, and `release_cut.py tag-check` refuses a
+   changed-only green. In 6.8.0 it leaves a story out only when every `Verify` line is a bare
+   `pytest` line (a file or a test, no option) and each test file is a `test_*.py` directly in
+   `tools/tests` or the skill's own `scripts/tests`. Every other story runs, so a vitest, jest or
+   Playwright project, or a Python project with its tests elsewhere, saves nothing.
+   `gate.full_verify_every` sets how often a full run falls due (`weekly`).
 2. **External units need confirming.** `sprint plan --write` and the batch commands refuse a unit
    stamped `Provenance: external`, or delivering a request so stamped, until you name it with
    `--confirm-external <id>`.
@@ -80,9 +84,14 @@ notes](release-notes-v6.8.0.md)).
    ran stories written by outsiders on an earlier release, read their checks. In a stamped story, and under
    `--no-shell`, a `pytest`, `go`, `jest` or `vitest` line runs only in its plain form: test files inside the
    project (for `pytest`, `test_*.py` or `*_test.py`; for `go`, packages under `./`) and a test name given by `::`, `-k`, `-t` or `-run`.
-   Any other is blocked until you pass `--allow-external`, or drop `--no-shell`. So `--no-shell` now also blocks a
-   test line of your own that carries another option or, but for `go`, names a folder. A stamped story's `grep` or `file` line
-   reads inside the project alone. In a page stamped external, every field but its size and points is read from the
+   A `jest` or `vitest` line with no `-t` or `--testNamePattern` is different: it is read whole as a
+   test name, so it runs unless it starts with `-` or `@`. Any other line is blocked until you pass
+   `--allow-external` for the stamped story, or drop `--no-shell`. So `--no-shell` now also blocks a
+   line of your own that is a `pytest` line naming a folder or no test file, a `jest` or `vitest`
+   line with `-t` that names a folder, or a `pytest` or `go` line, or a `jest` or `vitest` line with
+   `-t`, that carries an option other than the one naming the test (a `pytest` line may also carry
+   `-q`, `-rfEs` and `--verbosity=-1`), or a test name that starts with `-` or `@`. A `grep` or `file` line, in a stamped story or under `--no-shell`, reads
+   inside the project alone, with one `**` at most. In a page stamped external, every field but its size and points is read from the
    header, the lines above the first heading after the fields, so move up any that you keep lower down;
    and a command refuses to write a value there that would be read as a second field.
 4. **`sprint.py lane accept` holds a unit approved below its review depth.** It records the approval

@@ -168,7 +168,7 @@ Release notes:
 
 ## Contributing
 
-Dev instructions live in [AGENTS.md](AGENTS.md), read natively by Codex, Copilot, Cursor and
+Dev instructions live in [AGENTS.md](AGENTS.md), read natively by Codex, Copilot, Grok Build and
 Gemini; Claude Code imports it through CLAUDE.md. Behavioural eval scenarios live in
 [evals/](evals/README.md). See [CONTRIBUTING.md](CONTRIBUTING.md).
 

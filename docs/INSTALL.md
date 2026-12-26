@@ -47,7 +47,7 @@ You need Python 3.10+ with **PyYAML** for the bundled scripts. PyYAML is require
 
 It is not an npm package or an SDK. It is a curl-installed Agent Skill (a plug-in for AI coding tools) - a folder of instructions, templates, and scripts. There is nothing to import into your code.
 
-It works in Claude Code, Cursor, OpenAI Codex, Gemini CLI, opencode, and GitHub Copilot - one install covers them (Cursor via the generic `agents` skills dir). It is a standard Agent Skill (`SKILL.md` format).
+It works in Claude Code, Grok Build, OpenAI Codex, Gemini CLI, opencode, and GitHub Copilot - one install covers them (Grok Build via the generic `agents` skills dir). It is a standard Agent Skill (`SKILL.md` format).
 
 ## What it writes into your project
 
@@ -81,12 +81,12 @@ append it to the one-liner, e.g.
 | opencode | `opencode` |
 | Copilot CLI | `copilot` (the personal `~/.agents/skills`; with `--local`, the repo's `.github/skills`) |
 | Several at once | `gemini,codex` |
-| Codex + Gemini + Copilot + Cursor in one copy | `agents` (the generic `.agents/skills` dir) |
+| Codex + Gemini + Copilot + Grok Build in one copy | `agents` (the generic `.agents/skills` dir) |
 | Every tool you have | `auto` |
 | Every supported tool | `all` |
 
 The generic `.agents/skills` directory is read by Codex, Gemini CLI, Copilot,
-and Cursor, so one `agents` install serves all four (`codex`, `copilot` and
+and Grok Build, so one `agents` install serves all four (`codex`, `copilot` and
 `agents` resolve to the same directory globally; the installer dedups). Claude
 Code does not read it - keep the `claude` target for Claude Code.
 
@@ -96,7 +96,7 @@ folder count only for a `--local` install. The default install (Claude Code
 only) names each other tool on the host that finds no copy of the skill in any
 folder it reads, and the `--target` that would add one. A tool counts as on the
 host by its CLI or its own config folder, never a shared `~/.agents` or a repo's
-`gh` or `.github`. Since opencode and Cursor also read `~/.claude/skills`, the
+`gh` or `.github`. Since opencode and Grok Build also read `~/.claude/skills`, the
 default install serves them and they are not named.
 `--list-targets` (`-ListTargets`) prints the full map and what was detected
 without installing anything.

@@ -5,7 +5,7 @@
 > **Created:** 2026-12-22
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** sdlc-studio/change-requests/CR0793-write-tests-that-are-cheap-to-run-at.md, changelog.d/US1484.md
+> **Affects:** sdlc-studio/change-requests/CR0793-write-tests-that-are-cheap-to-run-at.md, changelog.d/US1484.md, sdlc-studio/retros/evidence/release-gate-v6.8.0-verify-lane.txt
 > **Epic:** EP0417
 > **Points:** 1
 > **Persona:** Abena Osei
