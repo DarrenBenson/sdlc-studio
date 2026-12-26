@@ -1081,6 +1081,10 @@ until the paperwork commit its record names is made; after a refused commit the 
 with its exit status and where its output is kept. Exit 2 is a refusal before anything ran, or a
 review that could not start after the unit's build and landing ran (its brief over the size
 limit, or the CLI gone from PATH); 0 a wave end, otherwise the stopped step's own status.
+Under `sprint.drive_load_mode: wait` and a load over the threshold, drive prints a waiting line in
+place of each build it would start. A wave holding a build so withheld for load exits 0 with no
+decision record and no wave end, unless something else stopped it; run drive again once the load
+falls.
 
 An orchestrator that spawns its own agents hands each agent's return to one command instead:
 
@@ -1106,7 +1110,7 @@ the step stops again, as a re-run of `drive` does. The last line printed is the 
 path: the reviewer's, the repair builder's, or the builder's of the wave's next unit not yet
 briefed, building or landed, by `drive step` or by `lane brief`; otherwise it says what the wave
 waits on, or that it has ended. A REJECT at the round cap, like every other stop, prints the
-decision record, naming the cap and the operator's ruling owed, and no path. `--unit` names the
+decision record, naming the cap and the operator's ruling owed, and no path. Under `sprint.drive_load_mode: wait` and a load over the threshold it prints a waiting line in place of a builder's prompt, a repair's or the next unit's, exits 0, and prints the prompt when the same command is run again under the threshold. `--unit` names the
 unit a reviewer answered when several verdicts are written at once. Exit 2 is a refusal that
 changed nothing, such as an agent the run has no lane for. The prompts, and the record of which reviewer answers which unit, are kept under
 `sdlc-studio/.local/drive/`. When a step ends a wave that is not the last and the orchestrator's context exceeds `sprint.orchestrator_context_budget` (150000 tokens by default), it writes the resume brief and says to continue in a fresh context with `sprint.py resume`; below the budget it asks nothing. A context the meter cannot read, or `--cannot-restart WHY` from an orchestrator that cannot restart, skips the handover: the run continues, the skip is recorded in the run's `handover_skips`, and `sprint.py report` prints it.

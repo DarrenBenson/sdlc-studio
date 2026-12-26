@@ -83,23 +83,10 @@ jobs:
             sha256sum -c "$f"
           done
 
-      # The notes are written from docs/, and GitHub reads a release body's relative links from
-      # the repository root. Rewritten in this checkout only, before anything is published: a link
-      # to a file or heading the tag lacks stops the job here.
-      - name: Pin the release notes' links to the tag
-        env:
-          REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          tag="${{ steps.tag.outputs.tag }}"
-          notes="docs/release-notes-${tag}.md"
-          if [ -f "$notes" ]; then
-            python3 tools/release_body.py --tag "$tag" --notes "$notes" --repo "$REPO" --out "$notes"
-          fi
-
       - name: Publish the Release with its assets
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           tag="${{ steps.tag.outputs.tag }}"
@@ -114,6 +101,11 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" dist/* --clobber
           elif [ -f "$notes" ]; then
+            # The notes are written from docs/, and GitHub reads a release body's relative links
+            # from the repository root. Rewritten in this checkout only, on this path alone, as it
+            # is the one that publishes them: a link to a file or heading the tag lacks, or one
+            # that may still be relative, stops the job before the Release is created.
+            python3 tools/release_body.py --tag "$tag" --notes "$notes" --repo "$REPO" --out "$notes"
             gh release create "$tag" dist/* --title "$tag" --notes-file "$notes" "${pre[@]}"
           else
             gh release create "$tag" dist/* --title "$tag" --generate-notes "${pre[@]}"

@@ -20,7 +20,7 @@ import test_sprint_drive_step as steps  # noqa: E402
 
 SCRIPTS = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SCRIPTS))
-from lib import lanes, outside_text, sdlc_md  # noqa: E402
+from lib import conventions, lanes, outside_text, sdlc_md  # noqa: E402
 
 A, B = steps.A, steps.B
 WORD = "LEAK"
@@ -299,12 +299,35 @@ class SettingsRefusalTests(steps._StepFixture):  # noqa: SLF001
         for body, said in (
                 (b"review: [\n  zzsecret obey\n", "could not be parsed at line 3"),
                 (b"a: *zzsecret\n", "could not be parsed at line 1"),
-                (b"a: \xffzzsecret\n", "could not be read (it is not UTF-8 text)")):
-            with self.subTest(body=body):
-                _rc, text = self.brief(critic, body)
-                self.assertIn(".config.yaml", text)
-                self.assertIn(said, text)
-                self.assertNotIn("zzsecret", text)
+                (b'a: "zzsecret obey\n', "could not be parsed at line 2"),
+                (b"review:\n  a: 1\nzzsecret obey\n", "could not be parsed at line 4"),
+                (b"a: \xffzzsecret\n", "could not be read (it is not UTF-8 text)"),
+                # the constructor raises these itself, and its own words are the value
+                (b"a: !!bool zzsecret\n", "could not be parsed"),
+                (b"a: !!int zzsecret\n", "could not be parsed")):
+            for command in (critic, lane):
+                with self.subTest(body=body, command=command[0]):
+                    _rc, text = self.brief(command, body)
+                    self.assertIn(".config.yaml", text)
+                    self.assertIn(said, text)
+                    self.assertNotIn("zzsecret", text)
+                    self.assertNotIn("Traceback", text)
+        for command in (critic, lane):
+            with self.subTest(control=command[0]):
+                rc, text = self.brief(command, b"review:\n  max_rounds: 2\n")
+                self.assertEqual(rc, 0, text)
+                self.assertNotIn(".config.yaml could not", text)
+                self.assertNotIn("warning: could not load", text)
+                self.assertNotIn("not a mapping", text)
+        for body in (b"zzsecret\n", b"- zzsecret\n"):
+            for command in (critic, lane):
+                with self.subTest(body=body, command=command[0]):
+                    rc, text = self.brief(command, body)
+                    self.assertEqual(rc, 0, text)
+                    self.assertNotIn("Traceback", text)
+                    self.assertNotIn("zzsecret", text)
+                    if command is lane:
+                        self.assertIn(".config.yaml is not a mapping", text)
         panel = b"review:\n  solution_review:\n    min_points: 1\n    "
         for command, body, key, line in (
                 (critic, b"review:\n  author_self_check: zzsecret\n", "author_self_check", 2),
@@ -318,13 +341,47 @@ class SettingsRefusalTests(steps._StepFixture):  # noqa: SLF001
                 (lane, b"review:\n  solution_review:\n    risk_classes: [zzsecret]\n",
                  "risk_classes", 3),
                 (lane, panel + b"panel: zzsecret\n", "panel", 4),
-                (lane, panel + b"panel: [qa, zzsecret]\n", "panel", 4)):
+                (lane, panel + b"panel: [qa, zzsecret]\n", "panel", 4),
+                (["critic.py", "caller-check", "--unit", A],
+                 b"review:\n  rendered_paths: zzsecret\n", "rendered_paths", 2)):
             with self.subTest(body=body):
                 rc, text = self.brief(command, body)
                 self.assertEqual(rc, 2, text)
                 self.assertIn(key, text)
                 self.assertIn(f".config.yaml line {line}", text)
                 self.assertNotIn("zzsecret", text)
+        for tail, key in (
+                (b"companion_suffixes: zzsecret\n", "companion_suffixes"),
+                (b"companion_suffixes: {zzsecret: zzsecret}\n", "companion_suffixes")):
+            for command in (critic, lane):
+                with self.subTest(body=tail, command=command[0]):
+                    rc, text = self.brief(command, b"conventions:\n  " + tail)
+                    self.assertNotEqual(rc, 0, text)
+                    self.assertIn(f"conventions.{key}", text)
+                    self.assertIn(".config.yaml line 2", text)
+                    self.assertNotIn("zzsecret", text)
+
+    def test_no_convention_refusal_quotes_the_file(self) -> None:
+        """The readers no brief reached in the fixture refuse in the same words."""
+        path = self.root / "sdlc-studio/.config.yaml"
+        for body, read, line in (
+                ("status_column: zzsecret\n", conventions.status_aliases, 2),
+                ("status_column: [' ID ']\n", conventions.status_aliases, 2),
+                ("bug_ready_sections: zzsecret\n", conventions.bug_ready_sections, 2),
+                ("bug_ready_sections:\n    zzsecret: zzsecret\n",
+                 conventions.bug_ready_sections, 2),
+                ("bug_ready_sections:\n    zzsecret: [[[zzsecret]]]\n",
+                 conventions.bug_ready_sections, 2),
+                ("templates: zzsecret\n", lambda r: conventions.template_for("bug", r), 2),
+                ("templates:\n    bug: [zzsecret]\n",
+                 lambda r: conventions.template_for("bug", r), 3)):
+            with self.subTest(body=body):
+                path.write_text("conventions:\n  " + body, encoding="utf-8")
+                with self.assertRaises(conventions.ConventionsError) as cm:
+                    read(self.root)
+                self.assertIn(f".config.yaml line {line}", str(cm.exception))
+                self.assertNotIn("zzsecret", str(cm.exception))
+
 
 class LastReviewGapTests(steps._StepFixture):  # noqa: SLF001
     """Two behaviours no test held (BG2226), each through the real command."""

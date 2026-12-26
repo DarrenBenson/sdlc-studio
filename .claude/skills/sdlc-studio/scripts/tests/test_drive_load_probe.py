@@ -202,6 +202,126 @@ class DriveWaitResumeTests(stepfx._StepFixture):  # noqa: SLF001
         self.assertNotIn(child.pid, listed(exclude={child.pid}))
 
 
+class DriveRepairLoadTests(stepfx._StepFixture):  # noqa: SLF001
+    """The real `sprint drive step` answering a REJECT reads the load before it hands out the
+    repair builder's prompt."""
+
+    mode = "wait"
+
+    def config(self) -> str:
+        return ("review:\n  author_self_check: block\n"
+                f"sprint:\n  drive_load_mode: '{self.mode}'\n  drive_load_threshold: 4.0\n")
+
+    def step_under(self, load: float, agent: str = "ra") -> tuple[int, str, list[str]]:
+        read: list[str] = []
+        with unittest.mock.patch.object(drive.os, "getloadavg",
+                                        lambda: (read.append("load"), (load, 0.0, 0.0))[1]), \
+                unittest.mock.patch.object(drive, "_outside_test_runs", lambda *a, **k: list(RUNS)):
+            rc, out, err = self.step(agent)
+        return rc, out + err, read
+
+    def rejected(self, mode: str = "wait") -> None:
+        self.mode = mode
+        walk._write(self.root, "sdlc-studio/.config.yaml", self.config())  # noqa: SLF001
+        gitutil.git(["commit", "-q", "--allow-empty", "-am", "chore: mode"], self.root)
+        self.builder("a1", stepfx.A, "A = 2\n")
+        rc, out, err = self.step("a1")
+        self.assertEqual(0, rc, out + err)
+        self.verdict(stepfx.A, stepfx.REJECT, by="ra")
+
+    def repair_prompts(self) -> list[str]:
+        return sorted(p.name for p in (self.root / drive.PROMPTS).glob(f"{stepfx.A}-repair-*"))
+
+    def assert_repair_prompt(self, text: str) -> None:
+        prompt = Path(self.last(text))
+        self.assertEqual(f"{stepfx.A}-repair-r1.txt".lower(), prompt.name.lower(), text)
+        body = prompt.read_text(encoding="utf-8")
+        self.assertIn(f"--- REPAIR: what this repair of {stepfx.A} answers", body)
+        self.assertIn(stepfx.FINDING, body)
+
+    def test_a_withheld_repair_is_handed_out_by_the_same_step_run_again(self) -> None:
+        """MUTANTS: the repair's start reads no load; the hold records nothing, so the re-run
+        accepts the verdict a second time; the re-run is refused; the round is lost."""
+        self.rejected()
+        for _ in range(2):  # held, and held again by the same words while still loaded
+            rc, text, _read = self.step_under(9.5)
+            self.assertEqual(0, rc, text)
+            self.assertIn("waiting: the one-minute load average is 9.50", text)
+            self.assertIn("4242 pytest tests/test_big.py", text)
+            self.assertNotIn("repair builder's prompt", text)
+            self.assertEqual([], self.repair_prompts())
+            self.assertEqual(1, len(self.rows(stepfx.A)))
+        rc, text, _read = self.step_under(1.0)
+        self.assertEqual(0, rc, text)
+        self.assertNotIn("waiting:", text)
+        self.assertIn("round 1 of a cap of 2", text)
+        self.assert_repair_prompt(text)
+        self.assertEqual(1, len(self.rows(stepfx.A)), "one verdict, one row")
+        # the repair lands as a repair: round 2, for the reviewer who rejected
+        self.builder("a2", stepfx.A, "A = 3\n")
+        rc, out, err = self.step("a2")
+        self.assertEqual(0, rc, out + err)
+        self.assertIn("resume reviewer agent ra with its round 2 prompt", out)
+
+    def test_a_quiet_load_hands_out_the_repair_at_the_first_run(self) -> None:
+        """Positive control for the withheld repair."""
+        self.rejected()
+        rc, text, read = self.step_under(1.0)
+        self.assertEqual(0, rc, text)
+        self.assertEqual(1, len(read), text)
+        self.assertNotIn("waiting:", text)
+        self.assert_repair_prompt(text)
+
+    def test_warn_hands_out_the_repair_under_a_warning(self) -> None:
+        """MUTANT: the repair's warning lines are dropped."""
+        self.rejected("warn")
+        rc, text, _read = self.step_under(9.5)
+        self.assertEqual(0, rc, text)
+        self.assertIn("WARNING the one-minute load average is 9.50", text)
+        self.assert_repair_prompt(text)
+
+    def test_off_reads_nothing_for_a_repair(self) -> None:
+        self.rejected("off")
+        rc, text, read = self.step_under(99.0)
+        self.assertEqual(0, rc, text)
+        self.assertEqual([], read)
+        self.assert_repair_prompt(text)
+
+    def test_a_withheld_repair_holds_back_a_unit_sharing_its_files(self) -> None:
+        """MUTANT: a unit whose repair is withheld no longer counts as building, so a unit
+        sharing a file with it is briefed beside the repair."""
+        record = {stepfx.A: {"unit": stepfx.A, "stage": drive.REPAIR_OWED}}
+        with unittest.mock.patch.object(drive, "waves", lambda *_a: [[DONE, stepfx.A, NEXT]]), \
+                unittest.mock.patch.object(drive, "_status",
+                                           lambda _r, u, *_a: ("Ready", u == DONE)), \
+                unittest.mock.patch.object(drive, "_taken", lambda *_a: {}), \
+                unittest.mock.patch.object(drive, "_affects", lambda *_a: {"src/a.py"}):
+            out = drive._next_prompt(self.root, DONE, {"batch": [DONE]}, record)  # noqa: SLF001
+        self.assertIn(f"{stepfx.A} ({drive.REPAIR_OWED})", out[-1])
+        self.assertIn("no unit is left to brief now", out[-1])
+
+
+class HeadlessSharedFileLoadTests(walk._DriveFixture):  # noqa: SLF001
+    """A withheld wave whose second unit waits on a file the first one holds."""
+
+    UNITS = {stepfx.A: ["src/a.py"], stepfx.B: ["src/a.py"]}
+    WAVES = [[stepfx.A, stepfx.B]]
+
+    def config(self) -> str:
+        return ("review:\n  author_self_check: block\n"
+                "sprint:\n  drive_load_mode: wait\n  drive_load_threshold: 4.0\n")
+
+    def test_a_unit_behind_a_withheld_one_does_not_fail_the_drive(self) -> None:
+        """MUTANT: a unit never started makes the exit 1 although the drive only withheld."""
+        with unittest.mock.patch.object(drive.os, "getloadavg", lambda: (9.5, 0.0, 0.0)), \
+                unittest.mock.patch.object(drive, "_outside_test_runs", lambda *a, **k: []):
+            rc, out, err = self.drive()
+        self.assertEqual(0, rc, out + err)
+        self.assertIn(f"{stepfx.A}: waiting:", out)
+        self.assertIn(f"{stepfx.B}: not started", out)
+        self.assertNotIn("DRIVE STOPPED", out)
+
+
 class HeadlessDriveLoadTests(walk._DriveFixture):  # noqa: SLF001
     """The real `sprint drive --harness` reads the load before each builder start (BG2230)."""
 
@@ -253,6 +373,23 @@ class HeadlessDriveLoadTests(walk._DriveFixture):  # noqa: SLF001
         for unit in (stepfx.A, stepfx.B):
             self.assertIn(f"{unit}: WARNING the one-minute load average is 9.50", text)
         self.assertEqual([stepfx.A, stepfx.B], self.built(), text)
+
+    def test_a_withheld_drive_run_again_under_a_quiet_load_builds(self) -> None:
+        """MUTANT: a withheld start is recorded, so the re-run holds or skips the unit."""
+        rc, text, _read = self.under("wait", 9.5)
+        self.assertEqual(0, rc, text)
+        self.assertEqual([], self.built(), text)
+        rc, text, _read = self.under("wait", 1.0)
+        self.assertEqual(0, rc, text)
+        self.assertEqual([stepfx.A, stepfx.B], self.built(), text)
+        self.assertIn("DRIVE STOPPED: wave 1 of 1 ended", text)
+
+    def test_the_drive_pages_say_how_a_withheld_wave_exits(self) -> None:
+        """MUTANT: either page still reads exit 0 as a wave end alone."""
+        for page in ("help/sprint.md", "reference-sprint.md"):
+            flat = " ".join((SKILL / page).read_text(encoding="utf-8").split())
+            self.assertIn("withheld for load exits 0 with no decision record and no wave end",
+                          flat, page)
 
     def test_off_reads_nothing(self) -> None:
         rc, text, read = self.under("off", 99.0)

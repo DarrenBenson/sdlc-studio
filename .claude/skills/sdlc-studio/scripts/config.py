@@ -83,15 +83,41 @@ def _parse_cached(yaml, path: Path):
     return _PARSED[key]
 
 
+class SettingsUnusable(ValueError):
+    """The project's `.config.yaml` cannot be used. The message names the file, the kind of
+    fault and, where the parser marks one, the line and column; never the file's text, which
+    the parser's own message quotes."""
+
+
+def _parse_override(yaml, path: Path) -> dict:
+    """The override's mapping, or `SettingsUnusable`. An OSError passes as raised: it names
+    the file and the system's reason."""
+    try:
+        parsed = _parse_cached(yaml, path)
+    except OSError:
+        raise
+    except UnicodeDecodeError:
+        raise SettingsUnusable(f"{path} could not be read (it is not UTF-8 text)") from None
+    except Exception as exc:  # noqa: BLE001 - a tagged value raises KeyError and the like
+        mark = getattr(exc, "problem_mark", None)
+        where = f" at line {mark.line + 1}, column {mark.column + 1}" if mark else ""
+        raise SettingsUnusable(
+            f"{path} could not be parsed{where} ({type(exc).__name__})") from None
+    if not isinstance(parsed, dict):
+        raise SettingsUnusable(f"{path} is not a mapping of keys to values")
+    return parsed
+
+
 def load_config(repo_root: Path | str = ".", defaults_path: Path | str = DEFAULTS_PATH) -> dict:
     """Skill defaults merged with the project's `.config.yaml` override, if present. A present
     override with no PyYAML raises `sdlc_md.PyYamlRequired` before anything is read. Each file is
-    parsed once per distinct content in a process; the dict returned is the caller's own copy."""
+    parsed once per distinct content in a process; the dict returned is the caller's own copy. An override that cannot be parsed or is not a
+    mapping raises `SettingsUnusable`."""
     override = Path(repo_root) / "sdlc-studio" / ".config.yaml"
     yaml = sdlc_md.require_pyyaml(override) if override.exists() else _yaml()
     cfg = _parse_cached(yaml, Path(defaults_path))
     if override.exists():
-        cfg = _deep_merge(cfg, _parse_cached(yaml, override))
+        cfg = _deep_merge(cfg, _parse_override(yaml, override))
     return copy.deepcopy(cfg)
 
 

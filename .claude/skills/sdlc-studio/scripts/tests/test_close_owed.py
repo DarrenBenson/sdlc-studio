@@ -200,6 +200,11 @@ class EpicChildrenTests(CloseOwedBase):
         path = self.root / "sdlc-studio" / "bugs" / "BG0009-b.md"
         path.write_text(path.read_text() + "> **Epic:** EP0001\n", encoding="utf-8")
         _retro(self.root, "RETRO0001", "US0002")
+        # the shape the report shows: covered beside ruled out, and no small change
+        _epic(self.root, "EP0002", "Done")
+        _story_in(self.root, "US0006", "Done", "EP0002")
+        _story_in(self.root, "US0007", "Won't Implement", "EP0002")
+        _retro(self.root, "RETRO0002", "US0006")
         self.assertEqual(self._owed_ids(), [])
         for sid, status in (("US0001", "In Progress"), ("US0002", "In Progress")):
             with self.subTest(reopened=sid):
@@ -239,6 +244,31 @@ class EpicChildrenTests(CloseOwedBase):
         self._child_epic("EP0002", "Done", "EP0001")
         _story_in(self.root, "US0004", "Done", "EP0001")            # an unaccounted sibling
         self.assertEqual(self._owed_ids(), ["EP0001", "US0004"])
+
+    def test_an_epic_in_a_parent_loop_with_no_other_child_is_still_owed(self) -> None:
+        self._baseline()
+        for ring in (["EP0001"], ["EP0001", "EP0002"], ["EP0001", "EP0002", "EP0003"]):
+            with self.subTest(ring=len(ring)):
+                for eid, parent in zip(ring, ring[1:] + ring[:1]):
+                    self._child_epic(eid, "Done", parent)
+                self.assertEqual(self._owed_ids(), ring)
+
+    def test_a_loop_is_judged_by_the_children_outside_it(self) -> None:
+        self._baseline()
+        self._child_epic("EP0001", "Done", "EP0002")
+        self._child_epic("EP0002", "Done", "EP0001")
+        _story_in(self.root, "US0001", "Done", "EP0002")
+        self.assertEqual(self._owed_ids(), ["EP0001", "EP0002", "US0001"])
+        _retro(self.root, "RETRO0001", "US0001")
+        self.assertEqual(self._owed_ids(), [])
+
+    def test_a_childless_child_epic_a_retro_names_is_covered(self) -> None:
+        self._baseline()
+        _epic(self.root, "EP0001", "Done")
+        self._child_epic("EP0002", "Done", "EP0001")
+        self.assertEqual(self._owed_ids(), ["EP0001", "EP0002"])
+        _retro(self.root, "RETRO0001", "EP0002")
+        self.assertEqual(self._owed_ids(), [])
 
 
 class DeadBreakdownIdTests(CloseOwedBase):

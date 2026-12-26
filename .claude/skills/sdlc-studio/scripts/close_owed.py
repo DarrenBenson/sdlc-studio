@@ -610,32 +610,41 @@ def _small_change_accounted(root: Path, cid: str) -> bool:
 
 
 def _children_owe_nothing(root: Path, epic: str, known: set[str], delivered: set[str],
-                          accounted: set[str], seen: set[str]) -> bool:
-    """Does every child of `epic` owe no close? One rule, applied to each child: a ruling ended
+                          accounted: set[str]) -> bool:
+    """Does nothing under `epic` owe a close? One rule, applied to each child: a ruling ended
     it (which delivers nothing), or it is delivered and then either a retro covers it, the
     baseline forgives it (`accounted`) or the small-change path accounts for it. A delivered
     child epic that has children of its own is judged by those instead. An open child leaves
-    the epic owed, whatever once accounted for it. A childless epic answers False: it has
-    nothing to inherit from."""
-    children, _dead = _breakdown_child_ids(root, epic, known)
-    seen = seen | {sdlc_md.norm_id(epic)}
-    for child in children - seen:
-        found = sdlc_md.find_by_id(root, child)
-        if not found:
-            return False
-        status = sdlc_md.canonical_status(sdlc_md.extract_field(
-            sdlc_md.read_text_safe(found[0]), "Status"), sdlc_md.status_vocab(found[1], root)) or ""
-        if (sdlc_md.is_terminal_status(found[1], status)
-                and sdlc_md.is_decision_terminal(status)):
-            continue
-        if child not in delivered:
-            return False
-        if found[1] == "epic" and _breakdown_child_ids(root, child, known)[0]:
-            if not _children_owe_nothing(root, child, known, delivered, accounted, seen):
+    the epic owed, whatever once accounted for it. A link back to an epic already being judged
+    is passed over and settles nothing, so an epic with no child to judge, childless or in a
+    loop of epics holding nothing else, answers False: it has nothing to inherit from."""
+    seen: set[str] = set()
+    judged = False
+
+    def clear(parent: str) -> bool:
+        nonlocal judged
+        seen.add(sdlc_md.norm_id(parent))
+        for child in _breakdown_child_ids(root, parent, known)[0] - seen:
+            found = sdlc_md.find_by_id(root, child)
+            if not found:
                 return False
-        elif child not in accounted and not _small_change_accounted(root, child):
-            return False
-    return bool(children)
+            status = sdlc_md.canonical_status(sdlc_md.extract_field(
+                sdlc_md.read_text_safe(found[0]), "Status"),
+                sdlc_md.status_vocab(found[1], root)) or ""
+            if not (sdlc_md.is_terminal_status(found[1], status)
+                    and sdlc_md.is_decision_terminal(status)):
+                if child not in delivered:
+                    return False
+                if found[1] == "epic" and _breakdown_child_ids(root, child, known)[0]:
+                    if not clear(child):
+                        return False
+                    continue
+                if child not in accounted and not _small_change_accounted(root, child):
+                    return False
+            judged = True
+        return True
+
+    return clear(epic) and judged
 
 
 def _owed(root: Path) -> dict:
@@ -682,7 +691,7 @@ def _owed(root: Path) -> dict:
             continue
         # An epic with one child that is open or has had no close stays owed, and so does a
         # childless one; without both the relaxation would be a blanket exemption for epics.
-        if not _children_owe_nothing(root, cid, known, delivered, covered | forgiven, set()):
+        if not _children_owe_nothing(root, cid, known, delivered, covered | forgiven):
             uncovered.append((cid, t))
             continue
         # Forgiven through its children. Report the dead ids ONLY here - an epic whose

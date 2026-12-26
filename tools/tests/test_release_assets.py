@@ -24,6 +24,7 @@ thing under test. The technique follows `test_install_atomic.py`, which shadows 
 """
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -391,15 +392,16 @@ class WgetBranch(unittest.TestCase):
         self.assertIn("RC=1", proc.stdout, proc.stdout + proc.stderr)
 
 
-#: The workflow's two steps that decide what a release page says, run as the release runs them.
-PIN_STEP = "Pin the release notes' links to the tag"
+#: The workflow step that decides what a release page says, run as the release runs it.
 PUBLISH_STEP = "Publish the Release with its assets"
 SLUG = "owner/name"
 AT = f"https://github.com/{SLUG}"
 
-#: A stub `gh`: no Release exists yet, and a create copies the body it was handed.
+#: A stub `gh`: a Release exists only when `GH_EXISTS` is set, an upload is recorded, and a
+#: create copies the body it was handed.
 GH_BODY_STUB = r"""#!/usr/bin/env bash
-if [[ "$1 $2" == "release view" ]]; then exit 1; fi
+if [[ "$1 $2" == "release view" ]]; then [[ -n "${GH_EXISTS:-}" ]]; exit; fi
+if [[ "$1 $2" == "release upload" ]]; then echo uploaded > "$BODY_OUT.upload"; exit 0; fi
 while [[ $# -gt 0 ]]; do
   if [[ "$1" == --notes-file ]]; then cp "$2" "$BODY_OUT"; fi
   shift
@@ -411,7 +413,10 @@ TAGGED = {
     "CHANGELOG.md": "# Log\n\n## [9.9.9] - 2030-01-02\n",
     "docs/other page.md": "# Other\n",
     "docs/other.md": ("# Other\n\n## A `code` [linked](x.md) heading\n\n## Twice\n\n## Twice\n\n"
-                      "```text\n## Fenced\n```\n"),
+                      "```text\n## Fenced\n```\n\n````\n```\n## Inner\n````\n\n"
+                      "Underlined\n----------\n\nTwo line\nheading\n===\n\n## An _emphatic_ __one__ "
+                      "keeps snake_case\n\n<!--\n## Hidden\n-->\n\n## <!-- n --> Noted\n\n"
+                      "- item\n\n---\n\n<a id=\"named\"></a>\n"),
     "docs/shot.png": "png\n",
     "src/tool.py": "x = 1\n",
 }
@@ -432,11 +437,54 @@ RELATIVE = (
     ("[j](#notes)", f"[j]({AT}/blob/{TAG}/docs/release-notes-{TAG}.md#notes)"),
     ("[k]: other.md", f"[k]: {AT}/blob/{TAG}/docs/other.md"),
     ('<a href="other.md">l</a>', f'<a href="{AT}/blob/{TAG}/docs/other.md">l</a>'),
+    ("<a href='other.md'>s</a>", f"<a href='{AT}/blob/{TAG}/docs/other.md'>s</a>"),
+    ("<a href=other.md>u</a>", f"<a href={AT}/blob/{TAG}/docs/other.md>u</a>"),
+    ('<A HREF="other.md">U</a>', f'<A HREF="{AT}/blob/{TAG}/docs/other.md">U</a>'),
+    ('[t](other.md "a \\" quote")', f'[t]({AT}/blob/{TAG}/docs/other.md "a \\" quote")'),
+    ("> [bq]: other.md", f"> [bq]: {AT}/blob/{TAG}/docs/other.md"),
+    ("- [li]: other.md", f"- [li]: {AT}/blob/{TAG}/docs/other.md"),
+    ("```one line``` opens\n\n[after](other.md)",
+     f"```one line``` opens\n\n[after]({AT}/blob/{TAG}/docs/other.md)"),
+    ("[s](other.md#underlined) [w](other.md#two-lineheading)",
+     f"[s]({AT}/blob/{TAG}/docs/other.md#underlined) "
+     f"[w]({AT}/blob/{TAG}/docs/other.md#two-lineheading)"),
+    ("[v](other.md#an-emphatic-one-keeps-snake_case) [x](other.md#-noted) [y](other.md#named)",
+     f"[v]({AT}/blob/{TAG}/docs/other.md#an-emphatic-one-keeps-snake_case) "
+     f"[x]({AT}/blob/{TAG}/docs/other.md#-noted) [y]({AT}/blob/{TAG}/docs/other.md#named)"),
 )
 #: What must reach the page as written.
 AS_WRITTEN = ("[m](https://example.invalid/x.md)", "[n](mailto:someone@example.invalid)",
               "[o](//example.invalid/y)", "`[p](nowhere.md)`",
-              "```text\n[q](nowhere.md)\n```")
+              "```text\n[q](nowhere.md)\n```", "```[r](nowhere.md)``` on one line",
+              "````\n```\n[s](nowhere.md)\n````", "- in a list:\n\n  ```sh\n  [t](nowhere.md)\n  ```")
+
+#: Forms a relative link can take that the rewrite may not reach, `T` standing for its target.
+HIDDEN = {
+    "between escaped backticks": "\\`[a](T) and \\`",
+    "a title holding an escaped quote": '[a](T "a \\" q")',
+    "a definition in a blockquote": "[a][k]\n\n> [k]: T",
+    "a definition in a list item": "[a][k]\n\n- [k]: T",
+    "a definition's target on the next line": "[a][k]\n\n[k]:\n  T",
+    "a definition's label over two lines": "[a b]\n\n[a\nb]: T",
+    "an unquoted href": "<a href=T>x</a>",
+    "an upper-case href": '<A HREF="T">x</A>',
+    "after a one-line triple-backtick span": "```x``` y\n\n[a](T)",
+    "a fence opened inside a comment": "<!--\n```\n-->\n[a](T)\n```",
+    "backticks inside a pre block": "<pre>\n\n`<a href=T>`\n</pre>",
+    "a fence inside an HTML block": "<div>\n```\n<a href=T>x</a>\n```\n</div>",
+    "a fence its list item ends": "- a\n\n  ```\n[a](T)\n  ```",
+    "a fence on a list marker's line": "- ```\n  c\n  ```\n\n  [a](T)\n  ```",
+    "a fence on a quoted line": "> ```\n```\nc\n```\n[a](T)",
+    "a fence never closed": "```\n[a](T)",
+    "a span opened on the line before": "x ` y\nz` [a](T) `w`",
+    "a backtick in a link's title": '[a](https://x.invalid "`") [b](T "`")',
+    "a backtick in a tag": '<a title="`" href="T">x</a> `',
+    "backticks across table cells": "| h | i |\n|---|---|\n| `| ` a ` [x](T) ` |",
+    "the second of a srcset": '<source srcset="https://x.invalid/a.png 1x, T 2x">',
+    "a quoted link broken before its target": "> [a](\n> T)",
+    "after a full address on the same line": "![i](https://x.invalid/i.png)[a](T)",
+    "a fence after a line separator": "x\u2028```\n[a](T)\n```",
+}
 
 
 def _step(name: str) -> dict:
@@ -447,43 +495,49 @@ def _step(name: str) -> dict:
     return matches[0]
 
 
-def _release(root: Path, notes: str, after_tag: dict | None = None):
-    """Tag a fixture holding `notes`, run the pin step and then, only if it passed (as Actions
-    does), the publish step. Returns (pin step result, published body or None)."""
-    work, bindir, out = root / "work", root / "bin", root / "body.md"
+def _git_fixture(work: Path, env: dict, *argv: str) -> None:
+    subprocess.run(["git", "-c", "core.hooksPath=/dev/null", "-c", "user.name=t", "-c",
+                    "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "-c",
+                    "tag.gpgsign=false", *argv], cwd=work, env=env, check=True,
+                   capture_output=True)
+
+
+def _tagged(work: Path, notes: str) -> dict:
+    """A repository at `work` holding `notes` and the fixture's files, tagged; its environment."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     files = {**TAGGED, f"docs/release-notes-{TAG}.md": notes,
              "tools/release_body.py": (REPO / "tools" / "release_body.py").read_text("utf-8")}
     for rel, text in files.items():
         (work / rel).parent.mkdir(parents=True, exist_ok=True)
         (work / rel).write_text(text, encoding="utf-8")
-    for argv in (("init", "-q"), ("add", "-A"),
-                 ("-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c",
-                  "commit.gpgsign=false", "commit", "-qm", "fixture"),
-                 ("-c", "tag.gpgsign=false", "tag", TAG)):
-        subprocess.run(["git", "-c", "core.hooksPath=/dev/null", *argv], cwd=work, env=env,
-                       check=True, capture_output=True)
-    for rel, text in (after_tag or {}).items():
-        (work / rel).write_text(text, encoding="utf-8")
+    _git_fixture(work, env, "init", "-q")
+    _git_fixture(work, env, "add", "-A")
+    _git_fixture(work, env, "commit", "-qm", "fixture")
+    _git_fixture(work, env, "tag", TAG)
+    return env
+
+
+def _release(root: Path, notes: str, after_tag: dict | None = None, exists: bool = False):
+    """Tag a fixture holding `notes`, commit `after_tag` on top of it, and run the publish step
+    with a Release already there or not. Returns (step result, published body or None)."""
+    work, bindir, out = root / "work", root / "bin", root / "body.md"
+    env = _tagged(work, notes)
+    if after_tag:
+        for rel, text in after_tag.items():
+            (work / rel).write_text(text, encoding="utf-8")
+        _git_fixture(work, env, "add", "-A")
+        _git_fixture(work, env, "commit", "-qm", "after the tag")
     (work / "dist").mkdir()
     (work / "dist" / "asset").write_bytes(b"asset")
     bindir.mkdir()
     (bindir / "gh").write_text(GH_BODY_STUB, encoding="utf-8")
     (bindir / "gh").chmod(0o755)
     env.update(PATH=f"{bindir}{os.pathsep}{env['PATH']}", BODY_OUT=str(out), REPO=SLUG,
-               GH_TOKEN="stub")
-
-    def run(name: str):
-        script = _step(name)["run"].replace("${{ steps.tag.outputs.tag }}", TAG)
-        return subprocess.run([BASH, "-c", script], cwd=work, env=env, capture_output=True,
-                              text=True, timeout=60)
-
-    pin = run(PIN_STEP)
-    if pin.returncode == 0:
-        published = run(PUBLISH_STEP)
-        if published.returncode != 0:
-            raise AssertionError(published.stderr)
-    return pin, out.read_text(encoding="utf-8") if out.exists() else None
+               GH_TOKEN="stub", GH_EXISTS="1" if exists else "")
+    script = _step(PUBLISH_STEP)["run"].replace("${{ steps.tag.outputs.tag }}", TAG)
+    done = subprocess.run([BASH, "-c", script], cwd=work, env=env, capture_output=True,
+                          text=True, timeout=60)
+    return done, out.read_text(encoding="utf-8") if out.exists() else None
 
 
 class ReleaseBodyLinkTests(unittest.TestCase):
@@ -497,9 +551,6 @@ class ReleaseBodyLinkTests(unittest.TestCase):
             pin, body = _release(Path(d), notes)
         self.assertEqual(pin.returncode, 0, pin.stderr)
         self.assertEqual(body, want)
-        names = [s.get("name") for s in yaml.safe_load(
-            WORKFLOW.read_text(encoding="utf-8"))["jobs"]["publish"]["steps"]]
-        self.assertLess(names.index(PIN_STEP), names.index(PUBLISH_STEP))
 
     def test_a_link_to_a_file_or_heading_the_tag_lacks_stops_the_publish(self) -> None:
         cases = {
@@ -509,6 +560,10 @@ class ReleaseBodyLinkTests(unittest.TestCase):
             "a third of two": ("[a](other.md#twice-2)", None),
             "outside the repository": ("[a](../../x.md)", None),
             "a heading of a folder": ("[a](../src#x)", None),
+            "a heading of a file that is not markdown": ("[a](../src/tool.py#nothing)", None),
+            "a heading inside a fence a shorter fence does not close": ("[a](other.md#inner)", None),
+            "a heading inside a comment": ("[a](other.md#hidden)", None),
+            "a heading of a list item": ("[a](other.md#item)", None),
             "an empty target": ("[a]()", None),
             "a file written after the tag": ("[a](late.md)", {"docs/late.md": "# Late\n"}),
             "a heading written after the tag": (
@@ -520,14 +575,67 @@ class ReleaseBodyLinkTests(unittest.TestCase):
                 self.assertEqual(pin.returncode, 1, pin.stderr)
                 self.assertIn("release notes link:", pin.stderr)
                 self.assertIsNone(body, "a body was published past the refusal")
-        step = _step(PIN_STEP)
-        self.assertNotIn("continue-on-error", step)
+        self.assertNotIn("continue-on-error", _step(PUBLISH_STEP))
         self.assertNotIn("if", _step(PUBLISH_STEP), "the publish step runs whatever failed")
-        with tempfile.TemporaryDirectory() as d:        # the control: a good link publishes
-            pin, body = _release(Path(d), "# Notes\n\n[a](other.md#twice)\n")
-        self.assertEqual(pin.returncode, 0, pin.stderr)
+        with tempfile.TemporaryDirectory() as d:        # the control: a good link publishes,
+            done, body = _release(Path(d), "# Notes\n\n[a](other.md#twice)\n",   # read at the tag
+                                  {"docs/other.md": "# Gone\n"})
+        self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn(f"{AT}/blob/{TAG}/docs/other.md#twice", body)
 
+    def test_a_form_the_rewrite_may_miss_is_pinned_or_refused(self) -> None:
+        """MUTANTS: the final check dropped; it consumes a target and so hides the next; it
+        blanks a fence or a span that markdown does not read as code."""
+        with tempfile.TemporaryDirectory() as d:
+            work = Path(d)
+            _tagged(work, "# Notes\n")
+            for name, form in HIDDEN.items():
+                for target in ("other.md", "missing.md"):
+                    with self.subTest(form=name, target=target):
+                        rel = f"docs/release-notes-{TAG}.md"
+                        notes = "# Notes\n\n" + re.sub(r"\bT\b", target, form) + "\n"
+                        (work / rel).write_text(notes, encoding="utf-8")
+                        done = subprocess.run(
+                            [sys.executable, str(work / "tools" / "release_body.py"), "--tag",
+                             TAG, "--notes", rel, "--repo", SLUG, "--root", str(work),
+                             "--out", str(work / "body.md")], capture_output=True, text=True)
+                        body = work / "body.md"
+                        if done.returncode:
+                            self.assertEqual(1, done.returncode, done.stderr)
+                            self.assertFalse(body.exists(), "written past a refusal")
+                            self.assertRegex(done.stderr, r"line \d+ may still|holds no missing")
+                        else:
+                            self.assertEqual("other.md", target, "a missing file passed")
+                            text = body.read_text(encoding="utf-8")
+                            self.assertIn(f"{AT}/blob/{TAG}/docs/other.md", text)
+                            self.assertNotRegex(text, r"(?<![/\w])other\.md")
+                            body.unlink()
+
+    def test_the_refusal_names_the_line(self) -> None:
+        """MUTANT: the line number counted from nought, or the line left unnamed."""
+        with tempfile.TemporaryDirectory() as d:
+            done, _body = _release(Path(d), "# Notes\n\ntext\n[k]:\n  other.md\n")
+        self.assertEqual(1, done.returncode, done.stderr)
+        self.assertIn("release notes link: line 4 may still hold a relative link: [k]:",
+                      done.stderr)
+
+    def test_an_existing_release_is_completed_without_reading_the_notes(self) -> None:
+        """MUTANT: the tool run before the branch that only uploads, so a bad link in an old
+        tag's notes stops its assets being uploaded."""
+        with tempfile.TemporaryDirectory() as d:
+            done, body = _release(Path(d), "# Notes\n\n[a](missing.md)\n", exists=True)
+            self.assertEqual(0, done.returncode, done.stderr)
+            self.assertTrue((Path(d) / "body.md.upload").exists(), "nothing was uploaded")
+        self.assertIsNone(body)
+        steps = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["publish"]["steps"]
+        running = [s for s in steps if "release_body.py" in s.get("run", "")]
+        self.assertEqual([PUBLISH_STEP], [s["name"] for s in running])
+        script = running[0]["run"]
+        self.assertEqual(1, script.count("release_body.py"))
+        branch = script.split('elif [ -f "$notes" ]; then', 1)[1].split("\n          else", 1)[0]
+        branch = branch.split("\nelse", 1)[0]
+        self.assertIn("release_body.py", branch)
+        self.assertLess(branch.index("release_body.py"), branch.index("gh release create"))
 
 if __name__ == "__main__":
     unittest.main()

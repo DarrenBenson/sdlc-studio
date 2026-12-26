@@ -52,10 +52,17 @@ def _get(repo_root, key: str, default):
     return default if got is None else got
 
 
-def _require_str_list(value, key: str) -> list[str]:
+def _refused(repo_root, key: str, want: str) -> ConventionsError:
+    """The refusal of a wrong-shaped value: its key and where it is set, never the value,
+    since a brief command prints this and prints no settings text."""
+    key = f"conventions.{key}"
+    place = sdlc_md.settings_place(repo_root, key)
+    return ConventionsError(f"{key}, set in {place}, {want}")
+
+
+def _require_str_list(repo_root, value, key: str) -> list[str]:
     if not (isinstance(value, list) and all(isinstance(v, str) for v in value)):
-        raise ConventionsError(
-            f"conventions.{key} must be a list of strings, got {value!r}")
+        raise _refused(repo_root, key, "must be a list of strings")
     return value
 
 
@@ -63,7 +70,7 @@ def companion_suffixes(repo_root) -> list[str]:
     """Stem suffixes (no leading dash) marking a file as a companion doc
     filed under an artifact's id, e.g. EP0244-...-decisions.md."""
     got = _get(repo_root, "companion_suffixes", DEFAULT_COMPANION_SUFFIXES)
-    return _require_str_list(got, "companion_suffixes")
+    return _require_str_list(repo_root, got, "companion_suffixes")
 
 
 def status_aliases(repo_root) -> list[str]:
@@ -75,11 +82,13 @@ def status_aliases(repo_root) -> list[str]:
     The `ID` column holds the row's link and locates the index table, so it can never
     be the status column; an `id` alias is refused here, naming the clash."""
     got = _get(repo_root, "status_column", [])
-    aliases = [s.lower() for s in _require_str_list(got, "status_column")]
+    aliases = [s.lower() for s in _require_str_list(repo_root, got, "status_column")]
     if any(a.strip() == "id" for a in aliases):
+        place = sdlc_md.settings_place(repo_root, "conventions.status_column")
         raise ConventionsError(
             "conventions.status_column alias 'id' clashes with the index ID column, which "
-            "holds each row's link; name the column that holds the status instead")
+            f"holds each row's link; name the column that holds the status instead "
+            f"(set in {place})")
     return aliases
 
 
@@ -102,20 +111,17 @@ def is_artifact(text: str) -> bool:
 def bug_ready_sections(repo_root=None) -> dict:
     got = _get(repo_root, "bug_ready_sections", DEFAULT_BUG_READY_SECTIONS)
     if not isinstance(got, dict):
-        raise ConventionsError(
-            f"conventions.bug_ready_sections must be a mapping, got {got!r}")
+        raise _refused(repo_root, "bug_ready_sections", "must be a mapping")
     out: dict = {}
     for kind, entries in got.items():
         if not isinstance(entries, list):
-            raise ConventionsError(
-                f"conventions.bug_ready_sections.{kind} must be a list, got {entries!r}")
+            raise _refused(repo_root, "bug_ready_sections", "must give each kind a list")
         for e in entries:
             ok = isinstance(e, str) or (
                 isinstance(e, list) and all(isinstance(i, str) for i in e))
             if not ok:
-                raise ConventionsError(
-                    f"conventions.bug_ready_sections.{kind} entries must be "
-                    f"strings or lists of strings, got {e!r}")
+                raise _refused(repo_root, "bug_ready_sections",
+                               "takes entries that are strings or lists of strings")
         out[str(kind)] = entries
     return out
 
@@ -163,12 +169,10 @@ def template_for(type_: str, repo_root) -> Path | None:
     the action it was attempting."""
     got = _get(repo_root, "templates", {})
     if not isinstance(got, dict):
-        raise ConventionsError(
-            f"conventions.templates must be a mapping, got {got!r}")
+        raise _refused(repo_root, "templates", "must be a mapping")
     rel = got.get(type_)
     if rel is None:
         return None
     if not isinstance(rel, str):
-        raise ConventionsError(
-            f"conventions.templates.{type_} must be a path string, got {rel!r}")
+        raise _refused(repo_root, f"templates.{type_}", "must be a path string")
     return Path(repo_root) / rel

@@ -138,6 +138,8 @@ class _Refused(Exception):
 
 #: The lane record's stage for a unit `lane accept` held for its [gap] findings (US1355).
 GAPS_OWED = "gaps-owed"
+#: A REJECT recorded, its round spent, and the repair builder's prompt not yet handed out.
+REPAIR_OWED = "repair-owed"
 
 
 def _gap_stop(unit: str, status=None, output: str = "", kept: str | None = None) -> _Stop:
@@ -946,13 +948,15 @@ def _briefed(root: Path, agent: str, verdict) -> str | None:
 
 def _resolve_reviewer(root: Path, agent: str, unit: str | None, record: dict) -> str:
     """The key of the unit whose verdict `agent` hands back. A unit whose accept stopped on a
-    warning is taken up by the reviewer drive's record names for it, with or without `--unit`,
+    warning, or whose repair is still to be handed out, is taken up by the reviewer drive's record
+    names for it, with or without `--unit`,
     and without `--unit` so is a unit awaiting a verdict from the reviewer a rejoinder resumed.
     Any other id is refused when it is the unit's builder, or when its transcript does not name
     the verdict file the unit's brief named, so no reviewer is recorded."""
     waiting = {k: e for k, e in record.items() if e.get("stage") == "review"}
     resumed = [k for k, e in record.items()
-               if e.get("stage") in ("accepted", GAPS_OWED) and e.get("reviewer") == agent]
+               if e.get("stage") in ("accepted", GAPS_OWED, REPAIR_OWED)
+               and e.get("reviewer") == agent]
     if unit:
         key = sdlc_md.norm_id(unit)
         if key in resumed:
@@ -1021,6 +1025,9 @@ def _after_reviewer(root: Path, agent: str, unit: str | None, state: dict,
         _save(root, record)
         return ([f"{unit} accept: its [gap] findings are closed; its paperwork is committed"]
                 + _next_prompt(root, unit, state, record, cannot_restart, agent))
+    if entry.get("stage") == REPAIR_OWED:
+        # the REJECT is recorded: no second accept, only the repair's hand-out
+        return _repair_prompt(root, key, record, agent)
     if not _written(verdict):
         raise _Refused(f"agent {agent} has written no verdict to {verdict}, so nothing was "
                        f"recorded")
@@ -1069,18 +1076,33 @@ def _after_reviewer(root: Path, agent: str, unit: str | None, state: dict,
             quote=[*found, f"round {rounds} is at the review round cap of {cap} "
                            f"(review.max_rounds), so no repair is briefed: the operator's "
                            f"ruling is owed"]), done.returncode)
+    # saved before the hand-out, so a re-run resumes from the recorded REJECT
+    entry.update(stage=REPAIR_OWED, round=rounds)
+    _save(root, record)
+    return _found(found[0], done.stdout) + _repair_prompt(root, key, record, agent)
+
+
+def _repair_prompt(root: Path, key: str, record: dict, agent: str) -> list[str]:
+    """The repair builder's prompt for the REJECT `record[key]` holds, or, under
+    `sprint.drive_load_mode` wait and a load over the threshold, the waiting line, the entry left
+    at `REPAIR_OWED` so `drive step --after <agent>` run again hands it out."""
+    import critic  # noqa: PLC0415
+    entry = record[key]
+    unit, rounds = entry["unit"], entry["round"]
+    said, held = _load_lines(root)
+    if held:
+        return said
     brief = run_script(root, "sprint.py", "lane", "brief", "--repair", "--units", unit)
     if brief.returncode or not brief.stdout.strip():
-        _save(root, record)
         raise _Stop(decision_record(
             unit, "repair brief", REFUSAL, brief.returncode, brief.stdout + brief.stderr,
             keep(root, unit, "repair-brief", brief),
             resume=f"sprint.py lane brief --repair --units {unit}"), brief.returncode)
     path = _prompt(root, f"{key}-repair-r{rounds}.txt", brief.stdout)
-    entry.update(stage="repair", round=rounds, prompt=str(path.relative_to(root)))
+    entry.update(stage="repair", prompt=str(path.relative_to(root)))
     _save(root, record)
-    return [*_found(found[0], done.stdout), f"{unit}: the repair builder's prompt (round {rounds} of a cap of {cap}):",
-            str(path)]
+    return said + [f"{unit}: the repair builder's prompt (round {rounds} of a cap of "
+                   f"{critic.review_ceiling(root)}):", str(path)]
 
 
 def _taken(root: Path, state: dict) -> dict[str, str]:
@@ -1257,7 +1279,7 @@ def _next_prompt(root: Path, unit: str, state: dict, record: dict,
         return said + ended
     building = set().union(*[_affects(root, u) for u in left
                              if (record.get(sdlc_md.norm_id(u)) or {}).get("stage")
-                             in ("build", "repair")])
+                             in ("build", "repair", REPAIR_OWED)])
     taken = _taken(root, state)
     fresh = [u for u in left if sdlc_md.norm_id(u) not in record
              and sdlc_md.norm_id(u) not in blocked
