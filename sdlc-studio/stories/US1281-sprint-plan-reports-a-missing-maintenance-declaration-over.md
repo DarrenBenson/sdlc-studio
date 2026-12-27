@@ -1,6 +1,7 @@
 # US1281: Sprint plan reports a missing maintenance declaration over one third machinery and still exits 0
 
-> **Status:** Draft
+> **Status:** Won't Implement
+> **Closed reason:** CR0722 was closed. Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Risk-class:** high
 > **Delivers:** CR0722
 > **Created:** 2026-11-17

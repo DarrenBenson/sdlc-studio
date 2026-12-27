@@ -1,6 +1,7 @@
 # CR-0735: Refine reports each proposed story's uncovered dependants and near-duplicate symbols before it decomposes
 
-> **Status:** In Progress
+> **Status:** Rejected
+> **Closed reason:** Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Decomposed-into:** EP0372
 > **Parent:** RFC0067
 > **Priority:** Medium

@@ -1,6 +1,7 @@
 # CR-0711: Show each open lane's liveness, so a stalled builder is caught in minutes rather than hours
 
-> **Status:** In Progress
+> **Status:** Rejected
+> **Closed reason:** Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Decomposed-into:** EP0351
 > **Priority:** Medium
 > **Type:** Feature

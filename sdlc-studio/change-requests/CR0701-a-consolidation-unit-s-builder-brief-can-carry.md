@@ -1,6 +1,7 @@
 # CR-0701: A consolidation unit's builder brief can carry an ownership line scoped to its Affects, kept only if a measured trial earns it
 
-> **Status:** Deferred
+> **Status:** Rejected
+> **Closed reason:** Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Decomposed-into:** EP0343
 > **Priority:** Low
 > **Type:** Improvement

@@ -1,6 +1,7 @@
 # CR-0628: refine apply --breakdown takes only title, points and affects, so every story's persona, criteria and Verify lines are re-typed by hand after minting
 
 > **Status:** In Progress
+> **Supersedes:** CR0618
 > **Consulted:** Dani Okafor, Lena Marsh, Sam Eriksson (2026-10-09)
 > **Decomposed-into:** EP0283
 > **Priority:** Medium

@@ -1,6 +1,8 @@
 # CR-0745: file_finding asks the filer to rule on a close duplicate before it writes, instead of warning after
 
-> **Status:** In Progress
+> **Status:** Complete
+> **Closed reason:** Delivered by US1324. Its epic EP0378 stays open for CR0748. Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
+> **Forced-override:** 2026-12-27: --force waived 1 gate(s) on Complete - CR0745 cannot be Complete: its status is DERIVED from its children, and 1 is/are not yet resolved: EP0378 (In Progress). Finish or close them first
 > **Decomposed-into:** EP0378
 > **Priority:** Medium
 > **Type:** Improvement
@@ -29,3 +31,4 @@ _None yet: add them here, or on the stories `refine` decomposes this into._
 | --- | --- | --- |
 | 2026-11-19 | sdlc-studio | Raised |
 | 2026-11-23 | Claude Opus 5.5 (run twenty-three orchestrator) | Triaged by the product seat during run twenty-three planning: Approved (D0595) |
+| 2026-12-27 | transition set --force | forced CR0745 -> Complete, waiving 1 gate(s): CR0745 cannot be Complete: its status is DERIVED from its children, and 1 is/are not yet resolved: EP0378 (In Progress). Finish or close them first |

@@ -1,6 +1,7 @@
 # CR-0725: Give the advisory disclosure lint lane a committed baseline that fails on a rise
 
-> **Status:** Deferred
+> **Status:** Rejected
+> **Closed reason:** Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Decomposed-into:** EP0363
 > **Priority:** Low
 > **Type:** Improvement

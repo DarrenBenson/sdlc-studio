@@ -1,6 +1,7 @@
 # CR-0653: A delegated token total supplied for an agent outside this session is dropped whenever the session ran any subagent, because the reading's 'subagents included' flag is per session, not per agent
 
-> **Status:** Deferred
+> **Status:** Rejected
+> **Closed reason:** Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Decomposed-into:** EP0322
 > **Priority:** Low
 > **Type:** Feature

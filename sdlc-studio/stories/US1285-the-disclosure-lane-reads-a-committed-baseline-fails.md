@@ -1,6 +1,7 @@
 # US1285: The disclosure lane reads a committed baseline, fails on a new finding and prints one line when nothing is new
 
-> **Status:** Draft
+> **Status:** Won't Implement
+> **Closed reason:** CR0725 was closed. Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Risk-class:** elevated
 > **Delivers:** CR0725
 > **Created:** 2026-11-17

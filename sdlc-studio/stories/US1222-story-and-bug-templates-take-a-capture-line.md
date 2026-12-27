@@ -1,6 +1,7 @@
 # US1222: Story and bug templates take a Capture line, and a lint flags a reader of another tool's output without one
 
-> **Status:** Draft
+> **Status:** Won't Implement
+> **Closed reason:** CR0682 was closed. Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Risk-class:** elevated
 > **Delivers:** CR0682
 > **Created:** 2026-11-17

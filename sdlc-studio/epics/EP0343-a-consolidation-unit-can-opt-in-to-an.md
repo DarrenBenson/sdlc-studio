@@ -1,6 +1,6 @@
 # EP0343: A consolidation unit can opt in to an ownership line, kept only if a measured trial earns it
 
-> **Status:** Draft
+> **Status:** Superseded
 > **Derived Point Total:** 9
 > **Parent:** CR0701
 > **Created:** 2026-11-17
@@ -14,9 +14,9 @@ Decomposed from CR0701. Delivers the work CR0701 requested.
 
 ## Story Breakdown
 
-- [ ] [US1247: A unit that opts in gets the ownership line naming its Affects in its lane brief, and nothing else carries it](../stories/US1247-a-unit-that-opts-in-gets-the-ownership.md)
-- [ ] [US1248: The bench runs an ownership arm on the brownfield fixtures, reporting priced tokens, score and duplication](../stories/US1248-the-bench-runs-an-ownership-arm-on-the.md)
-- [ ] [US1249: The sprint report sets each opted-in unit against comparable units, so the keep-or-drop rule can be judged](../stories/US1249-the-sprint-report-sets-each-opted-in-unit.md)
+- [x] [US1247: A unit that opts in gets the ownership line naming its Affects in its lane brief, and nothing else carries it](../stories/US1247-a-unit-that-opts-in-gets-the-ownership.md)
+- [x] [US1248: The bench runs an ownership arm on the brownfield fixtures, reporting priced tokens, score and duplication](../stories/US1248-the-bench-runs-an-ownership-arm-on-the.md)
+- [x] [US1249: The sprint report sets each opted-in unit against comparable units, so the keep-or-drop rule can be judged](../stories/US1249-the-sprint-report-sets-each-opted-in-unit.md)
 
 ## Acceptance Criteria (Epic Level)
 

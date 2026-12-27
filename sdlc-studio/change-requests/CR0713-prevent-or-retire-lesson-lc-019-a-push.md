@@ -1,7 +1,9 @@
 # CR-0713: Prevent or retire lesson LC-019 (a push-gate guard the per-commit run skips)
 
-> **Status:** In Progress
-> **Decomposed-into:** EP0353
+> **Status:** Superseded
+> **Closed reason:** Merged under the backlog ruling of 27/12/2026 (D0775)
+> **Superseded by:** CR0801
+> **Decomposed-into:** - (its epic moved to CR0801)
 > **Priority:** Medium
 > **Type:** Improvement
 > **Size:** M

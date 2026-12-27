@@ -1,6 +1,6 @@
 # EP0333: An author's self-check proves each criterion at its observable before a reviewer is briefed
 
-> **Status:** Draft
+> **Status:** Superseded
 > **Derived Point Total:** 14
 > **Parent:** CR0682
 > **Created:** 2026-11-17
@@ -14,10 +14,10 @@ Decomposed from CR0682. Delivers the work CR0682 requested.
 
 ## Story Breakdown
 
-- [ ] [US1220: Self-check record runs one shipped command for each criterion and stores its exit and an output digest](../stories/US1220-self-check-record-runs-one-shipped-command-for.md)
-- [ ] [US1221: The self-check lists the documents outside Affects that name what the diff changed and needs a ruling on each](../stories/US1221-the-self-check-lists-the-documents-outside-affects.md)
-- [ ] [US1222: Story and bug templates take a Capture line, and a lint flags a reader of another tool's output without one](../stories/US1222-story-and-bug-templates-take-a-capture-line.md)
-- [ ] [US1223: Critic record takes a defect class on each blocking finding and the sprint report counts blockers by class](../stories/US1223-critic-record-takes-a-defect-class-on-each.md)
+- [x] [US1220: Self-check record runs one shipped command for each criterion and stores its exit and an output digest](../stories/US1220-self-check-record-runs-one-shipped-command-for.md)
+- [x] [US1221: The self-check lists the documents outside Affects that name what the diff changed and needs a ruling on each](../stories/US1221-the-self-check-lists-the-documents-outside-affects.md)
+- [x] [US1222: Story and bug templates take a Capture line, and a lint flags a reader of another tool's output without one](../stories/US1222-story-and-bug-templates-take-a-capture-line.md)
+- [x] [US1223: Critic record takes a defect class on each blocking finding and the sprint report counts blockers by class](../stories/US1223-critic-record-takes-a-defect-class-on-each.md)
 
 ## Acceptance Criteria (Epic Level)
 

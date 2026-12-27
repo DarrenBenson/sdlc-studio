@@ -1,7 +1,9 @@
 # CR-0770: The v6.6.0 tag run's tooling frictions: the review cap's carry path, the accept timeout, lane worktrees and self-referential criteria
 
-> **Status:** In Progress
-> **Decomposed-into:** EP0401
+> **Status:** Superseded
+> **Closed reason:** Merged under the backlog ruling of 27/12/2026 (D0775)
+> **Superseded by:** CR0762
+> **Decomposed-into:** - (its epic moved to CR0762)
 > **Priority:** Low
 > **Type:** Improvement
 > **Size:** M

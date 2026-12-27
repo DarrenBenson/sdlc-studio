@@ -1,6 +1,6 @@
 # EP0372: Refine shows what a request touches before it becomes stories
 
-> **Status:** Draft
+> **Status:** Superseded
 > **Derived Point Total:** 6
 > **Parent:** CR0735
 > **Created:** 2026-11-17
@@ -14,8 +14,8 @@ Decomposed from CR0735. Delivers the work CR0735 requested.
 
 ## Story Breakdown
 
-- [ ] [US1305: The repo map answers which files import a given file and which symbols closely match a given symbol, by a stated rule](../stories/US1305-the-repo-map-answers-which-files-import-a.md)
-- [ ] [US1306: `refine apply` reports each story's uncovered dependants and near-duplicate symbols without changing its exit code or output, and says when the map is absent or stale](../stories/US1306-refine-apply-reports-each-story-s-uncovered-dependants.md)
+- [x] [US1305: The repo map answers which files import a given file and which symbols closely match a given symbol, by a stated rule](../stories/US1305-the-repo-map-answers-which-files-import-a.md)
+- [x] [US1306: `refine apply` reports each story's uncovered dependants and near-duplicate symbols without changing its exit code or output, and says when the map is absent or stale](../stories/US1306-refine-apply-reports-each-story-s-uncovered-dependants.md)
 
 ## Acceptance Criteria (Epic Level)
 

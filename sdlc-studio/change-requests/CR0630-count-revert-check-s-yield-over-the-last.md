@@ -1,6 +1,7 @@
 # CR-0630: Count revert-check's yield over the last several signed runs before doctrine rule 21 is ruled on
 
-> **Status:** In Progress
+> **Status:** Rejected
+> **Closed reason:** Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Decomposed-into:** EP0316
 > **Priority:** Medium
 > **Type:** Improvement

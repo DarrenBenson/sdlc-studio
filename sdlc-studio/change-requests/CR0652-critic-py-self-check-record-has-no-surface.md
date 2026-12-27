@@ -1,6 +1,7 @@
 # CR-0652: critic.py self-check record has no surface for a documentation unit's own prose, so the claims a doc unit makes in the file it changes cannot be recorded under that file
 
-> **Status:** In Progress
+> **Status:** Rejected
+> **Closed reason:** Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Decomposed-into:** EP0321
 > **Supersedes:** CR0658
 > **Priority:** Low

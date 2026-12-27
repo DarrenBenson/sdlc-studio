@@ -1,6 +1,7 @@
 # CR-0775: sprint plan refuses a repository with no commit, whose empty base ref makes tick verification unanswerable, and an unreviewed Sprint Goal unless told to skip
 
 > **Status:** Proposed
+> **Supersedes:** CR0776
 > **Priority:** P2
 > **Type:** Improvement
 > **Size:** S

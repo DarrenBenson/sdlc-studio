@@ -1,6 +1,8 @@
 # CR-0740: Prevent or retire lesson LC-021 (lane paperwork the landing refuses)
 
-> **Status:** Deferred
+> **Status:** Superseded
+> **Closed reason:** Merged under the backlog ruling of 27/12/2026 (D0775)
+> **Superseded by:** CR0676
 > **Priority:** Medium
 > **Type:** Improvement
 > **Size:** M

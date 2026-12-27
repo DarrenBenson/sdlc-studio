@@ -1,6 +1,7 @@
 # CR-0722: Tool the machinery share so the sprint plan and report state it by theme and by path, as RFC0063 WS7 rules
 
-> **Status:** Deferred
+> **Status:** Rejected
+> **Closed reason:** Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Decomposed-into:** EP0360
 > **Priority:** Medium
 > **Type:** Improvement

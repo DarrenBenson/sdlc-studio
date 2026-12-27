@@ -1,6 +1,7 @@
 # US1183: A delegated token record says whether the meter can see its agent, by transcript or by the harness that ran it
 
-> **Status:** Draft
+> **Status:** Won't Implement
+> **Closed reason:** CR0653 was closed. Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Risk-class:** high
 > **Delivers:** CR0653
 > **Created:** 2026-11-17

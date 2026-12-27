@@ -2,7 +2,7 @@
 
 > **Status:** Draft
 > **Risk-class:** high
-> **Delivers:** CR0713
+> **Delivers:** CR0801
 > **Created:** 2026-11-17
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1

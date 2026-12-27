@@ -1,6 +1,8 @@
 # CR-0797: Prevent or retire lesson LC-039 (rehearse the commit's own selection)
 
-> **Status:** Proposed
+> **Status:** Superseded
+> **Closed reason:** Merged under the backlog ruling of 27/12/2026 (D0775)
+> **Superseded by:** CR0801
 > **Priority:** Medium
 > **Type:** Improvement
 > **Size:** M

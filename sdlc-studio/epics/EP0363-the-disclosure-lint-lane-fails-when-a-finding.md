@@ -1,6 +1,6 @@
 # EP0363: The disclosure lint lane fails when a finding appears that its committed baseline does not hold
 
-> **Status:** Draft
+> **Status:** Superseded
 > **Derived Point Total:** 5
 > **Parent:** CR0725
 > **Created:** 2026-11-17
@@ -14,8 +14,8 @@ Decomposed from CR0725. Delivers the work CR0725 requested.
 
 ## Story Breakdown
 
-- [ ] [US1285: The disclosure lane reads a committed baseline, fails on a new finding and prints one line when nothing is new](../stories/US1285-the-disclosure-lane-reads-a-committed-baseline-fails.md)
-- [ ] [US1286: The disclosure baseline may only shrink, and the TSD rows say the lane fails on a rise against it](../stories/US1286-the-disclosure-baseline-may-only-shrink-and-the.md)
+- [x] [US1285: The disclosure lane reads a committed baseline, fails on a new finding and prints one line when nothing is new](../stories/US1285-the-disclosure-lane-reads-a-committed-baseline-fails.md)
+- [x] [US1286: The disclosure baseline may only shrink, and the TSD rows say the lane fails on a rise against it](../stories/US1286-the-disclosure-baseline-may-only-shrink-and-the.md)
 
 ## Acceptance Criteria (Epic Level)
 

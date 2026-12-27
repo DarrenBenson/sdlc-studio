@@ -1,6 +1,7 @@
 # US1221: The self-check lists the documents outside Affects that name what the diff changed and needs a ruling on each
 
-> **Status:** Draft
+> **Status:** Won't Implement
+> **Closed reason:** CR0682 was closed. Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Risk-class:** high
 > **Delivers:** CR0682
 > **Created:** 2026-11-17

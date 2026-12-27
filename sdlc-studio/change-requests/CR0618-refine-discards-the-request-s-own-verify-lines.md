@@ -1,6 +1,8 @@
 # CR-0618: refine discards the request's own Verify lines when it seeds the story, so grooming done on the CR is lost and redone
 
-> **Status:** In Progress
+> **Status:** Superseded
+> **Closed reason:** Merged under the backlog ruling of 27/12/2026 (D0775)
+> **Superseded by:** CR0628
 > **Consulted:** Dani Okafor, Lena Marsh, Sam Eriksson (2026-10-09)
 > **Decomposed-into:** EP0283
 > **Priority:** Low

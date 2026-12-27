@@ -1,6 +1,7 @@
 # US1303: `handoff show` prints each remaining item's Points and seat, and totals remaining points by suitability tag and by seat
 
-> **Status:** Draft
+> **Status:** Won't Implement
+> **Closed reason:** CR0733 was closed. Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Risk-class:** elevated
 > **Delivers:** CR0733
 > **Created:** 2026-11-17

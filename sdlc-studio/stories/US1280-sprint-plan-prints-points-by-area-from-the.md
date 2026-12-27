@@ -1,6 +1,7 @@
 # US1280: Sprint plan prints points by area from the tags and from a path map, naming any unit whose tag disagrees
 
-> **Status:** Draft
+> **Status:** Won't Implement
+> **Closed reason:** CR0722 was closed. Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Risk-class:** high
 > **Delivers:** CR0722
 > **Created:** 2026-11-17

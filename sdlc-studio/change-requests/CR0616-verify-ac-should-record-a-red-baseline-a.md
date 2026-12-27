@@ -1,6 +1,7 @@
 # CR-0616: verify_ac should record a red baseline: a Verify that already passes before the story is implemented cannot tell done from not-done
 
-> **Status:** Deferred
+> **Status:** Rejected
+> **Closed reason:** Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Consulted:** Dani Okafor, Lena Marsh, Sam Eriksson (2026-10-09)
 > **Decomposed-into:** EP0281
 > **Priority:** Medium

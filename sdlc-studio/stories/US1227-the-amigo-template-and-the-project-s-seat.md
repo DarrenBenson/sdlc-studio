@@ -1,6 +1,7 @@
 # US1227: The amigo template and the project's seat cards carry the hand-back section, and validate seats warns if not
 
-> **Status:** Draft
+> **Status:** Won't Implement
+> **Closed reason:** CR0686 was closed. Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Risk-class:** elevated
 > **Delivers:** CR0686
 > **Created:** 2026-11-17

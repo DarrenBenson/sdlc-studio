@@ -1,6 +1,7 @@
 # US1182: The self-check record accepts each non-test file in the unit's Affects as an optional surface and still requires the rest
 
-> **Status:** Draft
+> **Status:** Won't Implement
+> **Closed reason:** CR0652 was closed. Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Risk-class:** high
 > **Delivers:** CR0652
 > **Created:** 2026-11-17

@@ -1,6 +1,7 @@
 # CR-0657: Lesson Revalidated reasons cite file:line evidence that drifts as code lands; check and re-anchor it
 
-> **Status:** Deferred
+> **Status:** Rejected
+> **Closed reason:** Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Decomposed-into:** EP0324
 > **Priority:** Medium
 > **Type:** Enhancement

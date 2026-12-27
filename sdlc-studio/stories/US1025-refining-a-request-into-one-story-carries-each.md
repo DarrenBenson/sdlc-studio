@@ -1,7 +1,7 @@
 # US1025: Refining a request into one story carries each criterion's own Given, When, Then and Verify lines onto its AC
 
 > **Status:** Draft
-> **Delivers:** CR0618
+> **Delivers:** CR0628
 > **Created:** 2026-10-09
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1

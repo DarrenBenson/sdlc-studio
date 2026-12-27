@@ -1,6 +1,7 @@
 # US1310: PRD and TRD generate read a declared `generate.runtime_inputs` folder of schema dumps, stored-procedure source and trace exports, cite each file used, and state that the skill never connects to a running system
 
-> **Status:** Draft
+> **Status:** Won't Implement
+> **Closed reason:** CR0737 was closed. Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Risk-class:** standard
 > **Delivers:** CR0737
 > **Created:** 2026-11-17

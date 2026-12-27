@@ -1,6 +1,8 @@
 # CR-0776: sprint plan seats both review seats up front and flags planning-tier units and unowned seams in the batch
 
-> **Status:** Proposed
+> **Status:** Superseded
+> **Closed reason:** Merged under the backlog ruling of 27/12/2026 (D0775)
+> **Superseded by:** CR0775
 > **Priority:** P3
 > **Type:** Improvement
 > **Size:** S

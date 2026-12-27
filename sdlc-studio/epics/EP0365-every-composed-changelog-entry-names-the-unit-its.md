@@ -1,6 +1,6 @@
 # EP0365: Every composed CHANGELOG entry names the unit its fragment was filed for
 
-> **Status:** Draft
+> **Status:** Superseded
 > **Derived Point Total:** 5
 > **Parent:** CR0728
 > **Created:** 2026-11-17
@@ -14,8 +14,8 @@ Decomposed from CR0728. Delivers the work CR0728 requested.
 
 ## Story Breakdown
 
-- [ ] [US1288: Compose writes each fragment's unit id into its entry exactly once, and the dry run reports the same ids](../stories/US1288-compose-writes-each-fragment-s-unit-id-into.md)
-- [ ] [US1289: The release cut reports every fragment folded without a unit id, and the script catalogue describes the id carry](../stories/US1289-the-release-cut-reports-every-fragment-folded-without.md)
+- [x] [US1288: Compose writes each fragment's unit id into its entry exactly once, and the dry run reports the same ids](../stories/US1288-compose-writes-each-fragment-s-unit-id-into.md)
+- [x] [US1289: The release cut reports every fragment folded without a unit id, and the script catalogue describes the id carry](../stories/US1289-the-release-cut-reports-every-fragment-folded-without.md)
 
 ## Acceptance Criteria (Epic Level)
 

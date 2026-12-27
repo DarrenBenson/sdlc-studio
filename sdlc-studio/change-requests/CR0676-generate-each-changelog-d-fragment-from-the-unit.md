@@ -1,6 +1,7 @@
 # CR-0676: Generate each changelog.d fragment from the unit's title and acceptance criteria with one command instead of hand-writing it, so builders stop learning the format and the fragment stops over-claiming
 
 > **Status:** In Progress
+> **Supersedes:** CR0740
 > **Decomposed-into:** EP0329
 > **Parent:** RFC0062
 > **Priority:** Medium

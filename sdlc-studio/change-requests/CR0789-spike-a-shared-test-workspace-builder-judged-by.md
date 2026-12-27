@@ -1,6 +1,7 @@
 # CR-0789: Spike: a shared test-workspace builder, judged by replaying five fixed bugs before and after
 
-> **Status:** Proposed
+> **Status:** Rejected
+> **Closed reason:** Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Priority:** Medium
 > **Type:** Improvement
 > **Affects:** sdlc-studio/change-requests/

@@ -1,6 +1,7 @@
 # US1008: A sprint-checklist waiver scoped to a unit in one run answers that unit's part of a row and nothing else
 
-> **Status:** Draft
+> **Status:** Won't Implement
+> **Closed reason:** CR0614 was closed. Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Delivers:** CR0614
 > **Created:** 2026-10-09
 > **Created-by:** sdlc-studio new

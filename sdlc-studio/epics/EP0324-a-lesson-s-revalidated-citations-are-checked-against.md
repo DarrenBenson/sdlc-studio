@@ -1,6 +1,6 @@
 # EP0324: A lesson's Revalidated citations are checked against the tree and re-anchored when code moves
 
-> **Status:** Draft
+> **Status:** Superseded
 > **Derived Point Total:** 6
 > **Parent:** CR0657
 > **Created:** 2026-11-17
@@ -14,8 +14,8 @@ Decomposed from CR0657. Delivers the work CR0657 requested.
 
 ## Story Breakdown
 
-- [ ] [US1188: lessons revalidate with a citation check reports each Revalidated citation past the file's end or away from its symbol](../stories/US1188-lessons-revalidate-with-a-citation-check-reports-each.md)
-- [ ] [US1189: The project lessons log's critic.py citations are re-anchored to the current tree and the reason on L-0370 is corrected](../stories/US1189-the-project-lessons-log-s-critic-py-citations.md)
+- [x] [US1188: lessons revalidate with a citation check reports each Revalidated citation past the file's end or away from its symbol](../stories/US1188-lessons-revalidate-with-a-citation-check-reports-each.md)
+- [x] [US1189: The project lessons log's critic.py citations are re-anchored to the current tree and the reason on L-0370 is corrected](../stories/US1189-the-project-lessons-log-s-critic-py-citations.md)
 
 ## Acceptance Criteria (Epic Level)
 

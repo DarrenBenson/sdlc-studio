@@ -1,6 +1,7 @@
 # CR-0737: Generate mode reads schema dumps, stored-procedure source and trace exports from a declared folder
 
-> **Status:** In Progress
+> **Status:** Rejected
+> **Closed reason:** Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Decomposed-into:** EP0374
 > **Parent:** RFC0067
 > **Priority:** Low

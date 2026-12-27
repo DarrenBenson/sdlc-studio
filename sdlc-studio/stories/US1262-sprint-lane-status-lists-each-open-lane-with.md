@@ -1,6 +1,7 @@
 # US1262: sprint lane status lists each open lane with its worktree, newest change age and elapsed time against its estimate, marking a stall
 
-> **Status:** Draft
+> **Status:** Won't Implement
+> **Closed reason:** CR0711 was closed. Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Risk-class:** high
 > **Delivers:** CR0711
 > **Created:** 2026-11-17

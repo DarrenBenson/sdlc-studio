@@ -1,6 +1,7 @@
 # US1188: lessons revalidate with a citation check reports each Revalidated citation past the file's end or away from its symbol
 
-> **Status:** Draft
+> **Status:** Won't Implement
+> **Closed reason:** CR0657 was closed. Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Risk-class:** elevated
 > **Delivers:** CR0657
 > **Created:** 2026-11-17

@@ -2,7 +2,7 @@
 
 > **Status:** Draft
 > **Derived Point Total:** 10
-> **Parent:** CR0770
+> **Parent:** CR0762
 > **Created:** 2026-12-06
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1

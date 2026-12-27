@@ -2,7 +2,7 @@
 
 > **Status:** Draft
 > **Distinct-from:** US1252
-> **Depends on:** US1252
+> **Depends on:** -
 > **Risk-class:** standard
 > **Delivers:** CR0764
 > **Created:** 2026-12-06

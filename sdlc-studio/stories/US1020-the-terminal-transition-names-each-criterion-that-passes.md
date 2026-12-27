@@ -1,6 +1,7 @@
 # US1020: The terminal transition names each criterion that passes without the change, even when the unit goes through
 
-> **Status:** Draft
+> **Status:** Won't Implement
+> **Closed reason:** CR0616 was closed. Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Delivers:** CR0616
 > **Created:** 2026-10-09
 > **Created-by:** sdlc-studio new

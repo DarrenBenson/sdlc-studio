@@ -1,6 +1,6 @@
 # EP0360: The sprint plan and report state the machinery share by theme and by path
 
-> **Status:** Draft
+> **Status:** Superseded
 > **Derived Point Total:** 10
 > **Parent:** CR0722
 > **Created:** 2026-11-17
@@ -14,9 +14,9 @@ Decomposed from CR0722. Delivers the work CR0722 requested.
 
 ## Story Breakdown
 
-- [ ] [US1280: Sprint plan prints points by area from the tags and from a path map, naming any unit whose tag disagrees](../stories/US1280-sprint-plan-prints-points-by-area-from-the.md)
-- [ ] [US1281: Sprint plan reports a missing maintenance declaration over one third machinery and still exits 0](../stories/US1281-sprint-plan-reports-a-missing-maintenance-declaration-over.md)
-- [ ] [US1282: The sprint report carries the same two machinery shares as the plan printed](../stories/US1282-the-sprint-report-carries-the-same-two-machinery.md)
+- [x] [US1280: Sprint plan prints points by area from the tags and from a path map, naming any unit whose tag disagrees](../stories/US1280-sprint-plan-prints-points-by-area-from-the.md)
+- [x] [US1281: Sprint plan reports a missing maintenance declaration over one third machinery and still exits 0](../stories/US1281-sprint-plan-reports-a-missing-maintenance-declaration-over.md)
+- [x] [US1282: The sprint report carries the same two machinery shares as the plan printed](../stories/US1282-the-sprint-report-carries-the-same-two-machinery.md)
 
 ## Acceptance Criteria (Epic Level)
 

@@ -1,6 +1,6 @@
 # EP0354: RFC0062's cost bar can be judged because its baseline, its re-measure and its owed decision each have a unit
 
-> **Status:** Draft
+> **Status:** Superseded
 > **Derived Point Total:** 12
 > **Parent:** CR0715
 > **Created:** 2026-11-17
@@ -14,9 +14,9 @@ Decomposed from CR0715. Delivers the work CR0715 requested.
 
 ## Story Breakdown
 
-- [ ] [US1266: The Phase 2 baseline runs the benchmark at the pinned skill commit in each installed harness and commits the result](../stories/US1266-the-phase-2-baseline-runs-the-benchmark-at.md)
-- [ ] [US1267: The Phase 5 re-measure publishes cost per point by harness and states plainly whether the 40 per cent bar was met](../stories/US1267-the-phase-5-re-measure-publishes-cost-per.md)
-- [ ] [US1268: A decision amends D0416 and names the owner of the models and effort review, and the review page lists what RFC0062 still owes](../stories/US1268-a-decision-amends-d0416-and-names-the-owner.md)
+- [x] [US1266: The Phase 2 baseline runs the benchmark at the pinned skill commit in each installed harness and commits the result](../stories/US1266-the-phase-2-baseline-runs-the-benchmark-at.md)
+- [x] [US1267: The Phase 5 re-measure publishes cost per point by harness and states plainly whether the 40 per cent bar was met](../stories/US1267-the-phase-5-re-measure-publishes-cost-per.md)
+- [x] [US1268: A decision amends D0416 and names the owner of the models and effort review, and the review page lists what RFC0062 still owes](../stories/US1268-a-decision-amends-d0416-and-names-the-owner.md)
 
 ## Acceptance Criteria (Epic Level)
 

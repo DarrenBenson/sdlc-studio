@@ -1,6 +1,7 @@
 # CR-0709: Add lessons.py reinstate: put a retired class back in force with a recorded run and reason
 
-> **Status:** Deferred
+> **Status:** Rejected
+> **Closed reason:** Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Decomposed-into:** EP0349
 > **Priority:** Low
 > **Type:** Feature

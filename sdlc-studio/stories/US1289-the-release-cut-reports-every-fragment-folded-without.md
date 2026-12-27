@@ -1,6 +1,7 @@
 # US1289: The release cut reports every fragment folded without a unit id, and the script catalogue describes the id carry
 
-> **Status:** Draft
+> **Status:** Won't Implement
+> **Closed reason:** CR0728 was closed. Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Risk-class:** elevated
 > **Delivers:** CR0728
 > **Created:** 2026-11-17

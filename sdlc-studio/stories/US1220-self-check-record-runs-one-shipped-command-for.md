@@ -1,6 +1,7 @@
 # US1220: Self-check record runs one shipped command for each criterion and stores its exit and an output digest
 
-> **Status:** Draft
+> **Status:** Won't Implement
+> **Closed reason:** CR0682 was closed. Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Risk-class:** high
 > **Delivers:** CR0682
 > **Created:** 2026-11-17

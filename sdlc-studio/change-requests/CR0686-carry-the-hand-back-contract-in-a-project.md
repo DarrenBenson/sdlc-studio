@@ -1,6 +1,7 @@
 # CR-0686: Carry the hand-back contract in a project's own seat cards and in `amigo-template.md`, not only in the shipped default seats
 
-> **Status:** In Progress
+> **Status:** Rejected
+> **Closed reason:** Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Decomposed-into:** EP0335
 > **Priority:** Low
 > **Type:** Improvement

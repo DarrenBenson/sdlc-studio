@@ -1,7 +1,7 @@
 # US1429: Tests of this repository's own backlog records carry a marker, run in the weekly job and stay out of the per-push plan
 
 > **Status:** Draft
-> **Depends on:** US1425
+> **Depends on:** -
 > **Risk-class:** high
 > **Delivers:** CR0773
 > **Created:** 2026-12-06

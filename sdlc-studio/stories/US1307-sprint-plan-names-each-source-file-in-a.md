@@ -1,7 +1,7 @@
 # US1307: `sprint plan` names each source file in a unit's Affects that no test reaches within one hop, never reporting a file the unit creates
 
 > **Status:** Draft
-> **Depends on:** US1305
+> **Depends on:** -
 > **Risk-class:** high
 > **Delivers:** CR0736
 > **Created:** 2026-11-17

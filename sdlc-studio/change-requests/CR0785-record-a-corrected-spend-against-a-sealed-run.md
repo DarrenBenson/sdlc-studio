@@ -1,6 +1,8 @@
 # CR-0785: Record a corrected spend against a sealed run without touching its signed report
 
-> **Status:** Proposed
+> **Status:** Superseded
+> **Closed reason:** Delivered: `sprint.py spend-correction` shipped with US1438. Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
+> **Superseded by:** US1438
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1

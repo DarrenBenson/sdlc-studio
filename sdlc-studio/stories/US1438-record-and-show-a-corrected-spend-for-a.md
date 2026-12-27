@@ -1,6 +1,7 @@
 # US1438: Record and show a corrected spend for a sealed run without touching its signed report
 
 > **Status:** Done
+> **Supersedes:** CR0785
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1

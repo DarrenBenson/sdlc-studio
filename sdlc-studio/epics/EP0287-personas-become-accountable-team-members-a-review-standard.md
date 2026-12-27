@@ -38,9 +38,9 @@ Decomposed from CR0631. Delivers the work CR0631 requested.
 - [ ] [US1069: The close runs each traced persona's executable End goal Verify and records the result beside the goal verdict](../stories/US1069-the-close-runs-each-traced-persona-s-executable.md)
 - [ ] [US1070: The sprint report shows each traced End goal's result beside the goal verdict](../stories/US1070-the-sprint-report-shows-each-traced-end-goal.md)
 - [ ] [US1071: The plan runs the traced End goals once, so the close can say which turned green in the run](../stories/US1071-the-plan-runs-the-traced-end-goals-once.md)
-- [ ] [US1072: The close records each traced persona's served-goal outcome in its memory, with its run](../stories/US1072-the-close-records-each-traced-persona-s-served.md)
-- [ ] [US1073: A user persona writes its learning from its usage evidence, approved by a seat, and the goal review carries it](../stories/US1073-a-user-persona-writes-its-learning-from-its.md)
-- [ ] [US1074: A generalisable seat learning is promoted into the skill source's shipped amigo card, and refused into an installed copy](../stories/US1074-a-generalisable-seat-learning-is-promoted-into-the.md)
+- [x] [US1072: The close records each traced persona's served-goal outcome in its memory, with its run](../stories/US1072-the-close-records-each-traced-persona-s-served.md)
+- [x] [US1073: A user persona writes its learning from its usage evidence, approved by a seat, and the goal review carries it](../stories/US1073-a-user-persona-writes-its-learning-from-its.md)
+- [x] [US1074: A generalisable seat learning is promoted into the skill source's shipped amigo card, and refused into an installed copy](../stories/US1074-a-generalisable-seat-learning-is-promoted-into-the.md)
 - [x] [US1322: A project upgrading to the persona standard is set to report mode, so its own cards are named, not refused, until it switches the standard on](../stories/US1322-a-project-upgrading-to-the-persona-standard-is.md)
 - [ ] [US1420: Abena's and Maya's End goals each carry an executable Verify line the close can run, and validate personas checks it resolves](../stories/US1420-abena-s-and-maya-s-end-goals-each.md)
 

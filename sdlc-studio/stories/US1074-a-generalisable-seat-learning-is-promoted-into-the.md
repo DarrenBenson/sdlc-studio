@@ -1,6 +1,7 @@
 # US1074: A generalisable seat learning is promoted into the skill source's shipped amigo card, and refused into an installed copy
 
-> **Status:** Draft
+> **Status:** Won't Implement
+> **Closed reason:** CR0634 was closed. Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Delivers:** CR0634
 > **Created:** 2026-10-12
 > **Created-by:** sdlc-studio new

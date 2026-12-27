@@ -1,6 +1,7 @@
 # CR-0634: User personas learn from usage, and a generalisable persona learning can be promoted to the shipped amigos
 
-> **Status:** In Progress
+> **Status:** Rejected
+> **Closed reason:** Closed under the backlog ruling of 27/12/2026; the reason is its row in sdlc-studio/retros/evidence/v6.9-backlog-keep-or-close.md
 > **Consulted:** Dani Okafor, Lena Marsh, Sam Eriksson (2026-10-12)
 > **Decomposed-into:** EP0287
 > **Parent:** RFC0061
