@@ -1,6 +1,6 @@
 # BG2233: The links on a GitHub release page lead nowhere
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .github/workflows/release.yml, tools/tests/test_release_assets.py, changelog.d/BG2233.md, tools/release_body.py
@@ -32,7 +32,9 @@ In the workflow, write each relative link as a full one pinned to the tag before
 
 ## Root Cause
 
-_Not yet written: why this defect got through the review of the unit that shipped it, and what would have caught it._
+The workflow was written to publish the notes file as it stands, and the notes were checked as a file: the link check in this repository resolves each link from `docs/`, where they all work. Nobody rendered the text as GitHub renders a release body, which resolves the same links from the repository root, so neither release's review could see it.
+
+Checking each link from the place the text is published to, before the release is created, would have caught it. `tools/release_body.py` now does that and stops the publish on a link it cannot resolve.
 
 ## Acceptance Criteria
 

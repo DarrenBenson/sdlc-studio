@@ -1,6 +1,6 @@
 # BG2228: The changed-only release gate saves nothing outside this repository's own test layout
 
-> **Status:** Open
+> **Status:** Fixed
 > **Parent:** CR0793
 > **Severity:** Medium
 > **Points:** 5

@@ -1,0 +1,43 @@
+{
+  "unit": "BG2211",
+  "digest": "3ba4bc3f1670c7a8 at 96c42e12f72f",
+  "report": "sdlc-studio/.local/lane/landed/lane-v69last/BG2211-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the break is written as a new line",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "ln if _runs_on(ln) else ln + \"\\n\"",
+      "new": "ln.rstrip() + \"\\n\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_a_run_leaves_a_break_only_unicode_knows_as_it_stands",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the stamp goes in the middle of the line",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "while insert_at < len(lines) - 1 and _runs_on(lines[insert_at]):",
+      "new": "while False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_a_run_leaves_a_break_only_unicode_knows_as_it_stands",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the page's last line is not ended",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "ended = [\"\"] if _runs_on(lines[insert_at]) else []",
+      "new": "ended = []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_a_run_leaves_a_break_only_unicode_knows_as_it_stands",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "evidence leaves what stood after its break",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "            if _runs_on(out[j - 1]):                # the rest",
+      "new": "            if False:                # the rest",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCriteriaTests::test_a_run_leaves_a_break_only_unicode_knows_as_it_stands",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

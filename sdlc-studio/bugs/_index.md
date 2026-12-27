@@ -1,19 +1,19 @@
 # Bug Index
 
-**Last Updated:** 2026-12-26
+**Last Updated:** 2026-12-27
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Open | 19 |
+| Open | 11 |
 | In Progress | 0 |
-| Fixed | 1745 |
+| Fixed | 1754 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2245** |
+| **Total** | **2246** |
 
 ## All Bugs
 
@@ -404,7 +404,7 @@
 | [BG2149](BG2149-a-high-risk-unit-closes-on-one-review.md) | A high-risk unit closes on one review seat through the small-change path | Fixed | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2150](BG2150-a-unit-a-run-delivered-is-excused-from.md) | A unit a run delivered is excused from its sprint close by an old Small-change field | Fixed | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2151](BG2151-five-shipped-pages-say-gate-py-release-runs.md) | Five shipped pages say gate.py --release runs every story, but it is changed-only by default | Fixed | Medium | 2026-12-22 | 2026-12-22 |
-| [BG2152](BG2152-the-changed-only-release-verify-leaves-out-stories.md) | The changed-only release verify leaves out stories that a change does reach | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2152](BG2152-the-changed-only-release-verify-leaves-out-stories.md) | The changed-only release verify leaves out stories that a change does reach | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2153](BG2153-an-upgrade-leaves-a-project-s-agent-cards.md) | An upgrade leaves a project's agent cards at their old text and says nothing | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2154](BG2154-three-refusals-on-an-unreadable-record-have-no.md) | Three refusals on an unreadable record have no test that fails without them | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2155](BG2155-no-persona-or-seat-card-has-a-recorded.md) | No persona or seat card has a recorded review, and nothing records that they were deferred | Fixed | Low | 2026-12-22 | 2026-12-22 |
@@ -469,36 +469,37 @@
 | [BG2216](BG2216-the-persona-review-commands-stop-with-a-traceback.md) | The persona review commands stop with a traceback where the personas folder cannot be read | Fixed | Low | 2026-12-24 | -- |
 | [BG2219](BG2219-a-story-whose-request-is-on-no-file.md) | A story whose request is on no file runs its shell checks | Fixed | Low | 2026-12-24 | -- |
 | [BG2209](BG2209-a-run-state-file-damaged-in-a-way.md) | A run state file damaged in a way JSON allows still stops a brief with a traceback | Open | Low | 2026-12-24 | -- |
-| [BG2211](BG2211-a-verify-run-can-make-its-own-approval.md) | A verify run can make its own approval stale where a Unicode line separator stands before a heading mark | Open | Low | 2026-12-24 | -- |
+| [BG2211](BG2211-a-verify-run-can-make-its-own-approval.md) | A verify run can make its own approval stale where a Unicode line separator stands before a heading mark | Fixed | Low | 2026-12-24 | -- |
 | [BG2213](BG2213-the-github-sync-tests-print-26-lines-of.md) | The GitHub sync tests print 26 lines of what they are testing on a passing run | Fixed | Low | 2026-12-24 | -- |
 | [BG2220](BG2220-a-seat-card-resolved-in-a-repository-with.md) | A seat card resolved in a repository with no workspace searches the whole history each time | Fixed | Low | 2026-12-24 | 2026-12-24 |
 | [BG2221](BG2221-us0178-s-second-criterion-still-asks-the-product.md) | US0178's second criterion still asks the product seat card to name Maya Okafor | Fixed | Low | 2026-12-24 | 2026-12-24 |
 | [BG2222](BG2222-a-ctrl-c-while-a-bounded-command-is.md) | A Ctrl-C while a bounded command is starting leaves that command running | Fixed | Low | 2026-12-24 | 2026-12-24 |
 | [BG2218](BG2218-a-saved-brief-for-a-second-seat-whose.md) | A saved brief for a second seat whose role holds a hyphen or a digit is no longer found | Fixed | Low | 2026-12-24 | -- |
-| [BG2223](BG2223-a-settings-file-the-tool-cannot-read-has.md) | A settings file the tool cannot read has part of its text quoted outside a fence | Open | Low | 2026-12-25 | 2026-12-25 |
+| [BG2223](BG2223-a-settings-file-the-tool-cannot-read-has.md) | A settings file the tool cannot read has part of its text quoted outside a fence | Fixed | Low | 2026-12-25 | 2026-12-25 |
 | [BG2224](BG2224-a-linked-worktree-misses-a-stamp-seen-from.md) | A linked worktree misses a stamp seen from the main checkout when .local cannot be written | Open | Low | 2026-12-25 | 2026-12-25 |
 | [BG2225](BG2225-persona-resolve-py-resolve-crashes-when-the-personas.md) | `persona_resolve.py` resolve crashes when the personas memory folder cannot be entered | Fixed | Low | 2026-12-25 | 2026-12-25 |
 | [BG2226](BG2226-six-behaviours-that-v6-8-s-last-reviews.md) | Six behaviours that v6.8's last reviews read as right have no test that fails without them | Fixed | Low | 2026-12-25 | 2026-12-25 |
 | [BG2227](BG2227-a-saved-brief-that-cannot-be-cut-again.md) | A saved brief that cannot be cut again is kept when the batch spells its unit id another way | Open | Low | 2026-12-25 | 2026-12-25 |
-| [BG2228](BG2228-the-changed-only-release-gate-saves-nothing-outside.md) | The changed-only release gate saves nothing outside this repository's own test layout | Open | Medium | 2026-12-25 | 2026-12-25 |
+| [BG2228](BG2228-the-changed-only-release-gate-saves-nothing-outside.md) | The changed-only release gate saves nothing outside this repository's own test layout | Fixed | Medium | 2026-12-25 | 2026-12-25 |
 | [BG2229](BG2229-the-lone-retry-of-a-red-criterion-and.md) | The lone retry of a red criterion, and CI reuse, cover only criteria written as one bare pytest line | Fixed | Medium | 2026-12-25 | 2026-12-25 |
 | [BG2230](BG2230-sprint-drive-harness-starts-builders-without-reading-the.md) | `sprint drive --harness` starts builders without reading the host's load | Fixed | Low | 2026-12-25 | 2026-12-25 |
 | [BG2231](BG2231-the-installer-s-auto-setting-does-not-find.md) | The installer's auto setting does not find Grok Build, and the install pages still call it Cursor | Fixed | Low | 2026-12-25 | 2026-12-25 |
 | [BG2232](BG2232-two-statements-about-upgrading-to-6-8-0.md) | Two statements about upgrading to 6.8.0 are broader than what the tools do | Fixed | Low | 2026-12-25 | 2026-12-25 |
-| [BG2233](BG2233-the-links-on-a-github-release-page-lead.md) | The links on a GitHub release page lead nowhere | Open | Low | 2026-12-25 | 2026-12-25 |
+| [BG2233](BG2233-the-links-on-a-github-release-page-lead.md) | The links on a GitHub release page lead nowhere | Fixed | Low | 2026-12-25 | 2026-12-25 |
 | [BG2234](BG2234-the-6-8-0-pages-say-the-release.md) | The 6.8.0 pages say the release gate runs only what the changes reach, which is untrue for most projects | Fixed | Low | 2026-12-26 | 2026-12-26 |
 | [BG2235](BG2235-the-weekly-lint-run-is-red-most-weeks.md) | The weekly Lint run is red most weeks because its corpus job runs the criteria under settings no other gate uses | Fixed | Low | 2026-12-26 | 2026-12-26 |
 | [BG2236](BG2236-the-run-cost-meter-counts-another-claude-session.md) | The run cost meter counts another Claude session's spend, and one transcript reached by two paths twice | Open | Medium | 2026-12-26 | 2026-12-26 |
 | [BG2237](BG2237-persona-memory-py-add-ends-in-a-traceback.md) | `persona_memory.py` add ends in a traceback when the memory folder cannot be written | Open | Low | 2026-12-26 | 2026-12-26 |
 | [BG2238](BG2238-a-refused-conventions-setting-ends-three-commands-in.md) | A refused conventions setting ends three commands in a traceback, and so does config.py show on an unusable settings file | Open | Low | 2026-12-26 | 2026-12-26 |
-| [BG2239](BG2239-bg2233-did-not-converge-in-review-round-2.md) | BG2233 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-26 | 2026-12-26 |
+| [BG2239](BG2239-bg2233-did-not-converge-in-review-round-2.md) | BG2233 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-26 | 2026-12-26 |
 | [BG2240](BG2240-a-repair-briefed-by-hand-is-landed-by.md) | A repair briefed by hand is landed by drive step as round 1, and no reviewer is named to resume | Open | Low | 2026-12-26 | 2026-12-26 |
-| [BG2241](BG2241-bg2223-did-not-converge-in-review-round-2.md) | BG2223 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-26 | 2026-12-26 |
+| [BG2241](BG2241-bg2223-did-not-converge-in-review-round-2.md) | BG2223 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-26 | 2026-12-26 |
 | [BG2242](BG2242-an-epic-with-a-settled-story-and-a.md) | An epic with a settled story and a child epic in an unclosed loop is not listed as owed | Open | Low | 2026-12-26 | 2026-12-26 |
-| [BG2243](BG2243-bg2152-did-not-converge-in-review-round-2.md) | BG2152 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-26 | 2026-12-26 |
+| [BG2243](BG2243-bg2152-did-not-converge-in-review-round-2.md) | BG2152 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-26 | 2026-12-26 |
 | [BG2244](BG2244-one-seat-s-approval-puts-a-unit-carried.md) | One seat's approval puts a unit carried at the cap back in the run while another seat's rejection stands | Open | Low | 2026-12-26 | 2026-12-26 |
-| [BG2245](BG2245-bg2228-did-not-converge-in-review-round-2.md) | BG2228 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-26 | 2026-12-26 |
+| [BG2245](BG2245-bg2228-did-not-converge-in-review-round-2.md) | BG2228 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-26 | 2026-12-26 |
 | [BG2246](BG2246-the-changed-only-gate-leaves-out-nothing-in.md) | The changed-only gate leaves out nothing in three real TypeScript projects, because of how their Verify lines are written | Open | Medium | 2026-12-26 | 2026-12-26 |
+| [BG2247](BG2247-bg2209-did-not-converge-in-review-round-3.md) | BG2209 did not converge in review: round 3 REJECT findings | Open | Low | 2026-12-27 | 2026-12-27 |
 
 ## Archived Releases
 

@@ -1,0 +1,6 @@
+UNIT: BG2211
+BRIEF: 8835797b5be4-a69a669b
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: `AC1 fails where the break and a heading or fence mark stand on the check's own line` CLOSED: `verify_ac.py run` three times over each page keeps one stamp, reads it back and changes nothing more, since `parse_story` on this base passes over what follows such a break. `no test here runs verify_ac.py run twice` CLOSED: the test now does, for a heading and a fence mark, and fails when that half of the reader is undone. The earlier blockers stay CLOSED, each driven again by the shipped command: a page that ends on the break, evidence that holds one, and an evidence bullet after the break on the criterion's own first line. My own cases hold too: two criteria with a form feed, a next-line and a vertical tab, a form feed before a heading, and Windows line ends. Over 180000 generated pages with six kinds of break, no text after a break became a line, no line was lost, every stamp was read back and a second pass changed only what it should. Where dropped evidence was the last thing on a page with no final newline, the page can end in one, which changes no criterion. Seven of seven mutants were killed. AC1, AC2 and AC3 are met, and AC1 and AC2 are each exercised by their own assertions in the shared test. The targeted tests of both units pass, 404 in all

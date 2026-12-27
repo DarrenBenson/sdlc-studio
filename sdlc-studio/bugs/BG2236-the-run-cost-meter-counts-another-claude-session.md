@@ -16,6 +16,8 @@ Two sessions worked on one machine from one start folder. The signed report RPT0
 1. **Another session's spend, 4,024,405 priced.** `resolve_session` takes the most recently written transcript that names a path under the repository, whoever wrote it. One command in the other session named this repository's folder, and that was enough. `CLAUDE_CODE_SESSION_ID`, which Claude Code exports to every command and which names the one right file, is not read.
 2. **The same session twice, 2,944,922 priced.** With `SDLC_STUDIO_TRANSCRIPTS` pointed at a folder that holds a link to the transcript, which is the remedy the tool itself prints, its stamps are kept under the link's path. Sources are compared as written, so the run's one session is summed as two.
 
+3. **A session whose early records are gone, added 2026-12-27.** When a long session's context is compacted, its transcript can later hold only the records since that point. RUN-01MAR010's main transcript now starts at 05:07Z on 2026-12-26, though the run opened at 01:48Z in it. The meter read $72.75 at 05:57Z that day and $73.15 a day later, after about $19.50 of further work. The closing count is still larger than the opening one, so nothing is flagged and the low figure passes as whole.
+
 The page called the figure complete. A signed cost can be wrong either way with nothing said. CR0746 asks for the session id so that a run driven from elsewhere is priced at all; this is a wrong figure where one is given.
 
 ## Reach
@@ -38,6 +40,7 @@ Read the transcript `CLAUDE_CODE_SESSION_ID` names, wherever in the store it is 
 - [ ] **AC2** With `CLAUDE_CODE_SESSION_ID` naming a transcript in the store, the meter reads that one, although another session's transcript names the repository and was written later
 - [ ] **AC3** Stamps that name one transcript by its own path and by a link to it count as one session, and its spend is added once
 - [ ] **AC4** Where a run's stamps name a second session, the report's coverage line says so and gives each session's share
+- [ ] **AC5** Where the run's own transcript no longer reaches back to the run's start, the figure is stated as a floor, or the reading already recorded is carried forward, and never given as whole
 
 Each criterion gets its test and `Verify:` line when the bug is groomed for a run.
 

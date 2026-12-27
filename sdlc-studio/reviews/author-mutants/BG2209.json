@@ -1,0 +1,52 @@
+{
+  "unit": "BG2209",
+  "digest": "0f31c9298992f14b at 96c42e12f72f",
+  "report": "sdlc-studio/.local/lane/landed/lane-v69last/BG2209-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "sprint.py lets a reader that fails end the program",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    except (TypeError, AttributeError, ValueError, LookupError):\n        if (why := run_state.misshapen(args.root)) is None:",
+      "new": "    except ZeroDivisionError:\n        if (why := run_state.misshapen(args.root)) is None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_no_verb_prints_a_traceback_over_a_run_state_of_the_wrong_shape",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "critic.py lets a reader that fails end the program",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    except (TypeError, AttributeError, ValueError, LookupError):\n        if (why",
+      "new": "    except ZeroDivisionError:\n        if (why",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_no_verb_prints_a_traceback_over_a_run_state_of_the_wrong_shape",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a batch unit that is not text is not named",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "        name = \"batch\"      #",
+      "new": "        name = None         #",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_no_verb_prints_a_traceback_over_a_run_state_of_the_wrong_shape",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "record reads the batch's changes only after it writes",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        iter(run_state.read(repo_root).get(\"batch_changes\") or [])\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_a_verdict_is_recorded_or_the_run_file_is_left_as_it_was",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the batch is read after the spend is recorded",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    units = sprint_report._unit_order(state)[4]\n",
+      "new": "    units = None\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_solution_review_spend.py::SolutionReviewSpendTests::test_a_field_of_the_wrong_type_is_refused_before_anything_is_recorded",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

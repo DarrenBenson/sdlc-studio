@@ -1,59 +1,41 @@
 {
   "unit": "BG2233",
-  "digest": "2ee8d695ef8907f2 at bd7e7ef244f3",
-  "report": "sdlc-studio/.local/lane/landed/lane-v69rep/BG2233-mutation-edits.json",
+  "digest": "2beb35e05e745bc4 at 96c42e12f72f",
+  "report": "sdlc-studio/.local/lane/landed/lane-v69last/BG2233-mutation-edits.json",
   "mutants": [
+    {
+      "mutant": "a scheme with no slashes is a full address",
+      "file": "tools/release_body.py",
+      "old": "r\"(?i:[a-z][a-z0-9+.-]*://|(?:mailto|tel|xmpp):)|//\"",
+      "new": "r\"(?i:[a-z][a-z0-9+.-]*:)|//\"",
+      "test": "tools/tests/test_release_assets.py::ReleaseBodyLinkTests::test_a_link_to_a_file_or_heading_the_tag_lacks_stops_the_publish",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the final check passes over fenced blocks",
+      "file": "tools/release_body.py",
+      "old": "    numbers = set()\n",
+      "new": "    text = _without_fences(text)\n    numbers = set()\n",
+      "test": "tools/tests/test_release_assets.py::ReleaseBodyLinkTests::test_a_link_to_a_file_or_heading_the_tag_lacks_stops_the_publish",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the author is not told what to do",
+      "file": "tools/release_body.py",
+      "old": "write the address in full, or take \"\n            f\"the link out",
+      "new": "see \"\n            f\"the line",
+      "test": "tools/tests/test_release_assets.py::ReleaseBodyLinkTests::test_the_refusal_names_the_line",
+      "result": "killed",
+      "answer": ""
+    },
     {
       "mutant": "the final check is dropped",
       "file": "tools/release_body.py",
       "old": "return text, problems + left_relative(text)",
       "new": "return text, problems",
       "test": "tools/tests/test_release_assets.py::ReleaseBodyLinkTests::test_a_form_the_rewrite_may_miss_is_pinned_or_refused",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "the file type is read at HEAD",
-      "file": "tools/release_body.py",
-      "old": "\"cat-file\", \"-t\", f\"{tag}:{real}\"",
-      "new": "\"cat-file\", \"-t\", f\"HEAD:{real}\"",
-      "test": "tools/tests/test_release_assets.py::ReleaseBodyLinkTests::test_a_link_to_a_file_or_heading_the_tag_lacks_stops_the_publish",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a named anchor is not an anchor",
-      "file": "tools/release_body.py",
-      "old": "found = set(re.findall(r\"<a\\s+(?:id|name)\\s*=\\s*[\\\"']([^\\\"']+)[\\\"']\", prose))",
-      "new": "found = set()",
-      "test": "tools/tests/test_release_assets.py::ReleaseBodyLinkTests::test_every_relative_link_is_pinned_to_the_tag",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a single-quoted href is not rewritten",
-      "file": "tools/release_body.py",
-      "old": "    re.compile(r\"(?i)(?:href|src)\\s*=\\s*'([^'\\n]*)'\"),\n",
-      "new": "",
-      "test": "tools/tests/test_release_assets.py::ReleaseBodyLinkTests::test_every_relative_link_is_pinned_to_the_tag",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "any anchor on a file that is not markdown",
-      "file": "tools/release_body.py",
-      "old": "has = kind == \"blob\" and re.fullmatch(r\"L\\d+(-L\\d+)?\", anchor) is not None",
-      "new": "has = kind == \"blob\"",
-      "test": "tools/tests/test_release_assets.py::ReleaseBodyLinkTests::test_a_link_to_a_file_or_heading_the_tag_lacks_stops_the_publish",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "any fence line closes a fence",
-      "file": "tools/release_body.py",
-      "old": "if mark and mark.group(1).startswith(fence) and line.strip() == mark.group(1):",
-      "new": "if mark:",
-      "test": "tools/tests/test_release_assets.py::ReleaseBodyLinkTests::test_a_link_to_a_file_or_heading_the_tag_lacks_stops_the_publish",
       "result": "killed",
       "answer": ""
     }

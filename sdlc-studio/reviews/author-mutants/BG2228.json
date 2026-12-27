@@ -1,50 +1,23 @@
 {
   "unit": "BG2228",
-  "digest": "c9ef44182c389542 at a119c742ced9",
-  "report": "sdlc-studio/.local/lane/landed/lane-v69gate2/BG2228-mutation-edits.json",
+  "digest": "1003a56a9c19f69a at 96c42e12f72f",
+  "report": "sdlc-studio/.local/lane/landed/lane-v69gate3/BG2228-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "a changed source file nothing imports is followed like any other",
+      "mutant": "a bare word's unknown is dropped again",
       "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "if not _TEST_FILE.search(path) and not self._loaded(path):",
-      "new": "if False:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::ReachTests::test_a_file_of_neither_kind_reaches_every_story",
+      "old": "            why = why or reading.why\n            if not loose:\n",
+      "new": "            if not loose:\n                why = why or reading.why\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::OrdinaryProjectTests::test_every_miss_a_review_drove_now_runs",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "an undeclared import counts as known",
+      "mutant": "imports are searched for once a word",
       "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "elif not known and (",
-      "new": "elif False and (",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::OrdinaryProjectTests::test_an_import_is_known_only_when_it_is_declared",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a plugin's fixture counts as known",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "if missing := sorted(wants - gives - _BUILTIN_FIXTURES):",
-      "new": "if missing := []:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::OrdinaryProjectTests::test_a_fixture_no_file_here_defines_is_unknown",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a file named in a string is not followed",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "go(reading.named, loose, by, rel)",
-      "new": "pass",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::ReachTests::test_a_source_file_named_in_a_string_is_followed",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "the installed skill's file joins every same-named import",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "        out.skill |= skill\n        return found - skill",
-      "new": "        return found",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::OrdinaryProjectTests::test_an_ordinary_python_project_leaves_out_what_a_change_cannot_reach",
+      "old": "if value not in specifiers:",
+      "new": "if value not in {m.group(2) for m in _JS_SPECIFIER.finditer(text)}:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::OrdinaryProjectTests::test_a_script_that_cannot_be_told_apart_is_searched_for_imports_twice",
       "result": "killed",
       "answer": ""
     }

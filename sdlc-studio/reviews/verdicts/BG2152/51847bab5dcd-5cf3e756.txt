@@ -1,0 +1,6 @@
+UNIT: BG2152
+BRIEF: 51847bab5dcd-5cf3e756
+VERDICT: APPROVE
+ISSUES: [gap] Cutting `_FOUND_CONFIG` (lib/story_reach.py:44) down to postcss alone survives test_story_reach.py, so following what the tailwind, svelte, uno and windi configuration files import is not pinned by a test
+BLOCKING: none
+RULINGS: CLOSED: AC1 is not met where a string loads a module by a bare name and that module's own reach is unknown. Driven with `gate.py --release` and real uvicorn, the app named directly, through a second module and by a joined string, and with a standard library `EntryPoint`, each story now runs and is red as `--full` is. CLOSED: AC1 is not met for what postcss.config.js imports. Driven with vitest 5 for a plugin imported directly, through a re-export, by a value two files away and from `.postcssrc.json`, each story now runs. An unrelated Python or TypeScript change is still left out. Undoing either repair, or the check for a computed plugin path, turns a test red. The two reach test files pass (57 tests) and so do the three criteria.

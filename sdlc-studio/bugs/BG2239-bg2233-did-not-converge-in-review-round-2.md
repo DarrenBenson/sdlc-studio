@@ -1,6 +1,6 @@
 # BG2239: BG2233 did not converge in review: round 2 REJECT findings
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .github/workflows/release.yml, tools/tests/test_release_assets.py, changelog.d/BG2239.md, tools/release_body.py

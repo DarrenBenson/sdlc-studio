@@ -1,41 +1,23 @@
 {
   "unit": "BG2152",
-  "digest": "25fc85ee18f2c214 at a119c742ced9",
-  "report": "sdlc-studio/.local/lane/landed/lane-v69gate2/BG2152-mutation-edits.json",
+  "digest": "fd406c397ff5c792 at 96c42e12f72f",
+  "report": "sdlc-studio/.local/lane/landed/lane-v69gate3/BG2152-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "a bare word that names a module is not followed",
+      "mutant": "what a style configuration loads reaches nobody",
       "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "go(reading.words, True, by, rel)",
-      "new": "pass",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::ReachTests::test_a_source_file_named_in_a_string_is_followed",
+      "old": " | self.style_loads\n",
+      "new": "\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::OrdinaryProjectTests::test_every_miss_a_review_drove_now_runs",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a data file of any kind reaches nobody",
+      "mutant": "a postcss plugin by a computed path is known",
       "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "or not _DOCUMENT.fullmatch(path) \\\n",
-      "new": "or False \\\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::ReachTests::test_a_file_of_neither_kind_reaches_every_story",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a package's __init__ above an import is not loaded",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "        out.edges = self._with_packages(out.edges)\n        out.named = self",
-      "new": "        out.named = self",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::OrdinaryProjectTests::test_each_remaining_rule_holds_a_story_in",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a document named by a test is not reached",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "if named := self._names_document(rel):",
-      "new": "if False:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::ReachTests::test_a_document_reaches_a_test_that_names_one",
+      "old": "if _JS_OPAQUE.search(self.text(path) or \"\"):\n                why = why or f\"{path} loads",
+      "new": "if False:\n                why = why or f\"{path} loads",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::OrdinaryProjectTests::test_every_miss_a_review_drove_now_runs",
       "result": "killed",
       "answer": ""
     }
