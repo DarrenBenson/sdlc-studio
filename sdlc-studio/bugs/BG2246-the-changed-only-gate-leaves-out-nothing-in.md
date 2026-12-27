@@ -4,7 +4,7 @@
 > **Parent:** CR0793
 > **Severity:** Medium
 > **Points:** 5
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/story_reach.py, .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_story_reach.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py, .claude/skills/sdlc-studio/help/gate.md, .claude/skills/sdlc-studio/reference-config.md, .claude/skills/sdlc-studio/reference-verify.md, .claude/skills/sdlc-studio/reference-scripts-verify.md, changelog.d/BG2246.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/story_reach.py, .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_story_reach.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py, .claude/skills/sdlc-studio/help/gate.md, .claude/skills/sdlc-studio/reference-config.md, .claude/skills/sdlc-studio/reference-verify.md, .claude/skills/sdlc-studio/reference-scripts-verify.md, changelog.d/BG2246.md, tools/test-noise-baseline.json
 > **Origin:** gap (BG2228)
 > **Evidence:** sdlc-studio/reviews/verdicts/BG2228/7786152fe37f-1a968216.txt
 > **Distinct-from:** BG2228

@@ -16,6 +16,7 @@ import io
 import json
 import re
 import sys
+import time
 import unittest
 import unittest.mock
 from datetime import datetime, timedelta, timezone
@@ -24,6 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import test_meter_reads_true as meter  # noqa: E402 - US1091's harness store and workspace
+import test_session_meter_identity as sessions  # noqa: E402 - a run's sessions under a fixture HOME
 
 _usage = meter._usage
 
@@ -848,6 +850,54 @@ class CostAnatomyTests(meter._Case):
         got, text = cells(whole)
         self.assertEqual(cell, got["other"], text)
         self.assertEqual(cell, got["total"], text)
+
+
+class HandedOverRunTests(sessions._Store):
+    """US1390: a run handed over twice is priced over every session its stamps name."""
+
+    def test_every_session_the_run_names_is_priced_once(self) -> None:
+        """MUTANTS: only the newest session read; a session's records after its last stamp, or
+        before the run, counted; `--session` widened to the run; a gone transcript passed over
+        in silence; the report naming no other session."""
+        first, second, third = (sessions.SESSION_A, sessions.SESSION_B, sessions.SESSION_C)
+        self.handed_over()
+        # after A's last reading, so no part of the run's total: the run had moved on
+        time.sleep(0.02)
+        self.says(first, "msg_late", sessions.STRANGER)
+        self.running(third)
+        self.says(third, "msg_third", sessions.THIRD)
+        meter._Transcripts._append(
+            self.own / third / "subagents" / "agent-s1.jsonl", meter._Transcripts._records(
+                "msg_agent", sessions.BEFORE,
+                datetime.now(timezone.utc) - timedelta(milliseconds=2), "/elsewhere"))
+        self.stamp()
+        ran = meter._sum(sessions.FIRST, sessions.SECOND, sessions.THIRD, sessions.BEFORE)
+        total = self.total()
+        self.assertEqual(ran, total["components"], "premise: the run's own total")
+        got = self.anatomy()
+        self.assertEqual(ran, got["total"]["components"])
+        self.assertEqual(total["priced"], got["total"]["priced"])
+        rows = {r["role"]: r for r in got["roles"]}
+        self.assertEqual(3, rows["orchestrator"]["agents"])
+        self.assertEqual(meter._parts(sessions.BEFORE), rows["other"]["components"])
+        self.assertEqual([], got["missing_sessions"])
+        alone = json.loads(self.cost("--session", "--format", "json"))
+        self.assertEqual(meter._sum(sessions.THIRD, sessions.BEFORE),
+                         alone["total"]["components"])
+        self.assertEqual([], alone["other_sessions"])
+        self.rs.stamp_cost_roles(self.ws.root)
+        figure = self.section("cost_roles")["figures"]["roles_session"]["value"]
+        self.assertIn(f"also the run's sessions {first}, {second}", figure)
+        (self.own / f"{first}.jsonl").unlink()
+        gone = self.anatomy()
+        self.assertEqual([first], gone["missing_sessions"])
+        self.assertEqual(meter._sum(sessions.SECOND, sessions.THIRD, sessions.BEFORE),
+                         gone["total"]["components"])
+        self.assertIn(f"gone and left out, so their spend is not in this table: {first}",
+                      self.cost())
+        self.rs.stamp_cost_roles(self.ws.root)
+        figure = self.section("cost_roles")["figures"]["roles_session"]["value"]
+        self.assertIn(f"gone and left out: {first}", figure)
 
 
 if __name__ == "__main__":

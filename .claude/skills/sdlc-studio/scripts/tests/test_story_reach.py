@@ -749,5 +749,129 @@ class OrdinaryProjectTests(_Reach):
         self.assertIn("lonely.py", story_reach.Project(root, ["lonely.py"]).story([PY], False, set())[1])
 
 
+class RealProjectLineTests(_Reach):
+    """The forms real TypeScript projects write their Verify lines in."""
+
+    FILES = {**JS, "tests/a.test.ts": IT + "import '../src/a'\nit('adds one', () => {})\n",
+             "tests/b.test.ts": IT + "import '../src/b'\nit('adds two', () => {})\n",
+             "README.md": "# x\n", "docs/guide.md": "guide\n", "src/c.ts": "export const c = 1\n",
+             ".gitignore": "built/\n", "built/out.txt": "x\n"}
+
+    def runs(self, line: str, changed: str, files: dict | None = None) -> bool:
+        return self.reached({**self.FILES, **(files or {})}, (changed,), line)
+
+    def test_a_line_no_rule_reads_still_runs_its_story(self) -> None:
+        run = "shell npx vitest run tests/a.test.ts"
+        self.assertFalse(self.runs(run, "src/b.ts"), "positive control")
+        for line in (f"{run} && echo ok", f"{run} || true", f"{run}; true", f"{run} | cat",
+                     f"cd . && {run}", f"shell CI=1 {run[6:]}", f"{run} && grep x $F",
+                     f"{run} && grep x `ls`", f'{run} && grep "$X" README.md',
+                     f"{run} && grep x $(ls)", f"{run} --config other.ts", f"{run}:12",
+                     f"{run} && grep -r x docs", f"{run} && grep -R x docs/guide.md",
+                     f"{run} && grep -f README.md docs/guide.md", f"{run} && grep x docs/*.md",
+                     f"{run} && grep --include=*.md x README.md", f"{run} && grep x docs",
+                     f"{run} && grep x built/out.txt", f"{run} && grep x gone.txt",
+                     f"{run} && grep x", f"{run} && test -d docs", f"{run} && test -x README.md",
+                     f"{run} 2>/dev/null", f"{run} > out.log", f"{run}&& true",
+                     f"{run} && grep x README.md # no", "shell npx vitest run",
+                     "shell npx vitest run tests/none.test.ts", "shell npx jest tests/a.test.ts",
+                     "shell npm test"):
+            self.assertTrue(self.runs(line, "src/b.ts"), line)
+        # `2>x` redirects stream 2; read as the word 2 it would filter to the files holding a 2.
+        self.assertIsNone(story_reach.shell_commands(f"{run} 2>/dev/null"))
+        for body in ("import { execSync } from 'node:child_process'\n",
+                     "import { readdirSync } from 'node:fs'\nreaddirSync('src')\n"):
+            self.assertTrue(self.runs(run, "src/b.ts", {"tests/a.test.ts": IT + body}), body)
+
+    def test_whole_file_and_joined_lines_are_scoped_by_the_files_they_name(self) -> None:
+        for runner in ("npx vitest", "npx --no-install vitest", "node_modules/.bin/vitest",
+                       "./node_modules/.bin/vitest"):
+            line = f"shell {runner} run ./tests/a.test.ts >/dev/null 2>&1"
+            self.assertTrue(self.runs(line, "src/a.ts"), line)
+            self.assertFalse(self.runs(line, "src/b.ts"), line)
+        both = "shell npx vitest run tests/a.test.ts tests/b.test.ts"
+        self.assertTrue(self.runs(both, "src/b.ts"))
+        self.assertFalse(self.runs(both, "src/c.ts", {"tests/c.test.ts": "import '../src/c'\n"}))
+        run = "shell npx vitest run tests/a.test.ts && "
+        for check in ("grep -q guide docs/guide.md", '! grep -n -e "a && b$" -- docs/guide.md',
+                      "grep 'x|y' README.md docs/guide.md", "test -f docs/guide.md",
+                      "[ -s ./docs/guide.md ]", "test -e docs/guide.md && test -r README.md"):
+            self.assertTrue(self.runs(run + check, "docs/guide.md"), check)
+            self.assertFalse(self.runs(run + check, "src/b.ts"), check)
+        self.assertTrue(self.runs("shell grep -q c src/c.ts", "src/c.ts",
+                                  {"tests/c.test.ts": "import '../src/c'\n"}))
+        self.assertTrue(self.reached({**self.FILES, "docs/guide.md": None}, ("docs/guide.md",),
+                                     run + "test -f docs/guide.md"), "a deleted file")
+        # CI reuse asks `line_files`, which must not learn these forms.
+        project = story_reach.Project(self.project(self.FILES))
+        self.assertIsNone(project.line_files("shell npx vitest run tests/a.test.ts")[0])
+
+    def test_the_pages_state_the_forms_that_are_scoped(self) -> None:
+        skill = Path(__file__).resolve().parents[2]
+        for page in ("help/gate.md", "reference-config.md", "reference-scripts-verify.md",
+                     "reference-verify.md"):
+            text = " ".join((skill / page).read_text(encoding="utf-8").split())
+            for said in (
+                    'A `vitest "<name>"` line is read as `vitest <file> -t "<name>"` where exactly one '
+                    "test file vitest could run writes a full title holding the name",
+                    "`shell npx vitest run <file>` with no `-t`",
+                    "A criterion with no `Verify:` line keeps the full verify red, so no green base is "
+                    "recorded",
+                    "In a project whose tests start programs, list folders or share a set-up file that "
+                    "does, few or no stories are left out"):
+                self.assertIn(said, text, page)
+        for page in ("help/gate.md", "reference-verify.md"):
+            text = " ".join((skill / page).read_text(encoding="utf-8").split())
+            self.assertIn("answers both `vitest \"<name>\"`", text, page)
+        table = " ".join((skill / "reference-verify.md").read_text(encoding="utf-8").split())
+        self.assertIn("`vitest <path>` with no `-t` is a name pattern, so it selects nothing", table)
+
+
+class RealProjectModuleTests(_Reach):
+    """Ordinary TypeScript that must not make a module's reach unknown, and what still must."""
+
+    def known(self, body: str, more: dict | None = None) -> bool:
+        return not self.js("import '../src/x'\n", ("src/a.ts",),
+                           {"src/x.ts": body, "tests/o.test.ts": "import '../src/a'\n", **(more or {})})
+
+    def test_ordinary_code_leaves_a_module_known(self) -> None:
+        for body in ("new Promise<void>((resolve) => setTimeout(() => resolve(), 1))\n",
+                     "new Promise((resolve) => resolve())\n", "f.slice(f.lastIndexOf('.'))\n",
+                     "export type Run = { cwd: string }\nexport const at = (r: Run) => r.cwd\n",
+                     "export const o = { cwd: 'x' }\n",
+                     "import path from 'node:path'\nPromise.resolve()\npath.join('a', 'b')\n",
+                     "// the name comes from\n// the server\nexport const n = 1\n"):
+            self.assertTrue(self.known(body), body)
+        for body in ("path.resolve()\n", "path.posix.resolve()\n", "path?.resolve()\n",
+                     "const here = path.resolve\nhere()\n",
+                     "import { resolve } from 'node:path'\nresolve()\n",
+                     "import { resolve as at } from 'node:path'\nat()\n",
+                     "import p from 'node:path'\np.resolve()\n",
+                     "const { resolve } = require('path')\nresolve()\n",
+                     "import { resolve } from '../src/b'\nresolve()\n",
+                     "process.cwd()\n", "const f = process.cwd\n", "process?.cwd()\n",
+                     "process['cwd']()\n", "cwd()\n", "const { cwd } = process\n",
+                     "const { env, cwd: at } = process\nat\n", "import { cwd } from 'process'\n"):
+            self.assertFalse(self.known(body), body)
+        # A page of markup is read with its comments, so one before a specifier is met.
+        for comment in ("/* c */", "// c\n "):
+            self.assertTrue(self.js("import '../src/y'\n", ("src/b.ts",),
+                                    {"src/y.tsx": f"import x from {comment} '../src/b'\n"}), comment)
+        comment = "// no globalSetup or moduleNameMapper here\n/* readdirSync( */\nexport default {}\n"
+        self.assertTrue(self.known("", {"vitest.config.ts": comment}))
+        self.assertFalse(self.known("", {"vitest.config.ts": "export default {globalSetup: make()}\n"}))
+        nested = {"web/vite.config.ts": "import { readdirSync } from 'node:fs'\nreaddirSync('.')\n"}
+        root = "export default {test: {projects: [{test: {name: 'u'}}]}}\n"
+        self.assertTrue(self.known("", {**nested, "vitest.config.ts": root}))
+        for why, more in (
+                ("no root config", {}),
+                ("a workspace file", {"vitest.config.ts": root, "vitest.workspace.ts": "export default []\n"}),
+                ("a string project", {"vitest.config.ts": "export default {test: {projects: ['web']}}\n"}),
+                ("a variable", {"vitest.config.ts": "export default {test: {projects}}\n"}),
+                ("a project's root", {"vitest.config.ts": "export default {test: {projects: [{root: 'web'}]}}\n"}),
+                ("imported", {"vitest.config.ts": root, "src/y.ts": "import '../web/vite.config'\n"})):
+            self.assertFalse(self.known("", {**nested, **more}), why)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -49,7 +49,9 @@ status and its kept output.
 `step` is `sprint.py drive step --after <agent-id>`, for an orchestrator that spawns its own agents
 and hands each one's return to one command, which ends with the next prompt's path:
 
-- a builder's or repair builder's hand-back, from the worktree `agent-<id>`: `lane land` lands it,
+- a builder's or repair builder's hand-back, from the worktree `agent-<id>`, or, for a fresh
+  agent in a worktree made again under an earlier agent's name, the one its transcript works
+  in: `lane land --agent <agent-id>` lands it,
   records the self-check, writes the QA brief and prices the return from the agent's transcript;
   the last line is the reviewer's prompt. A landing of it that stopped after its commit is
   finished by `lane land --resume`, found by its land record once the worktree is gone. A
@@ -824,6 +826,46 @@ def _agent_worktree(root: Path, agent: str) -> Path | None:
     return None
 
 
+def _stopped_landing_of(root: Path, agent: str) -> dict | None:
+    """The stopped land record (`_stopped_landing`) naming `agent` as the one that worked in
+    its worktree, else that of the worktree `agent-<agent>`."""
+    for path in sorted((root / lanes.LANDED).glob(lanes.LAND_RECORD.format(name="*"))):
+        land = lanes._read_record(path) or {}  # noqa: SLF001
+        for name, who in (land.get("agents") or {}).items():
+            if who == agent and (stopped := _stopped_landing(root, name)):
+                return stopped
+    return _stopped_landing(root, f"agent-{agent}")
+
+
+def _handed_in(wt: Path) -> list[str]:
+    """The units worktree `wt` hands in a self-check for, by id."""
+    hand_in = wt / lanes.HAND_IN
+    return sorted({p.name[:-len(suffix)] for suffix in ("-claims.json", "-mutants.json")
+                   for p in (hand_in.glob(f"*{suffix}") if hand_in.is_dir() else [])})
+
+
+def _taken_over_worktree(root: Path, agent: str, record: dict) -> Path | None:
+    """The `agent-<id>` worktree, made again under an earlier agent's name, that fresh agent
+    `agent` works in: the one its transcript works in (`run_state._works_in`) that hands in a
+    unit awaiting its builder or repair. None when its transcript names a pending verdict file
+    (a reviewer's), or no such worktree; `_Refused` when there are several."""
+    source = run_state.agent_transcript_tokens(root, agent).get("source")
+    if not source or any(
+            e.get("stage") == "review" and e.get("verdict")
+            and _briefed(root, agent, e["verdict"]) is None for e in record.values()):
+        return None
+    awaited = {k for k, e in record.items() if e.get("stage") in ("build", "repair")}
+    listed = lanes._git(root, "worktree", "list", "--porcelain").stdout  # noqa: SLF001
+    found = [wt for wt in (Path(ln[9:]) for ln in listed.splitlines()
+                           if ln.startswith("worktree "))
+             if lanes.AGENT_WORKTREE.fullmatch(wt.name) and awaited & set(_handed_in(wt))
+             and run_state._works_in(Path(source), str(wt))]  # noqa: SLF001
+    if len(found) > 1:
+        raise _Refused(f"agent {agent} works in {', '.join(map(str, found))}, each awaiting a "
+                       f"builder: land its lane with `sprint.py lane land --agent {agent}`")
+    return found[0] if found else None
+
+
 def _rejoinder_tier(root: Path, unit: str) -> str:
     """The tier the round-2 handover brief is taken at: the deeper of the unit's risk
     band and the tier its standing REJECT was recorded at, never the lighter one
@@ -844,10 +886,8 @@ def _after_builder(root: Path, agent: str, wt: Path, state: dict, record: dict) 
     """A builder's hand-back landed: a landing of its worktree that stopped after its commit is
     resumed with `lane land --resume` for the units its land record names."""
     stopped = _stopped_landing(root, wt.name)
-    hand_in = wt / lanes.HAND_IN
-    keys = sorted({sdlc_md.norm_id(str(u)) for u in stopped.get("units") or []} if stopped else
-                  {p.name[:-len(suffix)] for suffix in ("-claims.json", "-mutants.json")
-                   for p in (hand_in.glob(f"*{suffix}") if hand_in.is_dir() else [])})
+    keys = (sorted({sdlc_md.norm_id(str(u)) for u in stopped.get("units") or []}) if stopped
+            else _handed_in(wt))
     batch = {sdlc_md.norm_id(u): u for u in state.get("batch") or []}
     if not keys or any(k not in batch for k in keys):
         raise _Refused(f"agent {agent}'s worktree {wt} hands in "
@@ -858,7 +898,7 @@ def _after_builder(root: Path, agent: str, wt: Path, state: dict, record: dict) 
         # the hand-back is where the builder's work ended, so its prompt cache starts to cool here
         lanes.record_agent(root, finished, "builder", "finish")
     done = run_script(root, "sprint.py", "lane", "land", "--worktree", str(wt), "--units",
-                      *units, *(["--resume"] if stopped else []),
+                      *units, "--agent", agent, *(["--resume"] if stopped else []),
                       timeout=lanes.COMMIT_TIMEOUT + 600)
     _stop_for(root, units[0], "land", done, f"repair the lane in {wt}, then sprint.py drive "
                                             f"step --after {agent}", set(batch))
@@ -1326,9 +1366,12 @@ def step(root: Path | str, after: str, unit: str | None = None,
         state = _open_run(root)
         record = _load(root)
         wt = _agent_worktree(root, after)
-        if wt is None and (stopped := _stopped_landing(root, f"agent-{after}")):
+        if wt is None and (stopped := _stopped_landing_of(root, after)):
             # the landing removed the worktree and then stopped: its land record names it
             wt = Path(stopped["paths"][0])
+        if wt is None:
+            # a fresh agent in a worktree made again under the first agent's name
+            wt = _taken_over_worktree(root, after, record)
         lines = (_after_builder(root, after, wt, state, record) if wt is not None
                  else _after_reviewer(root, after, unit, state, record, cannot_restart))
     except _Refused as exc:

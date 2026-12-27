@@ -32,7 +32,9 @@ lane is then one command, so the minutes the commit hook takes are paid in no ag
    reviewer, to be resumed for round two, and the landing prints the line beside the path. A unit
    left with no brief has `<unit>-qa.none` beside it instead, naming this landing and why it
    wrote none;
-8. from a worktree named `agent-<id>`, the harness's name for a builder agent's worktree,
+8. from the agent `--agent` names, else from a worktree named `agent-<id>`, the harness's name
+   for a builder agent's worktree (`--agent` is for a fresh agent working in a worktree made
+   again under the first agent's name),
    record each unit's return priced from that agent's transcript through the `price` the
    caller hands in (`sprint lane land` hands in what `lane return --agent <id>` records), and
    name each unit it could not price.
@@ -1147,16 +1149,19 @@ def _clear_in_flight(root_top: Path, units: list[str]) -> None:
                  f"`lane brief` may still name it as never returned", err=True)
 
 
-def _price(root_top: Path, name: str, units: list[str], price) -> None:
-    """Step 8: from an `agent-<id>` worktree, each unit's return priced from that agent's
-    transcript by `price(root, units, agent id)`, which answers each unit with (priced, what it
+def _price(root_top: Path, name: str, units: list[str], price,
+           working: str | None = None) -> None:
+    """Step 8: each unit's return priced from the transcript of the agent that worked in the
+    worktree `name`: `working`, the id the landing was told (`--agent`), else the id in an
+    `agent-<id>` name. `price(root, units, agent id)` answers each unit with (priced, what it
     said); a unit left unpriced is named, and the landing stands either way."""
-    agent = AGENT_WORKTREE.fullmatch(name)
+    named = AGENT_WORKTREE.fullmatch(name)
+    agent = working or (named.group(1) if named else None)
     if price is None or agent is None:
         return
-    for unit, (priced, said) in price(root_top, units, agent.group(1)).items():
+    for unit, (priced, said) in price(root_top, units, agent).items():
         if priced:
-            _say(f"{unit}'s return priced from {name}'s transcript: {said}")
+            _say(f"{unit}'s return priced from agent-{agent}'s transcript: {said}")
         else:
             _say(f"{unit}'s return UNPRICED: {said}", err=True)
 
@@ -2004,7 +2009,8 @@ def _steps(root_top: Path, lanes_: list[_Lane], record: dict, author: str | None
 
     def priced() -> bool:
         for lane in lanes_:
-            _price(root_top, lane.name, lane.units, price)
+            _price(root_top, lane.name, lane.units, price,
+                   (record.get("agents") or {}).get(lane.name))
         return True
 
     run = {"commit": commit, "rebase": rebase, "fast-forward": fast_forward,
@@ -2117,7 +2123,7 @@ def _refuse_markdown(root_top: Path, lanes_: list[_Lane]) -> None:
 
 
 def _land(root: Path, worktrees: list[Path], units: list[str], author: str | None,
-          price=None, question=None) -> int:
+          price=None, question=None, agent: str | None = None) -> int:
     lanes_ = _preflight(root, worktrees, units, question)
     root_top = _top(root, "the root")
     _refuse_markdown(root_top, lanes_)
@@ -2129,6 +2135,7 @@ def _land(root: Path, worktrees: list[Path], units: list[str], author: str | Non
               "branches": [lane.branch for lane in lanes_],
               "owners": {unit: lane.name for lane in lanes_ for unit in lane.units},
               "author": author, "commit": None, "briefed": [], "completed": ["hand-in"],
+              **({"agents": {names[0]: agent}} if agent else {}),
               "landing": f"the landing of {', '.join(names)} begun "
                          f"{datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}"}
     _save(root_top, record)
@@ -2140,7 +2147,7 @@ def _land(root: Path, worktrees: list[Path], units: list[str], author: str | Non
 
 
 def _resume(root: Path, worktrees: list[Path], units: list[str], author: str | None,
-            price=None) -> int:
+            price=None, agent: str | None = None) -> int:
     """Resume the stopped landing of `worktrees` from the step its land record names: the
     hand-in it kept is read, never emptied or copied again, a unit it briefed keeps its brief,
     and a worktree a finished removal step took away is not looked for."""
@@ -2167,6 +2174,8 @@ def _resume(root: Path, worktrees: list[Path], units: list[str], author: str | N
         raise LandError(f"the landing stopped at {where.relative_to(root_top)} was of "
                         f"{', '.join(record.get('worktrees') or [])} for "
                         f"{', '.join(record.get('units') or [])}: resume it as it was begun", 2)
+    if agent:
+        record["agents"] = {names[0]: agent}
     lanes_ = []
     for name, path in zip(names, worktrees):
         lane = _Lane(name, root_top / LANDED / name, target,
@@ -2181,11 +2190,13 @@ def _resume(root: Path, worktrees: list[Path], units: list[str], author: str | N
 
 @outside_text.printing
 def land(root: Path | str, worktrees: list[Path | str] | Path | str | None, units: list[str],
-         author: str | None = None, price=None, resume: bool = False, question=None) -> int:
+         author: str | None = None, price=None, resume: bool = False, question=None,
+         agent: str | None = None) -> int:
     """Land the lanes of one or several builders' worktrees as one commit, or with `resume`
     the landing of them that stopped; the exit status, with every step and refusal printed.
-    `price` records each unit's priced return from an `agent-<id>` worktree's transcript
-    (`_price`). `question` is `sprint.lane_question_path`: a unit whose worktree holds its
+    `price` records each unit's priced return from the transcript of the agent that did the
+    work (`_price`): `agent`, the id of the one working in the one worktree named, else the id
+    in an `agent-<id>` worktree's name. `question` is `sprint.lane_question_path`: a unit whose worktree holds its
     question file is refused until answered (US1460)."""
     units = [sdlc_md.display_id(root, u.strip()) for u in units or [] if u and u.strip()]
     named = [worktrees] if isinstance(worktrees, (str, Path)) else list(worktrees or [])
@@ -2196,9 +2207,16 @@ def land(root: Path | str, worktrees: list[Path | str] | Path | str | None, unit
         if not units:
             raise LandError("name the lane's units with --units: each one's self-check is "
                             "recorded and its brief written, so none is assumed", 2)
+        agent = (agent or "").strip().removeprefix("agent-") or None
+        if agent and len(named) > 1:
+            raise LandError("--agent names the one agent working in one worktree: land this "
+                            "worktree on its own to name it", 2)
+        if agent and not re.fullmatch(r"[A-Za-z0-9_-]+", agent):
+            raise LandError(f"--agent {agent!r} is not an agent id (letters, digits, `_` and "
+                            f"`-`)", 2)
         if resume:
-            return _resume(Path(root), named, units, author, price)
-        return _land(Path(root), named, units, author, price, question)
+            return _resume(Path(root), named, units, author, price, agent)
+        return _land(Path(root), named, units, author, price, question, agent)
     except LandError as exc:
         _say(f"sprint lane land: {exc}", err=True)
         return exc.code

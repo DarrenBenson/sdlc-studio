@@ -41,6 +41,14 @@ Source naming the meter's counting basis, such as
 earlier basis, and earlier rows are never recomputed. The planner's tokens-per-point basis names
 every Source it pooled, so a rate taken across two bases is never read as one figure.
 
+**Which sessions a run's cost counts.** The meter reads the session `CLAUDE_CODE_SESSION_ID`
+names, in whichever folder of Claude Code's store holds its transcript; inside a folder named by
+`SDLC_STUDIO_TRANSCRIPTS` it reads that file when it is there. Without one it searches by age. A
+transcript reached through a link and by its own path is one session. A run whose stamps name
+more than one session says each one's share on the report's coverage line. When a transcript
+has lost records an earlier reading counted, as a compacted session's can, the next reading
+carries them forward and the run's cost is stated as a floor.
+
 ## What the close gate checks
 
 `gate --require-retro RETROxxxx` delegates to `retro.py validate`, which reads the

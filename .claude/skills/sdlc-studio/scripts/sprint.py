@@ -9068,7 +9068,7 @@ def _close_cost(root, state: dict, shipped: list) -> dict:
         cost.update(priced=total["priced"], components=total["components"],
                     includes_subagents=total["includes_subagents"],
                     supplied=(actual - total["tokens"]) if agents else 0, agents=agents,
-                    rebased=total.get("rebased") or 0)
+                    rebased=total.get("rebased") or 0, floor=total.get("floor"))
     points = 0
     for entry in shipped:
         found = sdlc_md.find_by_id(root, entry.split()[0])
@@ -10327,7 +10327,7 @@ def _unit_priced_spans(state: dict) -> dict:
 
     def ends(src: str, kind: str, after: int = -1):
         return (k for k in range(after + 1, len(stamps)) if stamps[k].get("kind") == kind
-                and str(stamps[k].get("source") or "") == src)
+                and run_state.session_key(stamps[k].get("source")) == src)
 
     actuals = {sdlc_md.norm_id(u): e for u, e in (state.get(run_state.UNIT_ACTUALS) or {}).items()
                if isinstance(e, dict)}
@@ -10335,8 +10335,8 @@ def _unit_priced_spans(state: dict) -> dict:
     for unit in state.get("batch") or []:
         uid = sdlc_md.norm_id(unit)
         entry = actuals.get(uid) or {}
-        src, start, spent = (str(entry.get("start_source") or ""), entry.get("start_tokens"),
-                             entry.get("tokens"))
+        src, start, spent = (run_state.session_key(entry.get("start_source")),
+                             entry.get("start_tokens"), entry.get("tokens"))
         out[uid] = None
         if entry.get("open") or not src or not isinstance(start, int) \
                 or not isinstance(spent, int):
@@ -12121,8 +12121,8 @@ def cmd_spend_correction(args: argparse.Namespace) -> int:
 
 def cmd_cost(args: argparse.Namespace) -> int:
     """`sprint cost --anatomy`: the open run's spend by role and its heaviest tool outputs, read
-    from the current session's records after the run's start, or the whole session's under
-    `--session` or with no run open (`lib/cost_anatomy.py`). Exit 2 with no `--anatomy`, the one
+    from the records after the run's start of the current session and of every other session
+    the run's stamps name, or the current session's whole under `--session` or with no run open (`lib/cost_anatomy.py`). Exit 2 with no `--anatomy`, the one
     view this command prints; 1 when no reading can be had, with the reason.
 
     With no Claude Code session transcript and no `--transcripts`, the harness meter's own
@@ -12571,7 +12571,7 @@ def cmd_lane(args: argparse.Namespace) -> int:
         return lanes.land(args.root, getattr(args, "worktree", None) or [],
                           units, getattr(args, "author", None),
                           price=_lane_land_price, resume=bool(getattr(args, "resume", False)),
-                          question=lane_question_path)
+                          question=lane_question_path, agent=args.agent)
     if args.action == "accept":
         from lib import lanes  # noqa: PLC0415 - only the accept needs it
         # handed to the `lane return` an APPROVE ends with, exactly as given here
@@ -13798,6 +13798,9 @@ def _file_the_report(root, retro_id):
             if stamp := run_state.stamp_tokens(root, "report"):
                 # the page's spend by role, frozen here: the reading the close judged
                 run_state.stamp_cost_roles(root, roles=held)
+                floor = run_state.run_token_total(run_state.read(root)).get("floor")
+                if floor:
+                    print(f"close: the run's cost is {floor}")
                 if reopened:
                     run_state.update(root, **{sprint_report.METER_REREAD: {
                         "reopened_at": reopened, "read_at": stamp.get("at")}})
@@ -17686,9 +17689,10 @@ def build_parser() -> argparse.ArgumentParser:
                          "--tokens or --agent; with --agent and none given, the span of its "
                          "transcript from its first to its last message time; optional")
     ln.add_argument("--agent", default=None, metavar="ID",
-                    help="(return, accept) the builder agent's id: its transcript agent-ID.jsonl in this "
+                    help="(return, accept, land) the builder agent's id: its transcript agent-ID.jsonl in this "
                          "session's subagents directory is read once per message and its priced "
-                         "cost recorded on the unit's delegated record; optional")
+                         "cost recorded on the unit's delegated record; optional. On land, the id of a "
+                         "fresh agent working in a worktree made again under an earlier agent's name")
     ln.add_argument("--timeout", type=_lane_positive_int, default=None,
                     help="(return, accept) per-verifier timeout in seconds (default: gate.py's "
                          "VERIFY_TIMEOUT, or SDLC_VERIFY_TIMEOUT when set); "

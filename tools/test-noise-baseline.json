@@ -599,6 +599,7 @@
  "test_self_check_merge_commit": 0,
  "test_self_check_review_writes": 0,
  "test_self_check_survives_a_later_unit": 0,
+ "test_session_meter_identity": 0,
  "test_session_tokens_once_per_message": 0,
  "test_shell_hazard_rate": 0,
  "test_shipped_card_passes_standard": 0,
@@ -684,6 +685,7 @@
  "test_verify_restamp_on_changed_expression": 0,
  "test_verify_timeout_reaps": 0,
  "test_version_check": 0,
+ "test_verify_vitest_named_line": 0,
  "test_waiver_remedy_runs": 0,
  "test_wave_boundary_docs": 0,
  "test_xrepo": 0

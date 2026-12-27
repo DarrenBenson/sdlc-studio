@@ -26,6 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import test_meter_reads_true as meter  # noqa: E402 - US1091's harness store and workspace
+import test_sprint_drive_step as steps  # noqa: E402 - the drive-step fixture repository
 
 #: The builder's two messages: X is logged on two lines, the first with a smaller output count
 #: than the message's last, as the harness logs a message per content block.
@@ -369,6 +370,74 @@ class LanePricedTests(meter._Case):
         stray = self.rs.agent_transcript_tokens(ws.root, "../b7")
         self.assertIsNone(stray["priced"])
         self.assertNotIn(str(projects / self.OTHER), stray["reason"])
+
+
+#: The fresh repair agent's one message, unlike the first builder's.
+FRESH = meter._usage(70, 700, 9_000, 0, 40_000)
+
+
+class FreshRepairAgentTests(steps._StepFixture):
+    """US1385: a repair agent spawned fresh into a worktree made again under the first
+    builder's name is priced under its own id."""
+
+    def _recreated(self, body: str) -> Path:
+        """The worktree `agent-a1`, which the repair's brief made again, holding a staged
+        repair of unit A, and fresh agent `b9`'s transcript of the work it did there."""
+        wt = self.base / "agent-a1"
+        rel = self.UNITS[steps.A][0]
+        for path in (rel, f"changelog.d/{steps.A}.md"):
+            steps.walk._write(wt, path, body)
+            steps.gitutil.git(["add", "--", path], wt)
+        lane = "sdlc-studio/.local/lane"
+        claims = [{"surface": surface, "claim": "it lands", "ruling": "TRUE"}
+                  for surface in ("commit message", f"changelog.d/{steps.A}.md")]
+        for name, text in (("commit-msg.txt", f"fix({steps.A}): {body}"),
+                           (f"{steps.A}-claims.json", json.dumps(claims)),
+                           (f"{steps.A}-mutants.json", "[]")):
+            steps.walk._write(wt, f"{lane}/{name}", text)
+        steps.meter._Transcripts._append(
+            self.tx.subagents / "agent-b9.jsonl",
+            self.tx._records("msg_b9", FRESH, None, str(wt)))
+        return wt
+
+    def _by_agent(self) -> dict:
+        return {Path(r["transcript"]).name: r["priced"] for r in self.priced(steps.A)}
+
+    def test_a_fresh_repair_agent_is_priced_under_its_own_id(self) -> None:
+        """MUTANTS: the landing priced from the worktree's name (`agent-a1`, the first agent
+        again and `b9` under no id); `drive step` looking the worktree up by the id alone (the
+        step refused); the builder left as `a1` in drive's lane record."""
+        self.round_one_reject()
+        first = self._by_agent()
+        self.assertEqual(["agent-a1.jsonl"], list(first), "premise: round one priced a1")
+        self._recreated("A = 3\n")
+        # control: an agent that works in no awaiting worktree is still refused
+        steps.meter._Transcripts._append(
+            self.tx.subagents / "agent-zz.jsonl",
+            self.tx._records("msg_zz", FRESH, None, str(self.root)))
+        rc, out, err = self.step("zz")
+        self.assertEqual(2, rc, out + err)
+        rc, out, err = self.step("b9")
+        self.assertEqual(0, rc, out + err)
+        self.assertIn(f"{steps.A}'s return priced from agent-b9's transcript", out)
+        got = self._by_agent()
+        self.assertEqual(["agent-a1.jsonl", "agent-b9.jsonl"], sorted(got))
+        self.assertEqual(first["agent-a1.jsonl"], got["agent-a1.jsonl"])
+        self.assertEqual(meter._priced(meter._parts(FRESH)), got["agent-b9.jsonl"])
+        self.assertEqual("b9", self.lanes()[steps.sdlc_md.norm_id(steps.A)]["builder"])
+
+    def test_lane_land_by_hand_prices_the_agent_it_is_told(self) -> None:
+        """MUTANTS: `--agent` not handed to the landing; the id taken with its `agent-` prefix."""
+        self.round_one_reject()
+        first = self._by_agent()
+        wt = self._recreated("A = 3\n")
+        rc, out, err = self.run_sprint("lane", "land", "--worktree", str(wt), "--units",
+                                       steps.A, "--agent", "agent-b9")
+        self.assertEqual(0, rc, out + err)
+        self.assertIn(f"{steps.A}'s return priced from agent-b9's transcript", out)
+        got = self._by_agent()
+        self.assertEqual(["agent-a1.jsonl", "agent-b9.jsonl"], sorted(got))
+        self.assertEqual(first["agent-a1.jsonl"], got["agent-a1.jsonl"])
 
 
 class MixedHarnessDelegatedTests(unittest.TestCase):

@@ -1680,6 +1680,8 @@ def close_report(summary: dict) -> str:
         cost_line += f"\n    components: {run_state.cost_components(cost)}"
         if run_state.rebased_note(cost):
             cost_line += f"\n    re-derived: {run_state.rebased_note(cost)}"
+        if cost.get("floor"):
+            cost_line += f"\n    {cost['floor']}"
         if not cost.get("includes_subagents"):
             cost_line += ("\n    main thread only: no subagent transcript was read, so this is "
                           "a lower bound")
@@ -2049,6 +2051,8 @@ def _ck_cost(ctx: dict) -> tuple:
     total = run_state.run_token_total(metered, current) if run else {}
     measured, agents = _run_tokens_actual(run, total) if run else (None, 0)
     rebased = (f"; {run_state.rebased_note(total)}" if run_state.rebased_note(total) else "")
+    if total.get("floor"):
+        rebased += f"; {total['floor']}"
     priced = (f"; priced, the report's headline"
               + (", which the supplied totals are outside" if agents else "")
               + f": {total['priced']:,} {run_state.PRICED_LABEL} "
@@ -4331,6 +4335,8 @@ def _priced_row(run_tokens: dict, state_rel: str, supplied: int = 0,
              if run_tokens.get("includes_subagents") else
              "the main thread only, once per message - a lower bound, since a subagent's "
              "transcript was not read")
+    if run_tokens.get("floor"):
+        reach = f"{reach}; {run_tokens['floor']}"
     return {
         "est_measure": fig("est_measure", "Priced cost", state_rel,
                            **({"shown": PRICED_SHOWN} if comparison else {})),
@@ -4443,6 +4449,14 @@ def _run_usd(run_tokens: dict, usd: dict, delegated: dict | None = None) -> dict
     lanes = delegated.get(run_state.BY_HARNESS) if folds else None
     lanes = {h: s for h, s in lanes.items() if s} if isinstance(lanes, dict) else None
     named = {*(parts or {}), *(lanes or {})} if isinstance(parts, dict) else set()
+
+    def over_floor(got: dict) -> dict:
+        """A run whose total is a floor (`run_state.floor_note`) has dollars that are one too."""
+        if run_tokens.get("floor") and got["usd"] is not None:
+            said = f"a lower bound, {run_tokens['floor']}".replace(";", ",")
+            got["lower_bound"] = "; ".join(x for x in (said, got.get("lower_bound")) if x)
+        return got
+
     if usd.get("mixed_dollars_rule") and isinstance(parts, dict) and parts and len(named) > 1:
         by_harness = {h: {m: dict(c) for m, c in part.items()} for h, part in parts.items()}
         # No harness is named "" (`harness_of`), and `usd` prices that part by the table.
@@ -4453,9 +4467,10 @@ def _run_usd(run_tokens: dict, usd: dict, delegated: dict | None = None) -> dict
                 got = held.setdefault(m, dict.fromkeys(run_state.TOKEN_COMPONENTS, 0))
                 for c in run_state.TOKEN_COMPONENTS:
                     got[c] = int(got.get(c) or 0) + int((comps or {}).get(c) or 0)
-        return run_state.usd(None, table, usd["today"], held_total, by_harness=by_harness)
-    return run_state.usd(split, prices.for_harness(table, usd.get("harness")) if table is not None
-                         else table, usd["today"], held_total)
+        return over_floor(run_state.usd(None, table, usd["today"], held_total,
+                                        by_harness=by_harness))
+    return over_floor(run_state.usd(split, prices.for_harness(table, usd.get("harness"))
+                                    if table is not None else table, usd["today"], held_total))
 
 
 def _delegated_reach(delegated: dict, lane_rule: bool = True, measured: bool = True) -> str:
@@ -5323,9 +5338,11 @@ def _harnesses_read(total: dict) -> str:
 
 
 def _cost_section(state: dict, state_rel: str, total: dict, effort: dict | None = None,
-                  harnesses: bool = True) -> dict:
+                  harnesses: bool = True, shares: bool = True) -> dict:
     """Tokens by model, from the meter stamps, and the delegated spend beside them; under
-    `EFFORT_RULE`, `effort` (`_dispatch_effort`) is stated whether or not the meter read."""
+    `EFFORT_RULE`, `effort` (`_dispatch_effort`) is stated whether or not the meter read.
+    Under `SESSION_SHARES_RULE` (`shares`) the coverage line of a run whose stamps name more
+    than one session names each and its share of the metered tokens."""
     delegated = run_state.delegated_total(state)
     figures = {"tokens_delegated": (
         fig("tokens_delegated", delegated, state_rel) if delegated else
@@ -5341,7 +5358,8 @@ def _cost_section(state: dict, state_rel: str, total: dict, effort: dict | None 
     stamps = [s for s in (state.get(run_state.TOKEN_STAMPS) or []) if isinstance(s, dict)]
     sessions: dict[str, list[dict]] = {}
     for s in stamps:
-        sessions.setdefault(str(s.get("source")), []).append(s)
+        sessions.setdefault(run_state.session_key(s.get("source"), run_state.harness_of(s)),
+                            []).append(s)
     by_model: dict[str, list[dict]] = {}
     for rows in sessions.values():
         by_model.setdefault(_model_of(rows), []).extend(rows)
@@ -5359,6 +5377,12 @@ def _cost_section(state: dict, state_rel: str, total: dict, effort: dict | None 
                  "model_tokens": fig("model_tokens", total["tokens"], state_rel)}]
     uncovered = total.get("uncovered") or []
     coverage = f"{total['session_count']} session(s)" + (
+        (": " + ", ".join(
+            f"{g['session']} {g['tokens']:,} tokens "
+            f"({_pct(g['tokens'] / total['tokens']) if total['tokens'] else 'no share'})"
+            for g in total["shares"]))
+        if shares and len(sessions) > 1 and total.get("shares") else "") + (
+        f"; {total['floor']}" if total.get("floor") else "") + (
         f"; {len(uncovered)} session(s) wrote to the run with no closing stamp and are NOT in "
         f"this total: {', '.join(uncovered)}" if uncovered else "")
     figures.update({
@@ -5434,8 +5458,12 @@ def _cost_roles_section(state: dict, state_rel: str, replay: dict | None,
         total += (f"; {cost_anatomy._usd(mt.get('usd'))} in dollars, "  # noqa: SLF001
                   + (mt["excludes"] if mt.get("excludes") else
                      "no unpriced model's tokens excluded"))
+    others, gone = got.get("other_sessions"), got.get("missing_sessions")
     figures = {"roles_session": fig("roles_session", f"{got.get('source')}, "
-                                    f"{got.get('subagent_files')} subagent transcript(s)",
+                                    f"{got.get('subagent_files')} subagent transcript(s)"
+                                    + (f"; also the run's sessions {', '.join(others)}"
+                                       if others else "")
+                                    + (f"; gone and left out: {', '.join(gone)}" if gone else ""),
                                     state_rel),
                "roles_total": fig("roles_total", total, state_rel)}
     if not models_rule:  # a page filed without the figure re-derives without it
@@ -6015,7 +6043,9 @@ def run_dollars(root, state: dict, run_tokens: dict, today=None) -> dict:
     got = _run_usd(run_tokens, usd, delegated)
     gone = got.get("unpriced") or (delegated or {}).get("unpriced")
     whole = ("partial, a lower bound: a model or total is left unpriced or under-priced"
-             if gone or got.get("lower_bound") else "complete")
+             if gone or (got.get("lower_bound") and not run_tokens.get("floor")) else
+             f"partial, a lower bound: {run_tokens['floor']}".replace(";", ",")
+             if got.get("lower_bound") else "complete")
     return {"usd": got["usd"], "reason": got["reason"], "basis": f"price-table dollars, {whole}"}
 
 
@@ -6557,6 +6587,12 @@ HARNESSES_STATED = "meter-harnesses-recorded"
 CANCELLED_RULE = "dora_failures"
 CANCELLED_NOT_FAILED = "failure-or-timed-out-only"
 
+#: The envelope mark of a page whose token coverage line names each session and its share when
+#: the run's stamps name more than one (`_cost_section`). A page filed before it re-derives
+#: without them.
+SESSION_SHARES_RULE = "session_shares"
+SESSION_SHARES_STATED = "each-session-and-its-share"
+
 #: The envelope bound of a re-closed page's open findings, waivers and DORA, carried only when it
 #: differs from `window_end`: a re-close keeps the first close's window for the cost figures, but
 #: a finding filed since is still open and the close's checklist still asks for its ruling.
@@ -6590,7 +6626,8 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                  origin_rule: bool = True, reject_rule: bool = True,
                  built_checklist: dict | None = None, cost_lead_rule: bool = True,
                  trend_basis_rule: bool = True, yield_bugs_rule: bool = True,
-                 dollar_basis_rule: bool = True, harnesses_rule: bool = True) -> dict:
+                 dollar_basis_rule: bool = True, harnesses_rule: bool = True,
+                 session_shares_rule: bool = True) -> dict:
     """The report of record for `retro_id`'s run: every figure derived, every figure sourced.
 
     Read-only. Raises `ReportError` when the run cannot be reported honestly - no sprint goal
@@ -6661,7 +6698,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
     # Figures cite `_cited_record`'s path: the tracked record, not the live `.local` one read.
     state_rel = _cited_record(root, state, read_rel)
     if portable:
-        state = run_state.portable(state, root)
+        state = run_state.portable(run_state.one_source_per_session(state), root)
     generated_at = as_of or sdlc_md.now_iso8601()
     start = _at(state.get("started_at"))
     end = (_at(window_end) if window_end else
@@ -6719,7 +6756,12 @@ def build_report(root, retro_id: str, as_of: str | None = None,
         current = run_state.session_tokens(root)
         current_path = current.get("source")
         if portable:
+            base = str(state[run_state.TOKEN_BASELINE].get("source"))
             current = run_state.portable(current, root)
+            if current_path and run_state.portable(
+                    str(Path(current_path).resolve()), root) == current.get("source") and \
+                    run_state.session_key(current_path) == run_state.session_key(base):
+                current = {**current, "source": base}
     metered = _metered(state, end)
     tokens = _named_by_stamps(metered, run_state.run_token_total(metered, current, current_path))
     readings = _page_readings(filed)
@@ -6788,7 +6830,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
         _cost_section(metered, state_rel, tokens,
                       _dispatch_effort(root, state, state_rel, readings["effort"]
                                        if filed is not None else filed_effort)
-                      if effort_rule else None, harnesses_rule),
+                      if effort_rule else None, harnesses_rule, session_shares_rule),
         _prices_section(table_rec, usd, state_rel) if usd_rule and prices_rule else None,
         roles := (_cost_roles_section(metered, state_rel, readings["roles"], roles_models_rule,
                                          tokens if harness_rule else None)
@@ -6855,6 +6897,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
               **({UNIT_ID_RULE: UNIT_ID_AS_FILED} if unit_id_rule else {}),
               **({HARNESS_RULE: HARNESS_WORDED} if harness_rule else {}),
               **({HARNESSES_RULE: HARNESSES_STATED} if harnesses_rule else {}),
+              **({SESSION_SHARES_RULE: SESSION_SHARES_STATED} if session_shares_rule else {}),
               **({CANCELLED_RULE: CANCELLED_NOT_FAILED} if cancelled_rule else {}),
               **({PRICED_RULE: PRICED_HEADLINE} if priced_rule else {}),
               **({PRICED_UNIT_RULE: PRICED_PER_POINT} if priced_unit_rule else {}),
@@ -8345,6 +8388,8 @@ def revalidate(root, report_id: str, record: dict | None = None) -> dict:
                          yield_bugs_rule=basis.get(YIELD_BUGS_RULE) == YIELD_BUGS_STATED,
                          dollar_basis_rule=basis.get(DOLLAR_BASIS_RULE) == DOLLAR_BASIS_STATED,
                          harnesses_rule=basis.get(HARNESSES_RULE) == HARNESSES_STATED,
+                         session_shares_rule=basis.get(SESSION_SHARES_RULE)
+                         == SESSION_SHARES_STATED,
                          cache_trend_rule=bool(_section_of(basis, "cache_read_trend")),
                          roles_models_rule="roles_models" in (
                              _section_of(basis, "cost_roles").get("figures") or {}

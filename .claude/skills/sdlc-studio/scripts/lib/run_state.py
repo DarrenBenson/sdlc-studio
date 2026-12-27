@@ -49,7 +49,7 @@ import re
 import sys
 import time
 import types
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import prices, sdlc_md, token_meters
@@ -331,7 +331,8 @@ def _closed_span(entry: dict, now: str, total, stamp: dict | None) -> dict:
     entry.setdefault("tokens", 0)
     start = entry.get("start_tokens")
     same_meter = bool(stamp and entry.get("start_source")
-                      and stamp.get("source") == entry["start_source"]
+                      and session_key(stamp.get("source"), harness_of(stamp))
+                      == session_key(entry["start_source"], harness_of(stamp))
                       and stamp.get(METER) == entry.get("start_meter"))
     entry["tokens"] = (entry["tokens"] + max(0, total - start)
                        if same_meter and all(isinstance(v, int)
@@ -720,7 +721,11 @@ def file_tracked(repo_root: Path | str, state: dict) -> Path:
     page's version, and a page filed before the stamp leaves the record without one."""
     p = tracked_path(repo_root, state["run_id"])
     p.parent.mkdir(parents=True, exist_ok=True)
-    rec = portable(state, repo_root)
+    rec = portable(one_source_per_session(state), repo_root)
+    if rec.get(TOKEN_STAMPS):
+        rec = {**rec, TOKEN_STAMPS: [
+            {k: v for k, v in r.items() if k != READ_EXTENT} if isinstance(r, dict) else r
+            for r in rec[TOKEN_STAMPS]]}
     page = _filed_page(repo_root, state.get("report"))
     if page is not None:
         rec.pop(EVIDENCE_SCHEMA, None)
@@ -1088,6 +1093,72 @@ def _newest_transcript(folder: Path) -> Path | None:
     return sorted(files, key=lambda t: t[0])[-1][1] if files else None
 
 
+#: The variable Claude Code sets to the id of the session a command runs in; its transcript is
+#: `<id>.jsonl`.
+SESSION_ID_ENV = "CLAUDE_CODE_SESSION_ID"
+
+
+def _named_transcript(folders: list[Path], env) -> Path | None:
+    """The transcript `SESSION_ID_ENV` names, `<id>.jsonl` in one of `folders`: the first
+    folder's when it holds one, else the most recently written of the others'. None when the
+    variable is unset, is not a plain name (letters, digits, `_` and `-`), or no folder holds
+    that file."""
+    sid = str(env.get(SESSION_ID_ENV) or "")
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", sid):
+        return None
+    name = f"{sid}.jsonl"
+    if folders and (folders[0] / name).is_file():
+        return folders[0] / name
+    hits = [(m, str(f / name), f / name) for f in folders[1:]
+            if (f / name).is_file() and (m := _mtime(f / name)) is not None]
+    return max(hits)[2] if hits else None
+
+
+def session_key(source, harness: str | None = None) -> str:
+    """What two readings' `source`s share when they are one session. For Claude, a transcript
+    path (`.jsonl`) is the file name of its real path, so a transcript read through a link and
+    by its own path is one session. Every other source, another harness's or a portable digest,
+    is itself."""
+    text = str(source or "")
+    if (harness or CLAUDE) != CLAUDE or not text.endswith(".jsonl"):
+        return text
+    return Path(os.path.realpath(text)).name
+
+
+def one_source_per_session(state: dict) -> dict:
+    """`state` with every Claude session that its stamps name by more than one path named by
+    its real path alone, so that `portable`, which digests each path, keeps them one session.
+    `state` itself when no session is named twice."""
+    rows = [r for r in [*(state.get(TOKEN_STAMPS) or []), state.get(TOKEN_BASELINE)]
+            if isinstance(r, dict) and r.get("source") and harness_of(r) == CLAUDE]
+    named: dict[str, set[str]] = {}
+    for r in rows:
+        named.setdefault(session_key(r["source"]), set()).add(str(r["source"]))
+    to = {}
+    for sources in named.values():
+        if len(sources) > 1:
+            real = os.path.realpath(next((x for x in sorted(sources) if os.path.isfile(x)),
+                                         sorted(sources)[0]))
+            to.update(dict.fromkeys(sources, real))
+    if not to:
+        return state
+
+    def renamed(value, field="source"):
+        if isinstance(value, dict) and str(value.get(field)) in to:
+            return {**value, field: to[str(value[field])]}
+        return value
+
+    out = dict(state)
+    if state.get(TOKEN_STAMPS):
+        out[TOKEN_STAMPS] = [renamed(r) for r in state[TOKEN_STAMPS]]
+    if state.get(TOKEN_BASELINE):
+        out[TOKEN_BASELINE] = renamed(state[TOKEN_BASELINE])
+    if isinstance(state.get(UNIT_ACTUALS), dict):
+        out[UNIT_ACTUALS] = {u: renamed(e, "start_source")
+                             for u, e in state[UNIT_ACTUALS].items()}
+    return out
+
+
 def _records_cwd(transcript: Path, cwd: str) -> bool:
     """True when the first record in `transcript` carrying a `cwd` names `cwd`."""
     try:
@@ -1212,7 +1283,10 @@ def resolve_session(repo_root: Path | str, transcripts_dir: Path | str | None = 
     folder it sits in, and, when there is none, why.
 
     A folder named by `transcripts_dir` or `TRANSCRIPTS_ENV` wins outright, as the explicit
-    override: its newest transcript, whatever its age. Otherwise the session is the live one,
+    override: in it the transcript `SESSION_ID_ENV` names (`_named_transcript`), else its
+    newest, whatever its age. With no folder named, the transcript `SESSION_ID_ENV` names in
+    any folder of the store is the session, whatever its age and whatever it records. The
+    transcript returned is its real path. With neither, the session is the live one,
     which the harness may have filed under another project's folder (a session started in
     another repository), so a frozen file is never read as a measurement: the candidates are
     the newest transcript of this repository's own folder (`_harness_transcript_dir`) and every
@@ -1226,12 +1300,17 @@ def resolve_session(repo_root: Path | str, transcripts_dir: Path | str | None = 
     pinned = transcripts_dir or env.get(TRANSCRIPTS_ENV)
     if pinned:
         d = Path(pinned)
-        main = _newest_transcript(d) if d.is_dir() else None
+        main = (_named_transcript([d], env) or _newest_transcript(d)) if d.is_dir() else None
+        main = main.resolve() if main is not None else None
         reason = (None if main is not None else
                   f"no harness transcript directory at {d}" if not d.is_dir()
                   else f"no session transcript (*.jsonl) in {d}")
         return main, d, reason
     own = _harness_transcript_dir(repo_root)
+    named = _named_transcript(store_folders(repo_root), env)
+    if named is not None:
+        named = named.resolve()
+        return named, named.parent, None
     floor, since = _live_floor(repo_root)
     newest = _newest_transcript(own) if own.is_dir() else None
     held = _mtime(newest) if newest is not None else None
@@ -1250,7 +1329,8 @@ def resolve_session(repo_root: Path | str, transcripts_dir: Path | str | None = 
             best = (m, f)
             break
     if best is not None:
-        return best[1], best[1].parent, None
+        real = best[1].resolve()
+        return real, real.parent, None
     remedy = (f"no other project folder of the store holds one written {since} that records "
               f"work under {root}; set {TRANSCRIPTS_ENV}=<the folder holding the live "
               f"session's transcript> to name it")
@@ -1689,7 +1769,7 @@ def claude_tokens(repo_root: Path | str, transcripts_dir: Path | str | None = No
     except _MeterError as exc:
         return {"tokens": None, "reason": str(exc), UNREAD: UNREADABLE}
     _save_memo(memo_path, memo, collected["memo"])
-    return _reading(reading, src, collected["note"])
+    return {**_reading(reading, src, collected["note"]), READ_EXTENT: _extent(src)}
 
 
 def agent_transcript_tokens(repo_root: Path | str, agent_id: str,
@@ -1859,11 +1939,12 @@ def rederive(source: str, ats: list) -> dict:
 def _session_rows(state: dict, source: str) -> list[dict]:
     """Every reading `state` holds of Claude's meter `source`: its stamps and its legacy
     baseline. Only a Claude transcript is re-derived, so no other harness's reading is here."""
+    key = session_key(source)
     rows = [s for s in state.get(TOKEN_STAMPS) or []
-            if isinstance(s, dict) and str(s.get("source") or "") == source
+            if isinstance(s, dict) and session_key(s.get("source")) == key
             and harness_of(s) == CLAUDE]
     legacy = state.get(TOKEN_BASELINE)
-    if (isinstance(legacy, dict) and str(legacy.get("source") or "") == source
+    if (isinstance(legacy, dict) and session_key(legacy.get("source")) == key
             and harness_of(legacy) == CLAUDE):
         rows.append(legacy)
     return rows
@@ -1907,7 +1988,9 @@ def _rederivations(state: dict, stamp: dict | None) -> list[dict]:
     owed: list[dict] = _window_opening(state, stamp)
     sources = [str(s.get("source")) for s in state.get(TOKEN_STAMPS) or []
                if isinstance(s, dict) and s.get("source")]
-    for source in dict.fromkeys([*sources, str(stamp.get("source") or "")]):
+    # one source per session, the newest stamp's, which is the path read now
+    newest = {session_key(s): s for s in [*sources, str(stamp.get("source") or "")]}
+    for source in newest.values():
         rows = _session_rows(state, source)
         done = {r.get(REDERIVES) for r in rows if r.get("kind") == REDERIVED}
         ats = list(dict.fromkeys(
@@ -1920,11 +2003,18 @@ def _rederivations(state: dict, stamp: dict | None) -> list[dict]:
 
 
 def _append_stamp(state: dict, stamp: dict, owed: list[dict]) -> None:
-    """Append `stamp` to `state`'s stamps, after the `owed` re-derivations not already there."""
+    """Append `stamp` to `state`'s stamps, after the `owed` re-derivations not already there.
+    A stamp recording its files' extents (`READ_EXTENT`) takes them off its session's older
+    rows."""
     rows = list(state.get(TOKEN_STAMPS) or [])
-    have = {(str(r.get("source")), r.get(REDERIVES)) for r in rows
+    have = {(session_key(r.get("source")), r.get(REDERIVES)) for r in rows
             if isinstance(r, dict) and r.get("kind") == REDERIVED}
-    rows += [r for r in owed if (str(r.get("source")), r.get(REDERIVES)) not in have]
+    rows += [r for r in owed if (session_key(r.get("source")), r.get(REDERIVES)) not in have]
+    if stamp.get(READ_EXTENT):
+        key = session_key(stamp.get("source"))
+        rows = [{k: v for k, v in r.items() if k != READ_EXTENT}
+                if isinstance(r, dict) and r.get(READ_EXTENT)
+                and session_key(r.get("source")) == key else r for r in rows]
     rows.append(stamp)
     state[TOKEN_STAMPS] = rows
 
@@ -1959,8 +2049,129 @@ def _session_baseline(repo_root: Path | str) -> dict | None:
             CACHE_READ: cap.get(CACHE_READ), **_priced_fields(cap), **_reach_fields(cap)}
 
 
+#: On a stamp whose transcript no longer held all an earlier reading of it counted: what was
+#: lost, `{"components"}`, which the stamp's own figures carry forward.
+RECORDS_LOST = "records_lost"
+
+
+def _reading_time(row: dict):
+    """The moment a reading's records run to: the time a re-derivation read up to, else the
+    moment its transcripts had been read (`READ_AT`), else the stamp's own, taken to the end of
+    its second, since a stamp records whole seconds."""
+    read = sdlc_md.parse_iso8601(row.get(READ_AT)) if row.get(READ_AT) else None
+    if read is not None and not row.get(REDERIVES):
+        return read
+    at = row.get(REDERIVES) or row.get("at")
+    moment = sdlc_md.parse_iso8601(at) if isinstance(at, str) else None
+    return None if moment is None else moment + timedelta(microseconds=999999)
+
+
+#: On a Claude stamp: `[name, size, probe]` of each transcript file it read, the name relative
+#: to the session's folder. Kept on a session's newest stamp alone and never in the tracked
+#: record, which names no session file.
+READ_EXTENT = "read_extent"
+#: On a Claude stamp: the moment its transcripts had been read, to the microsecond, which no
+#: record it counted is later than.
+READ_AT = "read_at"
+
+
+def _extent(main: Path) -> list:
+    """`READ_EXTENT` of the session whose transcript is `main`: each of its files' size and the
+    digest of both ends of it (`_probe`); [] when one cannot be read."""
+    out = []
+    try:
+        for f in [main, *subagent_files(main.parent / main.stem / SUBAGENTS_DIR)]:
+            with f.open("rb") as fh:
+                size = os.fstat(fh.fileno()).st_size
+                out.append([f.relative_to(main.parent).as_posix(), size, _probe(fh, size)])
+    except (OSError, ValueError):
+        return []
+    return out
+
+
+def _appended_only(main: Path, extent) -> bool:
+    """True when every file `extent` records still starts with the bytes it held, so no record
+    a reading counted has gone. False when `extent` is missing, empty or does not say so."""
+    if not isinstance(extent, list) or not extent:
+        return False
+    try:
+        for name, size, probe in extent:
+            with (main.parent / name).open("rb") as fh:
+                if os.fstat(fh.fileno()).st_size < size or _probe(fh, size) != probe:
+                    return False
+    except (OSError, TypeError, ValueError):
+        return False
+    return True
+
+
+def carry_forward(state: dict | None, reading: dict, path=None) -> dict:
+    """`reading` (a stamp, or a meter reading) with what its transcript has lost since the
+    last reading `state` holds of it added back, and `RECORDS_LOST` naming it.
+
+    A compacted session's transcript can hold only its newer records, so a later reading of it
+    can be less than an earlier one. The transcript is read again up to the last reading's time,
+    on the same counting basis, and each component, and each model's, that now reads lower is
+    carried: the figures are cumulative, so the next reading compares against what this one
+    carried and no loss is carried twice. Records written after the last reading and lost
+    before this one cannot be recovered. `path` names the transcript when the reading's
+    `source` does not. `reading` as it is when it is another harness's, is not on
+    `METER_BASIS`, already carries `RECORDS_LOST`, `state` holds no earlier reading of it, or
+    the transcript cannot be read up to that time."""
+    comps = reading.get("components")
+    if (harness_of(reading) != CLAUDE or reading.get(METER) != METER_BASIS
+            or not isinstance(comps, dict) or RECORDS_LOST in reading):
+        return reading
+    source = str(reading.get("source") or "")
+    held = [(t, r.get("tokens"), r) for r in _session_rows(state or {}, source)
+            if r.get(METER) == METER_BASIS and isinstance(r.get("components"), dict)
+            and isinstance(r.get("tokens"), int) and (t := _reading_time(r)) is not None]
+    if not held:
+        return reading
+    # a session's readings are cumulative, so its largest is its latest; of equal ones, the one
+    # recording its files' extents
+    until, _tokens, last = max(held, key=lambda h: (h[1], READ_EXTENT in h[2], h[0]))
+    # files that only grew have lost nothing, and are not parsed again
+    if not last.get(RECORDS_LOST) and _appended_only(Path(str(path or source)),
+                                                     last.get(READ_EXTENT)):
+        return reading
+    try:
+        collected = _collect(Path(str(path or source)))
+        try:
+            got = _aggregate(collected, until)
+        except _NothingYet:
+            got = {"components": _zero(), BY_MODEL: {}}
+    except _MeterError:
+        return reading
+
+    def short(was, now) -> dict:
+        return {c: max(0, int((was or {}).get(c) or 0) - int((now or {}).get(c) or 0))
+                for c in TOKEN_COMPONENTS}
+
+    by_model = reading.get(BY_MODEL)
+    lost_by_model = {}
+    if isinstance(by_model, dict) and isinstance(last.get(BY_MODEL), dict):
+        for model, was in last[BY_MODEL].items():
+            gone = short(was, got[BY_MODEL].get(model))
+            if any(gone.values()):
+                lost_by_model[model] = gone
+        lost = {c: sum(g[c] for g in lost_by_model.values()) for c in TOKEN_COMPONENTS}
+    else:
+        lost = short(last["components"], got["components"])
+    if not any(lost.values()):
+        return reading
+    whole = {c: int(comps.get(c) or 0) + lost[c] for c in TOKEN_COMPONENTS}
+    out = {**reading, "components": whole, "tokens": _counted(whole), "priced": price(whole),
+           CACHE_READ: whole["cache_read"], RECORDS_LOST: {"components": lost}}
+    if lost_by_model:
+        out[BY_MODEL] = {m: {c: int((by_model.get(m) or {}).get(c) or 0)
+                             + (lost_by_model.get(m) or {}).get(c, 0) for c in TOKEN_COMPONENTS}
+                         for m in {*by_model, *lost_by_model}}
+    return out
+
+
 def _stamp(repo_root: Path | str, kind: str, transcripts_dir: Path | str | None = None):
-    """One reading of the session meter, or None when it cannot be read.
+    """One reading of the session meter, or None when it cannot be read, carrying forward what
+    its transcript has lost since the run's last reading of it (`carry_forward`).
 
     Never raises, for `_session_baseline`'s reason: neither a plan nor a report may fail
     because a transcript was unreadable, and a missing stamp is reported as missing.
@@ -1969,7 +2180,14 @@ def _stamp(repo_root: Path | str, kind: str, transcripts_dir: Path | str | None 
         cap = session_tokens(repo_root, transcripts_dir)
     except (ArithmeticError, AttributeError, OSError, TypeError, ValueError):
         return None
-    return _stamp_of(cap, kind)
+    stamp = _stamp_of(cap, kind)
+    if stamp is None:
+        return None
+    try:
+        state = read(repo_root)
+    except RunStateError:
+        return stamp
+    return carry_forward(state, stamp)
 
 
 def _stamp_of(cap: dict, kind: str) -> dict | None:
@@ -1979,7 +2197,11 @@ def _stamp_of(cap: dict, kind: str) -> dict | None:
     return {"tokens": int(cap["tokens"]), "source": cap.get("source"),
             "at": sdlc_md.now_iso8601(), "kind": kind, "model": cap.get("model"),
             HARNESS: cap.get(HARNESS), CACHE_READ: cap.get(CACHE_READ), **_priced_fields(cap),
-            **_reach_fields(cap)}
+            **_reach_fields(cap),
+            **{k: cap[k] for k in (RECORDS_LOST, READ_EXTENT) if cap.get(k)},
+            # taken after the reading, so no record it counted is later
+            **({READ_AT: datetime.now(timezone.utc).isoformat()}
+               if cap.get(METER) == METER_BASIS else {})}
 
 
 def total_closing_on(state: dict, cap: dict) -> dict:
@@ -1989,6 +2211,7 @@ def total_closing_on(state: dict, cap: dict) -> dict:
     stamp = _stamp_of(cap, "report")
     if stamp is None:
         return run_token_total(state, cap)
+    stamp = carry_forward(state, stamp)
     probe = dict(state or {})
     _append_stamp(probe, stamp, _rederivations(state, stamp))
     return run_token_total(probe, cap)
@@ -2176,9 +2399,17 @@ _ROLE_KEYS = ("role", "agents", "calls", "priced", "share", "split", "first_cont
               "avg_context", "cache_writes")
 
 
+def other_sessions(anatomy: dict) -> dict:
+    """What a closing reading keeps of the run's other sessions in `anatomy`: the ones read
+    beside the current one, by name, and the ones whose transcript is gone; no key for none."""
+    return {key: [Path(x).stem for x in anatomy[key]]
+            for key in ("other_sessions", "missing_sessions") if anatomy.get(key)}
+
+
 def read_cost_roles(repo_root: Path | str, transcripts_dir: Path | str | None = None) -> dict:
     """The current session's anatomy (`cost_anatomy.anatomy`), kept to the cells the report
-    states: `{"source", "subagent_files", "roles", "total"}`, `source` the transcript's stem, or
+    states: `{"source", "subagent_files", "roles", "total"}` and the run's other sessions read
+    or gone (`other_sessions`), `source` the current transcript's stem, or
     `{"reason"}` when it cannot be had. Never raises: a closing reading is not lost because the
     anatomy could not be taken. The close reads it once, before its chain, judges it and hands
     the same reading to `stamp_cost_roles`."""
@@ -2189,7 +2420,7 @@ def read_cost_roles(repo_root: Path | str, transcripts_dir: Path | str | None = 
         return {"reason": f"the spend by role could not be read: {exc}"}
     t = got.get("total") or {}
     return {"source": Path(str(got.get("source"))).stem,
-            "subagent_files": got.get("subagent_files"),
+            "subagent_files": got.get("subagent_files"), **other_sessions(got),
             "roles": [{k: r.get(k) for k in _ROLE_KEYS} for r in got.get("roles") or []],
             "total": {k: t.get(k) for k in ("agents", "calls", "priced")}}
 
@@ -2264,7 +2495,7 @@ def _one_basis(source: str, rows: list[dict], failed: dict,
     redone = {r.get(REDERIVES): r for r in rows if r.get("kind") == REDERIVED}
     owed = [r for r in legacy if r.get("at") not in redone]
     if owed:
-        reasons = sorted({failed.get((source, r.get("at")))
+        reasons = sorted({failed.get((session_key(source), r.get("at")))
                           or "no re-derivation of it was recorded" for r in owed})
         return rows, 0, (
             f"{len({r.get('at') for r in owed})} reading(s) of {source} were taken on an "
@@ -2567,8 +2798,8 @@ def _total_basis(includes: bool, rebased: int, meters: list[dict] | None = None)
 
 
 def _meter_key(row: dict) -> tuple[str, str]:
-    """The meter a reading was taken from: its harness and its source."""
-    return harness_of(row), str(row.get("source") or "")
+    """The meter a reading was taken from: its harness and its session (`session_key`)."""
+    return harness_of(row), session_key(row.get("source"), harness_of(row))
 
 
 def run_token_total(state: dict, current: dict | None = None,
@@ -2585,7 +2816,9 @@ def run_token_total(state: dict, current: dict | None = None,
     covered session closed on a reading that holds its subagents' spend, so a delegated total
     supplied for them is already in it. A run Claude alone metered answers by the priced rule
     (`_priced_delta`); a run another harness metered answers by each session's closing reading's
-    `subagents` flag, which that harness's reader gave (`_reach_fields`).
+    `subagents` flag, which that harness's reader gave (`_reach_fields`). A measured total over
+    stamps also carries `shares`, `{session, tokens}` per covered session, and `floor`, the
+    sentence saying it is one (`floor_note`) when a covered session lost records, else None.
 
     Each term is `last - first` WITHIN one transcript, so every subtraction is of two readings
     of the same meter, and on ONE counting basis (`_one_basis`). That is the rule
@@ -2602,7 +2835,7 @@ def run_token_total(state: dict, current: dict | None = None,
     (a digest no file is named by). `rebased` counts the readings re-derived (`rebased_note`).
     """
     every = [s for s in (state.get(TOKEN_STAMPS) or []) if isinstance(s, dict)]
-    failed = {(str(s.get("source") or ""), s.get(REDERIVES)): s.get("reason") for s in every
+    failed = {(session_key(s.get("source")), s.get(REDERIVES)): s.get("reason") for s in every
               if s.get("kind") == REDERIVED and not isinstance(s.get("tokens"), int)}
     # The run is read on ONE basis: the current one as soon as any of its readings, or any
     # re-derivation, is on it. A re-derivation travels with its session and is stamped with the
@@ -2635,7 +2868,11 @@ def run_token_total(state: dict, current: dict | None = None,
                  f"stamps, with the opening reading taken from the legacy {TOKEN_BASELINE} "
                  f"this run predates the open stamp")
         total, covered, uncovered, spans, rebased = 0, [], [], [], 0
-        for (harness, src), rows in by_session.items():
+        shares, lossy = [], []
+        for (harness, _key), rows in by_session.items():
+            src = str(rows[-1].get("source") or "")
+            if folded and rows[-1].get("kind") == TOKEN_BASELINE:
+                src = str(rows[0].get("source") or "")
             opening = {r.get("at") for r in rows
                        if r.get("kind") in (OPEN_STAMP, TOKEN_BASELINE, WINDOW_OPEN)}
             # The counting bases are the Claude reader's: another harness's session is read as
@@ -2656,9 +2893,14 @@ def run_token_total(state: dict, current: dict | None = None,
                 # silently: an unqualified total over a partially stamped run is a partial one.
                 uncovered.append(src)
                 continue
-            total += max(0, max(r["tokens"] for r in rows) - min(r["tokens"] for r in rows))
+            spent = max(0, max(r["tokens"] for r in rows) - min(r["tokens"] for r in rows))
+            total += spent
             covered.append(src)
             spans.append(rows)
+            # the source as the record holds it, which `portable` projects as it does the rest
+            shares.append({"session": src, "tokens": spent})
+            if any(r.get(RECORDS_LOST) for r in rows):
+                lossy.append(Path(src).name)
         if not covered:
             # NO session carries a closing reading, so no delta is measurable anywhere. `total` is
             # still at its 0 initialiser here, and returning it would publish a cost of zero and
@@ -2678,16 +2920,24 @@ def run_token_total(state: dict, current: dict | None = None,
         # components, which a stamp carries only from a priced reading (`_priced_fields`).
         includes = (all(m["includes_subagents"] for m in meters) if meters
                     else priced["includes_subagents"])
+        floor = floor_note(lossy)
+        basis = _total_basis(includes, rebased, meters)
         return {"tokens": total, **priced, "includes_subagents": includes, "meters": meters,
-                "rebased": rebased, "sessions": sorted(covered),
+                "rebased": rebased, "sessions": sorted(covered), "shares": shares,
+                "floor": floor,
                 "session_count": len(covered), "uncovered": sorted(uncovered), "shape": shape,
-                "reason": None, "model": model, "basis": _total_basis(includes, rebased, meters)}
+                "reason": None, "model": model,
+                "basis": f"{basis}; {floor}" if floor else basis}
     base = state.get(TOKEN_BASELINE)
     if isinstance(base, dict) and isinstance(base.get("tokens"), int):
         shape = f"the legacy single {TOKEN_BASELINE} (one reading, not a stamp list)"
         if (isinstance(current, dict) and isinstance(current.get("tokens"), int)
-                and current.get("source") == base.get("source")
+                and session_key(current.get("source"), harness_of(current))
+                == session_key(base.get("source"), harness_of(base))
                 and harness_of(current) == harness_of(base)):
+            current = carry_forward(state, current, current_path)
+            floor = floor_note([Path(str(base.get("source"))).name]
+                               if current.get(RECORDS_LOST) else [])
             rebased = 0
             if current.get(METER) == METER_BASIS and base.get(METER) != METER_BASIS:
                 # The closing reading is on the current basis and the opening one is not: the
@@ -2716,7 +2966,8 @@ def run_token_total(state: dict, current: dict | None = None,
                     "rebased": rebased, "sessions": [str(base["source"])], "session_count": 1,
                     "uncovered": [],
                     "shape": shape, "model": current.get("model"), "reason": None,
-                    "basis": _total_basis(includes, rebased, meters)}
+                    "floor": floor, "basis": _total_basis(includes, rebased, meters)
+                    + (f"; {floor}" if floor else "")}
         why = (f"only an opening reading of {base['tokens']} is recorded, from "
                f"{base.get('source')}, and no closing reading of that same meter "
                f"is available - the difference of two meters is not a spend")
@@ -2730,6 +2981,16 @@ def run_token_total(state: dict, current: dict | None = None,
             "includes_subagents": False, "rebased": 0, "sessions": [], "session_count": 0,
             "uncovered": [], "shape": "none", "model": None, "basis": TOKEN_TOTAL_BASIS,
             "reason": why}
+
+
+def floor_note(sessions: list[str]) -> str | None:
+    """What a reader is told of a run total over transcripts that lost records after a reading
+    counted them (`sessions`, their names); None when none did."""
+    if not sessions:
+        return None
+    return (f"a floor, not the whole: {', '.join(sorted(set(sessions)))} lost records a reading "
+            f"had counted, which are carried forward, and records written after it and lost "
+            f"before the next reading cannot be recovered")
 
 
 def cost_components(total: dict) -> str:

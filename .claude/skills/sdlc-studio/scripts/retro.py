@@ -2947,11 +2947,15 @@ def run_attributed_tokens(root, retro_id: str, transcripts_dir=None) -> dict:
             f"not attributable: {rid}'s baseline does not name the session it was read from, so "
             f"it cannot be shown to be a reading of this meter. A delta between two meters that "
             f"may not be the same one is not a spend")}
-    if base["source"] != cap["source"]:
+    if run_state.session_key(base["source"], run_state.harness_of(base)) != \
+            run_state.session_key(cap["source"], run_state.harness_of(cap)):
         return {"tokens": None, "reason": (
             f"not attributable: {rid} took its baseline in session {Path(base['source']).name} "
             f"but this close is running in {Path(cap['source']).name} - two different meters, "
             f"so their difference is not a spend")}
+    # What the transcript has lost since the run's last reading of it is carried forward, as
+    # a stamp taken now would carry it.
+    cap = run_state.carry_forward(state, cap)
     rebased = ""
     if (cap.get(run_state.METER) == run_state.METER_BASIS
             and base.get(run_state.METER) != run_state.METER_BASIS):
@@ -2962,7 +2966,8 @@ def run_attributed_tokens(root, retro_id: str, transcripts_dir=None) -> dict:
         at = base.get("at")
         redone = next((s for s in state.get(run_state.TOKEN_STAMPS) or []
                        if isinstance(s, dict) and s.get("kind") == run_state.REDERIVED
-                       and str(s.get("source") or "") == str(base["source"])
+                       and run_state.session_key(s.get("source"))
+                       == run_state.session_key(base["source"])
                        and s.get(run_state.REDERIVES) == at), None) or run_state.rederive(
             str(base["source"]), [at])[at]
         if not isinstance(redone.get("tokens"), int):
@@ -3094,8 +3099,13 @@ def run_attributed_tokens(root, retro_id: str, transcripts_dir=None) -> dict:
         basis = (f"{rid} cost AT LEAST {delta:,}, {spend}: {meter}. No delegated "
                  f"total was supplied, and {bound}. Record one with "
                  f"`accuracy --delegated-tokens N --delegated-agent NAME`")
+    floor = stamped.get("floor") or run_state.floor_note(
+        [Path(str(cap["source"])).name] if cap.get(run_state.RECORDS_LOST) else [])
+    if floor:
+        basis += f". The figure is {floor}"
     return {"tokens": total, "measured_tokens": delta, "delegated_tokens": supplied,
-            "delegated_records": len(every if whole else delegated), "lower_bound": not (whole or reads_agents),
+            "delegated_records": len(every if whole else delegated),
+            "lower_bound": bool(floor) or not (whole or reads_agents),
             # The model the transcript names for the counted usage, carried through from the
             # capture so the interactive close can book the row in the (project, model) cell
             # rather than the unrecorded-model one. `mixed` when the session spanned two.
