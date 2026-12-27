@@ -1,7 +1,7 @@
 # US1255: At plan time a unit's files are matched to the failure classes, and only matches reach its briefs, capped
 
 > **Status:** Ready
-> **Risk-class:** high
+> **Risk-class:** elevated
 > **Delivers:** CR0706
 > **Created:** 2026-11-17
 > **Created-by:** sdlc-studio new
@@ -46,3 +46,4 @@
 | --- | --- | --- |
 | 2026-11-17 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-12-27 | Claude (v6.9 run 2) | Read again for v6.9 run 2: the lane brief already ranks and caps its classes (BG2105) but matches backticked names and not `files`, and the review brief is not filtered. The three criteria stand |
+| 2026-12-27 | Claude (v6.9 run 2) | Risk class set to elevated: two reviewers are for `gate.py` and `.githooks` (D0672), and this touches neither |
