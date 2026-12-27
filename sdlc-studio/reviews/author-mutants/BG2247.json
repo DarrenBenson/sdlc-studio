@@ -1,0 +1,88 @@
+{
+  "unit": "BG2247",
+  "digest": "233d55dff0c480ad at f89b71028ee4",
+  "report": "sdlc-studio/.local/lane/BG2247-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the write is not checked first",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if phase == \"delivery\":\n        _require_usable_run(repo_root, unit, verdict)\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_a_record_past_the_cap_writes_nothing_over_a_field_it_cannot_use",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the dry run is not checked",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    _require_usable_run(args.root, unit, verdict)\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_a_record_past_the_cap_writes_nothing_over_a_field_it_cannot_use",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the snapshot is not checked",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "run_state.PLAN_SNAPSHOT, f\"{run_state.PLAN_SNAPSHOT}.units\",",
+      "new": "f\"{run_state.PLAN_SNAPSHOT}.units\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_a_record_past_the_cap_writes_nothing_over_a_field_it_cannot_use",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the snapshot's units are not checked",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "f\"{run_state.PLAN_SNAPSHOT}.units\",\n",
+      "new": "\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_a_record_past_the_cap_writes_nothing_over_a_field_it_cannot_use",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the snapshot's rates are not checked",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "                f\"{run_state.PLAN_SNAPSHOT}.rates\"))",
+      "new": "                ))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_a_record_past_the_cap_writes_nothing_over_a_field_it_cannot_use",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the out-of-batch base is not checked",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        run_state.require_fields(repo_root, state, (OUT_OF_BATCH_BASE,))\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_a_record_past_the_cap_writes_nothing_over_a_field_it_cannot_use",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a held unit's fields are not checked",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "(run_state.REVIEW_BASE, run_state.UNIT_ACTUALS, \"started_at\"))",
+      "new": "())",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_a_record_past_the_cap_writes_nothing_over_a_field_it_cannot_use",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a cap refusal notes the base first",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "                and (why := round_refusal(",
+      "new": "                and False and (why := round_refusal(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_a_record_past_the_cap_writes_nothing_over_a_field_it_cannot_use",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a part-written batch ends at the refusal",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if isinstance(exc, run_state.RunStateError) and not written:",
+      "new": "if isinstance(exc, run_state.RunStateError):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_a_part_written_batch_says_which_unit_was_recorded",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

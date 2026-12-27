@@ -802,6 +802,13 @@ class RealProjectLineTests(_Reach):
                                   {"tests/c.test.ts": "import '../src/c'\n"}))
         self.assertTrue(self.reached({**self.FILES, "docs/guide.md": None}, ("docs/guide.md",),
                                      run + "test -f docs/guide.md"), "a deleted file")
+        # A check that reads through a link reads its target, whose path a change names.
+        root = self.project(self.FILES)
+        os.symlink("guide.md", root / "docs" / "link.md")
+        gitutil.git(["add", "-A"], cwd=root)
+        reach = story_reach.Project(root)
+        self.assertEqual(reach.line_reach(run + "grep -q guide docs/link.md")[1],
+                         {"docs/link.md", "docs/guide.md"})
         # CI reuse asks `line_files`, which must not learn these forms.
         project = story_reach.Project(self.project(self.FILES))
         self.assertIsNone(project.line_files("shell npx vitest run tests/a.test.ts")[0])
@@ -812,8 +819,7 @@ class RealProjectLineTests(_Reach):
                      "reference-verify.md"):
             text = " ".join((skill / page).read_text(encoding="utf-8").split())
             for said in (
-                    'A `vitest "<name>"` line is read as `vitest <file> -t "<name>"` where exactly one '
-                    "test file vitest could run writes a full title holding the name",
+                    'A `vitest "<name>"` line runs over the whole suite, so its story always runs',
                     "`shell npx vitest run <file>` with no `-t`",
                     "A criterion with no `Verify:` line keeps the full verify red, so no green base is "
                     "recorded",
@@ -822,7 +828,10 @@ class RealProjectLineTests(_Reach):
                 self.assertIn(said, text, page)
         for page in ("help/gate.md", "reference-verify.md"):
             text = " ".join((skill / page).read_text(encoding="utf-8").split())
-            self.assertIn("answers both `vitest \"<name>\"`", text, page)
+            self.assertIn("one run over the whole suite, selected by all their names", text, page)
+        text = " ".join((skill / "reference-verify.md").read_text(encoding="utf-8").split())
+        self.assertIn("a test that passes only after an earlier test can be green in a shared run and "
+                      "red alone", text)
         table = " ".join((skill / "reference-verify.md").read_text(encoding="utf-8").split())
         self.assertIn("`vitest <path>` with no `-t` is a name pattern, so it selects nothing", table)
 
@@ -861,17 +870,50 @@ class RealProjectModuleTests(_Reach):
         self.assertTrue(self.known("", {"vitest.config.ts": comment}))
         self.assertFalse(self.known("", {"vitest.config.ts": "export default {globalSetup: make()}\n"}))
         nested = {"web/vite.config.ts": "import { readdirSync } from 'node:fs'\nreaddirSync('.')\n"}
-        root = "export default {test: {projects: [{test: {name: 'u'}}]}}\n"
-        self.assertTrue(self.known("", {**nested, "vitest.config.ts": root}))
+        plain = ("import { defineConfig } from 'vitest/config'\nimport react from '@vitejs/plugin-react'\n"
+                 "export default defineConfig({ plugins: [react()], test: { environment: 'node' } })\n")
+        self.assertTrue(self.known("", {**nested, "vitest.config.ts": plain}))
+        self.assertTrue(self.known("", {**nested, "vite.config.js": "module.exports = { test: {} }\n"}))
+        shared = {"vitest.shared.ts": "export default { projects: ['web'] }\n"}
+        for why, config in (
+                ("projects", "export default {test: {projects: [{test: {name: 'u'}}]}}\n"),
+                ("a workspace", "export default {test: {workspace: ['web']}}\n"),
+                ("a project's root", "export default {root: 'web'}\n"),
+                ("imported settings", "import shared from './vitest.shared'\nexport default {test: shared}\n"),
+                ("imported by require", "const s = require('./vitest.shared')\nexport default {test: s}\n"),
+                ("imported by a built name", "const s = require(at)\nexport default {test: s}\n"),
+                ("an alias import", "import s from '@/vitest.shared'\nexport default {test: s}\n"),
+                ("a package here", "import s from '@acme/settings/vitest'\nexport default {test: s}\n"),
+                ("a spread", "export default {test: {...shared}}\n"),
+                ("mergeConfig", "export default {test: mergeConfig(base, {})}\n"),
+                ("extends", "export default {test: {extends: true}}\n"),
+                ("no plain object", "export default config\n"),
+                ("a function", "export default defineConfig(() => ({}))\n"),
+                ("another vite.config named", "const note = 'as in vite.config'\nexport default {}\n")):
+            more = {**nested, **shared, "vitest.config.ts": config,
+                    "packages/s/package.json": '{"name": "@acme/settings"}'}
+            self.assertFalse(self.known("", more), why)
         for why, more in (
                 ("no root config", {}),
-                ("a workspace file", {"vitest.config.ts": root, "vitest.workspace.ts": "export default []\n"}),
-                ("a string project", {"vitest.config.ts": "export default {test: {projects: ['web']}}\n"}),
-                ("a variable", {"vitest.config.ts": "export default {test: {projects}}\n"}),
-                ("a project's root", {"vitest.config.ts": "export default {test: {projects: [{root: 'web'}]}}\n"}),
-                ("imported", {"vitest.config.ts": root, "src/y.ts": "import '../web/vite.config'\n"})):
+                ("a workspace file", {"vitest.config.ts": plain, "vitest.workspace.ts": "export default []\n"}),
+                ("imported", {"vitest.config.ts": plain, "src/y.ts": "import '../web/vite.config'\n"})):
             self.assertFalse(self.known("", {**nested, **more}), why)
 
+    def test_a_resolve_reached_by_any_name_reads_the_working_folder(self) -> None:
+        for body in ("import { nodePath } from './b'\nnodePath.resolve()\n",
+                     "import nodePath from '../src/b'\nnodePath?.resolve?.()\n",
+                     "require('node:path').resolve()\n",
+                     "const { resolve: at } = path\nat()\n",
+                     "const { join, resolve: at } = nodePath;\nat?.()\n",
+                     "import { resolve as at } from '../src/b'\nat()\n"):
+            self.assertFalse(self.known(body), body)
+        for body in ("const { resolve: done } = Promise.withResolvers()\ndone()\n",
+                     "const o = { resolve: at }\nat()\n",
+                     "const { resolve: alias } = config\nuse(alias)\n"):
+            self.assertTrue(self.known(body), body)
+        for body, known in (("export default { plugins: {} }\n", True),
+                            ("const at = path.resolve()\nexport default {}\n", False)):
+            self.assertEqual(self.known("", {"postcss.config.js": body}), known, body)
 
 if __name__ == "__main__":
     unittest.main()

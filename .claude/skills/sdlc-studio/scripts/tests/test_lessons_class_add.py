@@ -280,6 +280,29 @@ class HitFilesTests(unittest.TestCase):
         rc, out = _cli(["class-files", "--general", "LC-099", "--root", str(self.root)])
         self.assertEqual((1, before), (rc, path.read_bytes()), out)
 
+    def test_a_mark_that_changes_nothing_does_not_write_the_store(self) -> None:
+        """MUTANT: save the store whether or not the mark changed."""
+        path = _store(self.root, KNOWN)
+
+        def files(*argv: str) -> None:
+            rc, out = _cli(["class-files", *argv, "--root", str(self.root)])
+            self.assertEqual(0, rc, out)
+
+        def untouched(*argv: str) -> None:
+            # a rewrite in the same bytes is still a write: the hand spacing would be lost
+            path.write_text(path.read_text().replace('": ', '":  '), encoding="utf-8")
+            before = path.read_bytes()
+            files(*argv)
+            self.assertEqual(before, path.read_bytes(), argv)
+
+        untouched("--scoped", "LC-001")
+        files("--general", "LC-001")
+        self.assertIn(lessons.GENERAL_MARK, path.read_text())
+        untouched("--general", "LC-001")
+        files("--scoped", "LC-001")
+        self.assertNotIn(lessons.GENERAL_MARK, path.read_text())
+
+
 
 def _critic():
     loader.load_script("critic")

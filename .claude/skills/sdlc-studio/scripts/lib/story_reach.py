@@ -135,31 +135,33 @@ _JS_CWD = re.compile(
     r"""\bprocess\s*(?:\?\.|\.)\s*cwd\b|\bprocess\s*(?:\?\.\s*)?\[\s*['"`]cwd|\bcwd\s*(?:\?\.\s*)?\("""
     r"""|\{[^{}]*\bcwd\b[^{}]*\}\s*(?:=\s*(?:process\b|require\s*\(\s*['"](?:node:)?process['"])"""
     r"""|from\s*['"](?:node:)?process['"])""")
-_JS_PATH_MODULE = re.compile(r"""['"](?:node:)?path(?:/posix|/win32)?['"]""")
 #: `resolve` under a name that no longer says where it came from: imported or destructured, or
 #: `path.resolve` handed on without being called.
 _JS_TAKEN_RESOLVE = re.compile(
     r"""\bimport\s[^;'"]*?\bresolve\b[^;'"]*?\bfrom\b|\b(?:const|let|var)\s*\{[^{}]*\bresolve\b[^{}]*\}\s*="""
     r"""|\(\s*\{[^{}]*\bresolve\b[^{}]*\}\s*[:)]""")
+#: `resolve` taken under another name, by an import or a destructure of anything but `Promise`.
+_JS_RENAMED_RESOLVE = re.compile(
+    r"""\bresolve\s+as\s+([\w$]+)|\{[^{}]*\bresolve\s*:\s*([\w$]+)[^{}]*\}\s*=(?!\s*(?:await\s+)?Promise\b)""")
 
 
 def _working_folder(text: str) -> str:
     """The first use in a script that reads the folder it runs in, or "". `resolve()` with nothing
-    to resolve answers that folder when it is `path`'s: `path.resolve()`, any `x.resolve()` but
-    `Promise.resolve()` in a file that imports `path`, and a bare `resolve()` where `resolve` was
-    imported or destructured from anything. The `resolve()` of a `new Promise` executor is not one of
+    to resolve answers that folder when it is `path`'s, and a module can reach `path` under any
+    name, so it counts on any object but `Promise`, under a name it was renamed to, and bare where
+    `resolve` was imported or destructured. The `resolve()` of a `new Promise` executor is none of
     these."""
     if found := _JS_CWD.search(text):
         return found.group(0)
-    paths = _JS_PATH_MODULE.search(text) is not None
     if found := re.search(r"\bpath\s*\??\.\s*(?:(?:posix|win32)\s*\.\s*)?resolve\b(?!\s*\(\s*[^\s)])", text):
         return found.group(0)
-    if paths:
-        if found := re.search(r"\bresolve\s+as\s+\w+", text):
+    for found in re.finditer(r"([\w$)\]]+)\s*\??\.\s*resolve\s*(?:\?\.\s*)?\(\s*\)", text):
+        if found.group(1) != "Promise":
             return found.group(0)
-        for found in re.finditer(r"([\w$)\]]+)\s*\??\.\s*resolve\s*\(\s*\)", text):
-            if found.group(1) != "Promise":
-                return found.group(0)
+    for found in _JS_RENAMED_RESOLVE.finditer(text):
+        name = re.escape(found.group(1) or found.group(2))
+        if re.search(rf"(?<![\w$.]){name}\s*(?:\?\.\s*)?\(\s*\)", text):
+            return found.group(0)
     bare = re.search(r"(?<![\w$.])resolve\s*(?:\?\.\s*)?\(\s*\)", text)
     return bare.group(0) if bare and _JS_TAKEN_RESOLVE.search(text) else ""
 #: Packages that run a program, or load a project's files by a convention of their own.
@@ -431,202 +433,16 @@ def whole_file(line: str) -> str | None:
     return file if re.search(r"\.(test|spec)\.[cm]?[jt]sx?$", file) else None
 
 
-def named_line(line: str, root) -> str:
-    """A name-only `vitest "<name>"` line as `vitest <file> -t "<name>"`, where exactly one test
-    file vitest could run writes a full title (its `describe` titles, then the test's, joined by a
-    space, or by ` > ` as vitest 5 joins them) holding the name. Any other line comes back as it is, and so does this one with no such
-    file, with more than one, or where another file could hold the name in a title it computes.
-    That is a file with a computed title (`.each`, a `${}` template, a variable) whose text holds
-    the name, as a table of case names does, or whose fixed words fit it (`_could_hold`), and a
-    file not told apart for certain whose text holds it. A test whose name comes from another
-    module, or is computed with few fixed words, is not seen. A file that imports
-    `@playwright/test` is not vitest's."""
-    head, _, tail = line.strip().partition(" ")
-    if head.lower() != "vitest":
-        return line
-    try:
-        import verify_ac  # noqa: PLC0415 - verify_ac imports this module's caller, not the reverse
-        if verify_ac._node_runner_args("vitest", tail) is not None:
-            return line
-    except ValueError:
-        return line
-    name = tail.strip().strip("\"'")        # the name as `_build_command` reads it
-    if not name or name.startswith("-"):
-        return line
-    here = Path(root).resolve()
-    holds, could = [], False
-    for rel in _test_files(str(here)):
-        read = _titles_of(here / rel)
-        if read is None:
-            continue
-        literal, computed, text, sure = read
-        if any(name in title for title in literal):
-            holds.append(rel)
-        elif computed:
-            could = could or name in text or any(_could_hold(t, name.replace(" > ", " ")) for t in computed)
-        elif not sure:                  # its titles may have been misread
-            could = could or name in text
-    if len(holds) != 1 or could or holds[0].startswith("-"):
-        return line
-    return f"vitest {shlex.quote(holds[0])} -t {shlex.quote(name)}"
-
-
-@functools.lru_cache(maxsize=16)
-def _test_files(root: str) -> tuple[str, ...]:
-    """The files under `root` that vitest might collect, by name and folder, listed once in a
-    process."""
-    return tuple(sorted(f for f in Project(root).files or ()
-                        if re.search(r"\.(test|spec)\.[cm]?[jt]sx?$", f)
-                        and not re.search(r"(^|/)(\.[^/]+|dist|cypress|node_modules)/", f)))
-
-
-#: `{path: (mtime, size, reading)}`: hundreds of lines ask the same hundred files.
-_TITLES: dict[str, tuple] = {}
-
-
-def _titles_of(path: Path) -> tuple[list[str], list[list], str, bool] | None:
-    """`(literal full titles, computed ones, the text without its comments, whether the script
-    could be told apart for certain)` for a test file. None for a file that cannot be read or is
-    Playwright's."""
-    try:
-        stat = path.stat()
-        key = (stat.st_mtime_ns, stat.st_size)
-        if (held := _TITLES.get(str(path))) and held[0] == key:
-            return held[1]
-        text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        return None
-    reading = None
-    if not re.search(r"['\"]@playwright/test['\"]", text):
-        sure = js_scan(text)
-        scanned = sure or js_scan(text, lenient=True)
-        literal: list[str] = []
-        computed: list[list] = []
-        for call in _title_calls(scanned[0], scanned[1], text)[0] if scanned else ():
-            full: list = []
-            for part in (*call[3], *([call[4]] if call[0] != "describe" else [])):
-                full += ([" "] if full else []) + part
-            if None in full:
-                computed.append(full)
-            elif call[0] != "describe":      # joined by a space, and as vitest 5 joins them
-                titles = ["".join(part) for part in (*call[3], call[4])]
-                literal += [" ".join(titles), " > ".join(titles)]
-        reading = (literal, computed, scanned[3] if sure else text, sure is not None)
-    _TITLES[str(path)] = (key, reading)
-    return reading
-
-
-def _could_hold(title: list, name: str) -> bool:
-    """Whether a computed title, its computed parts None, could hold `name` by way of its fixed
-    words: the name stands in one run of them, or the runs with three letters or more that stand in
-    the name, or meet one of its ends in four characters or more across a computed part, make up a
-    third of it."""
-    runs: list[tuple[str, bool, bool]] = []     # (fixed text, computed before, computed after)
-    text, before = "", False
-    for part in [*title, False]:
-        if part:
-            text += part
-            continue
-        if text:
-            runs.append((text, before, part is None))
-        text, before = "", part is None
-    covered = 0
-    for run, computed_before, computed_after in runs:
-        words = run.strip()
-        if len(re.findall(r"\w", words)) < 3:
-            continue
-        if name in run:
-            return True
-        met = [n for n in range(4, len(run) + 1) if computed_before and name.endswith(run[:n])
-               or computed_after and name.startswith(run[-n:])]
-        covered += len(words) if words in name else max(met, default=0)
-    return 3 * covered >= len(name)
-
-
-def _title(text: str, at: int, strings: dict, each: bool) -> list:
-    """The title argument opening at `at`, as its fixed texts with None where it is computed."""
-    quoted = re.compile(r"\(\s*(['\"`])").match(text, at)
-    if not quoted:
-        return [None]
-    held = strings.get(quoted.end())
-    if held is None:
-        return [None]
-    value, composed = held
-    end = quoted.end() + len(value) + 1
-    if composed:        # a template with `${}` in it
-        whole = re.compile(r"`((?:\\.|\$\{(?:[^{}]|\{[^{}]*\})*\}|\$(?!\{)|[^`\\$])*)`").match(text, quoted.start(1))
-        if not whole:
-            return [None]
-        value, end = whole[1], whole.end()
-    pieces = re.split(r"(\$\{(?:[^{}]|\{[^{}]*\})*\}" + (r"|%[sdifjo#$%]|\$[\w.#]+" if each else "") + ")", value)
-    parts = [None if i % 2 else re.sub(r"\\(['\"`\\])", r"\1", p) for i, p in enumerate(pieces) if p or i % 2]
-    if text[end:].lstrip()[:1] == "+":
-        parts.append(None)
-    return parts
-
-
-def _title_calls(code: str, strings: list, text: str) -> tuple[list[tuple], str]:
-    """`(calls, level)` for a script `js_scan` read: each `it`, `test` or `describe` call as
-    `(name, its `.each` and other modifiers, whether no test's own body holds it, the titles of the
-    `describe`s round it, its own title, at, plain)`, each title as `_title` gives it, and the code outside
-    every test's body. A call ends with where its bracket is and the titles of the bare, literal
-    `describe`s round it, which are all `_plain_tests` counts."""
-    values = {at: (value, composed) for at, value, composed in strings}
-    calls: list[tuple] = []
-    level: list[str] = []               # the code no test's own body holds
-    stack: list[tuple] = []             # (what each open bracket is, its title, that title literal)
-    opened: list[int] = []              # where each open bracket is
-    closed: dict[int, int] = {}         # a closing bracket to its opening one
-    for at, char in enumerate(code):
-        open_ = all(entry[0] for entry in stack)
-        if open_:
-            level.append(char)
-        if char in "([{":
-            opened.append(at)
-            kind, told, literal = "", None, None
-            before = code[max(0, at - 200):at].rstrip()
-            start = max(0, at - 200)
-            call = re.search(r"(?<![\w$.])(it|test|describe)((?:\.\w+)*)$", before) if char == "(" else None
-            if char == "(" and not call and before[-1:] in (")", "`"):    # `it.each(table)(title, ...)`
-                if before[-1] == ")":
-                    head = code[:closed.get(start + len(before) - 1, 0)].rstrip()
-                else:
-                    head = code[:code.rfind("`", 0, start + len(before) - 1)].rstrip()
-                call = re.search(r"(?<![\w$.])(it|test|describe)((?:\.\w+)*\.(?:each|for|skipIf|runIf|prop))$",
-                                 head[-200:])
-            elif call and re.search(r"\.(each|for|skipIf|runIf|prop)$", call[2]):
-                call = None             # the table or condition, not the title
-            if call:
-                title = _title(text, at, values, bool(re.search(r"\.(each|for)", call[2])))
-                calls.append((call[1], call[2], open_, tuple(s for _, s, _ in stack if s is not None), title,
-                              at, tuple(s for _, _, s in stack if s is not None)))
-                if call[1] == "describe":
-                    told = title
-                    quoted = re.compile(r"\(\s*['\"`]").match(code, at)
-                    if not call[2] and quoted and not values.get(quoted.end(), ("", True))[1]:
-                        kind, literal = "describe", values[quoted.end()][0]
-            if char == "{" and stack and stack[-1][0] == "describe" \
-                    and re.search(r"=>$|\bfunction\b[^{}]*\)$", before):
-                kind = "body"
-            stack.append((kind, told, literal))
-        elif char in ")]}" and stack:
-            stack.pop()
-            closed[at] = opened.pop()
-    return calls, "".join(level)
-
-
 def verifier_test_files(line: str, repo) -> list[str] | None:
     """The test files a Verify line runs, or None when that cannot be known."""
     return Project(repo).line_files(line)[0]
 
 
-def js_scan(text: str, lenient: bool = False) -> tuple[str, list[tuple[int, str, bool]], str, str] | None:
+def js_scan(text: str) -> tuple[str, list[tuple[int, str, bool]], str, str] | None:
     """`(code, strings, comments, bare)` for a script, or None when it cannot be told apart.
     `bare` is the script with its comments blanked and `code` with what quotes hold blanked too,
     both keeping every position; a string is `(position, text, whether a template puts more
-    beside it)`; `comments` is all their text. `lenient`, for reading titles only, reads on where
-    that cannot be told: a `/` it cannot place, and a quote with no end (JSX text), are read as
-    themselves."""
+    beside it)`; `comments` is all their text."""
     code, bare, strings, comments = list(text), list(text), [], []
     templates: list[int] = []       # the braces open inside each `${` that is open
     i, prev, word = 0, "", ""
@@ -647,10 +463,7 @@ def js_scan(text: str, lenient: bool = False) -> tuple[str, list[tuple[int, str,
         elif c in "'\"":
             found = re.compile(_STRING).match(text, i)
             if not found:
-                if not lenient:
-                    return None
-                i += 1
-                continue
+                return None
             i = found.end()
             strings.append((start + 1, text[start + 1:i - 1], False))
             blank(start + 1, i - 1)
@@ -673,14 +486,11 @@ def js_scan(text: str, lenient: bool = False) -> tuple[str, list[tuple[int, str,
                                        "new", "else", "do", "yield", "await")):
             found = re.compile(r"/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\[\n])+/[a-z]*").match(text, i)
             if not found:
-                if not lenient:
-                    return None
-                prev, word, i = c, "", i + 1
-                continue
+                return None
             i = found.end()
             blank(start, i)
             prev, word = "a", ""
-        elif c == "/" and prev in "})" and not (lenient and text[i + 1:i + 2] in (" ", ">")):
+        elif c == "/" and prev in "})":
             return None             # a regex after a block, or a division: it cannot be told
         elif found := re.compile(r"[\w$]+").match(text, i):
             i, prev, word = found.end(), "a", found.group()
@@ -896,9 +706,8 @@ class Project:
 
     def line_reach(self, line: str) -> tuple[list[str] | None, set[str], str]:
         """`(test files a line runs, plain files it reads, "")`, or `(None, set(), why)`, for a
-        story's scope. Wider than `line_files`, which CI reuse also asks: a name-only vitest line is
-        read as `named_line` rewrites it, and so is a `shell` line `shell_commands` can read."""
-        line = named_line(line, self.root)
+        story's scope. Wider than `line_files`, which CI reuse also asks: a `shell` line that
+        `shell_commands` can read is followed here."""
         files, why = self.line_files(line)
         if files is not None:
             return files, set(), ""
@@ -1587,28 +1396,35 @@ class Project:
 
     def _unread_vite(self, configs: list[str]) -> set[str]:
         """The `vite.config` files in folders that vitest, run from the root, does not read. A nested
-        one is dropped only when the root has a vitest or vite configuration, no workspace file
-        exists, every `projects` or `workspace` there is a list of objects, none sets a `root` or
-        names a `vite.config`, and no file imports the nested one. Otherwise all are read."""
+        one is dropped only when no workspace file exists, no file imports it and every root vitest
+        or vite configuration can be read on its own (`_read_alone`). Otherwise all are read."""
         nested = {p for p in configs if "/" in p and posixpath.basename(p).startswith("vite.config.")}
         roots = [p for p in configs if re.fullmatch(r"vite(st)?\.config\.[cm]?[jt]s", p)]
-        if not nested or not roots or any(re.search(r"(^|/)vitest\.workspace", p) for p in self.files):
+        if not nested or not roots or any(re.search(r"(^|/)vitest\.workspace", p) for p in self.files) \
+                or not all(self._read_alone(p) for p in roots):
             return set()
-        for path in roots:
-            body = self._config_text(path)
-            if "vite.config" in body or re.search(r"\broot\b", body):
-                return set()
-            for found in re.finditer(r"\b(?:projects|workspace)\b['\"]?", body):
-                listed = re.compile(r"\s*:\s*(?=\[)").match(body, found.end())
-                items = _items(body, listed.end()) if listed else None
-                if items is None or not all(i.strip().startswith("{") for i in items if i.strip()):
-                    return set()
         for path in self.source:
             text = self.text(path) or ""
             if "vite.config" in text:
                 for match in _JS_SPECIFIER.finditer(text):
                     nested -= self._candidates(posixpath.join(posixpath.dirname(path), match.group(2)))
         return nested
+
+    def _read_alone(self, rel: str) -> bool:
+        """Whether a root configuration says by itself what it runs: a plain object, exported as it
+        is written or through `defineConfig`, with no `projects`, `workspace`, `root`, `extends`,
+        `mergeConfig`, spread or other `vite.config`, and no import of a file of this project."""
+        text = self.text(rel) or ""
+        scanned = js_scan(text)
+        if not scanned:
+            return False
+        text = scanned[3]
+        if re.search(r"\b(?:projects|workspace|root|extends|mergeConfig)\b|\.\.\.|vite\.config"
+                     r"""|\b(?:require|import)\s*\(\s*(?!\s|['"])""", text) \
+                or not re.search(r"(?:\bexport\s+default|\bmodule\.exports\s*=)\s*(?:defineConfig\s*\(\s*)?\{",
+                                 text):
+            return False
+        return not any(m.group(2).startswith((".", "/", "#", "~", "@/")) for m in _JS_SPECIFIER.finditer(text))
 
     @functools.cached_property
     def style_loads(self) -> set[str]:
@@ -1940,14 +1756,28 @@ def _plain_tests(text: str, name: str) -> list[str] | None:
     if re.search(rf"\b(?:const|let|var|function|class)\s*[{{\[]?[^=;()\n]*{runner}|{runner}\s*=(?![=>])", code):
         return None
     titles: list[str] = []
-    calls, level = _title_calls(code, scanned[1], text)
-    quoted = {at: value for at, value, composed in scanned[1] if not composed}
-    for kind, modifiers, open_, _, _, at, described in calls:
-        quote = re.compile(r"\(\s*['\"`]").match(code, at)
-        title = quoted.get(quote.end()) if quote else None
-        if kind != "describe" and open_ and not modifiers and title is not None:
-            titles.append(" ".join([*(t for t in described if t), title]))
-    if re.search(r"\b(?:return|throw|if|else|for|while|switch|try|do|exit)\b|&&|\|\||\?(?!\.)", level):
+    level: list[str] = []               # the code no test's own body holds
+    stack: list[tuple[str, str]] = []   # (what each open bracket is, its describe title)
+    for at, char in enumerate(code):
+        open_ = all(kind for kind, _ in stack)
+        if open_:
+            level.append(char)
+        if char in "([{":
+            before = code[:at].rstrip() if open_ else ""
+            call = re.search(r"(?<![\w$.])(it|test|describe)$", before) if char == "(" else None
+            quote = re.compile(r"\(\s*['\"`]").match(code, at)
+            title = strings.get(quote.end()) if call and quote else None
+            if call and call[1] != "describe" and title is not None:
+                titles.append(" ".join([*(t for _, t in stack if t), title]))
+            if call and call[1] == "describe" and title is not None:
+                stack.append(("describe", title))
+            elif char == "{" and stack and stack[-1][0] == "describe" and re.search(r"=>$|\bfunction\b[^{}]*\)$", before):
+                stack.append(("body", ""))
+            else:
+                stack.append(("", ""))
+        elif char in ")]}" and stack:
+            stack.pop()
+    if re.search(r"\b(?:return|throw|if|else|for|while|switch|try|do|exit)\b|&&|\|\||\?(?!\.)", "".join(level)):
         return None
     return titles
 

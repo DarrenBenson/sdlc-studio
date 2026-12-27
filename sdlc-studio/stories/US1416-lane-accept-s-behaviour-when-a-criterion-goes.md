@@ -6,7 +6,7 @@
 > **Created:** 2026-12-06
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_accept.py, changelog.d/US1416.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_accept.py, .claude/skills/sdlc-studio/scripts/sprint.py, changelog.d/US1416.md
 > **Epic:** EP0401
 > **Points:** 2
 > **Persona:** Abena Osei

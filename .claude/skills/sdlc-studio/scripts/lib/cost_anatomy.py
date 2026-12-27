@@ -474,7 +474,7 @@ def _finish(rows: dict, table=None) -> list[dict]:
     priced = {r: run_state.price(row["components"]) for r, row in rows.items()}
     whole = sum(priced.values())
     out = []
-    for role in [r for r in (*ROLES, CARRIED) if r in rows]:
+    for role in [*(r for r in ROLES if r in rows), *(r for r in rows if r not in ROLES)]:
         row = rows[role]
         comps = row["components"]
         weighed = {c: comps[c] * weights[c] for c in run_state.TOKEN_COMPONENTS}
@@ -489,7 +489,8 @@ def _finish(rows: dict, table=None) -> list[dict]:
             "models": models, "usd": _role_usd(models),
             "split": ({"cache_read": weighed["cache_read"] / spend,
                        "cache_write": sum(weighed[c] for c in _WRITES) / spend,
-                       "output": weighed["output"] / spend} if spend else None),
+                       "output": weighed["output"] / spend}
+                      if spend and role != DIFFERENCE else None),
             "first_context": sum(row["firsts"]) / len(row["firsts"]) if per_call else None,
             "avg_context": sum(row["contexts"]) / len(row["contexts"]) if per_call else None})
     return out
@@ -589,8 +590,13 @@ def spawned_lane_role(path: Path) -> str | None:
     return REPAIR if REPAIR_MARK in prompt else BUILDER
 
 
-#: The role of a run's carried spend: records a transcript lost after a reading counted them.
+#: The role of a run's lost spend: records a transcript no longer holds that a reading counted.
 CARRIED = "carried forward"
+#: The role, before the session's name, of a session whose transcript is gone: the figure its
+#: stamps recorded.
+GONE = "gone"
+#: The role of what the run's total holds less what every other row does, which may be below 0.
+DIFFERENCE = "difference"
 
 
 def run_sessions(state: dict, current: Path) -> tuple[list[tuple[Path, object]], list[str]]:
@@ -616,32 +622,59 @@ def run_sessions(state: dict, current: Path) -> tuple[list[tuple[Path, object]],
     return others, gone
 
 
-def _carried_row(total: dict, rows: dict) -> dict | None:
-    """The spend the run's total (`run_token_total`) holds beyond the transcripts read, when
-    that total is a floor: what was carried forward for records since lost, which no role can
-    be read for. None when there is none."""
-    if not total.get("floor"):
-        return None
-    comps = {c: max(0, int((total.get("components") or {}).get(c) or 0)
-                    - sum(r["components"][c] for r in rows.values()))
-             for c in run_state.TOKEN_COMPONENTS}
-    if not any(comps.values()):
-        return None
-    row = _row(CARRIED)
-    row.update(components=comps, per_call=False, cache_writes=None)
-    for model, parts in (total.get(run_state.BY_MODEL) or {}).items():
-        read = run_state._zero()  # noqa: SLF001
-        for r in rows.values():
-            for c in run_state.TOKEN_COMPONENTS:
-                read[c] += r["by_model"].get(model, {}).get(c, 0)
-        row["by_model"][model] = {c: max(0, parts[c] - read[c])
-                                  for c in run_state.TOKEN_COMPONENTS}
+def _unread_row(role: str, comps: dict, by_model: dict) -> dict:
+    """A row of spend no transcript gives a role, its calls and contexts not available."""
+    row = _row(role)
+    row.update(components=comps, per_call=False, cache_writes=None, by_model=by_model)
     return row
+
+
+def _less(whole: dict, part: dict) -> dict:
+    return {c: int((whole or {}).get(c) or 0) - int((part or {}).get(c) or 0)
+            for c in run_state.TOKEN_COMPONENTS}
+
+
+def _reconcile(total: dict, rows: dict, read: dict, gone: list[str]) -> list[str]:
+    """Add to `rows` what makes them sum to the run's total (`run_token_total`): a `GONE` row
+    for each of the `gone` sessions the total counts, the `CARRIED` row for what the total
+    holds of a session whose transcript is short of it, and the `DIFFERENCE` row for the rest.
+    `read` holds, per session key, the `(components, by_model)` its transcripts gave. Returns
+    the names of the gone sessions given a row; nothing is added when the total is unpriced, or
+    when the run's stamps measured no spend at all, which is no total to sum to."""
+    if not any((total.get("components") or {}).values()):
+        return []
+    lost, lost_models, recorded = run_state._zero(), {}, []  # noqa: SLF001
+    for share in total.get("shares") or []:
+        key = run_state.session_key(share["session"])
+        name = Path(key).stem
+        if name in gone:
+            role = f"{GONE} {name}"
+            rows[role] = _unread_row(role, dict(share["components"]),
+                                     dict(share[run_state.BY_MODEL]))
+            recorded.append(name)
+        elif share["lost"]:
+            comps, by_model = read.get(key) or ({}, {})
+            for c, n in _less(share["components"], comps).items():
+                lost[c] += max(0, n)
+            _add_models(lost_models, {
+                m: {c: max(0, n) for c, n in _less(parts, by_model.get(m)).items()}
+                for m, parts in share[run_state.BY_MODEL].items()})
+    if any(lost.values()):
+        rows[CARRIED] = _unread_row(CARRIED, lost, lost_models)
+    held = run_state._zero()  # noqa: SLF001
+    for row in rows.values():
+        for c in run_state.TOKEN_COMPONENTS:
+            held[c] += row["components"][c]
+    rest = _less(total["components"], held)
+    if any(rest.values()):
+        # no model split: a part below 0 has no price to be given
+        rows[DIFFERENCE] = _unread_row(DIFFERENCE, rest, {})
+    return recorded
 
 
 def build(main: Path, subagents: list[Path], roles: dict[str, str],
           window: dict | None = None, budget: int | None = None, table=None,
-          others: list | None = None, total_of=None) -> dict:
+          others: list | None = None, total_of=None, gone: list | None = None) -> dict:
     """The anatomy of the session whose transcript is `main`, its subagents' transcripts
     `subagents`, each subagent's role read from `roles` (`agent_roles`) and `other` when absent,
     over `window` (`run_window`; the whole session when None). Each subagent the window counts
@@ -659,8 +692,8 @@ def build(main: Path, subagents: list[Path], roles: dict[str, str],
     `others` holds `(transcript, subagent transcripts, until)` for each of the run's other
     sessions (`run_sessions`), read beside `main` over the same window and up to `until`; a
     message two sessions hold is counted once. `total_of`, called for a run window, gives the
-    run's `run_token_total`, and what a floor total holds beyond the records read is the
-    `CARRIED` row."""
+    run's `run_token_total`, and the rows are made to sum to it (`_reconcile`, which `gone`,
+    the sessions with no transcript, is for)."""
     rows = {r: _row(r) for r in ROLES}
     seen: set = set()
     over: list[dict] | None = [] if budget is not None else None
@@ -671,6 +704,11 @@ def build(main: Path, subagents: list[Path], roles: dict[str, str],
         added = [(other, "main")] + [(f, "subagents") for f in files]
         sources += added
         cuts += [until] * len(added)
+    window, since = dict(window or _whole(None)), None
+    # read before any transcript, and the current session no further than this reading did: what
+    # is written while the anatomy is built is then in neither
+    held = (total_of() if total_of is not None and window["since"] is not None
+            and sdlc_md.parse_iso8601(window["since"]) is not None else {})
     whole = [_records_of(path, side) for path, side in sources]
     # each transcript's first call, whatever the window: in the order the calls first appear
     largest_whole = _largest(whole)
@@ -679,7 +717,7 @@ def build(main: Path, subagents: list[Path], roles: dict[str, str],
     start = starts[0][0] if starts[0] else None
     unjudged: list[dict] = []
     judged = 0
-    window, since, readings = dict(window or _whole(None)), None, whole
+    readings = whole
     if window["since"] is not None:
         since = sdlc_md.parse_iso8601(window["since"])
         cut = _after(whole, since) if since is not None else None
@@ -696,7 +734,15 @@ def build(main: Path, subagents: list[Path], roles: dict[str, str],
         keep = 1 + len(subagents)
         sources, readings, whole = sources[:keep], readings[:keep], whole[:keep]
         starts, cuts = starts[:keep], cuts[:keep]
+    stop = (sdlc_md.parse_iso8601(held[run_state.READ_AT])
+            if since is not None and held.get(run_state.READ_AT) else None)
+    if stop is not None:
+        for i in range(1 + len(subagents)):
+            readings[i] = [r for r in readings[i] if sdlc_md.parse_iso8601(r[2]) <= stop]
+            cuts[i] = stop
     largest = _largest(readings)
+    read: dict = {}  # per session, what its transcripts gave
+    session = ""
     for (path, side), records, firsts, every, until in zip(sources, readings, starts, whole,
                                                            cuts):
         if since is not None and (side == "subagents" or path != main) and not records:
@@ -719,6 +765,12 @@ def build(main: Path, subagents: list[Path], roles: dict[str, str],
                 judged += 1
                 if firsts[0] > budget:
                     over.append({"agent": agent, "role": role, "start": firsts[0]})
+        if side == "main":  # each session's transcript is followed by its subagents'
+            session = run_state.session_key(str(path))
+        kept = read.setdefault(session, (run_state._zero(), {}))  # noqa: SLF001
+        for c in run_state.TOKEN_COMPONENTS:
+            kept[0][c] += comps[c]
+        _add_models(kept[1], by_model)
         row = rows[role]
         row["agents"] += 1
         row["agent_ids"].append(agent)
@@ -738,10 +790,9 @@ def build(main: Path, subagents: list[Path], roles: dict[str, str],
             row["firsts"].extend(contexts[:1])
         outputs.extend(_outputs_of(path, role, agent, since, until))
     outputs.sort(key=lambda o: (-o["cost"], -o["size"]))
-    held = total_of() if total_of is not None and since is not None else {}
-    carried = _carried_row(held, rows)
-    if carried is not None:
-        rows[CARRIED] = carried
+    if since is None:  # a window that could not be applied reads no run to reconcile to
+        held = {}
+    recorded = _reconcile(held, rows, read, gone or [])
     total = run_state._zero()
     for row in rows.values():
         for c in run_state.TOKEN_COMPONENTS:
@@ -753,6 +804,7 @@ def build(main: Path, subagents: list[Path], roles: dict[str, str],
             "start_budget": budget, "over_start_budget": over,
             "start_not_available": unjudged if budget is not None else None, "window": window,
             "roles": finished, "total": _total(finished, total), "floor": held.get("floor"),
+            "recorded_sessions": recorded,
             **_models_of(rows, table),
             **_orchestrator_budget(finished), "outputs": outputs[:TOP_OUTPUTS], "note": None}
 
@@ -813,8 +865,9 @@ def anatomy(repo_root: Path | str, transcripts_dir: Path | str | None = None,
     live session's, wherever the store files it), and of every other session the open run's
     stamps name (`run_sessions`), over the open run's window (`run_window`; the current
     session whole under `session`), with roles from the open run's records and the recorded
-    verdicts. `other_sessions` names the other transcripts read and `missing_sessions` each
-    named one that is gone and so left out. RAISES `AnatomyError`, `store` False when no
+    verdicts. `other_sessions` names the other transcripts read, `missing_sessions` each named
+    one that is gone, and `recorded_sessions` those of them the run's total counts, which have
+    a row of their own; the rest are left out. RAISES `AnatomyError`, `store` False when no
     current session transcript is found."""
     import critic  # noqa: PLC0415 - sibling script; only the roles need its verdict reader
     env = os.environ if env is None else env
@@ -837,10 +890,12 @@ def anatomy(repo_root: Path | str, transcripts_dir: Path | str | None = None,
         if stamp:
             run_state._append_stamp(probe, stamp,  # noqa: SLF001
                                     run_state._rederivations(state, stamp))  # noqa: SLF001
-        return run_state.run_token_total(probe)
+        return {**run_state.run_token_total(probe),
+                run_state.READ_AT: (stamp or {}).get(run_state.READ_AT)}
 
     got = build(main, files, roles, window=window, budget=start_budget(repo_root),
-                table=run_state.price_table(repo_root)[0], others=others, total_of=total_of)
+                table=run_state.price_table(repo_root)[0], others=others, total_of=total_of,
+                gone=gone)
     return {**got, "other_sessions": [str(path) for path, _f, _u in others],
             "missing_sessions": gone}
 
@@ -995,9 +1050,20 @@ def render(got: dict) -> str:
     if got.get("other_sessions"):
         lines.append("  also the run's other session(s), each up to the run's last reading of "
                      "it: " + ", ".join(Path(x).stem for x in got["other_sessions"]))
-    if got.get("missing_sessions"):
+    recorded = got.get("recorded_sessions") or []
+    if recorded:
+        lines.append("  gone, so counted as their stamps recorded, a row each: "
+                     + ", ".join(recorded))
+    left = [x for x in got.get("missing_sessions") or [] if x not in recorded]
+    if left:
         lines.append("  gone and left out, so their spend is not in this table: "
-                     + ", ".join(Path(x).stem for x in got["missing_sessions"]))
+                     + ", ".join(left))
+    if any(r["role"] == DIFFERENCE for r in got["roles"]):
+        lines.append(f"  {DIFFERENCE}: what the run's total holds less what the other rows do, "
+                     f"below 0 where they hold more: a message two sessions hold is twice in "
+                     f"the total and once in them, and records before a session's first reading "
+                     f"or in a session read once are in them alone. It names no model, so "
+                     f"dollars leave it out")
     if got.get("floor"):
         lines.append(f"  the run's cost is {got['floor']}")
     lines += ["", f"{head[0]:<12}" + "".join(f"  {h:>{w}}" for h in head[1:])]

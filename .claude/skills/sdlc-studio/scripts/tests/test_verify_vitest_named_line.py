@@ -1,10 +1,11 @@
-"""A name-only `vitest "<name>"` line runs the one file that writes its title, and the batch
-answers it and a whole-file `shell` line as each would be answered alone.
+"""A `vitest "<name>"` line keeps its whole-suite meaning, and the batch answers it and a
+whole-file `shell` line as each would be answered alone.
 
-The runner is a stub on the PATH (no real vitest starts) that behaves as vitest 3 to 5 did when
-measured: a file filter is a substring of the path, `-t` is a regex over the full name, a file that
-fails to load or in a hook is `failed` with no failed assertion, a run of skips only exits 0, and
-an error no test owns exits 1 under a report that says every file passed.
+The runner is a stub on the PATH (no real vitest starts) that behaves as vitest 5 did when
+measured: with no file it runs every file the spec holds, whatever its name; a file filter is a
+substring of the path; `-t` is a regex over the titles; a file that fails to load or in a hook is
+`failed` with no failed assertion; a configured `bail` skips all but the first test of each file
+after the first failing one, unless `--bail=0` is passed; and an error no test owns prints a banner and exits 1.
 """
 from __future__ import annotations
 
@@ -34,28 +35,39 @@ args = sys.argv[1:]
 open(os.path.join(here, "calls.log"), "a").write(" ".join(args) + "\n")
 spec = json.load(open(os.path.join(here, "spec.json")))
 args = args[1:]
-name, out, filters, i = None, None, [], 0
+name, out, filters, bail, i = None, None, [], True, 0
 while i < len(args):
     a = args[i]
     if a == "-t":
         name, i = args[i + 1], i + 1
     elif a.startswith("--outputFile="):
         out = a.split("=", 1)[1]
+    elif a == "--bail=0":
+        bail = False
     elif not a.startswith("-"):
         filters.append(a)
     i += 1
-results, red, passed, unhandled = [], False, 0, False
+results, red, passed, banner, exits, cut = [], False, 0, False, 0, False
 for file, held in spec.items():
     if filters and not any(f in file for f in filters):
         continue
-    rows = [{"fullName": n, "status": s if name is None or re.search(name, n) else "skipped"}
-            for n, s in held["tests"]]
-    status = "failed" if held.get("broken") or any(r["status"] == "failed" for r in rows) else "passed"
-    red = red or status == "failed"
-    unhandled = unhandled or held.get("unhandled", False)
-    passed += sum(r["status"] == "passed" for r in rows)
-    results.append({"name": os.path.join(os.getcwd(), file), "status": status, "assertionResults": rows})
-if unhandled:
+    for one in held.get("projects", [held]):        # a file runs once in each project
+        rows = []
+        for n, (title, status) in enumerate(one["tests"]):
+            *above, own = title.split(" > ")
+            if cut and n or name is not None and not re.search(name, title):
+                status = "skipped"
+            rows.append({"fullName": " ".join([*above, own]), "title": own, "status": status,
+                         "ancestorTitles": above})
+        bad = one.get("broken") or any(r["status"] == "failed" for r in rows)
+        red = red or bool(bad)
+        cut = cut or bool(bail and one.get("bail") and bad)
+        banner = banner or one.get("banner", False)
+        exits = exits or one.get("exit", 0)
+        passed += sum(r["status"] == "passed" for r in rows)
+        results.append({"name": os.path.join(os.getcwd(), file), "status": "failed" if bad else "passed",
+                        "message": one.get("message", ""), "assertionResults": rows})
+if banner:
     sys.stderr.write("Unhandled Errors\n")
 if out:
     json.dump({"testResults": results}, open(out, "w"))
@@ -64,27 +76,21 @@ else:
     skips = sum(a["status"] == "skipped" for r in results for a in r["assertionResults"])
     bits = ([f"{passed} passed"] if passed else []) + ([f"{skips} skipped"] if skips else [])
     print(f"      Tests  {' | '.join(bits) or '1 failed'} ({total})")
-sys.exit(1 if red or unhandled or not results else 0)
+sys.exit(exits or (1 if red or not results else 0))
 '''
 
-#: Each file's tests as the stub reports them, beside the titles its source writes.
+#: Each file's tests as the stub reports them, a `describe` written `outer > inner`.
 SPEC = {
-    "tests/pass.test.ts": {"tests": [["cart adds an item", "passed"], ["cart waits", "skipped"]]},
-    "tests/fail.test.ts": {"tests": [["fails here", "failed"], ["fine beside it", "passed"]]},
-    "tests/skip.test.ts": {"tests": [["switched off", "skipped"]]},
-    "tests/load.test.ts": {"tests": [], "broken": True},
-    "tests/hook.test.ts": {"tests": [["ok before the hook", "passed"]], "broken": True},
+    "tests/pass.test.ts": {"tests": [["cart > adds an item", "passed"], ["cart > waits", "skipped"]]},
+    "tests/fail.test.ts": {"tests": [["fails here", "failed"], ["fine beside it", "passed"]],
+                           "bail": True},
+    "tests/late.test.ts": {"tests": [["runs after a failure", "passed"], ["breaks late", "failed"]]},
+    "tests/skip.test.ts": {"tests": [["switched off", "skipped"], ["light to dark", "passed"]]},
+    "tests/table.ts": {"tests": [["light to dark", "failed"]]},       # an `include` of its own
+    "tests/other.test.ts": {"tests": [["stands alone", "passed"]]},
 }
-SOURCE = {
-    "tests/pass.test.ts": "describe('cart', () => {\n  it('adds an item', () => {})\n"
-                          "  it.skip('waits', () => {})\n})\n",
-    "tests/fail.test.ts": "it('fails here', () => {})\nit('fine beside it', () => {})\n",
-    "tests/skip.test.ts": "it.skip('switched off', () => {})\n",
-    "tests/load.test.ts": "import './missing'\nit('never loads', () => {})\n",
-    "tests/hook.test.ts": "afterAll(boom)\nit('ok before the hook', () => {})\n",
-}
-NAMES = ["cart adds an item", "fails here", "fine beside it", "switched off", "never loads",
-         "ok before the hook", "nothing holds this"]
+NAMES = ["adds an item", "cart adds an item", "fails here", "fine beside it", "runs after a failure",
+         "breaks late", "switched off", "light to dark", "stands alone", "nothing holds this"]
 
 
 class _Fixture(unittest.TestCase):
@@ -123,96 +129,152 @@ class _Fixture(unittest.TestCase):
 
 class NamedLineTests(_Fixture):
 
-    def test_a_name_only_line_runs_the_one_file_that_writes_its_title(self) -> None:
-        root = self.project({
-            **SOURCE,
-            "tests/twin.test.ts": "it('said twice', f)\nit('only here', f)\n",
-            "tests/twin2.test.ts": "it('said twice', f)\n// it('in a comment', f)\n",
-            "tests/e2e.spec.ts": "import { test } from '@playwright/test'\ntest('in the browser', f)\n",
-            "tests/each.test.ts": "describe.each(m)('%s mode', () => {\n  test.each`a`('opens $a', f)\n})\n"
-                                  "it(`greets ${who} warmly`, f)\n",
-            "tests/plain.test.ts": "it('greets Sam warmly', f)\nit('light mode opens fast', f)\n"
-                                   "it('table case', f)\nit('it\\'s quoted (twice)?', f)\n",
-            "tests/table.test.ts": "const cases = [{ name: 'table case' }]\n"
-                                   "cases.forEach((c) => it(c.name, f))\n",
-        }, {})
-        named = lambda name: story_reach.named_line(f'vitest "{name}"', root)
-        for name, file in (("cart adds an item", "pass"), ("adds an", "pass"), ("waits", "pass"),
-                           ("only here", "twin"), ("fine beside", "fail")):
-            self.assertEqual(named(name), f"vitest tests/{file}.test.ts -t {story_reach.shlex.quote(name)}", name)
-        self.assertEqual(story_reach.shlex.split(named("it's quoted (twice)?"))[1:],
-                         ["tests/plain.test.ts", "-t", "it's quoted (twice)?"])
-        for name in ("said twice", "in a comment", "in the browser", "nothing holds this",
-                     "greets Sam warmly", "light mode opens fast", "table case", "adds.an"):
-            self.assertEqual(named(name), f'vitest "{name}"', name)
-        self.assertEqual(named("cart > adds an item"), "vitest tests/pass.test.ts -t 'cart > adds an item'")
-        for line in ('vitest tests/pass.test.ts -t "cart"', 'jest "cart adds an item"',
-                     'shell npx vitest run -t "cart adds an item"'):
-            self.assertEqual(story_reach.named_line(line, root), line)
-        verify_ac.run_verifier('vitest "cart adds an item"', 30, root)
-        self.assertIn("run tests/pass.test.ts -t cart adds an item", self.calls(root)[-1])
-        project = story_reach.Project(root)
-        self.assertEqual(project.line_reach('vitest "only here"')[0], ["tests/twin.test.ts"])
-        self.assertIsNone(project.line_reach('vitest "said twice"')[0])
-        self.assertIsNone(project.line_files('vitest "only here"')[0], "CI reuse reads no more")
-        story = root / "sdlc-studio" / "stories" / "US9001-x.md"
-        story.write_text(story.read_text(encoding="utf-8") + "- [ ] **AC1** x\n"
-                         '  - **Verify:** vitest "only here"\n', encoding="utf-8")
-        self.assertEqual(verify_ac.vitest_batch_targets([story]),
-                         [("tests/twin.test.ts", "only here")])
-
-    def test_the_batch_answers_both_forms_as_a_run_alone_does(self) -> None:
-        lines = ([f'vitest "{n}"' for n in NAMES]
-                 + [f"shell npx vitest run {f}" for f in SPEC]
-                 + ["shell node_modules/.bin/vitest run tests/pass.test.ts",
-                    "shell npx vitest run tests/gone.test.ts"])
-        root = self.project(SOURCE, SPEC, lines)
-        story = root / "sdlc-studio" / "stories" / "US9001-x.md"
-        (root / "node_modules/.bin").mkdir(parents=True)
-        os.symlink(root / "bin" / "vitest", root / "node_modules/.bin/vitest")
-        alone = {line: verify_ac.run_verifier(line, 30, root).ok for line in lines}
-        self.assertEqual([line for line in lines if alone[line]], [
-            'vitest "cart adds an item"', 'vitest "fine beside it"', "shell npx vitest run tests/pass.test.ts",
-            "shell node_modules/.bin/vitest run tests/pass.test.ts"])
-        files = list(dict.fromkeys(f for f, _ in verify_ac.vitest_batch_targets([story])))
-        rows = verify_ac.vitest_batch_cache(root, files, 30)
-        batch = {line: verify_ac.resolve_vitest_from_cache(story_reach.named_line(line, root),
-                                                           verify_ac.VitestBatch(rows).view())
-                 for line in lines}
-        for line in lines:
-            if batch[line] is not None:
-                self.assertEqual(batch[line].ok, alone[line], line)
-        self.assertEqual(sum(r is not None for r in batch.values()), 8, batch)
-        # A file that failed to load has no row, and is still answered.
-        # A name across a `describe` and its test is matched by vitest 5 only with ` > `, so the
-        # report's space-joined name cannot answer for the line's own run.
-        nested = verify_ac.VitestBatch([{"file": "/p/a.test.ts", "name": "cart adds", "path": "cart > adds",
-                                         "status": "passed"}])
-        for name, answered in (("cart adds", False), ("cart > adds", False), ("adds", True)):
-            got = verify_ac.resolve_vitest_from_cache(f'vitest a.test.ts -t "{name}"', nested)
-            self.assertEqual(got is not None, answered, name)
-        only = verify_ac.vitest_batch_cache(root, ["tests/load.test.ts"], 30)
-        self.assertTrue(only)
-        self.assertFalse(verify_ac.resolve_vitest_from_cache(
-            "shell npx vitest run tests/load.test.ts", verify_ac.VitestBatch(only)).ok)
-        # The lane counts every line the one run answered, in one vitest start for them.
+    def run_lane(self, root: Path, *extra: str) -> tuple[str, list[str]]:
         before = len(self.calls(root))
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            verify_ac.main(["run", "--id", "US9001", "--root", str(root), "--batch", "--dry-run"])
-        ran = [c for c in self.calls(root)[before:] if c.startswith("run ")]   # jest's batch apart
-        self.assertEqual(sum("--reporter=json" in c for c in ran), 1, ran)
-        self.assertEqual(len(ran), 1 + sum(r is None for r in batch.values()), ran)
-        detail = gate._verify_acs(str(root), batch=True, changed_only=False, record_base=False)["detail"]
-        self.assertIn("vitest batch resolved 8 of 13 vitest criteria", detail)
+            verify_ac.main(["run", "--id", "US9001", "--root", str(root), "--batch", *extra])
+        return out.getvalue() + err.getvalue(), [c for c in self.calls(root)[before:]
+                                                 if c.startswith("run ")]   # jest's batch apart
 
-    def test_an_error_no_test_owns_leaves_no_green_to_the_batch(self) -> None:
-        spec = {"tests/a.test.ts": {"tests": [["ok", "passed"]], "unhandled": True}}
-        root = self.project({"tests/a.test.ts": "it('ok', f)\n"}, spec)
+    @staticmethod
+    def story(root: Path) -> Path:
+        return root / "sdlc-studio" / "stories" / "US9001-x.md"
+
+    def batch(self, root: Path) -> verify_ac.VitestBatch:
+        targets = verify_ac.vitest_batch_targets([self.story(root)])
+        return verify_ac.vitest_batch_cache(root, list(dict.fromkeys(f for f, _ in targets)), 30)
+
+    def test_a_name_only_line_runs_the_whole_suite_and_its_story_always_runs(self) -> None:
+        # One file writes each name; a table, an `include` of its own and an imported case could
+        # each give another file the same one.
+        lines = ['vitest "light to dark"', 'vitest "stands alone"']
+        root = self.project({
+            "tests/skip.test.ts": "it('light to dark', f)\n",
+            "tests/other.test.ts": "it('stands alone', f)\n",
+            "tests/table.ts": "test.each([['light', 'dark']])('%s to %s', f)\n",
+        }, SPEC, lines)
+        for line in lines:
+            name = line.split('"')[1]
+            verify_ac.run_verifier(line, 30, root)
+            self.assertEqual(self.calls(root)[-1], f"run -t {name}", "no file is named")
+            reach = story_reach.Project(root)
+            self.assertIsNone(reach.line_reach(line)[0], line)
+            self.assertTrue(reach.story([line], False, set())[0], line)
+        self.assertEqual(verify_ac.vitest_batch_targets([self.story(root)]),
+                         [(verify_ac.NameOnly("light to dark"), ""),
+                          (verify_ac.NameOnly("stands alone"), "")])
+        self.assertFalse(verify_ac.run_verifier(lines[0], 30, root).ok, "the table's row fails")
+
+    def test_the_shared_runs_answer_both_forms_as_a_run_alone_does(self) -> None:
+        lines = ([f'vitest "{n}"' for n in NAMES]
+                 + [f"shell npx vitest run {f}" for f in SPEC if ".test." in f]
+                 + ["shell node_modules/.bin/vitest run pass.test.ts",
+                    "shell npx vitest run tests/gone.test.ts"])
+        root = self.project({}, SPEC, lines)
+        (root / "node_modules/.bin").mkdir(parents=True)
+        os.symlink(root / "bin" / "vitest", root / "node_modules/.bin/vitest")
+        alone = {line: verify_ac.run_verifier(line, 30, root).ok for line in lines}
+        rows = self.batch(root)
+        batch = {line: verify_ac.resolve_vitest_from_cache(line, rows.view()) for line in lines}
+        for line in lines:
+            if batch[line] is not None:
+                self.assertEqual(batch[line].ok, alone[line], line)
+        # `bail` in the file that fails first would leave the later file green with its failure cut.
+        self.assertFalse(alone["shell npx vitest run tests/late.test.ts"])
+        self.assertFalse(batch["shell npx vitest run tests/late.test.ts"].ok)
+        own_run = [line for line in lines if batch[line] is None]
+        self.assertEqual(own_run, [
+            'vitest "cart adds an item"',       # vitest 3 and 4 join it so, vitest 5 does not
+            'vitest "fine beside it"', 'vitest "runs after a failure"',     # their files failed
+            'vitest "switched off"', 'vitest "nothing holds this"',
+            "shell npx vitest run tests/gone.test.ts"])
+        ran = [c for c in self.calls(root) if "--reporter=json" in c]
+        self.assertEqual(len(ran), 2, ran)
+        self.assertTrue(all(" --bail=0 " in c for c in ran), ran)
+        files, shared = ran
+        self.assertIn("tests/pass.test.ts", files)
+        self.assertNotIn(".ts", shared, "vitest picks the files of the shared run")
+        self.assertIn("-t (adds an item)|(cart adds an item)|(fails here)|", shared)
+        # The lane counts every line the two runs answered, and starts vitest alone for the rest.
+        said, ran = self.run_lane(root, "--dry-run")
+        self.assertEqual(sum("--reporter=json" in c for c in ran), 2, ran)
+        self.assertEqual(len(ran), 2 + len(own_run), ran)
+        self.assertIn("name-only answer(s) from the shared run", said)
+        detail = gate._verify_acs(str(root), batch=True, changed_only=False, record_base=False)["detail"]
+        self.assertIn(f"vitest batch resolved {len(lines) - len(own_run)} of {len(lines)} vitest criteria",
+                      detail)
+
+    def shared(self, spec: dict, names=("one", "two")) -> dict:
+        root = self.project({}, spec)
+        return verify_ac.vitest_batch_cache(root, [verify_ac.NameOnly(n) for n in names], 30).names
+
+    def test_a_file_that_did_not_load_leaves_no_green_to_the_shared_run(self) -> None:
+        good = {"tests/a.test.ts": {"tests": [["one", "passed"], ["two", "failed"]]}}
+        self.assertEqual(self.shared(good), {"two": False}, "`one` is in a file that failed")
+        good = {"tests/a.test.ts": {"tests": [["one", "passed"]]},
+                "tests/b.test.ts": {"tests": [["two", "failed"]]}}
+        self.assertEqual(self.shared(good), {"one": True, "two": False}, "positive control")
+        for why, more in (
+                ("a load failure", {"tests": [], "broken": True}),
+                ("a hook beside a failed test", {"tests": [["x", "failed"]], "broken": True,
+                                                 "message": "boom"}),
+                ("one project of two", {"projects": [{"tests": [], "broken": True},
+                                                     {"tests": [["x", "passed"]]}]})):
+            self.assertEqual(self.shared({**good, "tests/c.test.ts": more}, ("one", "two", "x")).get("one"),
+                             None, why)
+
+    def test_each_half_of_clean_holds_on_its_own(self) -> None:
+        for why, flag in (("the banner", {"banner": True}), ("the exit code", {"exit": 1})):
+            spec = {"tests/a.test.ts": {"tests": [["one", "passed"], ["two", "passed"]], **flag}}
+            root = self.project({}, spec)
+            rows = verify_ac.vitest_batch_cache(
+                root, ["tests/a.test.ts", verify_ac.NameOnly("one"), verify_ac.NameOnly("two")], 30)
+            self.assertEqual(rows.names, {}, why)
+            for line in ('vitest tests/a.test.ts -t "one"', "shell npx vitest run tests/a.test.ts"):
+                self.assertIsNone(verify_ac.resolve_vitest_from_cache(line, rows), (why, line))
+
+    def test_a_file_that_failed_in_one_project_stays_failed(self) -> None:
+        spec = {"tests/a.test.ts": {"projects": [{"tests": [], "broken": True},
+                                                 {"tests": [["one", "passed"]]}]}}
+        root = self.project({}, spec)
         rows = verify_ac.vitest_batch_cache(root, ["tests/a.test.ts"], 30)
-        for line in ('vitest tests/a.test.ts -t "ok"', "shell npx vitest run tests/a.test.ts"):
-            self.assertIsNone(verify_ac.resolve_vitest_from_cache(line, rows), line)
-            self.assertFalse(verify_ac.run_verifier(line, 30, root).ok, line)
+        self.assertFalse(verify_ac.resolve_vitest_from_cache("shell npx vitest run tests/a.test.ts",
+                                                             rows).ok)
+
+    def test_which_names_the_shared_run_takes(self) -> None:
+        for name in ("adds an item", "it's quoted", "cart > adds"):
+            self.assertEqual(verify_ac.vitest_name(f'vitest "{name}"'), name)
+        for line in ('vitest "adds.an"', 'vitest "costs $5"', 'vitest "a (b)"', 'vitest "a|b"',
+                     'vitest "one\ntwo"', 'vitest "one\rtwo"', 'vitest "--reporter"', "vitest ",
+                     'vitest a.test.ts -t "x"', 'jest "adds"', 'shell npx vitest run -t "x"'):
+            self.assertIsNone(verify_ac.vitest_name(line), line)
+        for lines, taken in ((['vitest "one"'], 0), (['vitest "one"', 'vitest "a.b"'], 0),
+                             (['vitest "one"', 'vitest "two"'], 2)):
+            root = self.project({}, SPEC, lines)
+            self.assertEqual(len(verify_ac.vitest_batch_targets([self.story(root)])), taken, lines)
+
+    def test_names_past_a_safe_size_are_split_and_a_dead_run_answers_nothing(self) -> None:
+        spec = {"tests/a.test.ts": {"tests": [["one", "passed"], ["two", "passed"], ["six", "passed"]]}}
+        root = self.project({}, spec)
+        names = [verify_ac.NameOnly(n) for n in ("one", "two", "six")]
+        with unittest.mock.patch.object(verify_ac, "_SHARED_PATTERN_BYTES", 12):
+            rows = verify_ac.vitest_batch_cache(root, names, 30)
+        self.assertEqual(rows.names, {"one": True, "two": True, "six": True})
+        self.assertEqual([c.partition(" -t ")[2] for c in self.calls(root)], ["(one)|(two)", "(six)"])
+        self.assertTrue(rows, "answers alone are a batch")
+        with unittest.mock.patch.object(verify_ac.subprocess, "run",
+                                        side_effect=verify_ac.subprocess.TimeoutExpired("vitest", 1)):
+            self.assertEqual(verify_ac.vitest_batch_cache(root, names, 1).names, {})
+
+    def test_a_red_line_from_either_shared_run_is_retried_as_its_own_line(self) -> None:
+        lines = ['vitest "one"', 'vitest "two"', "shell npx vitest run tests/a.test.ts"]
+        spec = {"tests/a.test.ts": {"tests": [["one", "failed"], ["two", "failed"]]}}
+        root = self.project({}, spec, lines)
+        rows = self.batch(root)
+        before = len(self.calls(root))
+        verify_ac.verify_story(self.story(root), True, 30, root, vitest_cache=rows, retry_red=True)
+        self.assertEqual(self.calls(root)[before:], ["run -t one", "run -t two", "run tests/a.test.ts"])
 
 
 if __name__ == "__main__":

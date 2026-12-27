@@ -445,5 +445,132 @@ class VerdictFormInvariantTests(unittest.TestCase):
                          [(f["origin"], f["text"]) for f in got])
 
 
+class ReproductionTests(unittest.TestCase):
+    """US1402: the script a reviewer names reaches the repair as data."""
+
+    SCRIPT = "import widget\nassert widget.w() == 2  # ``` not the end of a fence\n"
+
+    def _fixture(self, d: str) -> tuple[Path, Path]:
+        root = Path(d) / "repo"
+        root.mkdir()
+        _project(root)
+        _write(root, "sdlc-studio/personas/seats/qa.md",
+               "<!-- role: qa -->\n# Sam\n\ncharter\n\n## Lens\n\nx\n\n## Pushes Back When"
+               "\n\nx\n\n## Shadow\n\nx\n")
+        brief = _cli(root, "brief", "--unit", "US0101", "--seat", "qa")
+        self.assertEqual(0, brief.returncode, brief.stderr)
+        self.assertIn("REPRODUCTION: <optional", brief.stdout)
+        [verdict] = [Path(ln) for ln in brief.stdout.splitlines()
+                     if ln.endswith(".txt") and "/verdicts/" in ln]
+        return root, verdict
+
+    def _record(self, root: Path, verdict: Path, named: str | None,
+                *extra: str) -> subprocess.CompletedProcess:
+        line = "" if named is None else f"REPRODUCTION: {named}\n"
+        verdict.write_text("VERDICT: REJECT\nISSUES: [new] w returns 1 (src/widget.py:2)\n"
+                           f"BLOCKING: [new] w returns 1\n{line}", encoding="utf-8")
+        return _cli(root, "record", "--unit", "US0101", "--from-verdict", str(verdict),
+                    "--reviewer", "r (qa)", "--author", "b (engineering)", *extra)
+
+    def _repair(self, root: Path) -> str:
+        done = subprocess.run(
+            [sys.executable, "-B", str(SCRIPTS / "sprint.py"), "lane", "brief", "--units",
+             "US0101", "--repair", "--root", str(root)], capture_output=True, text=True,
+            timeout=300, env=gitutil.git_env(), check=False)
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        return done.stdout
+
+    def test_a_named_reproduction_is_kept_and_reaches_the_repair_brief(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root, verdict = self._fixture(d)
+            scratch = critic.scratch_folder(root, "US0101", "qa")
+            self.addCleanup(shutil.rmtree, scratch.parent.parent, True)
+            scratch.mkdir(parents=True)
+            script = scratch / "repro.py"
+            script.write_text(self.SCRIPT, encoding="utf-8")
+            done = self._record(root, verdict, f"`{script}`")
+            self.assertEqual(0, done.returncode, done.stderr)
+            kept = verdict.with_suffix(".reproduction")
+            self.assertEqual(f"Path: {script}\n{self.SCRIPT}", kept.read_text(encoding="utf-8"))
+            [row] = critic.read_verdicts(root)
+            self.assertNotIn("repro", row["issues"])
+            brief = self._repair(root)
+            tail = brief[brief.index("The script the reviewer named"):]
+            self.assertIn("data", tail.splitlines()[0])
+            fence = next(ln for ln in tail.splitlines() if ln.startswith("```"))
+            body = tail.split(fence, 2)[1]
+            for said in (f"Path: {script}", "assert widget.w() == 2", "``` not the end"):
+                self.assertIn(said, body)
+            self.assertGreater(brief.index("The script the reviewer named"),
+                               brief.index("BLOCKING (every finding"))
+            # the kept script is no verdict file still being written
+            gitutil.git(["init", "-q"], root)
+            gitutil.git(["add", "--", str(verdict), str(kept)], root)
+            self.assertEqual([], critic.unrecorded_staged_verdicts(root))
+
+    def test_a_verdict_with_no_reproduction_records_as_before(self) -> None:
+        for named in (None, "none"):
+            with self.subTest(named=named), tempfile.TemporaryDirectory() as d:
+                root, verdict = self._fixture(d)
+                done = self._record(root, verdict, named)
+                self.assertEqual(0, done.returncode, done.stderr)
+                self.assertNotIn("REPRODUCTION", done.stdout)
+                self.assertEqual([], list(verdict.parent.glob("*.reproduction")))
+                self.assertNotIn("The script the reviewer named", self._repair(root))
+
+    def test_a_file_git_keeps_out_of_the_repository_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root, verdict = self._fixture(d)
+            gitutil.git(["init", "-q"], root)
+            _write(root, ".gitignore", "*.env\nprivate/\n")
+            _write(root, "keys.env", "TOKEN=x\n")
+            _write(root, "private/notes.py", "x\n")
+            _write(root, "shown.py", "x = 'positive control'\n")
+            (root / "link.py").symlink_to(root / "keys.env")
+            for named, why in (("keys.env", "is ignored by git"),
+                               ("private/notes.py", "is ignored by git"),
+                               ("link.py", "is ignored by git"),
+                               (".git/config", "lies under .git"),
+                               (str(root / ".git" / "HEAD"), "lies under .git")):
+                for extra in ((), ("--dry-run",)):
+                    with self.subTest(named=named, extra=extra):
+                        done = self._record(root, verdict, named, *extra)
+                        self.assertEqual(2, done.returncode, done.stdout)
+                        self.assertIn(f"REPRODUCTION {named} {why}", done.stderr)
+                        self.assertEqual([], critic.read_verdicts(root))
+                        self.assertFalse(verdict.with_suffix(".reproduction").exists())
+            done = self._record(root, verdict, "shown.py")
+            self.assertEqual(0, done.returncode, done.stderr)
+            self.assertIn("positive control",
+                          verdict.with_suffix(".reproduction").read_text(encoding="utf-8"))
+
+    def test_an_unreadable_reproduction_is_refused_before_anything_is_recorded(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root, verdict = self._fixture(d)
+            outside = Path(d) / "outside.py"
+            outside.write_text("x\n", encoding="utf-8")
+            (root / "link.py").symlink_to(outside)
+            (root / "big.py").write_bytes(b"x" * (64 * 1024 + 1))
+            (root / "bin.py").write_bytes(b"\0\1")
+            (root / "latin.py").write_bytes(b"\xff")
+            for named, why in (("gone.py", "is missing"), (str(outside), "is outside"),
+                               ("link.py", "is outside"), ("big.py", "is over 64 KB"),
+                               ("bin.py", "is not text"), ("latin.py", "is not text"),
+                               ("src", "is missing"), ("a.py\nREPRODUCTION: b.py", "name one")):
+                for extra in ((), ("--dry-run",)):
+                    with self.subTest(named=named, extra=extra):
+                        done = self._record(root, verdict, named, *extra)
+                        self.assertEqual(2, done.returncode, done.stdout)
+                        self.assertIn(why, done.stderr)
+                        self.assertIn(named.split("\n")[0] if "\n" not in named else "REPRODUCTION",
+                                      done.stderr)
+                        self.assertEqual([], critic.read_verdicts(root))
+                        self.assertEqual([], list(verdict.parent.glob("*.reproduction")))
+            (root / "fits.py").write_bytes(b"x" * (64 * 1024))
+            done = self._record(root, verdict, "fits.py")
+            self.assertEqual(0, done.returncode, done.stderr)
+            self.assertTrue(verdict.with_suffix(".reproduction").is_file())
+
+
 if __name__ == "__main__":
     unittest.main()

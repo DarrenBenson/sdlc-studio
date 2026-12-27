@@ -516,24 +516,31 @@ def read(repo_root: Path | str) -> dict:
     return state
 
 
-#: The type each field a review reads is written in. `read` passes the fields as they stand, as
-#: many a reader takes an odd one in its stride, so this is asked only once a reader has failed.
+#: The shape each field a review reads is written in: a type; a one-item list, the shape of each
+#: item; or a mapping naming the keys its readers use, `"*"` standing for every entry of a map.
+#: `read` passes the fields as they stand, as many a reader takes an odd one in its stride, so
+#: this is asked only once a reader has failed, and by a writer before it writes.
 _WRITTEN_AS = {
     **dict.fromkeys(("run_id", "started_at", "ended_at", "outcome", "sprint_goal", "goal",
                      "base_ref", "report"), str),
-    **dict.fromkeys(("batch", "batch_changes", "delegated_tokens", "lanes_in_flight", "reopened",
+    **dict.fromkeys(("delegated_tokens", "lanes_in_flight", "reopened",
                      "review_ceiling_overrides", "review_rounds", "rulings", "session_token_stamps"), list),
-    **dict.fromkeys(("appetite", "lane_seats", "plan_snapshot", "review_base",
-                     "review_base_out_of_batch", "review_rows",
+    **dict.fromkeys(("appetite", "lane_seats", "review_rows",
                      "session_token_baseline", "solution_review_rows", "sprint_goal_review",
-                     "sprint_goal_verdict", "unit_actuals"), dict),
+                     "sprint_goal_verdict"), dict),
+    "batch": [str],
+    "batch_changes": [{"action": str, "id": str, "reason": str}],
+    "plan_snapshot": {"units": {"*": dict}, "rates": {"*": {"value": (int, float)}}},
+    "review_base": {"*": int},
+    "review_base_out_of_batch": {"*": int},
+    "unit_actuals": {"*": {"started_at": str}},
 }
 
 
 def misshapen(repo_root: Path | str) -> RunStateError | None:
-    """The refusal naming the first field of the run state that is of another type than it is
-    written in, or a `batch` holding a unit that is not text, the refusal of a file that cannot be read at all, or None. For a caller to answer
-    with when reading the state has failed."""
+    """The refusal naming the first field of the run state that is not of the shape it is written
+    in (`_WRITTEN_AS`), the refusal of a file that cannot be read at all, or None. For a caller
+    to answer with when reading the state has failed."""
     try:
         state = read(repo_root)
     except RunStateError as exc:
@@ -542,24 +549,45 @@ def misshapen(repo_root: Path | str) -> RunStateError | None:
     return _damaged(path(repo_root), f"holds a `{name}` of the wrong type") if name else None
 
 
-def _wrong_field(state: dict, names) -> str | None:
-    """The first of `names` that `state` holds in another type than it is written in. A dotted
-    name is a mapping's own key, written as a mapping."""
-    for name in names:
-        value = state
-        for key in name.split("."):
-            value = value.get(key) if isinstance(value, dict) else None
-        if value is None:
-            continue
-        if not isinstance(value, _WRITTEN_AS.get(name, dict)):
+def _fault(value, shape, name: str) -> str | None:
+    """`name`, or the dotted name below it, where `value` is not of `shape` (`_WRITTEN_AS`). A
+    null under a named key reads as the key left out; a null item or map entry is a fault."""
+    if isinstance(shape, list):
+        if not isinstance(value, list):
             return name
-        if name == "batch" and any(not isinstance(u, str) for u in value):
-            return name     # its units are ids: one that is not text ends the reader as well
+        return next((bad for item in value if (bad := _fault(item, shape[0], name))), None)
+    if isinstance(shape, dict):
+        if not isinstance(value, dict):
+            return name
+        for key, held in value.items():
+            want = shape.get(key, shape.get("*"))
+            if want is None or (held is None and "*" not in shape):
+                continue
+            if bad := _fault(held, want, f"{name}.{key}"):
+                return bad
+        return None
+    return None if isinstance(value, shape) and not isinstance(value, bool) else name
+
+
+def _wrong_field(state: dict, names) -> str | None:
+    """The first fault among `names` in `state`. A dotted name is one key or entry of a field,
+    checked without the field's others."""
+    for name in names:
+        value, shape, entry = state, _WRITTEN_AS, False
+        for key in name.split("."):
+            if not isinstance(value, dict) or key not in value:
+                value = None
+                entry = False
+                break
+            entry = "*" in shape
+            value, shape = value[key], shape.get(key, shape.get("*", dict))
+        if (value is not None or entry) and (bad := _fault(value, shape, name)):
+            return bad
     return None
 
 
 def require_fields(repo_root: Path | str, state: dict, names) -> None:
-    """Raise `RunStateError` when `state` holds one of `names` in another type than it is
+    """Raise `RunStateError` when `state` holds one of `names` in another shape than it is
     written in. For a writer to ask BEFORE it writes anything, of the fields it will use."""
     if name := _wrong_field(state, names):
         raise _damaged(path(repo_root), f"holds a `{name}` of the wrong type")
@@ -2189,9 +2217,90 @@ def carry_forward(state: dict | None, reading: dict, path=None) -> dict:
     return out
 
 
+#: On a reading taken when the run's stamps name Claude sessions besides its own: what was
+#: found then of each one the run's total may miss something of, as `{"source"}` with any of
+#: `short` (its transcript no longer holds all its newest reading counted), `after` (the priced
+#: tokens of its records later than that reading, which no total counts) and `unchecked` (its
+#: transcript is gone or cannot be read). [] when there is nothing to say of any of them. The
+#: newest reading that carries it speaks for the run (`run_token_total`).
+SESSIONS_CHECKED = "sessions_checked"
+
+
+def _last_check(stamps: list) -> list:
+    return next((s[SESSIONS_CHECKED] for s in reversed(stamps)
+                 if isinstance(s, dict) and isinstance(s.get(SESSIONS_CHECKED), list)), [])
+
+
+def _session_check(state: dict, source: str) -> dict:
+    """What the transcript of Claude session `source`, not the one being read, shows against
+    `state`'s newest reading of it: `{}`, or the `SESSIONS_CHECKED` findings."""
+    rows = _session_rows(state, source)
+    path = next((p for r in reversed(rows) if (p := Path(str(r["source"]))).is_file()), None)
+    timed = [(t, r) for r in rows if (t := _reading_time(r)) is not None]
+    if path is None or not timed:
+        return {"unchecked": True}
+    # as `carry_forward` picks it: the largest comparable reading, its extents preferred
+    until, last = max(timed, key=lambda h: (
+        h[1].get(METER) == METER_BASIS and isinstance(h[1].get("components"), dict),
+        h[1].get("tokens") if isinstance(h[1].get("tokens"), int) else -1,
+        READ_EXTENT in h[1], h[0]))
+    extent = last.get(READ_EXTENT)
+    if extent and _extent(path) == extent:
+        return {}  # not a byte has changed, so nothing has gone and nothing is new
+
+    def read_to(moment) -> dict:
+        try:
+            return _aggregate(collected, moment)["components"]
+        except (_NothingYet, _NoUsage):
+            return _zero()
+
+    try:
+        collected = _collect(path)
+        whole, counted = read_to(None), read_to(until)
+    except _MeterError:
+        return {"unchecked": True}
+    found: dict = {}
+    held = last.get("components")
+    if (last.get(METER) == METER_BASIS and isinstance(held, dict)
+            and not _appended_only(path, extent)
+            and any(int(held.get(c) or 0) > counted[c] for c in TOKEN_COMPONENTS)):
+        found["short"] = True
+    after = price({c: max(0, whole[c] - counted[c]) for c in TOKEN_COMPONENTS})
+    if after:
+        found["after"] = after
+    return found
+
+
+def check_other_sessions(state: dict | None, stamp: dict) -> dict:
+    """`stamp` with `SESSIONS_CHECKED` for every Claude session `state`'s stamps name besides
+    its own; `stamp` as it is when they name none. Nothing is added to a session's figure: it
+    has no newer reading."""
+    state = state or {}
+    mine = _meter_key(stamp)
+    others = {session_key(s["source"]): str(s["source"])
+              for s in state.get(TOKEN_STAMPS) or []
+              if isinstance(s, dict) and str(s.get("source") or "").endswith(".jsonl")
+              and harness_of(s) == CLAUDE and _meter_key(s) != mine}
+    if not others:
+        return stamp
+    prior = {session_key(e.get("source")): e
+             for e in _last_check(state.get(TOKEN_STAMPS) or [])}
+    out = []
+    for key, source in others.items():
+        found = _session_check(state, source)
+        if found.get("unchecked"):
+            # what an earlier check read of it is still known
+            found.update({k: v for k, v in prior.get(key, {}).items()
+                          if k in ("short", "after")})
+        if found:
+            out.append({"source": source, **found})
+    return {**stamp, SESSIONS_CHECKED: out}
+
+
 def _stamp(repo_root: Path | str, kind: str, transcripts_dir: Path | str | None = None):
     """One reading of the session meter, or None when it cannot be read, carrying forward what
-    its transcript has lost since the run's last reading of it (`carry_forward`).
+    its transcript has lost since the run's last reading of it (`carry_forward`) and saying
+    what the run's other sessions' transcripts show (`check_other_sessions`).
 
     Never raises, for `_session_baseline`'s reason: neither a plan nor a report may fail
     because a transcript was unreadable, and a missing stamp is reported as missing.
@@ -2207,7 +2316,9 @@ def _stamp(repo_root: Path | str, kind: str, transcripts_dir: Path | str | None 
         state = read(repo_root)
     except RunStateError:
         return stamp
-    return carry_forward(state, stamp)
+    stamp = carry_forward(state, stamp)
+    # an opening reading is of a run that does not yet exist: `state` holds the one before it
+    return stamp if kind == OPEN_STAMP else check_other_sessions(state, stamp)
 
 
 def _stamp_of(cap: dict, kind: str) -> dict | None:
@@ -2231,7 +2342,7 @@ def total_closing_on(state: dict, cap: dict) -> dict:
     stamp = _stamp_of(cap, "report")
     if stamp is None:
         return run_token_total(state, cap)
-    stamp = carry_forward(state, stamp)
+    stamp = check_other_sessions(state, carry_forward(state, stamp))
     probe = dict(state or {})
     _append_stamp(probe, stamp, _rederivations(state, stamp))
     return run_token_total(probe, cap)
@@ -2421,9 +2532,11 @@ _ROLE_KEYS = ("role", "agents", "calls", "priced", "share", "split", "first_cont
 
 def other_sessions(anatomy: dict) -> dict:
     """What a closing reading keeps of the run's other sessions in `anatomy`: the ones read
-    beside the current one, by name, and the ones whose transcript is gone; no key for none."""
+    beside the current one, by name, the ones whose transcript is gone, and of those the ones
+    counted from their stamps; no key for none."""
     return {key: [Path(x).stem for x in anatomy[key]]
-            for key in ("other_sessions", "missing_sessions") if anatomy.get(key)}
+            for key in ("other_sessions", "missing_sessions", "recorded_sessions")
+            if anatomy.get(key)}
 
 
 def read_cost_roles(repo_root: Path | str, transcripts_dir: Path | str | None = None) -> dict:
@@ -2837,8 +2950,10 @@ def run_token_total(state: dict, current: dict | None = None,
     supplied for them is already in it. A run Claude alone metered answers by the priced rule
     (`_priced_delta`); a run another harness metered answers by each session's closing reading's
     `subagents` flag, which that harness's reader gave (`_reach_fields`). A measured total over
-    stamps also carries `shares`, `{session, tokens}` per covered session, and `floor`, the
-    sentence saying it is one (`floor_note`) when a covered session lost records, else None.
+    stamps also carries `shares`, per covered session its `{session, tokens}`, its own priced
+    `components` and `BY_MODEL` delta, and `lost`, whether its transcript is short of them; and
+    `floor`, the sentence saying what the total misses or could not check (`floor_note`), else
+    None.
 
     Each term is `last - first` WITHIN one transcript, so every subtraction is of two readings
     of the same meter, and on ONE counting basis (`_one_basis`). That is the rule
@@ -2889,6 +3004,8 @@ def run_token_total(state: dict, current: dict | None = None,
                  f"this run predates the open stamp")
         total, covered, uncovered, spans, rebased = 0, [], [], [], 0
         shares, lossy = [], []
+        checked = _last_check(every)
+        short = {session_key(e.get("source")) for e in checked if e.get("short")}
         for (harness, _key), rows in by_session.items():
             src = str(rows[-1].get("source") or "")
             if folded and rows[-1].get("kind") == TOKEN_BASELINE:
@@ -2917,10 +3034,14 @@ def run_token_total(state: dict, current: dict | None = None,
             total += spent
             covered.append(src)
             spans.append(rows)
-            # the source as the record holds it, which `portable` projects as it does the rest
-            shares.append({"session": src, "tokens": spent})
-            if any(r.get(RECORDS_LOST) for r in rows):
+            carried = any(r.get(RECORDS_LOST) for r in rows)
+            if carried:
                 lossy.append(Path(src).name)
+            own = _priced_delta([rows])
+            # the source as the record holds it, which `portable` projects as it does the rest
+            shares.append({"session": src, "tokens": spent, "components": own["components"],
+                           BY_MODEL: own[BY_MODEL],
+                           "lost": carried or session_key(src, harness) in short})
         if not covered:
             # NO session carries a closing reading, so no delta is measurable anywhere. `total` is
             # still at its 0 initialiser here, and returning it would publish a cost of zero and
@@ -2940,7 +3061,7 @@ def run_token_total(state: dict, current: dict | None = None,
         # components, which a stamp carries only from a priced reading (`_priced_fields`).
         includes = (all(m["includes_subagents"] for m in meters) if meters
                     else priced["includes_subagents"])
-        floor = floor_note(lossy)
+        floor = floor_note(lossy, checked)
         basis = _total_basis(includes, rebased, meters)
         return {"tokens": total, **priced, "includes_subagents": includes, "meters": meters,
                 "rebased": rebased, "sessions": sorted(covered), "shares": shares,
@@ -3003,14 +3124,30 @@ def run_token_total(state: dict, current: dict | None = None,
             "reason": why}
 
 
-def floor_note(sessions: list[str]) -> str | None:
-    """What a reader is told of a run total over transcripts that lost records after a reading
-    counted them (`sessions`, their names); None when none did."""
-    if not sessions:
-        return None
-    return (f"a floor, not the whole: {', '.join(sorted(set(sessions)))} lost records a reading "
-            f"had counted, which are carried forward, and records written after it and lost "
-            f"before the next reading cannot be recovered")
+def floor_note(sessions: list[str], checked: list[dict] | tuple = ()) -> str | None:
+    """What a reader is told of a run total that misses something or could not be checked:
+    `sessions`, the names of those whose lost records were carried forward, and `checked`, the
+    `SESSIONS_CHECKED` findings of the others. None when there is nothing to say."""
+    def names(found: str) -> str:
+        return ", ".join(sorted({Path(str(e.get("source"))).name
+                                 for e in checked if e.get(found)}))
+
+    said = []
+    if sessions:
+        said.append(f"{', '.join(sorted(set(sessions)))} lost records a reading had counted, "
+                    f"which are carried forward, and records written after it and lost before "
+                    f"the next reading cannot be recovered")
+    if names("short"):
+        said.append(f"{names('short')} no longer holds all its newest reading counted: that "
+                    f"reading's figure stands with nothing added to it")
+    said += [f"{Path(str(e.get('source'))).name} holds {e['after']:,} priced tokens of records "
+             f"written after its newest reading, which are not in this total"
+             for e in checked if e.get("after")]
+    head = "a floor, not the whole" if said else "not known to be whole"
+    if names("unchecked"):
+        said.append(f"{names('unchecked')} could not be checked: its transcript is gone or "
+                    f"cannot be read")
+    return f"{head}: {'; '.join(said)}" if said else None
 
 
 def cost_components(total: dict) -> str:

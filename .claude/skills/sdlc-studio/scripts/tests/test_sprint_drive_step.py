@@ -200,6 +200,86 @@ class RecordedRejectTests(_HandRecord, _StepFixture):
         self.assertNotIn("recorded already", out + err)
 
 
+class _HighClass(_HandRecord, _StepFixture):
+    """A's risk class is high, so it takes two seats."""
+
+    def config(self) -> str:
+        return "review:\n  author_self_check: block\nrisk:\n  components:\n    src/a.py: high\n"
+
+
+class TwoSeatRejectTests(_HighClass):
+    """US1379: another seat's recorded REJECT is not this reviewer's verdict."""
+
+    def test_a_second_seats_reject_is_recorded_beside_the_first(self) -> None:
+        self.builder("a1", A, "A = 2\n")
+        rc, out, err = self.step("a1")
+        self.assertEqual(0, rc, out + err)
+        self.verdict(A, REJECT, by="ra")
+        brief = subprocess.run(
+            [sys.executable, str(drive.SCRIPTS / "critic.py"), "brief", "--unit", A, "--seat",
+             "engineering", "--root", str(self.root)],
+            capture_output=True, text=True, timeout=300, env=self.env, check=False)
+        self.assertEqual(0, brief.returncode, brief.stderr)
+        path, uid, stem = _VERDICT_AT.findall(brief.stdout)[-1]
+        other = "the token is printed in the log"
+        Path(path).write_text(f"UNIT: {uid}\nBRIEF: {stem}\n"
+                              + REJECT.replace(FINDING, other), encoding="utf-8")
+        rc, out, err = self.run_sprint("lane", "accept", "--unit", A, "--verdict", path,
+                                       "--reviewer", "engineering-seat-hand")
+        self.assertIn(f"{A}: REJECT recorded", out, err)
+        rc, out, err = self.step("ra")
+        self.assertEqual(0, rc, out + err)
+        self.assertNotIn("recorded already", out)
+        self.assertEqual(2, len(self.rows(A)), self.rows(A))
+        prompt = Path(self.last(out)).read_text(encoding="utf-8")
+        ledger = "\n".join(self.rows(A))
+        for finding in (FINDING, other):
+            self.assertIn(finding, ledger)
+        self.assertIn(FINDING, prompt)
+
+
+class AnotherSeatsRejectTests(_HandRecord, _StepFixture):
+
+    def _other_seat_rejects(self) -> None:
+        self.builder("a1", A, "A = 2\n")
+        rc, out, err = self.step("a1")
+        self.assertEqual(0, rc, out + err)
+        done = subprocess.run(
+            [sys.executable, str(drive.SCRIPTS / "critic.py"), "record", "--unit", A,
+             "--verdict", "REJECT", "--reviewer", "engineering-seat", "--author", "builder-b",
+             "--issues", "[new] BLOCKING: another defect", "--root", str(self.root)],
+            capture_output=True, text=True, timeout=300, env=self.env, check=False)
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+
+    def test_another_seats_reject_does_not_swallow_the_written_verdict(self) -> None:
+        self._other_seat_rejects()
+        self.verdict(A, REJECT, by="ra")
+        rc, out, err = self.step("ra")
+        self.assertNotIn("recorded already", out)
+        self.assertNotEqual(0, rc, out + err)  # the record refuses it and says who must answer
+        self.assertIn("engineering-seat", out)
+
+    def test_another_seats_reject_is_no_verdict_from_a_reviewer_who_wrote_none(self) -> None:
+        self._other_seat_rejects()
+        entry = self.lanes()[sdlc_md.norm_id(A)]
+        self.briefed("ra", (self.root / entry["prompt"]).read_text(encoding="utf-8"))
+        rc, out, err = self.run_sprint("drive", "step", "--after", "ra", "--unit", A)
+        self.assertEqual(2, rc, out + err)
+        self.assertIn("has written no verdict", err)
+
+    def test_the_written_verdict_transcribed_by_hand_is_not_recorded_twice(self) -> None:
+        """The control: the same seat's row with the file's findings is that file recorded."""
+        self.builder("a1", A, "A = 2\n")
+        rc, out, err = self.step("a1")
+        self.assertEqual(0, rc, out + err)
+        self.verdict(A, REJECT, by="ra")
+        self.record_by_hand(A, by="ra")
+        rc, out, err = self.step("ra")
+        self.assertEqual(0, rc, out + err)
+        self.assertIn("recorded already", out)
+        self.assertEqual(1, len(self.rows(A)), self.rows(A))
+
+
 class RecordedRejectAtCapTests(_HandRecord, _CapOfOne):
 
     def test_at_the_cap_a_hand_recorded_reject_says_the_unit_is_carried(self) -> None:

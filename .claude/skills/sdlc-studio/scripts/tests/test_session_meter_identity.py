@@ -263,6 +263,134 @@ class LostRecordsTests(_Store):
         dollars = self.ws.row(self.ws.page(), "Dollar cost")["est_basis"]["value"]
         self.assertIn("a lower bound, a floor", dollars)
 
+    def lose_in_a(self) -> None:
+        """A run handed A to B, after which A's transcript loses its counted message."""
+        self.handed_over()
+        time.sleep(0.02)
+        self.says(SESSION_A, "msg_tail", THIRD)
+        self.compacted(SESSION_A, "msg_tail")
+
+    def test_a_session_not_being_stamped_is_looked_at_too(self) -> None:
+        """MUTANTS: only the stamped session checked; a figure added to the other session; the
+        records after its last stamp left unsaid; the amount of them dropped."""
+        self.lose_in_a()
+        self.stamp()
+        total = self.total()
+        self.assertEqual(meter._sum(FIRST, SECOND), total["components"], "its figure stands")
+        short = f"a floor, not the whole: {SESSION_A}.jsonl no longer holds all"
+        self.assertIn(short, total["floor"])
+        tail = self.rs.price(meter._parts(THIRD))
+        self.assertIn(f"{SESSION_A}.jsonl holds {tail:,} priced tokens", total["floor"])
+        for said in (self.cost(), self.ws.checklist_cost()["detail"], self.ws.close_cost()):
+            self.assertIn(short, said)
+        self.assertIn("a floor, not the whole", self.coverage())
+        self.assertIn("a lower bound, a floor",
+                      self.ws.row(self.ws.page(), "Dollar cost")["est_basis"]["value"])
+        # the tracked record keeps what was found, and names no session file
+        text = self.rs.file_tracked(self.ws.root, self.ws.state()).read_text(encoding="utf-8")
+        self.assertIn('"short": true', text)
+        self.assertNotIn(SESSION_A, text)
+
+    def test_stamps_with_no_extents_are_read_again(self) -> None:
+        """MUTANT: a session whose stamps record no file extents passed as whole."""
+        self.lose_in_a()
+        state = self.ws.state()
+        for row in state[self.rs.TOKEN_STAMPS]:
+            row.pop(self.rs.READ_EXTENT, None)
+        self.rs.write(self.ws.root, state)
+        self.stamp()
+        self.assertIn("no longer holds all", self.total()["floor"])
+
+    def test_a_session_that_only_wrote_on_is_said_to_have(self) -> None:
+        """MUTANTS: records after a whole session's last stamp unsaid; a session that came
+        back and counted them still named."""
+        self.handed_over()
+        time.sleep(0.02)
+        self.says(SESSION_A, "msg_on", THIRD)
+        self.stamp()
+        total = self.total()
+        self.assertEqual(meter._sum(FIRST, SECOND), total["components"])
+        self.assertIn(f"{SESSION_A}.jsonl holds", total["floor"])
+        self.assertNotIn("no longer holds", total["floor"])
+        self.running(SESSION_A)
+        self.stamp()
+        total = self.total()
+        self.assertEqual(meter._sum(FIRST, SECOND, THIRD), total["components"])
+        self.assertIsNone(total["floor"])
+
+    def test_a_gone_session_could_not_be_checked(self) -> None:
+        """MUTANTS: a gone transcript passed as whole; what was found before it went dropped."""
+        self.handed_over()
+        (self.own / f"{SESSION_A}.jsonl").unlink()
+        self.stamp()
+        self.assertEqual(f"not known to be whole: {SESSION_A}.jsonl could not be checked: its "
+                         f"transcript is gone or cannot be read", self.total()["floor"])
+        self.says(SESSION_A, "msg_tail", THIRD)  # shortened, seen, then gone
+        self.stamp()
+        (self.own / f"{SESSION_A}.jsonl").unlink()
+        self.stamp()
+        floor = self.total()["floor"]
+        for part in ("a floor, not the whole", "no longer holds all", "could not be checked",
+                     "priced tokens of records written after"):
+            self.assertIn(part, floor)
+
+    def test_a_closing_reading_held_and_not_written_carries(self) -> None:
+        """MUTANTS: `total_closing_on` carrying nothing, or looking at no other session."""
+        self.lose_in_a()
+        self.says(SESSION_B, "msg_more", THIRD)
+        self.compacted(SESSION_B, "msg_more")
+        got = self.rs.total_closing_on(self.ws.state(), self.rs.session_tokens(self.ws.root))
+        self.assertEqual(meter._sum(FIRST, SECOND, THIRD), got["components"])
+        self.assertIn(f"{SESSION_A}.jsonl no longer holds all", got["floor"])
+
+    def test_a_run_on_its_legacy_baseline_alone_carries(self) -> None:
+        """MUTANT: the legacy-baseline branch carrying nothing."""
+        self.says(SESSION_A, "msg_before", BEFORE, self.earlier())
+        self.running(SESSION_A)
+        self.open()
+        self.says(SESSION_A, "msg_first", FIRST)
+        state = self.ws.state()
+        state[self.rs.TOKEN_BASELINE] = {k: v for k, v in self.stamp().items()
+                                         if k not in (self.rs.READ_EXTENT, "kind")}
+        state[self.rs.TOKEN_STAMPS] = []
+        self.compacted(SESSION_A, "msg_first")
+        self.says(SESSION_A, "msg_second", SECOND)
+        got = self.rs.run_token_total(state, self.rs.session_tokens(self.ws.root))
+        self.assertEqual(meter._sum(SECOND), got["components"])
+        self.assertIn("a floor, not the whole", got["floor"])
+
+    def test_the_retro_reading_carries(self) -> None:
+        """MUTANT: the retro's reading not carried forward."""
+        self.handed_over()
+        self.running(SESSION_A)
+        self.says(SESSION_A, "msg_on", THIRD)
+        self.stamp()
+        self.compacted(SESSION_A, "msg_on")
+        self.says(SESSION_A, "msg_last", BEFORE)
+        got = meter._live("retro").run_attributed_tokens(self.ws.root, meter.RETRO)
+        self.assertEqual(meter._tokens(meter._sum(FIRST, THIRD, BEFORE)),
+                         got.get("measured_tokens"), got)
+
+    def test_two_other_harness_sessions_of_one_file_name_stay_two(self) -> None:
+        """MUTANT: a unit's span ends matched by file name alone, whatever the harness."""
+        def row(source: str, kind: str, n: int) -> dict:
+            comps = {**dict.fromkeys(self.rs.TOKEN_COMPONENTS, 0), "input": n}
+            return {"tokens": n, "source": source, "kind": kind, "at": "2026-01-01T00:00:00Z",
+                    self.rs.HARNESS: "copilot", "priced": n, "components": comps,
+                    "subagents": True}
+        one, two = "/x/s1/events.jsonl", "/x/s2/events.jsonl"
+        state = {"batch": ["US0001"], self.rs.TOKEN_STAMPS: [
+            row(one, "open", 100), row(one, "unit-start", 150), row(two, "open", 10),
+            row(two, "unit-end", 10), row(one, "report", 150)],
+            self.rs.UNIT_ACTUALS: {"US0001": {"start_source": one, "start_tokens": 50,
+                                              "tokens": 0, "open": False}}}
+        spans = meter._live("sprint")._unit_priced_spans
+        self.assertEqual({"US0001": None}, spans(state))
+        # a span read from one of them is still read
+        state[self.rs.TOKEN_STAMPS][3:3] = [row(one, "unit-end", 170)]
+        state[self.rs.UNIT_ACTUALS]["US0001"]["tokens"] = 20
+        self.assertEqual({"US0001": 20}, spans(state))
+
     def test_a_tracked_record_names_no_session_file(self) -> None:
         """MUTANT: the newest stamp's file extents filed with the record."""
         self.handed_over()

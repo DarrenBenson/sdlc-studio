@@ -775,6 +775,25 @@ python3 <skill>/scripts/sprint.py lane return --units US0123 --proof unit="<evid
 `lane brief` **refuses** a unit that carries no authored acceptance criteria, or criteria the
 verifier cannot read, and exits non-zero naming it. There is nothing to deliver against, and a
 contract inferred from the summary is the lane's guess rather than the unit's specification.
+
+A lane brief marks each unit in flight until `lane return` or `lane land` clears the mark. A lane
+whose agent never started, or whose unit is already finished, is cleared by name:
+
+```bash
+python3 <skill>/scripts/sprint.py lane clear --units US0123
+```
+
+It drops the mark of a unit at a terminal status, or of one no subagent transcript since the mark
+was briefed with, only where no worktree holds uncommitted work that may be the unit's. Every
+other mark is kept with the reason and exit 2, an unreadable transcript store included.
+`resume`, `lane brief` and `drive step` name a mark it would clear as stale, with that command,
+and never say to wait on it.
+
+No route starts a unit whose `Depends on` is open: a dependency that is not yet delivered (Done,
+Fixed or its type's like), one closed without delivery, and an id no artefact has all hold it.
+`lane brief` and `lane run` refuse it and name what it waits on; a repair brief is still issued,
+as the work is already built. The `drive` walk and `drive step` name it and build the other units,
+and a dependency in the batch is built first even where `batch add` put it in a later wave.
 Its last line says to spawn the builder as `sdlc-builder` and to hand back in at most three lines and
 about 120 words, the detail going to the hand-in files; `critic.py brief`'s verdict-file section says
 the same of `sdlc-reviewer`, which writes its VERDICT block to the file and does not return it.
@@ -1085,6 +1104,13 @@ Under `sprint.drive_load_mode: wait` and a load over the threshold, drive prints
 place of each build it would start. A wave holding a build so withheld for load exits 0 with no
 decision record and no wave end, unless something else stopped it; run drive again once the load
 falls.
+
+`--timeout N`, on `drive`, `drive step` or `lane accept`, is each Verify line's timeout when the
+criteria are run, and no outer limit stops a run before it; on `drive` it also bounds each
+session. A `lane accept` or `drive step` whose criteria run or status move stopped after the
+APPROVE was recorded is run again as it was: it says the APPROVE is recorded already, records no
+second row and goes on from the criteria, while the unit's Affects are byte for byte what the
+brief was cut over.
 
 An orchestrator that spawns its own agents hands each agent's return to one command instead:
 

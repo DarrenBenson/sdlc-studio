@@ -64,6 +64,9 @@ restores them: edit and commit nothing until it returns.
 | Repair a refused landing or a REJECT | `sprint.py lane brief --units <id> --repair`: the unit's brief with the landing's refusal from its `commit.log` and the unanswered REJECT's ISSUES and BLOCKING quoted verbatim; it recreates the worktree `lane land` removed, at the same path, on its branch at the landed commit, so the builder that built the unit can be resumed there, and says why when it cannot (no land record, or the path occupied, which is never overwritten); otherwise it is handed to a fresh repair agent. The orchestrator does not edit the code or run its tests in its own context, and a unit with nothing to repair is refused | fixing it in the orchestrating context, or retelling the refusal or the findings to a repair agent |
 | Hand over at a wave boundary (every lane of the wave accepted, none in flight) | `sprint.py handoff [--agent <unit>=<agent id>] [--issue <text>]`: writes the run's resume brief to `sdlc-studio/.local/resume-brief.md` | running the next wave, or the close, in the session that built the last one |
 | Start the next wave, or the close, in a fresh session | `sprint.py resume`: prints the resume brief and the next action the tree yields now, naming the brief's own stale when the two differ | rebuilding the run's state from a transcript or by hand |
+
+`lane return` runs a unit's criteria where its work is: before the landing, in the worktree that
+stages it, where the lane's new files are; after it, at the root. Its report says which.
 | Allocate an id | `next_id.py allocate --type <type>` | reading `_index.md` for the highest |
 | Create an artefact | `artifact.py new --type <t> --fields-file <doc>` | writing the markdown by hand |
 | Run the criteria | `verify_ac.py run --id <id>` | claiming they pass |

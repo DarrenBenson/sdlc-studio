@@ -31,7 +31,7 @@
 
 - **Given** `llms.txt`
 - **When** its summary and Docs list are read
-- **Then** the summary names Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot and opencode with none first by default, and the Docs list links `docs/harnesses.md` and `docs/enterprise.md`. Fails on: a harness missing, or either link missing
+- **Then** the summary names Claude Code, Codex, Gemini CLI, GitHub Copilot, Grok Build and opencode with none first by default, and the Docs list links `docs/harnesses.md` and `docs/enterprise.md`. Fails on: a harness missing, or either link missing
 - **Verify:** pytest tools/tests/test_skill_metadata_neutral.py::SkillMetadataNeutralTests::test_llms_txt_names_six_harnesses_and_links_the_new_pages
 - **Verified:** yes (2026-11-18)
 
@@ -53,3 +53,4 @@
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-18 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-27 | Claude (v6.9 run 2) | AC2 names Grok Build where it named Cursor, the change US1484 made to the supported harnesses (BG2248) |

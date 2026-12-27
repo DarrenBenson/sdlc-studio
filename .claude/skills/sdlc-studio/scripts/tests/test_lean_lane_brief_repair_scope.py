@@ -14,6 +14,7 @@ in throwaway projects; a landing's commit hook is a stub that refuses one path.
 from __future__ import annotations
 
 import contextlib
+from datetime import datetime, timedelta, timezone
 import importlib
 import io
 import json
@@ -270,6 +271,69 @@ class LaneBriefRepairScopeTests(unittest.TestCase):
                                 check=False)
         # The flag itself, not a longer one argparse would accept `--repair` as an abbreviation of.
         self.assertRegex(helped.stdout, r"(?<![\w-])--repair(?![\w-])")
+
+
+class FreshStartTests(unittest.TestCase):
+    """US1417: a repair no builder can be resumed for gets no old worktree back."""
+
+    def _landed(self, d: str, finished_minutes_ago: int) -> tuple[Path, Path]:
+        """UNIT built in a worktree, landed, the worktree removed, then REJECTed."""
+        base = Path(d).resolve()
+        root, wt = base / "repo", base / "lane-wt"
+        _project(root)
+        gitutil.git(["worktree", "add", "-q", "-b", "lane-wt", str(wt), "main"], root)
+        _write(wt, "src/a.py", "A = 2\n")
+        gitutil.git(["add", "-A"], wt)
+        gitutil.git(["commit", "-q", "-m", f"fix({UNIT}): the build"], wt)
+        gitutil.git(["merge", "-q", "--ff-only", "lane-wt"], root)
+        sha = gitutil.git(["rev-parse", "HEAD"], root, text=True).stdout.strip()
+        gitutil.git(["worktree", "remove", str(wt)], root)
+        gitutil.git(["branch", "-q", "-D", "lane-wt"], root)
+        lanes = _live("lib.lanes")
+        _write(root / lanes.LANDED, lanes.LAND_RECORD.format(name=wt.name), json.dumps({
+            "units": [UNIT], "worktrees": [wt.name], "paths": [str(wt)], "branches": ["lane-wt"],
+            "commit": sha, "completed": ["commit", "remove"], "owners": {UNIT: wt.name}}))
+        _live("critic").record_verdict(root, UNIT, "REJECT", "qa-seat", "builder",
+                                       "[new] broken (src/a.py:1)")
+        at = datetime.now(timezone.utc) - timedelta(minutes=finished_minutes_ago)
+        self.assertTrue(lanes.record_agent(root, UNIT, "builder", "finish",
+                                           at.strftime("%Y-%m-%dT%H:%M:%SZ")))
+        return root, wt
+
+    def _run(self, root: Path) -> tuple[str, object]:
+        """`lane run`, the CLI it would start stubbed: (output, the worktree it was given)."""
+        cli = root.parent / "bin" / "claude"        # a machine without the CLI runs this too
+        cli.parent.mkdir(exist_ok=True)
+        cli.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+        cli.chmod(0o755)
+        path = os.pathsep.join([str(cli.parent), os.environ.get("PATH", "")])
+        with unittest.mock.patch.dict(os.environ, {"PATH": path}), \
+                unittest.mock.patch.object(_live("lib.lanes"), "run", return_value=0) as started:
+            rc, out, err = _sprint(root, "lane", "run", "--units", UNIT, "--harness", "claude")
+        self.assertEqual(0, rc, out + err)
+        return out, started.call_args.kwargs["worktree"]
+
+    def test_a_fresh_repair_makes_no_worktree(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root, wt = self._landed(d, 600)
+            rc, out, err = _sprint(root, "lane", "brief", "--units", UNIT, "--repair")
+            self.assertEqual(0, rc, out + err)
+            self.assertIn("start a FRESH agent", out)
+            self.assertFalse(wt.exists(), out)
+            out, given = self._run(root)
+            self.assertFalse(wt.exists(), out)
+            self.assertIsNone(given)
+            self.assertIn("so a fresh agent starts it", out)
+        for verb in ("brief", "run"):
+            with self.subTest(warm=verb), tempfile.TemporaryDirectory() as d:
+                root, wt = self._landed(d, 1)
+                if verb == "brief":
+                    rc, out, err = _sprint(root, "lane", "brief", "--units", UNIT, "--repair")
+                    self.assertEqual(0, rc, out + err)
+                else:
+                    out, given = self._run(root)
+                    self.assertEqual(str(wt), str(given))
+                self.assertTrue(wt.is_dir(), out)
 
 
 if __name__ == "__main__":

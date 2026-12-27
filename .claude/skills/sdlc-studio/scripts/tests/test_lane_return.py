@@ -23,7 +23,10 @@ import loader  # noqa: E402
 
 SCRIPTS = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SCRIPTS))
-from lib import lanes, run_state  # noqa: E402
+import gitutil  # noqa: E402
+import test_sprint_drive as walk  # noqa: E402
+import test_sprint_drive_step as step_fixture  # noqa: E402
+from lib import lanes, run_state, sdlc_md  # noqa: E402
 
 sprint = loader.load_script("sprint")
 
@@ -194,6 +197,63 @@ class LaneReturnLandingStateTests(unittest.TestCase):
                               "--root", str(self.root)])
         self.assertEqual(2, rc, out.getvalue())
         self.assertIn("BG0002's latest landing (lane-bg0002-a)", out.getvalue())
+
+
+class WorktreeReturnTests(step_fixture._StepFixture):  # noqa: SLF001
+    """A return before the landing runs where the lane's work is staged (US1386): the shipped
+    `lane return` and `lane land` over a real repository, worktree and hook."""
+
+    NEW = "src/new_check.py"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.unit = step_fixture.A
+        path = sdlc_md.find_by_id(self.root, self.unit)[0]
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace("> **Affects:** ", f"> **Affects:** {self.NEW}, ")
+                        .replace("shell true", f"shell test -f {self.NEW}"), encoding="utf-8")
+        gitutil.git(["add", "-A", "--", "sdlc-studio"], self.root)
+        gitutil.git(["commit", "-qm", "groom"], self.root)
+
+    def stage_test(self, wt: Path) -> None:
+        walk._write(wt, self.NEW, "CHECK = 1\n")  # noqa: SLF001
+        gitutil.git(["add", "--", self.NEW], wt)
+
+    def returned(self) -> tuple[int, str, str]:
+        return self.run_sprint("lane", "return", "--units", self.unit)
+
+    def test_a_staged_lane_is_verified_in_its_worktree(self) -> None:
+        wt = self.builder("a1", self.unit, "A = 2\n")
+        self.stage_test(wt)
+        self.assertFalse((self.root / self.NEW).exists())
+
+        rc, out, err = self.returned()
+        self.assertEqual(0, rc, out + err)
+        self.assertIn(f"AC1: passed, run in the worktree {wt}", out)
+
+        rc, out, err = self.run_sprint("lane", "land", "--worktree", str(wt), "--units",
+                                       self.unit)
+        self.assertEqual(0, rc, out + err)
+        rc, out, err = self.returned()
+        self.assertEqual(0, rc, out + err)
+        self.assertIn("AC1: passed, run at the root", out)
+
+    def test_a_lane_with_no_hand_in_is_found_by_the_files_it_stages(self) -> None:
+        wt = self.base / "agent-b1"
+        gitutil.git(["worktree", "add", "-q", "-b", "agent-b1", str(wt), "main"], self.root)
+        self.stage_test(wt)
+        rc, out, err = self.returned()
+        self.assertEqual(0, rc, out + err)
+        self.assertIn(f"run in the worktree {wt}", out)
+
+    def test_two_worktrees_that_could_be_the_lane_s_leave_it_at_the_root(self) -> None:
+        for name in ("agent-b1", "agent-b2"):
+            wt = self.base / name
+            gitutil.git(["worktree", "add", "-q", "-b", name, str(wt), "main"], self.root)
+            self.stage_test(wt)
+        rc, out, err = self.returned()
+        self.assertEqual(1, rc, out + err)
+        self.assertIn(f"{self.unit}: blocked (claimed fixed), run at the root: 2 worktrees", out)
 
 
 if __name__ == "__main__":

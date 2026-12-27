@@ -10,6 +10,11 @@ from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SCRIPTS))
+sys.path.insert(0, str(SCRIPTS / "tests"))
+import unittest.mock  # noqa: E402
+
+import test_sprint_drive_step as step_fixture  # noqa: E402
+from lib import lanes  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("route", SCRIPTS / "route.py")
 route = importlib.util.module_from_spec(spec)
@@ -372,6 +377,98 @@ class CliTests(unittest.TestCase):
             out = json.loads(buf.getvalue())
             self.assertEqual(out["tiny"], {"tier": "small", "model": "model-s"})
             self.assertEqual(out["xlarge"], {"tier": "large", "model": "model-l"})
+
+
+class RepairTierTests(step_fixture._StepFixture):  # noqa: SLF001
+    """A repair answering a second REJECT moves one mapped tier up (US1401): the shipped
+    `drive step`, `lane brief --repair` and `lane run` over a real run, ledger and repairs."""
+
+    MODELS = "{medium: model-m, large: model-l, xlarge: model-x}"
+    ROLE = "{repair: medium}"
+    UP = ("Model tier: spawn the repair on the large tier (model model-l)")
+    WHY = "2 REJECTs of this delivery reach routing.escalation.max_same_tier (2)"
+
+    def config(self) -> str:
+        return (f"review:\n  author_self_check: block\n  max_rounds: 4\n"
+                f"routing:\n  models: {self.MODELS}\n  roles: {self.ROLE}\n")
+
+    def prompt(self) -> str:
+        entry = self.lanes()[step_fixture.A]
+        return (self.root / entry["prompt"]).read_text(encoding="utf-8")
+
+    def brief(self) -> str:
+        rc, out, err = self.run_sprint("lane", "brief", "--repair", "--units", step_fixture.A)
+        self.assertEqual(0, rc, out + err)
+        return out
+
+    def run_model(self, *argv: str) -> str | None:
+        """The model `lane run` hands the harness's own CLI."""
+        got: list = []
+        with unittest.mock.patch.object(
+                lanes, "run", lambda *a, **k: got.append(k.get("model")) or 0):
+            rc, out, err = self.run_sprint("lane", "run", "--units", step_fixture.A,
+                                           "--harness", "claude", *argv)
+        self.assertEqual(0, rc, out + err)
+        return got[0]
+
+    def reject_twice(self) -> None:
+        self.repair_landed()
+        self.verdict(step_fixture.A, step_fixture.REJECT, by="ra")
+        rc, out, err = self.step("ra")
+        self.assertEqual(0, rc, out + err)
+
+    def test_a_second_reject_moves_the_repair_up_one_mapped_tier(self) -> None:
+        self.round_one_reject()
+        for text in (self.prompt(), self.brief()):
+            self.assertIn("Model tier: spawn the repair on the medium tier (model model-m)", text)
+            self.assertNotIn("max_same_tier", text)
+        self.assertIsNone(self.run_model())
+
+        self.builder("a2", step_fixture.A, "A = 3\n")
+        rc, out, err = self.step("a2")
+        self.assertEqual(0, rc, out + err)
+        self.verdict(step_fixture.A, step_fixture.REJECT, by="ra")
+        rc, out, err = self.step("ra")
+        self.assertEqual(0, rc, out + err)
+        for text in (self.prompt(), self.brief()):
+            self.assertIn(self.UP, text)
+            self.assertIn(f"{self.WHY}, so the repair moves up one mapped tier from medium", text)
+        self.assertEqual("model-l", self.run_model())
+        self.assertEqual("chosen", self.run_model("--model", "chosen"))
+
+
+class RepairTierNoHigherTests(RepairTierTests):
+    MODELS = "{medium: model-m}"
+
+    def test_a_second_reject_moves_the_repair_up_one_mapped_tier(self) -> None:
+        self.reject_twice()
+        text = self.brief()
+        self.assertIn("Model tier: spawn the repair on the medium tier (model model-m)", text)
+        self.assertIn(f"{self.WHY}, but no higher tier is mapped, so the repair stays on the "
+                      f"medium tier", text)
+        self.assertIsNone(self.run_model())
+
+
+class RepairTierNoRoleTests(RepairTierTests):
+    ROLE = "{}"
+
+    def test_a_second_reject_moves_the_repair_up_one_mapped_tier(self) -> None:
+        self.reject_twice()
+        text = self.brief()
+        self.assertIn(f"{self.WHY}, but no higher tier is mapped, so the repair stays on the "
+                      f"session's model", text)
+        self.assertNotIn("moves up", text)
+
+
+class MaxSameTierTests(unittest.TestCase):
+    def test_the_limit_is_read_from_the_setting(self) -> None:
+        routing = {"models": {"medium": "m", "large": "l"},
+                   "escalation": {"max_same_tier": 3}}
+        self.assertIsNone(route.repair_route("medium", routing, 2))
+        self.assertEqual("l", route.repair_route("medium", routing, 3)["model"])
+        for unread in (0, -1, True, "1", None):
+            routing["escalation"] = {"max_same_tier": unread}
+            self.assertEqual(2, route.max_same_tier(routing), unread)
 
 
 if __name__ == "__main__":

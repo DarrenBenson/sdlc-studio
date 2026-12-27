@@ -1,0 +1,34 @@
+{
+  "unit": "US1388",
+  "digest": "c9254a52dbdb5d80 at f89b71028ee4",
+  "report": "sdlc-studio/.local/lane/US1388-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the BLOCKING example has no tag",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "  BLOCKING: [new] an empty list is read as a missing one\"\"\"",
+      "new": "  BLOCKING: an empty list is read as a missing one\"\"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::VerdictContractExampleTests::test_the_contract_shows_a_tagged_finding_the_recorder_takes",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the ISSUES example has no tag",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "  ISSUES: [new] an empty list",
+      "new": "  ISSUES: an empty list",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::VerdictContractExampleTests::test_the_contract_shows_a_tagged_finding_the_recorder_takes",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no example block",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "  VERDICT: REJECT\n  ISSUES: [new] an empty list is read as a missing one (src/app.py:12)\n  BLOCKING: [new] an empty list is read as a missing one\"\"\"",
+      "new": "\"\"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::VerdictContractExampleTests::test_the_contract_shows_a_tagged_finding_the_recorder_takes",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

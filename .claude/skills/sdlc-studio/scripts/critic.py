@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import fnmatch
 import json
 import os
 import re
@@ -197,7 +198,7 @@ def saved_brief_fingerprint(text: str) -> str:
 #: opens with; the strip below matches from the mark through the BRIEF line. The mark is not
 #: shaped `--- NAME ---`, so it is never read as one of the brief's own tier sections.
 _VERDICT_FILE_MARK = "Your verdict file, fresh for this brief:"
-_VERDICT_FILE_RE = re.compile(r"\s*^Your verdict file, fresh for this brief:\n(?:[^\n]*\n){0,6}?"
+_VERDICT_FILE_RE = re.compile(r"\s*^Your verdict file, fresh for this brief:\n(?:[^\n]*\n){0,7}?"
                               r"UNIT: [^\n]*\nBRIEF: [^\n]*$", re.M)
 #: The header lines a verdict file opens with, before its VERDICT line.
 _VERDICT_HEADER_RE = re.compile(r"\A\s*(?:(?:UNIT|BRIEF):[^\n]*(?:\n|\Z))+")
@@ -228,20 +229,38 @@ _JOINT_FILES_RE = re.compile(r"\s*^" + re.escape(JOINT_FILES_MARK) + r"\n(?:[^\n
                              r"(?:[^\n]*\nUNIT: [^\n]*\nBRIEF: [^\n]*\n?)+\Z", re.M)
 
 
-def joint_files_section(files: list[tuple[Path, str]]) -> str:
+def scratch_root(root: Path | str, unit: str) -> Path:
+    """The folder under the system temporary directory that holds the scratch folders of
+    `unit`'s reviewers, one tree per project."""
+    import hashlib  # noqa: PLC0415 - local; only this path needs it
+    project = hashlib.sha256(str(verdict_root(root).resolve()).encode("utf-8")).hexdigest()[:10]
+    return (Path(tempfile.gettempdir()).resolve() / f"sdlc-review-{project}"
+            / sdlc_md.display_id(root, unit))
+
+
+def scratch_folder(root: Path | str, unit: str, seat: str) -> Path:
+    """The scratch folder one seat's brief of one unit names. Naming it writes nothing."""
+    return scratch_root(root, unit) / (re.sub(r"[^a-z0-9]+", "-", seat.lower()).strip("-")
+                                       or "seat")
+
+
+def joint_files_section(files: list[tuple[Path, str]], scratch: list[Path]) -> str:
     """The lines after the return contract of a brief of several units: one verdict file per
     unit, each with the two header lines its file opens with. `files` is (path, unit) in the
     order the units were briefed."""
     triples = "\n".join(f"{path}\nUNIT: {unit}\nBRIEF: {path.stem}" for path, unit in files)
+    folders = "; ".join(f"{unit} in {folder}" for (_path, unit), folder in zip(files, scratch))
     return (f"{JOINT_FILES_MARK}\n"
             "For each unit, write the VERDICT block the contract above asks for to that unit's own\n"
             "file named below, which no other brief names, opening it with the two lines under its\n"
             "path: one block and one file per unit, and no block for several units; do not return them.\n"
+            f"Scratch folders to make and use as your scratchpad: {folders}. Write nowhere else but "
+            "those and the files below. "
             "Spawn the reviewer as `sdlc-reviewer`; it returns at most three lines and about 120 words:\n"
             f"{triples}")
 
 
-def verdict_file_section(path: Path, unit: str, stem: str) -> str:
+def verdict_file_section(path: Path, unit: str, stem: str, scratch: Path) -> str:
     """The lines after the return contract naming the reviewer's own verdict file. Worded with
     no verdict word or severity label, so `neutrality_violations` passes without stripping it."""
     return (f"{_VERDICT_FILE_MARK}\n"
@@ -249,6 +268,8 @@ def verdict_file_section(path: Path, unit: str, stem: str) -> str:
             "other brief names, opening it with the two lines under the path; do not return the block.\n"
             "Spawn the reviewer as `sdlc-reviewer`; it returns at most three lines and about 120 words:\n"
             "the unit, the verdict and this file's path.\n"
+            f"Scratch folder: {scratch} - make it, use it as your scratchpad, and write nowhere "
+            "else but it and your verdict file.\n"
             f"{path}\nUNIT: {unit}\nBRIEF: {stem}")
 
 
@@ -543,14 +564,14 @@ def _require_usable_run(repo_root: Path | str, unit: str, verdict: str) -> None:
     run_state.require_fields(repo_root, state, ("batch", "batch_changes", "outcome", "run_id"))
     uid = sdlc_md.norm_id(unit)
     if run_state.batch_holds(state, uid):
-        run_state.require_fields(repo_root, state,
-                                 (run_state.REVIEW_BASE, run_state.UNIT_ACTUALS, "started_at"))
+        run_state.require_fields(repo_root, state, (
+            run_state.REVIEW_BASE, f"{OUT_OF_BATCH_BASE}.{uid}", run_state.UNIT_ACTUALS,
+            "started_at"))
     elif state.get("outcome") == run_state.RUNNING:
-        run_state.require_fields(repo_root, state, (OUT_OF_BATCH_BASE,))
+        run_state.require_fields(repo_root, state,
+                                 (OUT_OF_BATCH_BASE, f"{run_state.REVIEW_BASE}.{uid}"))
         if str(verdict or "").upper() == APPROVE and _carried_as(repo_root, state, uid):
-            run_state.require_fields(repo_root, state, (
-                run_state.PLAN_SNAPSHOT, f"{run_state.PLAN_SNAPSHOT}.units",
-                f"{run_state.PLAN_SNAPSHOT}.rates"))
+            run_state.require_fields(repo_root, state, (run_state.PLAN_SNAPSHOT,))
 
 
 def _carried_as(repo_root: Path | str, state: dict, uid: str) -> str | None:
@@ -3434,6 +3455,19 @@ def carried_review_base(repo_root: Path | str, unit: str) -> tuple[str, str]:
     return found
 
 
+def carried_line(repo_root: Path | str, unit: str) -> list[str]:
+    """One line naming the reviewer whose REJECT carried `unit` at the review cap and the bug it
+    was carried as, while that REJECT stands unanswered; [] otherwise."""
+    bug = carried_by(repo_root, unit)
+    owed = bug and _unanswered_rejects(_live_verdict_rows(repo_root, unit, "delivery"), repo_root)
+    if not owed:
+        return []
+    names = ", ".join(dict.fromkeys(str(r.get("reviewer") or "") for r in owed))
+    return [f"{sdlc_md.display_id(repo_root, unit)} was carried at the review cap as {bug} on "
+            f"the REJECT of {names}: past the cap the one verdict recorded without --ruling is "
+            f"an APPROVE under that name."]
+
+
 def carried_by(repo_root: Path | str, unit: str) -> str | None:
     """The bug the latest carry of `unit` at the review cap filed, or None when it was never
     carried. Read from the open run's batch drops AND every archived run's, because the carry's
@@ -4149,6 +4183,8 @@ RULINGS: <optional. On a re-review, each prior finding ruled CLOSED, OVER-CLAIME
          quoting its start; otherwise any remark that is not a finding. Kept on the row as
          rulings and never read as a finding, so a defect that survived is an ISSUES finding
          too>
+REPRODUCTION: <optional: the path of one text script, at most 64 KB, that shows a finding, in
+         your scratch folder or the repository. It is kept for the repair; else leave this out>
 A finished block, for its shape only (write your own findings):
   VERDICT: REJECT
   ISSUES: [new] an empty list is read as a missing one (src/app.py:12)
@@ -5776,6 +5812,61 @@ def _reach_block(type_: str, text: str, sources: list[str] | None = None,
                 "does not block this unit.\n\n", quoted=quoted))
 
 
+#: The tracked files read as shipped pages. The workspace's own records (`sdlc-studio/`) are not.
+_PAGE_SUFFIXES = (".md", ".mdx", ".rst", ".txt")
+
+
+def claim_pages(root: Path | str, claim: str) -> list[tuple[str, int]]:
+    """`(page, line)` for each place a tracked shipped page states `claim`: its words in order,
+    in any case, however the page wraps them within one paragraph or quotes them with `>`. A
+    final full stop is not required."""
+    want = " ".join(claim.split()).lower().rstrip(".")
+    listed = _git(Path(root), "ls-files", "-z")
+    if not want or listed is None or listed.returncode != 0:
+        return []
+    found = []
+    for rel in listed.stdout.decode("utf-8", "replace").split("\0"):
+        if not rel.lower().endswith(_PAGE_SUFFIXES) or rel.startswith("sdlc-studio/"):
+            continue
+        flat, starts = "", []  # the page on one line, and where in it each of its lines begins
+        for n, line in enumerate(sdlc_md.read_text_safe(Path(root) / rel).splitlines(), 1):
+            words = " ".join(re.sub(r"^\s*(?:>\s*)+", "", line).split()).lower()
+            starts.append((len(flat), n))
+            flat += f"{words} " if words else "\0 "  # a claim does not run over a blank line
+        at = flat.find(want)
+        while at >= 0:
+            found.append((rel, next(n for start, n in reversed(starts) if start <= at)))
+            at = flat.find(want, at + 1)
+    return found
+
+
+@outside_text.one_way_out(lambda *a, **k: a[4] if len(a) > 4 else k.get("fenced", False))
+def claim_lines(root: Path | str, text: str, affects: list[str],
+                sources: list[str] | None = None, fenced: bool = False) -> list[str]:
+    """What a brief says of a unit's `Corrects-claim:` field, a wrong sentence the unit puts
+    right: every shipped page and line that states it, marked where its Affects leaves the page
+    out. Empty for a unit with no such field."""
+    claims = sdlc_md.field_values(text, "Corrects-claim")
+    if not claims:
+        return []
+    named = [a.strip("` ").removeprefix("./").rstrip("/") for a in affects]
+    body = []
+    for claim in claims:
+        body.append(say('  "{claim}"', claim=claim))
+        pages = claim_pages(root, claim)
+        for rel, n in pages:
+            inside = any(rel == a or rel.startswith(a + "/") or fnmatch.fnmatchcase(rel, a)
+                         for a in named)
+            body.append(say("    {rel}:{n}{mark}", rel=rel, n=n,
+                            mark=say("") if inside else say(" - outside this unit's Affects")))
+        if not pages:
+            body.append(say("    no tracked page states it"))
+    head = say("Corrected claim (`Corrects-claim:`) - the sentence this unit puts right, and each "
+               "shipped page and line that states it; a page marked outside is not yet among the "
+               "files this unit may change:")
+    return [head, outside_text.fence(body, sources)] if fenced else [head, *body]
+
+
 def gap_route_block(type_: str) -> str:
     """The review brief's `--- GAP ROUTE ---` section (US1463) for a story: four rules that
     route each non-blocking `[gap]`. Empty for any other unit; a bug's gaps follow its reach."""
@@ -6022,7 +6113,8 @@ def note_brief(root: Path | str, unit: str, seat: str, tier: str, fp: str,
     Best-effort: a brief is never refused for it."""
     try:
         row = {"fp": fp, "unit": sdlc_md.norm_id(unit), "seat": seat, "tier": tier,
-               "explicit": explicit, "rejoinder": rejoinder, **_brief_scope(Path(root), unit)}
+               "explicit": explicit, "rejoinder": rejoinder, **_brief_scope(Path(root), unit),
+               "digest": brief_digest(root, unit)}
         if verdict_file:
             row["verdict_file"] = verdict_file
         if commit:
@@ -6041,6 +6133,49 @@ def note_brief(root: Path | str, unit: str, seat: str, tier: str, fp: str,
             fh.write(json.dumps(row) + "\n")
     except (OSError, ValueError):
         pass
+
+
+def brief_digest(root: Path | str, unit: str) -> str:
+    """`affects_digest` of `unit` less its own bookkeeping, its artefact and the files under
+    `reviews/verdicts/` and `reviews/author-mutants/`, which a review and an accept write: what
+    a brief was cut over, byte for byte (US1384, US1378)."""
+    top = Path(root)
+    own = Path(sdlc_md.find_by_id(top, unit)[0]).resolve()
+    books = ("sdlc-studio/reviews/verdicts/", "sdlc-studio/reviews/author-mutants/")
+    return _content_digest([
+        (rel, [(m, (top / m).read_bytes()) for m in _working_members(top, rel)
+               if not m.startswith(books) and (top / m).resolve() != own])
+        for rel in sorted(set(_self_check_scope(top, unit)[0]))])
+
+
+def brief_changed(root: Path | str, unit: str, fp: str, verdict: Path | str) -> str | None:
+    """Why the verdict in file `verdict`, answering brief `fp`, is not shown to have read
+    `unit`'s Affects as they stand now, or None when it is. The note read is the one that issued
+    the file, else every note of the fingerprint. A commit, whatever it names, and an
+    uncommitted edit read alike."""
+    target = Path(verdict).resolve()
+    notes = [n for n in _issuing_notes(root, unit)
+             if Path(str(n["verdict_file"])).resolve() == target][-1:]
+    if not notes:
+        uid = sdlc_md.norm_id(unit)
+        try:
+            lines = (Path(root) / BRIEF_NOTES_REL).read_text(encoding="utf-8",
+                                                             errors="replace").splitlines()
+        except OSError:
+            lines = []
+        for line in lines:
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(row, dict) and row.get("unit") == uid and row.get("fp") == fp:
+                notes.append(row)
+    digests = {n.get("digest") for n in notes}
+    if not digests or None in digests:
+        return "no digest of its Affects was noted when that brief was cut"
+    if digests != {brief_digest(root, unit)}:
+        return "its Affects have changed since that brief was cut"
+    return None
 
 
 def _small_change_code(root: Path | str, unit: str) -> list[str]:
@@ -6787,7 +6922,9 @@ def _unit_parts(repo_root: Path | str, unit: str, seat: str, tier: str,
                        file_history_section=reconcile.file_history_section(root, unit_id, affects)))
     # A top-class unit takes two independent seats; the brief says which one this is.
     risk = (_risk_class_block(root, text, unit_id, seat) + _dispatch_block(root, unit_id)
-            + _reach_block(_type, text, ext, fenced) + gap_route_block(_type))
+            + _reach_block(_type, text, ext, fenced)
+            + "".join(f"{ln}\n" for ln in claim_lines(root, text, affects, ext, fenced))
+            + gap_route_block(_type))
     canonical = say("Acceptance criteria (canonical - judge against THESE, not a paraphrase)")
     if fenced:
         # ONE fenced block holds every line of the unit's own text. The unit id is printed
@@ -7302,7 +7439,81 @@ def rejoinder_notice(root: Path | str, unit: str, seat: str) -> str | None:
 
 
 _VERDICT_LINE = re.compile(r"^\s*VERDICT:\s*(\S+)\s*$", re.M | re.I)
-_BLOCK_TOKENS = ("VERDICT", "ISSUES", "BLOCKING", "RULINGS")
+_BLOCK_TOKENS = ("VERDICT", "ISSUES", "BLOCKING", "RULINGS", "REPRODUCTION")
+
+#: What a kept reproduction is named: its verdict file's name with this suffix, beside it.
+REPRODUCTION_SUFFIX = ".reproduction"
+REPRODUCTION_MAX = 64 * 1024
+_REPRODUCTION_LINE = re.compile(r"^[ \t]*REPRODUCTION:[ \t]*(.*?)[ \t\r]*$", re.M | re.I)
+
+
+def _kept_out_of_git(real: Path, repos: list[Path]) -> str | None:
+    """Why the resolved path `real`, in the first of `repos` that holds it, is a file git keeps
+    out of the repository, or None when it is not, or lies in none of them (a scratch folder).
+    Such a file can hold secrets."""
+    base = next((b for b in repos if real.is_relative_to(b)), None)
+    if base is None:
+        return None
+    rel = real.relative_to(base)
+    if ".git" in rel.parts:
+        return "lies under .git"
+    import subprocess  # noqa: PLC0415 - local, as `_git`
+    import verify_ac  # noqa: PLC0415 - sibling; its scrubbed git environment
+    try:  # not `_git`: check-ignore refuses --literal-pathspecs
+        code = subprocess.run(["git", "-C", str(base), "check-ignore", "-q", "--", str(rel)],
+                              capture_output=True, timeout=60, env=verify_ac._git_env(),
+                              check=False).returncode
+    except (OSError, subprocess.SubprocessError):
+        code = None
+    if code == 0:
+        return "is ignored by git"
+    if code != 1 and (base / ".git").exists():
+        return "could not be checked against git's ignore rules"
+    return None
+
+
+def reproduction(root: Path | str, units: list[str], block: str) -> str | None:
+    """The script a verdict block's `REPRODUCTION:` line names, as it is kept: a `Path:` line and
+    the script's text; None with no such line (one saying `none`, or still holding the
+    contract's `<...>`, is none). The path is judged after its links are resolved. Raises
+    ValueError, naming it, for two lines, or a path that is outside the repository and the
+    units' scratch folders, is under `.git` or ignored by git, is no file, is over
+    `REPRODUCTION_MAX` bytes or is not text."""
+    verdict = _VERDICT_LINE.search(block)
+    named = [v.strip("`\"' ") for v in _REPRODUCTION_LINE.findall(block[verdict.end():])
+             ] if verdict else []
+    named = [v for v in named if v and v.lower() != "none" and not v.startswith("<")]
+    if not named:
+        return None
+    if len(named) > 1:
+        raise ValueError(f"the block names {len(named)} REPRODUCTION lines: name one script")
+    name = named[0]
+    try:
+        path = Path(name)
+        real = (path if path.is_absolute() else Path(root) / path).resolve()
+        allowed = [Path(root).resolve(), verdict_root(root).resolve(),
+                   *(scratch_root(root, u) for u in units)]
+        if not any(real.is_relative_to(a) for a in allowed):
+            raise ValueError(f"REPRODUCTION {name} is outside the repository and the reviewer's "
+                             f"scratch folder, so it is not read")
+        if why := _kept_out_of_git(real, allowed[:2]):
+            raise ValueError(f"REPRODUCTION {name} {why}, and the kept copy is tracked, so it "
+                             f"is not read")
+        if not real.is_file():
+            raise ValueError(f"REPRODUCTION {name} is missing: no file is there")
+        with real.open("rb") as fh:
+            data = fh.read(REPRODUCTION_MAX + 1)
+    except (OSError, RuntimeError) as exc:
+        raise ValueError(f"REPRODUCTION {name} cannot be read: {exc}") from exc
+    if len(data) > REPRODUCTION_MAX:
+        raise ValueError(f"REPRODUCTION {name} is over 64 KB")
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        text = "\0"
+    if "\0" in text:
+        raise ValueError(f"REPRODUCTION {name} is not text")
+    return f"Path: {name}\n{text}"
 
 
 def _block_field(text: str, token: str) -> str:
@@ -7957,7 +8168,8 @@ def cmd_caller_check(args: argparse.Namespace) -> int:
     return 1 if findings else 0
 
 
-def _print_with_verdict_file(root: Path | str, unit: str, text: str, fp: str) -> Path:
+def _print_with_verdict_file(root: Path | str, unit: str, text: str, fp: str,
+                             seat: str) -> Path:
     """Print the brief, then the section naming a fresh verdict file after its return contract,
     which stays byte-identical so `neutrality_violations` still strips it exactly. Returns the
     issued path."""
@@ -7967,7 +8179,7 @@ def _print_with_verdict_file(root: Path | str, unit: str, text: str, fp: str) ->
     # that end waits in the buffer, so on one stream (`2>&1`) the BRIEF line ran into the
     # self-check header the verb writes next.
     sys.stdout.write(f"{text}\n\n"
-                     f"{verdict_file_section(path, sdlc_md.display_id(root, unit), path.stem)}\n")
+                     f"{verdict_file_section(path, sdlc_md.display_id(root, unit), path.stem, scratch_folder(root, unit, seat))}\n")
     sys.stdout.flush()
     return path
 
@@ -8071,7 +8283,8 @@ def _cmd_joint_brief(args: argparse.Namespace, units: list[str]) -> int:
     # past every check: the verdict files are issued, the brief printed and each unit noted
     files = {h["unit"]: issue_verdict_file(args.root, h["unit"], fp) for h in held}
     sys.stdout.write(f"{text}\n\n" + joint_files_section(
-        [(files[h["unit"]], sdlc_md.display_id(args.root, h["unit"])) for h in held]) + "\n")
+        [(files[h["unit"]], sdlc_md.display_id(args.root, h["unit"])) for h in held],
+        [scratch_folder(args.root, h["unit"], args.seat) for h in held]) + "\n")
     sys.stdout.flush()
     shown = [h["shown"] for h in held]
     for h in held:
@@ -8144,7 +8357,7 @@ def cmd_brief(args: argparse.Namespace) -> int:
             # the footer the delivery rejoinder never printed: a re-review's verdict needs the
             # same provenance as the first one, and a fingerprint the reviewer can quote back
             fp = rejoinder_fingerprint(text)
-            path = _print_with_verdict_file(args.root, args.unit, text, fp)
+            path = _print_with_verdict_file(args.root, args.unit, text, fp, args.seat)
             note_brief(args.root, args.unit, args.seat, tier, fp, rejoinder=True,
                        explicit=explicit, verdict_file=str(path), commit=head,
                        since=scope["since"] if scope else "",
@@ -8187,7 +8400,7 @@ def cmd_brief(args: argparse.Namespace) -> int:
             notice = _self_check_gate(args.root, args.unit)
             unseen, head = uncommitted_notice(args.root, args.unit), _head_commit(Path(args.root))
             fp = brief_fingerprint(text)
-            path = _print_with_verdict_file(args.root, args.unit, text, fp)
+            path = _print_with_verdict_file(args.root, args.unit, text, fp, args.seat)
             note_brief(args.root, args.unit, args.seat, tier, fp, rejoinder=False,
                        explicit=explicit, verdict_file=str(path), commit=head,
                        fenced=outside_text.held(args.root))
@@ -8329,6 +8542,26 @@ def _run_batch(args: argparse.Namespace, verb: str, write, done: str = "written"
     return 2 if not written else 1
 
 
+def _keep_reproduction(script: str | None, read_from: tuple[Path, bytes] | None,
+                       unit: str) -> None:
+    """Keep the script a recorded verdict named beside the verdict file its row is bound to, and
+    say so; a row bound to no file has none to keep it beside, which is said instead."""
+    if script is None:
+        return
+    uid = sdlc_md.norm_id(unit)
+    if not read_from:
+        print(f"note: {uid}'s REPRODUCTION is not kept: it is kept only beside a verdict file "
+              f"a brief here issued for the unit")
+        return
+    kept = read_from[0].with_suffix(REPRODUCTION_SUFFIX)
+    try:
+        sdlc_md.atomic_write(kept, script)
+    except OSError as exc:
+        print(f"WARNING: {uid}'s REPRODUCTION could not be kept: {exc}", file=sys.stderr)
+        return
+    print(f"note: {uid}'s REPRODUCTION is kept in {kept}")
+
+
 def cmd_record(args: argparse.Namespace) -> int:
     read_from: tuple[Path, bytes] | None = None
     if getattr(args, "from_verdict", None):
@@ -8366,6 +8599,19 @@ def cmd_record(args: argparse.Namespace) -> int:
     if why := model_flags_refusal(args):
         print(f"record refused: {why}. Nothing was written", file=sys.stderr)
         return 2
+
+    # the script a verdict block names is judged before anything is recorded
+    script = None
+    if getattr(args, "from_verdict", None):
+        try:
+            units = batch_units(args, "record")
+        except BatchRefused:
+            units = []  # `_run_batch` refuses it below, by the same words
+        try:
+            script = reproduction(args.root, units, raw)
+        except ValueError as exc:
+            print(f"record refused: {exc}. Nothing was written", file=sys.stderr)
+            return 2
 
     brief = (getattr(args, "brief", "") or "").strip()
     if not brief and getattr(args, "brief_file", None):
@@ -8453,6 +8699,7 @@ def cmd_record(args: argparse.Namespace) -> int:
                 read_from=read_from if bound else None)
         except CarryFailed as exc:
             carry_failed.append(unit)
+            _keep_reproduction(script, read_from if bound else None, unit)
             print(f"record: {exc}", file=sys.stderr)
             warn_unknown_model(unit, source)
             return
@@ -8469,6 +8716,7 @@ def cmd_record(args: argparse.Namespace) -> int:
                   f"({model_family.family(said['reviewer_model'])}) on {said['harness']}"
                   f"{'' if said['reviewer_model'] != 'unknown' else ', recorded as unknown'}")
         warn_unknown_model(unit, source)
+        _keep_reproduction(script, read_from if bound else None, unit)
         if transcribed:
             # its own line: `sprint lane accept` parses the line above as it stands
             print(f"note: {sdlc_md.norm_id(unit)}'s verdict was {TRANSCRIBED_SOURCE}: it was not "
@@ -8668,6 +8916,11 @@ def unrecorded_staged_verdicts(repo_root: Path | str) -> list[str]:
     for rel in staged:
         parts = PurePosixPath(rel).parts
         unit = parts[-2] if len(parts) >= depth else "<UNIT>"
+        name = PurePosixPath(rel)
+        # a kept reproduction goes with its recorded verdict file
+        if (name.suffix == REPRODUCTION_SUFFIX
+                and (sdlc_md.norm_id(unit), f"{name.stem}.txt") in cited):
+            continue
         digest = source_cell(rel, _git_text(root, "show", f":./{rel}", index=index)).split()[0]
         hashes = cited.get((sdlc_md.norm_id(unit), parts[-1]), set())
         if digest in hashes:

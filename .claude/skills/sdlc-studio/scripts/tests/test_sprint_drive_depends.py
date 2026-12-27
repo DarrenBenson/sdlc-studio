@@ -1,0 +1,136 @@
+"""No route offers or briefs a unit whose `Depends on` is open (US1376): `drive step`, the `drive`
+walk, `lane brief` and `lane run`, each through the shipped command.
+
+The fixture is `test_sprint_drive_step`'s repository and open run.
+"""
+# test-census-subject: .claude/skills/sdlc-studio/scripts/lib/drive.py
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gitutil
+import test_sprint_drive as walk
+import test_sprint_drive_step as step_fixture
+from lib import sdlc_md
+
+A, B, C, D = step_fixture.A, step_fixture.B, step_fixture.C, step_fixture.D
+MISSING = "US0999"
+
+
+class _Fixture(step_fixture._StepFixture):  # noqa: SLF001
+    def depend(self, unit: str, *on: str) -> None:
+        path = sdlc_md.find_by_id(self.root, unit)[0]
+        lines = path.read_text(encoding="utf-8").split("\n")
+        lines.insert(2, f"> **Depends on:** {', '.join(on)}")
+        path.write_text("\n".join(lines), encoding="utf-8")
+        self.commit()
+
+    def status(self, unit: str, status: str) -> None:
+        path = sdlc_md.find_by_id(self.root, unit)[0]
+        text = path.read_text(encoding="utf-8")
+        was = sdlc_md.extract_field(text, "Status")
+        path.write_text(text.replace(f"**Status:** {was}", f"**Status:** {status}"),
+                        encoding="utf-8")
+        self.commit()
+
+    def commit(self) -> None:
+        gitutil.git(["add", "-A", "--", "sdlc-studio"], self.root)
+        gitutil.git(["commit", "-qm", "groom"], self.root)
+
+
+class DependsTests(_Fixture):
+    def test_no_route_starts_a_unit_whose_dependencies_are_open(self) -> None:
+        self.depend(B, D, MISSING)
+        open_said = f"{D} (Ready)"
+        missing_said = f"{MISSING} (no artefact has that id)"
+
+        rc, out, err = self.run_sprint("lane", "brief", "--units", B)
+        self.assertEqual(2, rc, out + err)
+        self.assertIn(f"REFUSED {B} waits on ", err)
+        self.assertIn(open_said, err)
+        self.assertIn(missing_said, err)
+        self.assertNotIn(f"Unit: {B}", out)
+
+        # beside a unit that can start, only the waiting one is refused
+        rc, out, err = self.run_sprint("lane", "brief", "--units", B, C)
+        self.assertEqual(2, rc, out + err)
+        self.assertIn(f"Unit: {C}", out)
+        self.assertNotIn(f"Unit: {B} ", out)
+
+        rc, out, err = self.run_sprint("lane", "run", "--units", B, "--harness", "claude")
+        self.assertEqual(2, rc, out + err)
+        self.assertIn(f"{B} waits on ", err)
+        self.assertIn(open_said, err)
+
+        rc, out, err = self.run_sprint("drive", "--harness", "claude")
+        self.assertIn(f"{B}: not started; it waits on ", out, out + err)
+        self.assertIn(missing_said, out)
+        self.assertFalse((self.root / "sdlc-studio/.local/worktrees/lane-us0102").exists())
+        self.assertNotIn(f"{B} build:", out)
+
+    def test_each_route_offers_it_once_the_dependency_is_delivered(self) -> None:
+        self.depend(B, D)
+        self.status(D, "Done")
+        rc, out, err = self.run_sprint("lane", "brief", "--units", B)
+        self.assertEqual(0, rc, out + err)
+        self.assertIn(f"Unit: {B} ", out)
+        rc, out, err = self.run_sprint("lane", "run", "--units", B, "--harness", "claude")
+        self.assertNotIn("waits on", err, out)
+
+    def test_the_walk_builds_a_later_wave_s_dependency_first(self) -> None:
+        self.depend(B, D)
+        rc, out, err = self.run_sprint("drive", "--harness", "claude")
+        self.assertEqual(0, rc, out + err)
+        # built only once the dependency is Done, which its accept makes it
+        self.assertLess(out.index(f"{D} accept: "), out.index(f"{B} build: "), out)
+
+    def test_a_repair_of_work_already_built_is_still_briefed(self) -> None:
+        self.round_one_reject()
+        self.depend(A, D)
+        for argv in (("lane", "brief", "--units", A),
+                     ("lane", "brief", "--repair", "--units", A)):
+            rc, out, err = self.run_sprint(*argv)
+            self.assertEqual(0, rc, out + err)
+            self.assertNotIn("waits on", err)
+
+    def test_a_dependency_closed_without_delivery_still_blocks(self) -> None:
+        self.depend(B, D)
+        self.status(D, "Superseded")
+        rc, out, err = self.run_sprint("lane", "brief", "--units", B)
+        self.assertEqual(2, rc, out + err)
+        self.assertIn(f"{D} (Superseded)", err)
+
+    def test_drive_step_names_the_wait_and_builds_the_dependency_from_a_later_wave(self) -> None:
+        # D sits in the second wave, as a unit `batch add` brought in does
+        self.depend(B, D)
+        self.depend(C, MISSING)
+        self.builder("a1", A, "A = 2\n")
+        rc, out, err = self.step("a1")
+        self.assertEqual(0, rc, out + err)
+        self.verdict(A, step_fixture.APPROVE, by="ra")
+        rc, out, err = self.step("ra")
+        self.assertEqual(0, rc, out + err)
+        self.assertNotIn(f"{B}: the next unit's builder prompt", out)
+        self.assertNotIn(f"{C}: the next unit's builder prompt", out)
+        self.assertIn(f"{D}: the next unit's builder prompt", out)
+        self.builder("a4", D, "D = 2\n")
+        rc, out, err = self.step("a4")
+        self.assertEqual(0, rc, out + err)
+        self.verdict(D, step_fixture.APPROVE, by="rd")
+        rc, out, err = self.step("rd")
+        self.assertEqual(0, rc, out + err)
+        self.assertIn(f"{B}: the next unit's builder prompt", out)
+        self.builder("a2", B, "B = 2\n")
+        rc, out, err = self.step("a2")
+        self.assertEqual(0, rc, out + err)
+        self.verdict(B, step_fixture.APPROVE, by="rb")
+        rc, out, err = self.step("rb")
+        self.assertEqual(0, rc, out + err)
+        self.assertIn(f"{C} (waits on {MISSING} (no artefact has that id))", out)
+
+
+if __name__ == "__main__":
+    unittest.main()

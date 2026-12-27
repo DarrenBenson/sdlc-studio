@@ -11,6 +11,8 @@ from __future__ import annotations
 import contextlib
 import io
 import os
+import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -19,7 +21,9 @@ from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SCRIPTS))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import critic  # noqa: E402
+import test_sprint_drive_step as stepped  # noqa: E402
 import verify_ac  # noqa: E402
 from lib import run_state, sdlc_md  # noqa: E402
 
@@ -437,6 +441,57 @@ class RulingRoundCarryTests(unittest.TestCase):
                 with self.subTest(given=given, ruled=ruled):
                     got = critic._numbered_rounds(root, given, ruled=ruled)
                     self.assertEqual(want, [r["round"] for r in got])
+
+
+class ReaddedUnitTests(stepped._StepFixture):  # noqa: SLF001
+    """US1380: a unit carried at the review cap and put back by `batch add` keeps its rounds."""
+
+    A = stepped.A
+
+    def _ledger(self, verdict: str, reviewer: str, *extra: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, str(SCRIPTS / "critic.py"), "record", "--unit", self.A, "--verdict",
+             verdict, "--reviewer", reviewer, "--author", "builder-b", "--issues",
+             "[new] BLOCKING: still red", *extra, "--root", str(self.root)],
+            capture_output=True, text=True, timeout=300, env=self.env, check=False)
+
+    def test_a_readded_unit_keeps_its_rounds_and_needs_a_ruling(self) -> None:
+        unit, key = self.A, sdlc_md.norm_id(self.A)
+        self.repair_landed()
+        self.verdict(unit, stepped.REJECT, by="ra")
+        rc, out, err = self.step("ra")
+        self.assertEqual(1, rc, out + err)
+        self.assertNotIn(unit, run_state.read(self.root)["batch"], "not carried, so no subject")
+        carrier = f"qa-seat-{unit}-ra (qa)"
+        rc, out, err = self.run_sprint("batch", "add", unit, "--reason", "one more repair")
+        self.assertEqual(0, rc, out + err)
+
+        rc, out, err = self.run_sprint("lane", "brief", "--repair", "--units", unit)
+        self.assertEqual(0, rc, out + err)
+        self.assertIn("It took round 2, so the review of this repair is round 3.", out)
+        self.assertRegex(out, rf"carried at the review cap as BG\d+ on the REJECT of {re.escape(carrier)}")
+
+        self.builder("a3", unit, "A = 4\n")
+        rc, out, err = self.step("a3")
+        self.assertEqual(0, rc, out + err)
+        self.assertIn("round 3", out)
+        prompt = Path(self.last(out))
+        self.assertEqual(f"{key}-review-r3.txt", prompt.name)
+        self.assertIn(f"on the REJECT of {carrier}", prompt.read_text(encoding="utf-8"))
+
+        before = self.rows(unit)
+        for verdict, reviewer in (("APPROVE", "qa-seat-other"), ("REJECT", carrier)):
+            with self.subTest(verdict=verdict, reviewer=reviewer):
+                done = self._ledger(verdict, reviewer)
+                self.assertNotEqual(0, done.returncode, done.stdout)
+                self.assertIn("at the cap of 2", done.stderr)
+                self.assertEqual(before, self.rows(unit))
+        # positive control: the same REJECT under an accepted ruling is taken
+        stepped.walk._write(self.root, "sdlc-studio/decisions.md",  # noqa: SLF001
+                            DECISIONS.replace("US0001", unit))
+        done = self._ledger("REJECT", carrier, "--ruling", "D0001")
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        self.assertEqual(3, critic.rounds_spent(critic.delivery_rounds(self.root, unit)))
 
 
 class CarryFailedCoverageTests(unittest.TestCase):

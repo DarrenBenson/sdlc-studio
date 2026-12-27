@@ -1,0 +1,6 @@
+UNIT: US1383
+BRIEF: 79f2451c91c0-bd3cd5be
+VERDICT: APPROVE
+ISSUES: [gap] no test pins that drive's paperwork closes only what the unit finishes: removing the `chain` test from `close_derived` leaves the three DerivedCloseTests green (reconcile.py:3869)
+BLOCKING: none
+RULINGS: Executed: a story closed but unstaged, and a child missing from the index, each keep the epic and request open under settle and are named. Two units of one epic, moved together and committed in turn, close it only with the second commit. A refused paperwork commit leaves a resume command that carries the epic and request, with no drift after it. A finished story outside the batch goes into the same commit as the close it feeds. The mutant that ignores held paths goes red

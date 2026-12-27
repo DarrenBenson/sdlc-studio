@@ -1,0 +1,61 @@
+{
+  "unit": "US1383",
+  "digest": "ced44ecc61d8facb at f89b71028ee4",
+  "report": "sdlc-studio/.local/lane/US1383-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "paperwork derives nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "    derived = _derived_closes(root, unit)\n",
+      "new": "    derived = \"\"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_paperwork_light_rereview.py::DerivedCloseTests::test_the_epic_and_the_request_close_in_the_same_commit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no second pass for the request",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "            progressed = True\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_paperwork_light_rereview.py::DerivedCloseTests::test_the_epic_and_the_request_close_in_the_same_commit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "another unit's edits held back from nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "    closed, left = reconcile.close_derived(root, held, root, after=unit)",
+      "new": "    closed, left = reconcile.close_derived(root, set(), root, after=unit)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_paperwork_light_rereview.py::DerivedCloseTests::test_another_units_uncommitted_move_feeds_no_close",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a refused close not named",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "                refused.append((d[\"id\"], (str(exc).strip() or type(exc).__name__)\n                                .splitlines()[0]))\n                continue",
+      "new": "                continue",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_paperwork_light_rereview.py::DerivedCloseTests::test_a_close_the_gates_refuse_is_named_and_left",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "requests derived in an unenforced project",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "        if sdlc_md.two_backlog_enforced(root):\n            found +=",
+      "new": "        if True:\n            found +=",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::SettleRequestCloseTests::test_a_project_that_closes_requests_by_assertion_keeps_its_request_open",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "settle and drive derive no request",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "                      for d in derivable_request_drift(root, explain=False)]",
+      "new": "                      for d in []]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_paperwork_light_rereview.py::DerivedCloseTests::test_the_epic_and_the_request_close_in_the_same_commit",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

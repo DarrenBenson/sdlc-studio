@@ -1,0 +1,52 @@
+{
+  "unit": "US1384",
+  "digest": "3a9bb58674af4e3b at f89b71028ee4",
+  "report": "sdlc-studio/.local/lane/US1384-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "nothing marked",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    _mark_manual(root, unit, verdict, reviewer, rnd, fp)\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_accept.py::ManualCriteriaTests::test_manual_criteria_are_marked_from_the_recorded_approval",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "executable criteria marked too",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "if b.verified_state is None and b.verifier and verify_ac._is_manual(b.verifier)]",
+      "new": "if b.verified_state is None and b.verifier]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_accept.py::ManualCriteriaTests::test_an_executable_criterion_with_no_marker_is_never_marked",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a recorded no overwritten",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "if b.verified_state is None and b.verifier and",
+      "new": "if b.verifier and",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_accept.py::ManualCriteriaTests::test_a_recorded_verdict_on_a_manual_criterion_is_left_as_written",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "self-check not asked",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    older = critic.self_check_gap(root, unit)\n",
+      "new": "    older = None\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_accept.py::ManualCriteriaTests::test_an_approval_of_an_older_diff_marks_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "commits after the brief not asked",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        if cut and _closing_commits(root, unit, cut)[0]:",
+      "new": "        if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_accept.py::ManualCriteriaTests::test_a_commit_of_the_unit_after_the_brief_marks_nothing",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

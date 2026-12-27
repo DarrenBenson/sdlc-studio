@@ -1,6 +1,6 @@
 #!/bin/bash
 # Install SDLC Studio - a standard Agent Skill (SKILL.md) - into one or more
-# coding agents (Claude Code, Codex, Gemini CLI, opencode, GitHub Copilot).
+# coding agents (Claude Code, Codex, Gemini CLI, GitHub Copilot, Grok Build, opencode).
 # Usage: curl -fsSL https://raw.githubusercontent.com/DarrenBenson/sdlc-studio/main/install.sh | bash
 
 set -e

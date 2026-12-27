@@ -247,8 +247,9 @@ class UnreadableRunTests(unittest.TestCase):
                             if rc:
                                 refused.add(name)
                                 self.assertEqual(2, rc)
-                                self.assertIn(f"the run state at {state} holds a `{name}` of the "
-                                              f"wrong type", err.getvalue())
+                                self.assertRegex(err.getvalue(), re.escape(
+                                    f"the run state at {state} holds a `{name}")
+                                    + r"(\.[^`]+)?` of the wrong type")
                                 self.assertEqual(held, state.read_text(encoding="utf-8"))
                                 self.assertFalse(ledger.exists())
             self.assertLessEqual({"batch", "batch_changes", "review_base_out_of_batch"}, refused)
@@ -331,6 +332,139 @@ class UnreadableRunTests(unittest.TestCase):
                               f"`{name}` of the wrong type", r.stderr)
                 self.assertEqual([units[0]],
                                  [row["unit"] for row in critic.read_verdicts(root)])
+
+
+def _paths(value, at=()):
+    """The path to every value nested in `value`."""
+    items = value.items() if isinstance(value, dict) else (
+        enumerate(value) if isinstance(value, list) else ())
+    for key, held in items:
+        yield (*at, key)
+        yield from _paths(held, (*at, key))
+
+
+def _files(root: Path) -> dict:
+    return {p: p.read_bytes() for p in root.rglob("*")
+            if p.is_file() and p.suffix != ".lock" and ".git" not in p.parts}
+
+
+def _put_back(root: Path, held: dict) -> None:
+    for p in _files(root).keys() - held.keys():
+        p.unlink()
+    for p, body in held.items():
+        if not p.exists() or p.read_bytes() != body:
+            p.write_bytes(body)
+
+
+def _record_here(root: Path, verdict: str, *extra: str) -> tuple:
+    """`record` in this process: (exit, stderr); a traceback is an exception here."""
+    argv = ["record", "--unit", UNIT, "--verdict", verdict, "--reviewer", "r (qa)",
+            "--author", "b (engineering)", "--issues",
+            "[new] broken (src/widget.py:1)" if verdict == "REJECT" else "none",
+            *extra, "--root", str(root)]
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+        return critic.main(argv), err.getvalue()
+
+
+class NestedRunFieldTests(unittest.TestCase):
+    """BG2247. Every value nested in the run state, in each other type, on each route of
+    `record`: refused with nothing changed, or recorded as over the undamaged file."""
+
+    def test_every_nested_value_of_another_type_is_refused_whole_or_passed_over(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _project(root)
+            state = _open_run(root, [UNIT])
+            held = json.loads(state.read_text(encoding="utf-8"))
+            held["plan_snapshot"] = {
+                "units": {"US0009": {"planned_points": 2}},
+                "rates": {"tokens_per_point": {"value": 1000}, "usd_per_million": {"value": 4.0}}}
+            held["batch_changes"] = [{"action": "add", "id": "US0009", "reason": "why"}]
+            held["unit_actuals"] = {UNIT: {"started_at": "2026-12-24T00:00:00Z"}}
+            held["review_base"] = {"US0009": 0}
+            held["review_base_out_of_batch"] = {"US0009": 0}
+            state.write_text(json.dumps(held), encoding="utf-8")
+            ledger = critic.verdicts_path(root)
+            routes = {"first": _files(root)}
+            _record_here(root, "REJECT")
+            routes["after a REJECT"] = _files(root)
+            _record_here(root, "REJECT")
+            routes["carried"] = _files(root)
+            self.assertEqual([], json.loads(state.read_text(encoding="utf-8"))["batch"])
+            _put_back(root, routes["first"])
+            state.write_text(json.dumps({**held, "batch": []}), encoding="utf-8")
+            routes["dropped"] = _files(root)
+            for route, verdict in (("first", "APPROVE"), ("first", "REJECT"),
+                                   ("after a REJECT", "REJECT"), ("after a REJECT", "APPROVE"),
+                                   ("carried", "APPROVE"), ("dropped", "REJECT")):
+                self._sweep(root, state, ledger, routes[route], verdict, route)
+
+    def _sweep(self, root, state, ledger, stage, verdict, route) -> None:
+        _put_back(root, stage)
+        base = json.loads(state.read_text(encoding="utf-8"))
+        rc, err = _record_here(root, verdict)
+        self.assertEqual(0, rc, f"control {route} {verdict}: {err}")
+        control = (ledger.read_bytes(), json.loads(state.read_text(encoding="utf-8"))["batch"])
+        for path in _paths(base):
+            for odd in (5, "x", ["x"], {"x": 1}, True):
+                _put_back(root, stage)
+                wrong = json.loads(json.dumps(base))
+                at = wrong
+                for key in path[:-1]:
+                    at = at[key]
+                was = at[path[-1]]
+                if type(odd) is type(was) or (isinstance(was, float) and type(odd) is int):
+                    continue
+                at[path[-1]] = odd
+                state.write_text(json.dumps(wrong), encoding="utf-8")
+                before = _files(root)
+                with self.subTest(route=route, verdict=verdict, path=path, odd=odd):
+                    rc, err = _record_here(root, verdict)
+                    if rc:
+                        self.assertEqual(2, rc, err)
+                        self.assertIn("holds a `", err)
+                        self.assertEqual(before, _files(root))
+                        self.assertEqual(2, _record_here(root, verdict, "--dry-run")[0])
+                    else:
+                        self.assertEqual(control, (ledger.read_bytes(), json.loads(
+                            state.read_text(encoding="utf-8"))["batch"]))
+
+    def test_the_values_a_record_decides_on_are_refused_by_name(self) -> None:
+        """The two the round's reviewer drove, a null entry and a start time. Control: the
+        repaired file."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _project(root)
+            state = _open_run(root, [UNIT])
+            self.assertEqual(0, _record_here(root, "REJECT")[0])
+            one = _files(root)
+            held = json.loads(state.read_text(encoding="utf-8"))
+            self.assertEqual(0, _record_here(root, "REJECT")[0])
+            carried = json.loads(state.read_text(encoding="utf-8"))
+            past = _files(root)
+            for stage, good, verdict, field, key, odd, named in (
+                    (one, held, "REJECT", "review_base", UNIT, "x", f"review_base.{UNIT}"),
+                    (one, held, "REJECT", "review_base", UNIT, None, f"review_base.{UNIT}"),
+                    (one, held, "REJECT", "unit_actuals", UNIT, {"started_at": 5},
+                     f"unit_actuals.{UNIT}.started_at"),
+                    (past, carried, "APPROVE", "plan_snapshot", "rates",
+                     {"tokens_per_point": 5}, "plan_snapshot.rates.tokens_per_point"),
+                    (past, carried, "APPROVE", "plan_snapshot", "rates",
+                     {"tokens_per_point": {"value": "x"}},
+                     "plan_snapshot.rates.tokens_per_point.value")):
+                with self.subTest(named=named, odd=odd):
+                    _put_back(root, stage)
+                    state.write_text(json.dumps(
+                        {**good, field: {**good.get(field, {}), key: odd}}), encoding="utf-8")
+                    before = _files(root)
+                    for extra in ((), ("--dry-run",)):
+                        rc, err = _record_here(root, verdict, *extra)
+                        self.assertEqual(2, rc, err)
+                        self.assertIn(f"holds a `{named}` of the wrong type", err)
+                    self.assertEqual(before, _files(root))
+                    state.write_text(json.dumps(good), encoding="utf-8")
+                    self.assertEqual(0, _record_here(root, verdict)[0])
 
 
 class BriefVerdictPathTests(unittest.TestCase):

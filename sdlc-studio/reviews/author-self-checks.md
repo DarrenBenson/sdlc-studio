@@ -1744,3 +1744,13 @@
 | BG2236 | engineering | 2026-12-27 | TRUE 13, FALSE 0, UNVERIFIABLE 0 | killed 22, survived 0 | eccafa890735008a at 3807c6a8c6a6 |
 | US1390 | engineering | 2026-12-27 | TRUE 5, FALSE 0, UNVERIFIABLE 0 | killed 5, survived 0 | becf1e167e6afbb9 at 3807c6a8c6a6 |
 | US1385 | engineering | 2026-12-27 | TRUE 5, FALSE 0, UNVERIFIABLE 0 | killed 5, survived 0 | 917d1cd11ae11ff0 at 3807c6a8c6a6 |
+| US1255 | engineering | 2026-12-27 | TRUE 8, FALSE 0, UNVERIFIABLE 0 | killed 12, survived 0 | f87a1e40a1caecaf at f89b71028ee4 |
+| US1400 | engineering | 2026-12-27 | TRUE 10, FALSE 0, UNVERIFIABLE 0 | killed 14, survived 0 | 8d01c7c3dd408cc0 at f89b71028ee4 |
+| US1388 | engineering | 2026-12-27 | TRUE 2, FALSE 0, UNVERIFIABLE 0 | killed 3, survived 0 | c9254a52dbdb5d80 at f89b71028ee4 |
+| US1379 | engineering | 2026-12-27 | TRUE 5, FALSE 0, UNVERIFIABLE 0 | killed 4, survived 0 | feb6d9d7baf13383 at f89b71028ee4 |
+| US1387 | engineering | 2026-12-27 | TRUE 3, FALSE 0, UNVERIFIABLE 0 | killed 3, survived 0 | 7dfb6d89a92ab091 at f89b71028ee4 |
+| US1384 | engineering | 2026-12-27 | TRUE 3, FALSE 0, UNVERIFIABLE 0 | killed 5, survived 0 | 3a9bb58674af4e3b at f89b71028ee4 |
+| US1416 | engineering | 2026-12-27 | TRUE 3, FALSE 0, UNVERIFIABLE 0 | killed 3, survived 0 | 1b51d0ac0d5dc71a at f89b71028ee4 |
+| US1383 | engineering | 2026-12-27 | TRUE 4, FALSE 0, UNVERIFIABLE 0 | killed 6, survived 0 | ced44ecc61d8facb at f89b71028ee4 |
+| US1381 | engineering | 2026-12-27 | TRUE 6, FALSE 0, UNVERIFIABLE 0 | killed 6, survived 0 | 34fb9062261a9ada at f89b71028ee4 |
+| BG2247 | engineering | 2026-12-27 | TRUE 8, FALSE 0, UNVERIFIABLE 0 | killed 9, survived 0 | 233d55dff0c480ad at f89b71028ee4 |

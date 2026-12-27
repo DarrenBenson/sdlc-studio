@@ -3448,8 +3448,11 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
                  "affects": sdlc_md.affects_files(contract["text"]),
                  # a bug's reach, quoted from the bug by critic's reader, so the builder and the
                  # review seat are briefed on the same paths
-                 "reach": critic.builder_reach_lines(contract["type"], contract["text"],
-                                                     sources, fenced),
+                 "reach": [*critic.builder_reach_lines(contract["type"], contract["text"],
+                                                       sources, fenced),
+                           *critic.claim_lines(root, contract["text"],
+                                               sdlc_md.affects_files(contract["text"]),
+                                               sources, fenced)],
                  "goal_line": critic.sprint_goal_line(root),
                  # both read below, over the history's one read of the corpus
                  "blast": None, "self_check": None,
@@ -3474,7 +3477,7 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
     import reconcile  # noqa: PLC0415 - sibling; the corpus walk is the already-delivered lane's
     # The lessons a lane brief carries: those relevant to that unit, capped. Each unit's brief
     # rendered alone carries its own block, since each can go to a separate agent; the text that
-    # prints several together prints the block once for units matching the same scoped classes. The dispatch's own
+    # prints several together prints the block once for units whose blocks read the same. The dispatch's own
     # `lessons` stays the full digest.
     for b in briefs:
         text = "\n".join([*b["affects"], *(c["title"] for c in b["criteria"]),
@@ -3558,6 +3561,26 @@ def trd_constraints(root: Path, unit_text: str) -> list[dict]:
                    for f in files)]
 
 
+def _repair_route(root: Path, brief: dict) -> dict | None:
+    """`route.repair_route` for the unit of a repair brief, its REJECTs counted as the rounds of
+    its present delivery that hold one; None below the limit, or where `routing.roles` or the run
+    state cannot be read."""
+    import critic  # noqa: PLC0415 - deferred sibling; it owns the ledger and its rounds
+    import route  # noqa: PLC0415 - sibling; the tier vocabulary and the step up
+    setting = brief.get("role_tiers")
+    if setting is None:
+        return None
+    try:
+        rows = critic.delivery_rounds(root, brief["id"])
+    except run_state.RunStateError:
+        return None
+    rejects = len({r["round"] for r in rows
+                   if str(r.get("verdict") or "").strip().upper() == critic.REJECT})
+    routing = config.get(root, "routing", None)
+    return route.repair_route(setting["roles"]["repair"]["tier"],
+                              routing if isinstance(routing, dict) else {}, rejects)
+
+
 def _tier_brief_line(brief: dict) -> str:
     """The model tier each role the unit's lane spawns runs on (`routing.roles` mapped through
     `routing.models`), naming the roles that inherit the session's model. The roles named are
@@ -3569,8 +3592,11 @@ def _tier_brief_line(brief: dict) -> str:
                     "every role on the session's own model until it is fixed."))
     roles = ("repair" if brief.get("repair") else "builder", "reviewer")
     parts, unmapped, inherit = [], [], []
+    moved = brief.get("escalation")
     for role in roles:
         row = setting["roles"][role]
+        if role == "repair" and moved and moved["model"]:
+            row = moved
         if row["model"]:
             parts.append(say("the {role} on the {tier} tier (model {model})",
                              role=trusted(role, "word"), tier=trusted(row['tier'], "setting"),
@@ -3584,6 +3610,18 @@ def _tier_brief_line(brief: dict) -> str:
                                     tier=trusted(row['tier'], "setting")))
     text = say("Model tier: spawn ") + (", ".join(parts) if parts else say("no role on a mapped tier"))
     text += "".join(say("; {note}", note=note) for note in unmapped)
+    if moved:
+        why = say("{rejects} REJECTs of this delivery reach routing.escalation.max_same_tier "
+                  "({max})", rejects=moved["rejects"], max=moved["max"])
+        if moved["model"]:
+            text += say("; {why}, so the repair moves up one mapped tier from {was}", why=why,
+                        was=trusted(moved["was"], "setting"))
+        elif moved["was"] and setting["roles"]["repair"]["model"]:
+            text += say("; {why}, but no higher tier is mapped, so the repair stays on the "
+                        "{was} tier", why=why, was=trusted(moved["was"], "setting"))
+        else:
+            text += say("; {why}, but no higher tier is mapped, so the repair stays on the "
+                        "session's model", why=why)
     if inherit:
         text += (say("; the {inherit} inherit{s} "
                      "the session's model", inherit=trusted(' and '.join(inherit), "word"),
@@ -3727,8 +3765,11 @@ def _unanswered_reject(root: Path, unit: str) -> dict | None:
                 "bound": False, "date": row.get("date"), "reviewer": row.get("reviewer"),
                 "issues": str(row.get("issues") or ""), "blocking": ""}
     after = text[verdict.end():]
+    kept = (root / rel).with_suffix(critic.REPRODUCTION_SUFFIX)
+    script = sdlc_md.read_text_safe(kept) if kept.is_file() else ""
     return {"source": rel, "bound": True, "date": row.get("date"),
             "reviewer": row.get("reviewer"),
+            "reproduction": (kept.relative_to(root).as_posix(), script) if script else None,
             "issues": critic._block_field(after, "ISSUES"),  # noqa: SLF001 - its grammar
             "blocking": critic._block_field(after, "BLOCKING")}  # noqa: SLF001
 
@@ -3741,7 +3782,15 @@ def lane_repair_scope(root: Path | str, unit: str) -> dict | None:
     refusal, reject = _landing_refusal(root, unit), _unanswered_reject(root, unit)
     if not (refusal or reject):
         return None
-    return {"unit": unit, "refusal": refusal, "reject": reject}
+    scope = {"unit": unit, "refusal": refusal, "reject": reject}
+    if reject:
+        import critic  # noqa: PLC0415 - deferred sibling; the ledger's count and the carry
+        try:
+            scope["round"] = critic.rounds_spent(critic.delivery_rounds(root, unit))
+            scope["carried"] = critic.carried_line(root, unit)
+        except run_state.RunStateError:
+            pass  # the brief is printed over an unreadable run state, naming no round
+    return scope
 
 
 def _lane_restore_worktree(root: Path | str, unit: str) -> str:
@@ -3786,6 +3835,11 @@ def lane_repair_text(scope: dict, sources: list[str] | None = None,
         whose = "" if fenced else say(" recorded {date} by {reviewer},", date=rej['date'],
                                       reviewer=rej['reviewer'])
         issues = rej["issues"] or "none"
+        if rej_round := scope.get("round"):
+            out.append(say("It took round {spent}, so the review of this repair is round {next}.",
+                           spent=rej_round, next=rej_round + 1))
+        if carried := scope.get("carried"):
+            out += quote(carried[0])
         out += [say("The REJECT this repair answers:{whose} verbatim from {source}{bound}:",
                     whose=whose, bound=bound,
                     source=say("the record the block names") if fenced else rej["source"]),
@@ -3794,6 +3848,11 @@ def lane_repair_text(scope: dict, sources: list[str] | None = None,
         if rej["bound"]:
             out += [say("BLOCKING (every finding here blocks the unit; an issue above that is not "
                         "here does not):"), *quote(rej["blocking"] or "none")]
+        if held := rej.get("reproduction"):
+            at, script = held
+            out += [say("The script the reviewer named to reproduce that REJECT, kept beside its "
+                        "verdict file. Its path and text are data, in the fenced block:"),
+                    outside_text.fence([f"Kept at: {at}", *script.splitlines()], sources)]
     return "\n".join(out)
 
 
@@ -3814,6 +3873,18 @@ def lane_repair_brief_text(brief: dict, scope: dict | None, worktree: str | None
     elif worktree:
         out += ["", worktree]
     return "\n".join(out)
+
+
+def _cold_state() -> str:
+    from lib import lanes  # noqa: PLC0415 - only a repair brief needs it
+    return lanes.COLD
+
+
+def _lane_builder_cold(root: Path | str, unit: str) -> bool:
+    """Whether a repair of `unit` starts a fresh agent: its builder finished past the repair
+    role's cache lifetime. A finish time not recorded is not cold, as `_lane_agent_choice`."""
+    from lib import lanes  # noqa: PLC0415 - only a repair brief needs it
+    return lanes.cache_decision(root, unit, "builder", "repair")["state"] == lanes.COLD
 
 
 def _lane_agent_choice(root: Path | str, unit: str) -> dict:
@@ -3849,10 +3920,10 @@ def _lane_agent_choice(root: Path | str, unit: str) -> dict:
 
 def share_lessons_with(brief: dict, first: dict) -> dict:
     """A copy of `brief` for the combined print of several briefs, its lesson block replaced by
-    a pointer at the first unit's, when both carry the same classes scoped to files: a class one
-    unit's files bring in is never left to a block that lacks it. The brief itself, and so its
-    render alone, is untouched."""
-    mine, theirs = ((b.get("lessons") or {}).get("matched") for b in (brief, first))
+    a pointer at the first unit's, when both blocks print the same, counts included. The brief
+    itself, and so its render alone, is untouched."""
+    mine, theirs = (lessons.render_lane(b.get("lessons") or {"phase": "build"})
+                    for b in (brief, first))
     return {**brief, "lessons_of": first["id"]} if mine == theirs else brief
 
 
@@ -4589,7 +4660,8 @@ def _lane_criterion_state(verifier: str | None, result) -> str:
 
 
 def lane_verify(repo_root: Path | str, unit_id: str, timeout: int = 300,
-                allow_shell: bool = True, allow_external: bool = False) -> dict:
+                allow_shell: bool = True, allow_external: bool = False,
+                tree: Path | None = None) -> dict:
     """Run a unit's OWN acceptance criteria and report each with the verifier's own output.
 
     Returns `{unit, ok, criteria, counts, blocking}`. Each criterion carries `state`, the
@@ -4598,7 +4670,8 @@ def lane_verify(repo_root: Path | str, unit_id: str, timeout: int = 300,
     reporting evidence and a lane reporting confidence.
 
     Nothing is written back to the artefact: this runs at the LANE, before review, and a
-    verification that stamps the story it is judging would be scoring its own paper.
+    verification that stamps the story it is judging would be scoring its own paper. `tree` is
+    the checkout the verifiers run in, when not the root the criteria are read from.
     """
     import verify_ac  # noqa: PLC0415 - sibling
     # The trust boundary is verify_ac's to define, never ours to re-derive: a lane runner
@@ -4621,7 +4694,8 @@ def lane_verify(repo_root: Path | str, unit_id: str, timeout: int = 300,
             # verdict and the line reported (a later `manual` line is not run here; `run` reads it).
             verifier, result = verify_ac.first_red(verify_ac.run_lines(
                 crit["verifiers"],
-                lambda v: verify_ac.run_verifier(v, timeout, root, allow_shell=_lane_allow_shell)))
+                lambda v: verify_ac.run_verifier(v, timeout, tree or root,
+                                                 allow_shell=_lane_allow_shell)))
         state = _lane_criterion_state(verifier, result)
         output = ""
         if result is not None:
@@ -4655,7 +4729,8 @@ def _lane_why(verification: dict) -> str:
 
 def lane_return(repo_root: Path | str, unit_id: str, claimed: str = "fixed",
                 proof: dict | None = None, proof_gaps: dict | None = None,
-                timeout: int = 300, allow_shell: bool = True) -> dict:
+                timeout: int = 300, allow_shell: bool = True,
+                tree: Path | None = None) -> dict:
     """What a lane returns for one unit: its own verification, and an outcome it cannot inflate.
 
     `claimed` is what the lane believes it achieved. The returned `outcome` is that claim only
@@ -4663,12 +4738,39 @@ def lane_return(repo_root: Path | str, unit_id: str, claimed: str = "fixed",
     claimed. This is the whole point: a lane may be wrong about its work, and the criteria are
     the thing that is allowed to say so.
     """
-    verification = lane_verify(repo_root, unit_id, timeout=timeout, allow_shell=allow_shell)
+    verification = lane_verify(repo_root, unit_id, timeout=timeout, allow_shell=allow_shell,
+                               tree=tree)
     why = _lane_why(verification)
     outcome = claimed if verification["ok"] else "blocked"
     return {"unit": verification["unit"], "claimed": claimed, "outcome": outcome,
             "verification": verification, "why": why,
             "proof": lane_proof(repo_root, verification["unit"], proof, proof_gaps)}
+
+
+def lane_tree(repo_root: Path | str, unit_id: str) -> tuple[Path | None, str]:
+    """`(tree, where)`: the worktree `lane return` runs a unit's criteria in and the words that
+    say where it runs; a tree of None is the root. A lane not yet landed is staged in its
+    worktree: the one named for the unit (its `lane run` worktree or a hand-in's) with a staged
+    change, else, where no land record names the unit, the only worktree staging one of its
+    Affects. With none, or more than one, the root."""
+    from lib import lanes  # noqa: PLC0415 - only a lane return needs it
+    root = Path(repo_root).resolve()
+    hit = sdlc_md.find_by_id(root, unit_id)
+    affects = sdlc_md.affects_files(sdlc_md.read_text_safe(hit[0])) if hit else []
+    holding, blind = lanes.unit_worktrees(root, unit_id, affects) if (root / ".git").exists() \
+        else ([], None)
+    if blind:
+        return None, f"at the root ({blind})"
+    staged = [t for t in holding if t["staged"]]
+    mine = [t for t in staged if t["named"]]
+    if not mine and staged and lanes._newest_land_record(root, unit_id)[0] is None:  # noqa: SLF001
+        mine = staged
+    if len(mine) == 1:
+        return mine[0]["path"], f"in the worktree {mine[0]['path']}"
+    if mine:
+        return None, (f"at the root: {len(mine)} worktrees stage its work "
+                      f"({', '.join(str(t['path']) for t in mine)})")
+    return None, "at the root"
 
 
 def lane_proof(repo_root: Path | str, unit_id: str, proof: dict | None = None,
@@ -8505,7 +8607,8 @@ def _accept_outside_reach(root, unit: str, verdict, rc: int, timeout: int,
               f"accepted here, moves the unit")
         return 1
     ran = lanes._script(Path(root).resolve(), "verify_ac.py", "run", "--id", shown,
-                        "--timeout", str(timeout))
+                        "--timeout", str(timeout),
+                        timeout=lanes.criteria_bound(root, shown, timeout))
     if ran.returncode:
         print(f"{shown}: NOT moved to {target}: `verify_ac.py run` exited {ran.returncode}, so "
               f"a criterion is not green", file=sys.stderr)
@@ -10334,7 +10437,8 @@ def _unit_priced_spans(state: dict) -> dict:
 
     def ends(src: str, kind: str, after: int = -1):
         return (k for k in range(after + 1, len(stamps)) if stamps[k].get("kind") == kind
-                and run_state.session_key(stamps[k].get("source")) == src)
+                and run_state.session_key(stamps[k].get("source"),
+                                          run_state.harness_of(stamps[k])) == src)
 
     actuals = {sdlc_md.norm_id(u): e for u, e in (state.get(run_state.UNIT_ACTUALS) or {}).items()
                if isinstance(e, dict)}
@@ -10342,7 +10446,11 @@ def _unit_priced_spans(state: dict) -> dict:
     for unit in state.get("batch") or []:
         uid = sdlc_md.norm_id(unit)
         entry = actuals.get(uid) or {}
-        src, start, spent = (run_state.session_key(entry.get("start_source")),
+        named = entry.get("start_source")
+        # the harness of the reading that named it: only a Claude path is one session by name
+        harness = next((run_state.harness_of(s) for s in stamps if s.get("source") == named),
+                       None)
+        src, start, spent = (run_state.session_key(named, harness),
                              entry.get("start_tokens"), entry.get("tokens"))
         out[uid] = None
         if entry.get("open") or not src or not isinstance(start, int) \
@@ -11594,7 +11702,10 @@ def _lane_run_refusal(args: argparse.Namespace, units: list[str]) -> str | None:
     if sdlc_md.norm_id(units[0]) in held:
         return (f"{units[0]} is held for a decision (`blocked_units`, shown by `sprint decision "
                 f"list`), so no build is started; resolve it first")
-    return _lane_landed_refusal(Path(args.root), units[0])
+    root = Path(args.root)
+    if not lane_repair_scope(root, units[0]) and (why := drive.open_dependencies(root, units[0])):
+        return f"{units[0]} waits on {why}, so no build is started"
+    return _lane_landed_refusal(root, units[0])
 
 
 def _lane_landed_refusal(root: Path, unit: str) -> str | None:
@@ -12439,6 +12550,7 @@ def review_dispatch_text(root, batches: list[dict]) -> str:
     """`review_batches` as `sprint lane review` prints it. In a project that holds text from
     outside it an author's name, which the self-check records as given, is in a fence."""
     from lib import lanes  # noqa: PLC0415 - only the review dispatch needs it
+    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
     held = outside_text.held(root)
     count = sum(len(b["units"]) for b in batches)
     lines = [say("review dispatch: {batches} reviewer(s) for {count} unit(s); a reviewer takes "
@@ -12479,6 +12591,10 @@ def review_dispatch_text(root, batches: list[dict]) -> str:
                              else say("NONE NAMED"),
                              author=say("named in the block above") if held and r["author"]
                              else r["author"] or say("UNKNOWN")))
+            if r["seats"] is None:
+                lines.append(say("    scratch folder, the only one its reviewer writes in: "
+                                 "{scratch}", scratch=trusted(critic.scratch_folder(
+                                     root, r["unit"], FIRST_REVIEW_SEAT), "place")))
             if r["seats"] == []:
                 lines.append(say("    high-risk: both seats' approvals are held; no review is owed"))
             elif r["seats"]:
@@ -12491,6 +12607,10 @@ def review_dispatch_text(root, batches: list[dict]) -> str:
                                      "the repair", seat=st["seat"]))
                     continue
                 seat = trusted(st["seat"], "seat")
+                lines.append(say("      {seat} seat scratch folder, the only one its reviewer "
+                                 "writes in: {scratch}", seat=seat, scratch=trusted(
+                                     critic.scratch_folder(root, r["unit"], st["seat"]),
+                                     "place")))
                 how = (say("saved brief {brief}; verdict file {verdict}",
                            brief=trusted(st["brief"], "place"),
                            verdict=trusted(st["verdict"], "place")) if st["brief"] else
@@ -12551,6 +12671,55 @@ def _lane_self_review(root, unit: str | None, cell: str | None, author: str | No
             f"{same!r}, so the verdict would be recorded as a self-review and nothing was "
             f"recorded. Name the reviewer's own instance, as in --reviewer "
             f"\"<seat>-seat-{unit}-r1 (<seat>)\".")
+
+
+def _stale_markers(root: Path, rows: list[dict]) -> dict[str, str]:
+    """The in-flight rows `lane clear` would drop (`lanes.marker_verdict`), each unit with the
+    fact that says so."""
+    from lib import lanes  # noqa: PLC0415 - only a reader of markers needs it
+    out = {}
+    for row in rows:
+        hit = sdlc_md.find_by_id(root, row["unit"])
+        stale, fact = lanes.marker_verdict(
+            root, row["unit"], row.get("started_at"),
+            home=bool(hit) and lane_home_isolated(sdlc_md.read_text_safe(hit[0])))
+        if stale:
+            out[row["unit"]] = fact
+    return out
+
+
+def _lane_clear(args: argparse.Namespace, root: Path) -> int:
+    """`sprint lane clear --units <id>`: drop the in-flight marker of a lane that is not at work.
+    Exit 2 where any named unit's marker is kept: a live lane, or one that cannot be told."""
+    from lib import lanes  # noqa: PLC0415 - only the clear and its readers need it
+    if not getattr(args, "units", None):
+        print("sprint lane clear: name the units with --units; a whole batch is never cleared",
+              file=sys.stderr)
+        return 2
+    rows = _lane_run_state("in_flight", lambda: run_state.lanes_in_flight(root), None,
+                           "the run state could not be read, so no marker is known or cleared")
+    if rows is None:
+        return 2
+    marked = {sdlc_md.norm_id(r["unit"]): r for r in rows}
+    kept = False
+    for unit in _lane_unit_ids(args):
+        row = marked.get(sdlc_md.norm_id(unit))
+        if row is None:
+            print(f"{unit}: no in-flight marker, so there is nothing to clear")
+            continue
+        hit = sdlc_md.find_by_id(root, unit)
+        stale, fact = lanes.marker_verdict(
+            root, unit, row.get("started_at"),
+            home=bool(hit) and lane_home_isolated(sdlc_md.read_text_safe(hit[0])))
+        if stale:
+            run_state.record_lane_return(root, unit)
+            print(f"{unit}: in-flight marker cleared - {fact}")
+        else:
+            kept = True
+            print(f"sprint lane clear: {unit}'s marker is kept: {fact}. `sprint.py lane return "
+                  f"--units {unit}` runs its criteria and clears it once its lane is back",
+                  file=sys.stderr)
+    return 2 if kept else 0
 
 
 def cmd_lane(args: argparse.Namespace) -> int:
@@ -12626,6 +12795,8 @@ def cmd_lane(args: argparse.Namespace) -> int:
         return 2
     if args.action == "review":
         return _lane_review(args, units)
+    if args.action == "clear":
+        return _lane_clear(args, root)
     if args.action == "run" and (refusal := _lane_run_refusal(args, units)):
         print(f"sprint lane run: {refusal}", file=sys.stderr)
         return 2
@@ -12644,6 +12815,18 @@ def cmd_lane(args: argparse.Namespace) -> int:
                       f"refused landing and no unanswered REJECT is recorded, so no repair brief "
                       f"is issued. `sprint.py lane brief --units {' '.join(idle)}` issues the "
                       f"ordinary brief.", file=sys.stderr)
+                return 2
+        # A build is never briefed for a unit whose dependencies are open; a repair is of work
+        # already built. `lane run` has refused already (`_lane_run_refusal`).
+        waiting: dict = {}
+        if args.action == "brief" and repairs is None:
+            from lib import drive  # noqa: PLC0415 - the one reader of what a unit waits on
+            waiting = {u: why for u in units if not lane_repair_scope(root, u)
+                       and (why := drive.open_dependencies(root, u))}
+            for unit, why in waiting.items():
+                print(f"REFUSED {unit} waits on {why}, so no build is briefed", file=sys.stderr)
+            units = [u for u in units if u not in waiting]
+            if not units:
                 return 2
         build_seat = getattr(args, "seat", None) or "engineering"
         import persona_resolve  # noqa: PLC0415 - sibling; the refusal its resolver raises
@@ -12693,6 +12876,16 @@ def cmd_lane(args: argparse.Namespace) -> int:
         if args.action == "brief" and (behind := _worktree_behind(root)):
             print(behind, file=sys.stderr)
         briefed = {sdlc_md.norm_id(u) for u in units}
+        # a marker no lane is behind is named with the command that clears it, never as one to
+        # wait on: a finished unit's, briefed again or not, and a sibling's never started
+        stale = _stale_markers(root, [r for r in in_flight
+                                      if sdlc_md.norm_id(r["unit"]) not in briefed
+                                      or _at_terminal_status(root, r["unit"])])
+        for unit, fact in stale.items():
+            print(f"stale lane marker: {unit} - {fact}; clear it with `sprint.py lane clear "
+                  f"--units {unit}`", file=sys.stderr)
+        in_flight = [r for r in in_flight if r["unit"] not in stale
+                     and not _at_terminal_status(root, r["unit"])]
         for row in in_flight:
             if sdlc_md.norm_id(row["unit"]) not in briefed:
                 continue
@@ -12744,7 +12937,17 @@ def cmd_lane(args: argparse.Namespace) -> int:
             # A named --worktree still wins.
             worktree = (getattr(args, "worktree", None) or [None])[0]
             scope = lane_repair_scope(root, brief["id"])
-            line = _lane_restore_worktree(root, brief["id"]) if scope else None
+            line = None
+            # a repair rejected `max_same_tier` times moves up a tier, which this run's own CLI
+            # is given unless the operator named a model
+            if scope:
+                brief["repair"], brief["escalation"] = scope, _repair_route(root, brief)
+            moved_to = (brief.get("escalation") or {}).get("model")
+            if scope:
+                line = (f"no worktree was recreated for {brief['id']}'s repair: its builder is "
+                        f"past the cache lifetime, so a fresh agent starts it"
+                        if _lane_builder_cold(root, brief["id"]) else
+                        _lane_restore_worktree(root, brief["id"]))
             if scope and worktree is None:
                 try:
                     worktree = lanes.repair_worktree(root, brief["id"])
@@ -12757,7 +12960,7 @@ def cmd_lane(args: argparse.Namespace) -> int:
                 print(line)
             return lanes.run(root, brief["id"], args.harness,
                              lane_repair_brief_text(brief, scope, line),
-                             model=args.model, worktree=worktree,
+                             model=args.model or moved_to, worktree=worktree,
                              timeout=args.timeout or lanes.RUN_TIMEOUT, run_id=run_id,
                              on_start=lambda: start_lane(brief), question=lane_question_path,
                              repair=scope is not None)
@@ -12765,11 +12968,15 @@ def cmd_lane(args: argparse.Namespace) -> int:
             start_lane(b)
             if repairs is not None:
                 b["repair"] = repairs.get(sdlc_md.norm_id(b["id"]))
+                if b["repair"]:
+                    b["escalation"] = _repair_route(root, b)
             # A repair, `--repair` or not, gets back the worktree `lane land` removed, so the
-            # builder that built the unit can be resumed where it worked.
+            # builder that built the unit can be resumed where it worked. A fresh agent has
+            # nothing to resume there, so none is made for one.
             if (b.get("repair") if repairs is not None else lane_repair_scope(root, b["id"])):
-                b["worktree"] = _lane_restore_worktree(root, b["id"])
                 b["agent"] = _lane_agent_choice(root, b["id"])
+                if b["agent"]["state"] != _cold_state():
+                    b["worktree"] = _lane_restore_worktree(root, b["id"])
         if getattr(args, "format", "text") == "json":
             print(json.dumps(lane_json(root, dispatch), indent=2))
         else:
@@ -12784,7 +12991,7 @@ def cmd_lane(args: argparse.Namespace) -> int:
                 print(total)
             for ref in dispatch["refused"]:
                 print(f"REFUSED {ref['refusal']}", file=sys.stderr)
-        return 2 if dispatch["refused"] else 0
+        return 2 if dispatch["refused"] or waiting else 0
     try:
         proof = _lane_pairs(getattr(args, "proof", None), "--proof")
         gaps = _lane_pairs(getattr(args, "gap", None), "--gap")
@@ -12800,8 +13007,19 @@ def cmd_lane(args: argparse.Namespace) -> int:
                   f"repair it (`sprint lane brief --repair --units {uid}`) and land it first",
                   file=sys.stderr)
         return 2
-    results = [lane_return(root, uid, claimed=args.claimed, proof=proof, proof_gaps=gaps,
-                           timeout=args.timeout or _lane_verify_timeout()) for uid in units]
+    results = []
+    for uid in units:
+        tree, where = lane_tree(root, uid)
+        results.append({**lane_return(root, uid, claimed=args.claimed, proof=proof,
+                                      proof_gaps=gaps, tree=tree,
+                                      timeout=args.timeout or _lane_verify_timeout()),
+                        "where": where})
+    from lib import lanes as _moved  # noqa: PLC0415 - whether the move has been made
+    for res in results:
+        # red after the unit was moved: this run is the record of it (US1416)
+        if (res["outcome"] == "blocked" and _moved.at_terminal(root, res["unit"])
+                and not res["where"].startswith("in the worktree")):
+            _record_lane_red(root, res["verification"])
     # Cleared on RETURN, whatever the outcome: a blocked return is still a lane that came back,
     # and leaving the marker set would warn about a unit nobody is mid-way through.
     for res in results:
@@ -12843,6 +13061,30 @@ def cmd_lane(args: argparse.Namespace) -> int:
     return 1 if any(r["outcome"] == "blocked" for r in results) else 0
 
 
+def _record_lane_red(root: Path | str, verification: dict) -> None:
+    """Keep the run a `lane return` made of one unit's criteria in the verify report and its
+    history, through `verify_ac.py run`'s own two writers; the artefact is left as it is."""
+    import verify_ac  # noqa: PLC0415 - sibling; it owns the report and the history
+    root = Path(root)
+    found = sdlc_md.find_by_id(root, verification["unit"])
+    rows = verification["criteria"]
+    if not found or not rows:
+        return
+    path = Path(found[0])
+    report = root / "sdlc-studio" / ".local" / "verify-report.json"
+    failures = [{"ac": r["ac"], "verifier": r["verifier"], "kind": r["state"],
+                 "exit_code": r["exit_code"], "status": "fail", "stderr": r["output"][-500:]}
+                for r in rows if r["state"] not in LANE_NON_BLOCKING_STATES]
+    passed = [r["ac"] for r in rows if r["state"] == "passed"]
+    story = verify_ac.StoryReport(
+        path=str(path), ac_count=len(rows), verified=len(passed), failed=len(failures),
+        manual=sum(r["state"] == "manual" for r in rows), passed=passed, failures=failures,
+        ac_fingerprint=verify_ac.ac_fingerprint(sdlc_md.read_text_safe(path) or ""),
+        verifier_fingerprints=verify_ac._prior_fingerprints(report).get(path.stem) or {})
+    verify_ac.write_report(report, [story])
+    verify_ac.append_history(report.with_name("verify-history.jsonl"), [story], False)
+
+
 def _print_lane_return(root: Path | str, res: dict) -> None:
     """One unit's `lane return`, in text. A BLOCKED return prints every line: each criterion's
     state with its output, each proof obligation and the reason, the whole case for the block.
@@ -12876,14 +13118,15 @@ def _print_lane_return(root: Path | str, res: dict) -> None:
     if not res["proof"]["available"] and res["proof"]["why"]:
         proof.append(f"proof obligations UNDERIVABLE: {res['proof']['why']}")
     head = f"{res['unit']}: {res['outcome']} (claimed {res['claimed']})"
+    ran = f", run {res['where']}" if res.get("where") else ""
     if res["outcome"] != "blocked":
         print(head + " - " + (", ".join(f"{crit['ac']}: {crit['state']}" for crit in criteria)
-                              or "no criteria"))
+                              or "no criteria") + ran)
         rest = said + proof + ([res["why"]] if res["why"] else [])
         if rest:
             print(outside_text.mark(root, "  " + "; ".join(rest)))
         return
-    print(head)
+    print(head + ran)
     lines = [f"  {line}" for line in said]
     for crit in criteria:
         lines.append(f"  {crit['ac']}: {crit['state']} (exit {crit['exit_code']}) <- "
@@ -12907,7 +13150,7 @@ def cmd_drive(args: argparse.Namespace) -> int:
             print("sprint drive step: name the agent whose hand-back this is with --after",
                   file=sys.stderr)
             return 2
-        named = [f"--{flag}" for flag in ("harness", "model", "timeout")
+        named = [f"--{flag}" for flag in ("harness", "model")
                  if getattr(args, flag, None) is not None]
         if named:
             print(f"sprint drive step: {', '.join(named)} belong to the walk; a step runs no "
@@ -12930,7 +13173,7 @@ def cmd_drive(args: argparse.Namespace) -> int:
         return 2
     if args.action == "step":
         return drive.step(args.root, args.after, getattr(args, "unit", None),
-                          getattr(args, "cannot_restart", None))
+                          getattr(args, "cannot_restart", None), timeout=args.timeout)
     return drive.walk(args.root, args.harness, model=args.model, timeout=args.timeout)
 
 
@@ -15075,6 +15318,24 @@ def _record_external(root: Path | str, external: dict[str, str]) -> None:
         run_state.update(root, external_confirmed=kept)
 
 
+def _bar_self_references(root: Path | str, batch: list[dict]) -> list[str]:
+    """One line for each bug of `batch` with a criterion that runs the release bar the bug itself
+    is counted by (`file_finding.bar_self_reference`), naming the criterion."""
+    import file_finding  # noqa: PLC0415 - deferred sibling; only a plan asks
+    import verify_ac  # noqa: PLC0415 - deferred sibling; the one reader of criteria
+    out = []
+    for item in batch:
+        found = sdlc_md.find_by_id(Path(root), item["id"]) if item.get("type") == "bug" else None
+        if not found:
+            continue
+        text = sdlc_md.read_text_safe(Path(found[0]))
+        severity = sdlc_md.extract_field(text, "Severity")
+        for block in verify_ac.parse_story(text):
+            if why := file_finding.bar_self_reference(severity, block.verifiers):
+                out.append(f"  {item['id']} {block.ac_id}: {why}")
+    return out
+
+
 def cmd_plan(args: argparse.Namespace) -> int:
     """Print the ordered batch the operator approves before a run."""
     #: Why the queue did not advance, or "" when it did. A run whose charter stayed Queued has
@@ -15181,6 +15442,10 @@ def cmd_plan(args: argparse.Namespace) -> int:
                 if sdlc_md.two_backlog_enforced(args.root) else [])
     if requests:
         _refuse_requests(requests)
+        return 2
+    if waits := _bar_self_references(args.root, data["batch"]):
+        print("plan refused: a criterion waits on its own unit:\n" + "\n".join(waits),
+              file=sys.stderr)
         return 2
     # THE BREAKDOWN GATE. Before anything is printed, written, or opened: is this batch groomed
     # enough to plan, and is any unit too big to have been estimated at all? Either failure is
@@ -17662,8 +17927,11 @@ def build_parser() -> argparse.ArgumentParser:
              "from; a CLI that fails or prints no usage leaves the lane unmetered, never zero. `review` "
              "reads only: it groups the units into reviewer batches (at most three units of at "
              "most 3 points each, a larger or unsized unit alone) and names each unit's brief, "
-             "verdict file and author.")
-    ln.add_argument("action", choices=("brief", "return", "land", "accept", "run", "review"))
+             "verdict file and author. `clear` drops the in-flight marker of a finished unit, "
+             "or of one no subagent was briefed with, and keeps any other, one whose worktree "
+             "holds staged or uncommitted work included.")
+    ln.add_argument("action", choices=("brief", "return", "land", "accept", "run", "review",
+                                       "clear"))
     ln.add_argument("--harness", default=None, choices=("claude", "cursor", "codex", "copilot",
                                                         "opencode"),
                     help="(run) the CLI the lane's brief runs in, one fresh headless session")
@@ -17761,7 +18029,9 @@ def build_parser() -> argparse.ArgumentParser:
     dr.add_argument("--model", default=None,
                     help="(walk) the model each session runs on, passed through to the CLI")
     dr.add_argument("--timeout", type=_lane_positive_int, default=None,
-                    help="(walk) each session's timeout in seconds (default: 3600)")
+                    help="each Verify line's timeout in seconds when `lane accept` runs a "
+                         "unit's criteria, and in the walk each session's too (default: "
+                         "sessions 3600, criteria as `lane accept`)")
     dr.add_argument("--after", default=None, metavar="AGENT_ID",
                     help="(step) the agent whose hand-back this is: a builder or repair "
                          "builder by its worktree agent-<id>, else a reviewer, never the "

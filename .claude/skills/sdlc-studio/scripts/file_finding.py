@@ -423,6 +423,28 @@ def affects_suggestions(repo_root: Path | str, unresolvable: list[str]) -> str:
     return "\n".join(lines)
 
 
+#: The severities the release bar counts open, as every bar since v6.5 does.
+_BAR_COUNTS = ("critical", "high", "medium")
+#: A verifier whose exit is the release bar's verdict on this tree: `--at` and `--root` judge
+#: another one, a `!` inverts it and a pipe hands the exit to the next command.
+_BAR_RUN = re.compile(r"(?<![!\w])known_issues\.py[\"']?[ \t]+bar\b"
+                      r"(?![^;&|\n]*(?:--at\b|--root\b|\|(?!\|)))")
+
+
+def bar_self_reference(severity: str, verifiers: list[str]) -> str | None:
+    """Why a bug can never pass its own criterion: it is at a severity the release bar counts and
+    a verifier runs that bar, which fails while the bug is open. None otherwise."""
+    if str(severity or "").strip().lower() not in _BAR_COUNTS:
+        return None
+    for expr in verifiers:
+        judged = re.sub(r"\d?>&\d", "", str(expr))
+        if _BAR_RUN.search(judged) and not re.search(r"(?:^|\s)![ \t]", judged):
+            return (f"`Verify: {expr}` runs the release bar, which fails while a {severity} bug "
+                    f"is open, this one included, so it can never pass: name a check of the fix "
+                    f"itself")
+    return None
+
+
 def _verify_selectors(fields: dict) -> list[str]:
     """Every `Verify:` expression this artefact's criteria carry, from the fields a writer holds.
 
@@ -1390,7 +1412,8 @@ FLAG_KEY_ALIASES: dict[str, str] = {"ac": "acs", "option": "options"}
 STDIN_FIELDS_FILE = "-"
 
 #: The prose fields a shell would have expanded. Checked for damage, never rewritten.
-HAZARD_FIELDS: tuple[str, ...] = ("title", "summary", "steps", "fix", "impact", "recommendation")
+HAZARD_FIELDS: tuple[str, ...] = ("title", "summary", "steps", "fix", "impact", "recommendation",
+                                  "acs", "options")
 
 # --- post-damage fingerprints -------------------------------------------------------------
 # The three shapes above all detect a metacharacter that SURVIVED. The corruptions actually
@@ -1510,8 +1533,10 @@ def shell_hazards(fields: dict, keys: tuple[str, ...] | None = None,
     Detection only. The value is reported, never rewritten: a field quietly repaired is a
     success the tool did not achieve, and the author is the only one who knows what was lost."""
     out: list[tuple[str, str]] = []
-    for key in (keys if keys is not None else HAZARD_FIELDS):
-        val = fields.get(key)
+    # a list field (`acs`, `options`) is read entry by entry
+    held = [(key, val) for key in (keys if keys is not None else HAZARD_FIELDS)
+            for val in (fields[key] if isinstance(fields.get(key), list) else [fields.get(key)])]
+    for key, val in held:
         if not isinstance(val, str) or not val:
             continue
         # A fenced or indented code block is an illustration, not a stored command: its fence
@@ -1546,6 +1571,11 @@ def shell_hazards(fields: dict, keys: tuple[str, ...] | None = None,
     return out
 
 
+def _flag_name(key: str) -> str:
+    """The flag a field arrives by: `--ac` fills `acs`, `--option` fills `options`."""
+    return next((flag for flag, field in FLAG_KEY_ALIASES.items() if field == key), key)
+
+
 def report_shell_hazards(fields: dict, source: str = "the command line",
                          stream=None, keys: tuple[str, ...] | None = None) -> list[tuple[str, str]]:
     """Report, on stderr, every field arriving through a shell already mangled. Returns what it
@@ -1564,7 +1594,7 @@ def report_shell_hazards(fields: dict, source: str = "the command line",
           f"metacharacters, or the marks of a substitution that already completed - what is "
           f"stored may already be missing what the shell removed:", file=out)
     for key, what in found:
-        print(f"  --{key}: {what}", file=out)
+        print(f"  --{_flag_name(key)}: {what}", file=out)
     print("  Fix: pass the finding as a JSON document instead - `--fields-file finding.json` "
           "with the same field names. Nothing in it crosses a shell, so the text is stored "
           "exactly as written.", file=out)
@@ -1585,7 +1615,7 @@ def refuse_completed_substitution(flags: dict, tool: str, stream=None) -> bool:
     print(f"{tool} refused: {len(found)} flag field(s) carry the marks of a shell substitution "
           f"that already completed, so what would be stored is already missing text:", file=out)
     for key, what in found:
-        print(f"  --{key}: {what}", file=out)
+        print(f"  --{_flag_name(key)}: {what}", file=out)
     print("  Fix: pass the field through `--fields-file finding.json` with the same field "
           "names. Nothing in it crosses a shell, so the text is stored exactly as written. "
           "Nothing was filed and no id was allocated.", file=out)
@@ -3176,6 +3206,9 @@ def cmd_file(args: argparse.Namespace) -> int:
         print(f"file refused: {exc}", file=sys.stderr)
         return 1
     warn_derived_reach(gaps)
+    if type_ == "bug" and (why := bar_self_reference(
+            prose_value(fields, "severity"), _verify_selectors(fields))):
+        print(f"warning: {why}. `sprint.py plan` refuses it", file=sys.stderr)
     if origin_derived:
         warn_derived_origin()
     verb = "would file" if result.get("dry_run") else "filed"

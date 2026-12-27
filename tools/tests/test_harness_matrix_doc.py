@@ -384,5 +384,20 @@ class MatrixTests(unittest.TestCase):
                 self.assertNotEqual(matrix_problems(copy), [], case)
 
 
+class InstallHeaderTests(unittest.TestCase):
+    """BG2248: the comment `install.sh` opens with names the matrix's harnesses, and only those."""
+
+    def test_the_header_names_every_harness_in_the_matrix(self) -> None:
+        header = []
+        for line in INSTALL_SH.read_text(encoding="utf-8").splitlines():
+            if not line.startswith("#"):
+                break
+            header.append(line.lstrip("# "))
+        listed = re.search(r"coding agents \(([^)]*)\)", " ".join(header))
+        self.assertIsNotNone(listed, header)
+        named = [name.strip() for name in listed.group(1).split(",")]
+        self.assertEqual(sorted(matrix(PAGE.read_text(encoding="utf-8"))), sorted(named))
+
+
 if __name__ == "__main__":
     unittest.main()

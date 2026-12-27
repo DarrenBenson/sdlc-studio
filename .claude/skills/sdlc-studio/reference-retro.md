@@ -45,9 +45,28 @@ every Source it pooled, so a rate taken across two bases is never read as one fi
 names, in whichever folder of Claude Code's store holds its transcript; inside a folder named by
 `SDLC_STUDIO_TRANSCRIPTS` it reads that file when it is there. Without one it searches by age. A
 transcript reached through a link and by its own path is one session. A run whose stamps name
-more than one session says each one's share on the report's coverage line. When a transcript
-has lost records an earlier reading counted, as a compacted session's can, the next reading
-carries them forward and the run's cost is stated as a floor.
+more than one session says each one's share on the report's coverage line.
+
+Each reading of the meter (a stamp, `sprint.py cost --anatomy`, the close) looks at every session
+the run's stamps name, and the report states what the run's newest reading found. The total is
+stated as a floor, naming the session, when:
+
+- the session being read has lost records an earlier reading counted, as a compacted one can:
+  they are carried forward;
+- another session's transcript no longer holds all its newest reading counted: that reading's
+  figure stands, with nothing added;
+- another session holds records written after its newest reading: they are not in the total, and
+  their priced tokens are stated.
+
+A session whose transcript is gone or cannot be read could not be checked: a total with nothing
+else to say is then stated as not known to be whole. Records lost after a session's newest
+reading, before anything looked, cannot be seen.
+
+The anatomy's rows sum to the run's total while a run is open and its stamps measure some spend:
+`carried forward` holds what transcripts have lost, `gone <session>` what the stamps recorded of a
+session with no transcript, and `difference` the rest, such as a message two sessions both hold,
+which the total counts twice. The report's table of spend by role is read before the close's own
+reading, so it does not hold what is written between the two.
 
 ## What the close gate checks
 

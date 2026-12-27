@@ -1167,6 +1167,112 @@ def _clear_in_flight(root_top: Path, units: list[str]) -> None:
                  f"`lane brief` may still name it as never returned", err=True)
 
 
+def unit_worktrees(root_top: Path, unit: str, affects) -> tuple[list[dict], str | None]:
+    """The linked worktrees of the root holding work that may be `unit`'s, and why that cannot be
+    told where git cannot say. Each is `{path, named, changed, staged}`: `named` when its name or
+    its hand-in files name the unit (its `lane run` worktree, or a builder's hand-in), else it is
+    listed because a file it changed is one of the unit's `affects` and no hand-in names another
+    unit. `changed` is what it holds uncommitted, staged or committed past the root's HEAD."""
+    uid = sdlc_md.norm_id(unit)
+    listed = _git(root_top, "worktree", "list", "--porcelain")
+    head = _git(root_top, "rev-parse", "HEAD")
+    if listed.returncode or head.returncode:
+        return [], f"git could not list the worktrees: {_inline(listed.stderr or head.stderr)}"
+    found = []
+    for line in listed.stdout.splitlines():
+        if not line.startswith("worktree "):
+            continue
+        path = Path(line.removeprefix("worktree "))
+        if not path.is_dir() or path.resolve() == root_top.resolve():
+            continue
+        status = _git(path, "status", "--porcelain", "-z", "--no-renames", "-uall")
+        ahead = _git(path, "diff", "--name-only", "-z", f"{head.stdout.strip()}...HEAD")
+        if status.returncode or ahead.returncode:
+            return [], f"git could not read the worktree {path}"
+        entries = [e for e in status.stdout.split("\0") if e]
+        changed = {e[3:] for e in entries} | {p for p in ahead.stdout.split("\0") if p}
+        hand_in = path / HAND_IN
+        handed = {sdlc_md.norm_id(p.name[:-len(end)])
+                  for end in ("-claims.json", "-mutants.json", "-mutation-edits.json")
+                  for p in (hand_in.glob(f"*{end}") if hand_in.is_dir() else [])}
+        named = path.name == f"lane-{unit.lower()}" or uid in handed
+        other = not named and (path.name.startswith("lane-") or bool(handed))
+        if named or (not other and changed & set(affects)):
+            found.append({"path": path, "named": named, "changed": sorted(changed),
+                          "staged": any(e[0] not in " ?" for e in entries)})
+    return found, None
+
+
+def _agent_started(root_top: Path, uid: str, since) -> bool | None:
+    """Whether a subagent transcript written since `since` was briefed with `uid`'s lane brief:
+    True or False, or None where no session transcript since then names both the unit and this
+    repository, so the harness's store says nothing about this lane."""
+    from lib import run_state  # noqa: PLC0415 - only a marker's judgement reads transcripts
+    pinned = os.environ.get(run_state.TRANSCRIPTS_ENV)
+    folders = [Path(pinned)] if pinned else run_state.store_folders(root_top)
+    at = since.timestamp() if since else 0
+
+    def read(path: Path) -> str:
+        try:
+            return path.read_text(encoding="utf-8", errors="replace") \
+                if path.stat().st_mtime >= at else ""
+        except OSError:
+            return ""
+
+    root = str(root_top.resolve())
+    seen = False
+    for folder in folders:
+        for path in folder.glob(f"*/{run_state.SUBAGENTS_DIR}/**/agent-*.jsonl"):
+            text = read(path)
+            if f"Unit: {uid} ({root}/" in text or f"/{uid}-build.txt" in text and root in text:
+                return True
+        seen = seen or any(uid in (text := read(p)) and root in text
+                           for p in folder.glob("*.jsonl"))
+    return False if seen else None
+
+
+def marker_verdict(root: Path | str, unit: str, started_at=None,
+                   home: bool = False) -> tuple[bool, str]:
+    """Whether `unit`'s in-flight lane marker is stale, so `lane clear` may drop it, and the fact
+    that says so. Stale: no worktree holds work that may be the unit's, and either the unit is at
+    a terminal status or no subagent was briefed with it since `started_at`. Anything else,
+    what cannot be told included, keeps the marker. `home` is a unit whose lane is the main
+    checkout (`Isolation: home`), whose own uncommitted files are then read there."""
+    root_top = Path(root).resolve()
+    uid = sdlc_md.norm_id(unit)
+    hit = sdlc_md.find_by_id(root_top, uid)
+    text = sdlc_md.read_text_safe(hit[0]) if hit else ""
+    status = ""
+    if hit:
+        raw = sdlc_md.extract_field(text, "Status") or ""
+        status = sdlc_md.canonical_status(raw, sdlc_md.status_vocab(hit[1], root_top)) or ""
+    finished = bool(hit) and sdlc_md.is_terminal_status(hit[1], status)
+    affects = sdlc_md.affects_files(text)
+    holding, blind = unit_worktrees(root_top, uid, affects)
+    if blind:
+        return False, f"whether a worktree holds its work cannot be told ({blind})"
+    for tree in holding:
+        if tree["changed"]:
+            return False, (f"the worktree {tree['path']} holds staged or uncommitted work that "
+                           f"may be its own")
+    if finished:
+        return True, f"{uid} is {status} and no worktree holds work for it"
+    if any(tree["named"] for tree in holding):
+        return False, (f"its worktree {holding[0]['path']} is in place, and whether the session "
+                       f"in it is at work cannot be told")
+    if home and affects:
+        dirty = _git(root_top, "status", "--porcelain", "--", *affects)
+        if dirty.returncode or dirty.stdout.strip():
+            return False, "its lane is the main checkout, which holds uncommitted work in its files"
+    started = _agent_started(root_top, uid,
+                             sdlc_md.parse_iso8601(started_at) if started_at else None)
+    if started is None:
+        return False, "whether its agent ever started cannot be told: no session transcript names it"
+    if started:
+        return False, "a subagent was briefed with it, and the unit is not finished"
+    return True, "no subagent was briefed with it since the marker, and no worktree holds its work"
+
+
 def _price(root_top: Path, name: str, units: list[str], price,
            working: str | None = None) -> None:
     """Step 8: each unit's return priced from the transcript of the agent that worked in the
@@ -2254,6 +2360,75 @@ def _script(root: Path, script: str, *args: str,
                         f"so nothing after it ran") from None
 
 
+def criteria_bound(root: Path | str, unit: str, timeout: float) -> float:
+    """The outer limit of a command that runs `unit`'s criteria once, each Verify line under
+    `timeout` seconds (US1378): every line's `timeout`, then `COMMIT_TIMEOUT` for the rest, so
+    no line is stopped from outside before its own limit."""
+    import verify_ac  # noqa: PLC0415 - sibling; the one reader of the Verify lines
+    found = sdlc_md.find_by_id(Path(root), unit)
+    text = (sdlc_md.read_text_safe(Path(found[0])) or "") if found else ""
+    lines = sum(len(b.verifiers) for b in verify_ac.criteria_blocks(text) if b.verifier)
+    return COMMIT_TIMEOUT + timeout * max(1, lines)
+
+
+def speaks_for_drive(root: Path | str, row: dict) -> bool:
+    """Whether a verdict row is from the seat drive briefs, `qa`, or from a reviewer who names
+    no seat: another seat's row is never the verdict drive's reviewer hands back."""
+    import critic  # noqa: PLC0415 - sibling; the seat of a reviewer
+    seat = critic.verdict_seat(root, row.get("reviewer") or "")
+    return seat == "qa" or not critic._is_seat(root, seat)  # noqa: SLF001
+
+
+def recorded_verdict(root: Path | str, unit: str, verdict: Path,
+                     reviewer: str | None = None) -> dict | None:
+    """The row of `unit`'s current delivery that records the verdict file `verdict`, the latest
+    such, or None (US1379, US1378). A row bound to an issued file records it when its `Source`
+    carries the hash of the file's bytes. A transcribed row records it when it holds the same
+    verdict and, for `reviewer`, that identity and the same findings; with no `reviewer`, when it
+    is from drive's seat (`speaks_for_drive`), in whatever words it was transcribed."""
+    import critic  # noqa: PLC0415 - sibling; it owns the ledger
+    try:
+        data = Path(verdict).read_bytes()
+        said, issues = critic.parse_verdict_block(data.decode("utf-8"), strict=False)
+    except (OSError, ValueError):
+        return None
+    digest = critic.source_cell(verdict, data).split()[0]
+    for row in reversed(critic.delivery_rounds(root, unit)):
+        if bound := critic._source_tokens(row):  # noqa: SLF001
+            if bound[0] == digest:
+                return row
+        elif str(row.get("verdict") or "").upper() == said.upper() and (
+                speaks_for_drive(root, row) if reviewer is None else
+                critic.same_identity(row.get("reviewer") or "", reviewer)
+                and critic._finding_keys(row.get("issues") or "")  # noqa: SLF001
+                == critic._finding_keys(issues)):  # noqa: SLF001
+            return row
+    return None
+
+
+def _resumable(root: Path, unit: str, verdict: Path, reviewer: str, fp: str,
+               tier: str) -> dict | None:
+    """The recorded APPROVE this accept goes on from, or None when it is to be recorded: the row
+    of this verdict (`recorded_verdict`), while no seat's REJECT stands after it and the
+    Affects are those its brief was cut over (`critic.brief_changed`)."""
+    import critic  # noqa: PLC0415 - sibling
+    row = recorded_verdict(root, unit, verdict, reviewer)
+    if not row or str(row.get("verdict") or "").upper() != critic.APPROVE:
+        return None
+    if not critic._source_tokens(row) and (  # noqa: SLF001 - transcribed: the same review only
+            (row.get("brief"), str(row.get("tier") or "").split(" ")[0]) != (fp, tier)):
+        return None
+    if any(str(r.get("verdict") or "").upper() == critic.REJECT
+           for r in _latest_by_seat(root, unit).values()):
+        return None
+    # one recorded before a REJECT answers an earlier round, though that seat has since approved
+    rows = critic.delivery_rounds(root, unit)
+    if any(str(r.get("verdict") or "").upper() == critic.REJECT
+           for r in rows[rows.index(row) + 1:]):
+        return None
+    return None if critic.brief_changed(root, unit, fp, verdict) else row
+
+
 def _brief_of(root: Path, unit: str, verdict: Path | None = None,
               said: str = "") -> tuple[str, str]:
     """The fingerprint and tier of the brief the verdict `said` (read from `verdict`) answers:
@@ -2433,6 +2608,11 @@ def _accept(root: Path, unit: str, verdict: Path, reviewer: str, author: str | N
     except (OSError, UnicodeDecodeError) as exc:
         raise LandError(f"the verdict file cannot be read: {exc}", 2) from None
     fp, tier = _brief_of(root, unit, verdict, said)
+    if done := _resumable(root, unit, verdict, reviewer, fp, tier):
+        rnd = str(done["round"])
+        _say(f"{unit}: APPROVE recorded, round {rnd}, already, so nothing is recorded again")
+        return _after_approve(root, unit, verdict, reviewer, rnd, fp, tier, target, timeout,
+                              passthrough)
     if not author:
         # the author lane land recorded the unit's self-check under, the latest one
         uid = sdlc_md.norm_id(unit)
@@ -2482,6 +2662,14 @@ def _accept(root: Path, unit: str, verdict: Path, reviewer: str, author: str | N
             _say(f"  {unit} {critic.CARRIED_REASON}: {carried.group(1)} carries it")
         return 1
     _say(f"{unit}: APPROVE recorded, round {rnd}, against brief {fp} at the {tier} tier")
+    return _after_approve(root, unit, verdict, reviewer, rnd, fp, tier, target, timeout,
+                          passthrough)
+
+
+def _after_approve(root: Path, unit: str, verdict: Path, reviewer: str, rnd: str, fp: str,
+                   tier: str, target: str, timeout: int, passthrough: list[str]) -> int:
+    """What follows a recorded APPROVE: the holds, then the criteria, the move and the return."""
+    import critic  # noqa: PLC0415 - sibling; only accept needs it
     owed = critic.second_seat_owed(root, unit)
     if owed:
         # A high-risk unit takes two independent seats: hold this APPROVE so the second seat's
@@ -2531,24 +2719,24 @@ def _accept(root: Path, unit: str, verdict: Path, reviewer: str, author: str | N
              f"(review.gap_hold is off):")
         _say(outside_text.block("\n".join(f"  [gap] {gap}" for gap in gaps)))
         _say_gap_route(root, unit)
-    ran = _script(root, "verify_ac.py", "run", "--id", unit, "--timeout", str(timeout))
+    ran = _script(root, "verify_ac.py", "run", "--id", unit, "--timeout", str(timeout),
+                  timeout=criteria_bound(root, unit, timeout))
     if ran.returncode:
         _say(f"{unit}: NOT moved to {target}: `verify_ac.py run` exited {ran.returncode}, so a "
              f"criterion is not green:\n{_block(ran.stdout + ran.stderr)}", err=True)
         return 1
     _mark_manual(root, unit, verdict, reviewer, rnd, fp)
-    return _move_and_return(root, unit, target, rnd, timeout, passthrough)
+    return _move_and_return(root, unit, target, rnd, timeout, passthrough,
+                            move=not at_terminal(root, unit))
 
 
 def _mark_manual(root: Path, unit: str, verdict: Path, reviewer: str, rnd: str,
                  fp: str) -> None:
     """Write `Verified: yes` on each manual criterion of `unit` that carries no `Verified:` line,
     naming the APPROVE just recorded and its date (US1384). A line already there is left as
-    written. Nothing is marked when the APPROVE is not shown to cover the unit's diff as it
-    stands: no self-check of the unit's Affects as they are now (`critic.self_check_gap`), or a
-    commit naming the unit that changed them since the brief `fp` was cut
-    (`_closing_commits`); the reason is said."""
-    import critic  # noqa: PLC0415 - sibling; the diff's fingerprint and the brief's note
+    written. Nothing is marked unless the unit's Affects are byte for byte what the brief `fp`
+    was cut over (`critic.brief_changed`); the reason is said."""
+    import critic  # noqa: PLC0415 - sibling; the brief's noted digest
     import verify_ac  # noqa: PLC0415 - sibling; the one reader and writer of these lines
     path = Path(sdlc_md.find_by_id(root, unit)[0])
     text = sdlc_md.read_text_safe(path) or ""
@@ -2557,12 +2745,7 @@ def _mark_manual(root: Path, unit: str, verdict: Path, reviewer: str, rnd: str,
     if not owed:
         return
     ids = ", ".join(b.ac_id for b in owed)
-    older = critic.self_check_gap(root, unit)
-    if not older:
-        cut = (critic._noted_row(root, sdlc_md.norm_id(unit), fp) or {}).get("commit")  # noqa: SLF001
-        if cut and _closing_commits(root, unit, cut)[0]:
-            older = f"a commit naming {unit} changed its Affects after that brief was cut"
-    if older:
+    if older := critic.brief_changed(root, unit, fp, verdict):
         _say(f"  {unit}: manual criteria ({ids}) not marked, as the APPROVE is not shown to "
              f"cover the diff as it stands: {older}")
         return
@@ -2597,31 +2780,26 @@ def _move_and_return(root: Path, unit: str, target: str, rnd: str, timeout: int,
                  f", as this command would have", err=True)
             return 1
         _say(f"{unit}: moved to {target}")
-    back = _script(root, "sprint.py", *_return_argv(unit, target, rnd, timeout, passthrough))
+    back = _script(root, "sprint.py", *_return_argv(unit, target, rnd, timeout, passthrough),
+                   timeout=criteria_bound(root, unit, timeout))
     if back.stdout.strip():
         _say(back.stdout.rstrip())
     if back.stderr.strip():
         _say(back.stderr.rstrip(), err=True)
     if back.returncode and re.search(rf"^{re.escape(unit)}: blocked \(claimed", back.stdout, re.M):
-        _say_red_after_move(root, unit, target, back.stdout, timeout)
+        _say_red_after_move(unit, target, back.stdout)
     return 1 if back.returncode else 0
 
 
-def _say_red_after_move(root: Path, unit: str, target: str, returned: str,
-                        timeout: int) -> None:
+def _say_red_after_move(unit: str, target: str, returned: str) -> None:
     """The line that ends an accept whose `lane return` found a criterion red after the move
-    (US1416): the status holds, which criteria were red, and where a run of them is recorded.
-    The return writes no record of its run, so `verify_ac.py run` runs them once more, which
-    does."""
+    (US1416): the status holds, which criteria were red, and where that return recorded its
+    run."""
     red = ", ".join(re.findall(r"^\s*(AC[\w.-]*\w): (?!passed\b|manual\b)[\w-]+ \(exit",
                                "\n".join(outside_text.unfenced(returned)), re.M))
-    ran = _script(root, "verify_ac.py", "run", "--id", unit, "--timeout", str(timeout))
-    report = "sdlc-studio/.local/verify-report.json"
-    record = (f"that run passed them, and is the one recorded in {report}" if not ran.returncode
-              else f"the red run is recorded in {report}" if ran.returncode == 1
-              else f"`verify_ac.py run` exited {ran.returncode}, so no run of them is recorded")
     _say(f"{unit}: stays {target}: {red or 'a criterion'} went red after the move; the status "
-         f"holds and nothing is rolled back; {record}", err=True)
+         f"holds and nothing is rolled back; the red run is recorded in "
+         f"sdlc-studio/.local/verify-report.json", err=True)
 
 
 @outside_text.printing
@@ -2909,7 +3087,8 @@ def _close_gaps(root: Path, unit: str, terminal: dict[str, str], timeout: int,
              f"`critic.py brief --unit {unit} --seat <seat> --tier full`, and accept its "
              f"verdict here: that review shares round {rnd} and is not refused by the review cap")
         return 1
-    ran = _script(root, "verify_ac.py", "run", "--id", unit, "--timeout", str(timeout))
+    ran = _script(root, "verify_ac.py", "run", "--id", unit, "--timeout", str(timeout),
+                  timeout=criteria_bound(root, unit, timeout))
     if ran.returncode:
         _say(f"{unit}: NOT moved to {target}: `verify_ac.py run` exited {ran.returncode}, so a "
              f"criterion is not green:\n{_block(ran.stdout + ran.stderr)}", err=True)

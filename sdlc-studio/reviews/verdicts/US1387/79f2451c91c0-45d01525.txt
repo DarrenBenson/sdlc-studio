@@ -1,0 +1,6 @@
+UNIT: US1387
+BRIEF: 79f2451c91c0-45d01525
+VERDICT: APPROVE
+ISSUES: [gap] no test pins that a unit dropped from the batch with only a written verdict is not awaited: replacing `(k in batch and _written(...))` with `_written(...)` in `_resolve_reviewer` leaves the guards suite green (lib/drive.py:1085)
+BLOCKING: none
+RULINGS: Executed: the criterion's test passes and goes red with the run stamp ignored. A unit dropped from the open run's batch keeps its entry in the lane record through a later `drive step`. Both drive step test files pass

@@ -46,6 +46,7 @@ Output: text by default, or JSON with --format json.
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
 import os
 import posixpath
@@ -2323,6 +2324,18 @@ def scope_of(row: dict) -> set:
         {_norm_path(f) for f in row.get("files") or ()} - {""})
 
 
+def _paths_meet(one: str, other: str) -> bool:
+    """Whether two paths can name the same file: either is the other, a folder holding it, or a
+    glob matching it."""
+    return any(a == b or b.startswith(a + "/")
+               or (("*" in a or "?" in a) and fnmatch.fnmatchcase(b, a))
+               for a, b in ((one, other), (other, one)))
+
+
+def _scope_meets(scope: set, named: set) -> bool:
+    return any(_paths_meet(f, a) for f in scope for a in named)
+
+
 def scoped_matches(repo_root, affects_by_unit: dict) -> dict:
     """`{unit: [class codes]}`: the live classes whose own `files` each unit's Affects names.
     General classes are not listed, and an unreadable store matches nothing (the phase digest
@@ -2334,7 +2347,7 @@ def scoped_matches(repo_root, affects_by_unit: dict) -> dict:
     out = {}
     for unit, affects in affects_by_unit.items():
         named = {_norm_path(a) for a in affects}
-        out[unit] = [r["id"] for r in rows if scope_of(r) & named]
+        out[unit] = [r["id"] for r in rows if _scope_meets(scope_of(r), named)]
     return out
 
 
@@ -2367,6 +2380,8 @@ def mark_general(repo_root, code: str, general: bool) -> None:
     row = find_class(rows, code)
     if row is None:
         raise ValueError(f"no class {code} in {store_source(repo_root)}")
+    if bool(row.get(GENERAL_MARK)) == general:
+        return
     if general:
         row[GENERAL_MARK] = True
     else:
@@ -2521,8 +2536,9 @@ def lane_digest(digest: dict, units: list, cap: int = LANE_MAX, affects=(),
     A class scoped by `files` (`scope_of`) is carried only when `affects` names one of them.
     Those that match come first, most hits then newest, and are not held to `cap`. General
     classes fill what is left of `cap`, ranked by how many of their own backticked names occur
-    in a unit's text, then hits, then newest. The rendered block is then held to `token_cap`
-    by cutting from the end of that order. What is left out is named in `rest` (it applies) and
+    in a unit's text, then hits, then newest. Each is taken in that order while the rendered
+    block stays within `token_cap`, so one too long to fit is passed over and the next is
+    still tried. What is left out is named in `rest` (it applies) and
     `elsewhere` (scoped to other files). A digest with an error is returned as it is."""
     rows = list(digest.get("lessons") or [])
     if digest.get("error") or not rows:
@@ -2534,7 +2550,7 @@ def lane_digest(digest: dict, units: list, cap: int = LANE_MAX, affects=(),
         scope = scope_of(r)
         if not scope:
             general.append(r)
-        elif scope & named:
+        elif _scope_meets(scope, named):
             matched.append(r)
         else:
             elsewhere.append(r["id"])
@@ -2548,15 +2564,18 @@ def lane_digest(digest: dict, units: list, cap: int = LANE_MAX, affects=(),
     ranked = matched + general[:max(0, cap - len(matched))]
     applies = [r for r in rows if r["id"] not in elsewhere]
     ids = {r["id"] for r in matched}
-    for n in range(len(ranked), -1, -1):
-        kept = ranked[:n]
+    def block(kept: list) -> dict:
         shown = {r["id"] for r in kept}
-        out = {**digest, "lessons": kept, "lane": True, "token_cap": token_cap,
-               "matched": [r["id"] for r in kept if r["id"] in ids],
-               "cut_matched": len(ids - shown), "elsewhere": elsewhere,
-               "rest": [r["id"] for r in applies if r["id"] not in shown]}
-        if estimated_tokens(render_lane(out)) <= token_cap:
-            break
+        return {**digest, "lessons": kept, "lane": True, "token_cap": token_cap,
+                "matched": [r["id"] for r in kept if r["id"] in ids],
+                "cut_matched": len(ids - shown), "elsewhere": elsewhere,
+                "rest": [r["id"] for r in applies if r["id"] not in shown]}
+
+    out = block([])
+    for r in ranked:
+        tried = block([*out["lessons"], r])
+        if estimated_tokens(render_lane(tried)) <= token_cap:
+            out = tried
     return out
 
 

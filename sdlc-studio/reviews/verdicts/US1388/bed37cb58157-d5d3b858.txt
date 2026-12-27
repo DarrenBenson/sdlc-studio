@@ -1,0 +1,6 @@
+UNIT: US1388
+BRIEF: bed37cb58157-d5d3b858
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Executed: the criterion's test passes, and goes red both with the example's block removed and with its BLOCKING tag removed. The whole of test_critic.py passes

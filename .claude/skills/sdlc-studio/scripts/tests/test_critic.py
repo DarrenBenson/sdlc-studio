@@ -5488,5 +5488,53 @@ class VerdictContractExampleTests(unittest.TestCase):
             self.assertEqual(1, len(found), found)
 
 
+class PrivateScratchTests(unittest.TestCase):
+    """US1417: each brief names a scratch folder of its own for its unit and seat."""
+
+    def test_each_unit_and_seat_is_given_its_own_scratch_folder(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "sdlc-studio" / "stories").mkdir(parents=True)
+            seats = root / "sdlc-studio" / "personas" / "seats"
+            seats.mkdir(parents=True)
+            for seat in ("qa", "engineering"):
+                (seats / f"{seat}.md").write_text(
+                    f"<!-- role: {seat} -->\n# Sam\n\ncharter\n\n## Lens\n\nx\n\n"
+                    "## Pushes Back When\n\nx\n\n## Shadow\n\nx\n", encoding="utf-8")
+            for uid in ("US0001", "US0002"):
+                (root / "sdlc-studio" / "stories" / f"{uid}-x.md").write_text(
+                    f"# {uid}: x\n\n> **Status:** Review\n> **Points:** 1\n"
+                    "> **Affects:** a.py\n\n## Acceptance Criteria\n\n### AC1: a\n\n"
+                    "- **Verify:** file a.py\n", encoding="utf-8")
+
+            def run(script: str, *argv: str) -> str:
+                done = subprocess.run(
+                    [sys.executable, "-B", str(SCRIPT.parent / script), *argv, "--root",
+                     str(root)], capture_output=True, text=True, timeout=200, check=False)
+                self.assertEqual(0, done.returncode, done.stderr)
+                return done.stdout
+
+            def named(out: str) -> list[str]:
+                return re.findall(r"(\S*/sdlc-review-\w+/US\d+/\w+)", out)
+
+            single = {}
+            for uid, seat in (("US0001", "qa"), ("US0002", "qa"), ("US0001", "engineering")):
+                out = run("critic.py", "brief", "--unit", uid, "--seat", seat)
+                [single[uid, seat]] = named(out)
+                self.assertTrue(single[uid, seat].endswith(f"/{uid}/{seat}"))
+                self.assertIn("write nowhere else but it and your verdict file", out)
+                self.assertNotIn(str(root), single[uid, seat])
+            self.assertEqual(3, len(set(single.values())))
+            joint = run("critic.py", "brief", "--unit", "US0001", "--unit", "US0002", "--seat",
+                        "qa")
+            self.assertEqual([single["US0001", "qa"], single["US0002", "qa"]], named(joint))
+            self.assertIn("Write nowhere else but those", joint)
+            review = run("sprint.py", "lane", "review", "--units", "US0001", "US0002")
+            self.assertEqual([single["US0001", "qa"], single["US0002", "qa"]], named(review))
+            # naming a folder leaves the brief's fingerprint as it was: it is not scope
+            text = run("critic.py", "brief", "--unit", "US0001", "--seat", "qa")
+            self.assertNotIn("sdlc-review-", _load().strip_verdict_file(text))
+
+
 if __name__ == "__main__":
     unittest.main()

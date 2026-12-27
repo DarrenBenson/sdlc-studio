@@ -327,7 +327,8 @@ routing:
     large: 80
   escalation:
     max_same_tier: 2      # failed attempts at the assigned tier before escalating one
-                          # tier (within loop_guard's unchanged total attempt cap)
+                          # tier (within loop_guard's unchanged total attempt cap). A lane
+                          # repair counts its delivery's REJECTs and moves roles.repair up
   effort:                 # reasoning effort each unit's builder and reviewer are spawned at,
                           # stamped on the plan and named in the lane brief even with enabled: false
     builder: inherit      # inherit | low | medium | high | xhigh | max (inherit: the session's)

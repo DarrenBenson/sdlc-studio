@@ -1013,9 +1013,6 @@ def run_verifier(expression: str, timeout: int, cwd: Path,
         if not allow_shell:
             return VerifierResult(False, "blocked", 2, "", _SHELL_DISABLED_MSG, 0)
         return _run_eval(expr, timeout, cwd, start)
-    if expr.lower().startswith("vitest "):
-        from lib import story_reach  # noqa: PLC0415 - it reads this module's line parsers
-        expr = story_reach.named_line(expr, cwd or ".")
     try:
         kind, cmd = _build_command(expr, allow_fallback=allow_fallback, cwd=cwd, globs=allow_shell)
     except ValueError as e:
@@ -3509,29 +3506,107 @@ def vitest_criterion(verifier: str) -> tuple[str, str] | None:
     return file, name
 
 
+class NameOnly(str):
+    """The name of a `vitest "<name>"` line, in the place where a batch target holds its file:
+    the batch answers it from a run over the whole suite, not over named files."""
+
+
+def vitest_name(verifier: str) -> str | None:
+    """The name of a `vitest "<name>"` line a shared run can answer, else None. Left to their own
+    run: a name whose regex meaning differs from its text, since its own run reads it as a regex;
+    one holding a newline; and one that starts with `-`."""
+    head, _, tail = verifier.strip().partition(" ")
+    if head.lower() != "vitest":
+        return None
+    try:
+        if _node_runner_args("vitest", tail) is not None:
+            return None
+    except ValueError:
+        return None
+    name = tail.strip().strip("\"'")        # the name as `_build_command` reads it
+    if not name or name.startswith("-") or _JS_REGEX_SPECIAL.search(name) or "\n" in name or "\r" in name:
+        return None
+    return name
+
+
 def vitest_batch_targets(paths: list[Path], *, allow_shell: bool = True,
-                         allow_external: bool = False, root=None) -> list[tuple[str, str]]:
+                         allow_external: bool = False) -> list[tuple[str, str]]:
     """Every `(file, name)` the vitest batch can answer in these stories, once per Verify line.
-    The name is "" for a `shell` line that runs one whole file. A name-only line counts once
-    `story_reach.named_line` finds its file under `root`, else under the story's own project."""
+    The name is "" for a `shell` line that runs one whole file. A name-only line is
+    `(NameOnly(name), "")`, and there is none unless at least two such lines were found: one
+    line costs no more to run alone."""
     from lib import story_reach  # noqa: PLC0415 - it reads this module's line parsers
-    targets = []
-    for path in paths:
-        base = root or _project_of(path) or Path(".")
-        for line in _batch_lines([path], allow_shell, allow_external):
-            line = story_reach.named_line(line, base)
-            if found := vitest_criterion(line):
-                targets.append(found)
-            elif file := story_reach.whole_file(line):
-                targets.append((file, ""))
-    return targets
+    targets, names = [], []
+    for line in _batch_lines(paths, allow_shell, allow_external):
+        if found := vitest_criterion(line):
+            targets.append(found)
+        elif file := story_reach.whole_file(line):
+            targets.append((file, ""))
+        elif name := vitest_name(line):
+            names.append((NameOnly(name), ""))
+    return targets + (names if len(names) > 1 else [])
+
+
+#: The most bytes of names one shared run is handed: Linux takes 128 KiB in one argument, and a
+#: Windows command line, run through `npx.cmd`, about 8,000 characters.
+_SHARED_PATTERN_BYTES = 7_000 if os.name == "nt" else 100_000
 
 
 def vitest_batch_cache(repo_root: Path, files: list[str], timeout: float,
                        name: str | None = None) -> list[dict]:
-    """One `vitest run --reporter=json` over the named test files, for the tests that hold `name`
-    where one is given, flattened to `{file, name, status}` rows, with each file's own status
-    beside them (`VitestBatch.files`). The report is asked for in a
+    """The batched vitest runs for the targets `vitest_batch_targets` found. One run over the
+    named test files, for the tests that hold `name` where one is given, is flattened to
+    `{file, name, status}` rows (see `_vitest_run`). The `NameOnly` entries among `files` are
+    answered by a second run over the whole suite (`_vitest_shared`), held in
+    `VitestBatch.names`."""
+    names = [str(f) for f in files if isinstance(f, NameOnly)]
+    files = [f for f in files if not isinstance(f, NameOnly)]
+    rows = (_vitest_run(repo_root, files, _js_regex_literal(name) if name else None, timeout)
+            if files else VitestBatch())
+    if names:
+        rows.names = _vitest_shared(repo_root, names, timeout)
+    return rows
+
+
+def _vitest_shared(repo_root: Path, names: list[str], timeout: float) -> dict[str, bool]:
+    """`{name: green}` for the name-only lines one run over the whole suite can settle. No file
+    is named, so vitest picks the files, and `-t` is an alternation of the names. A name is red
+    when any row whose title holds it failed, and green when one passed, none failed, no file
+    holding one failed, every file of the run loaded and the run is `clean`. Any other name is
+    left out, and its line runs alone: so is one that only one of the two ways vitest joins a
+    `describe` to its test holds. Names that together pass `_SHARED_PATTERN_BYTES` are split into
+    several runs, each over the whole suite. A run that times out or gives no report answers
+    nothing."""
+    chunks: list[list[str]] = [[]]
+    size = 0
+    for name in names:
+        cost = len(name.encode("utf-8")) + 3        # `(`, `)` and `|`
+        if chunks[-1] and size + cost > _SHARED_PATTERN_BYTES:
+            chunks.append([])
+            size = 0
+        chunks[-1].append(name)
+        size += cost
+    answers: dict[str, bool] = {}
+    for chunk in chunks:
+        rows = _vitest_run(repo_root, [], "|".join(f"({n})" for n in chunk), timeout)
+        for name in chunk:
+            if any((name in r["name"]) != (name in r.get("path", r["name"])) for r in rows):
+                continue
+            hits = [r for r in rows if name in r["name"]]
+            if any(r["status"] == "failed" for r in hits):
+                answers[name] = False
+            elif (rows.clean and not rows.broken and any(r["status"] == "passed" for r in hits)
+                    and not any(rows.files.get(r["rel"]) == "failed" for r in hits)):
+                answers[name] = True
+    return answers
+
+
+def _vitest_run(repo_root: Path, files: list[str], pattern: str | None,
+                timeout: float) -> "VitestBatch":
+    """One `vitest run --reporter=json` over `files`, or the whole suite with none, for the tests
+    `-t pattern` selects, flattened to `{file, rel, name, status}` rows with each file's own status
+    beside them (`VitestBatch.files`). `--bail=0` overrides a configured `bail`, which would
+    report the tests it cut as skipped. The report is asked for in a
     temporary file, which keeps a vitest that writes it to the project by default from leaving an untracked file there; one
     that prints it instead is read from its output. Empty on any failure (no runner, a timeout, output that is not
     JSON), so every criterion then runs on its own. A red run still prints its JSON, so each
@@ -3539,13 +3614,11 @@ def vitest_batch_cache(repo_root: Path, files: list[str], timeout: float,
     Errors") fails a run that the report calls green, so the default reporter runs beside the
     JSON one to show it, and a run that showed one, or that exited red with nothing in the report
     failed, is not `clean`: it answers no criterion green."""
-    if not files:
-        return VitestBatch()
     with tempfile.TemporaryDirectory() as tmp:
         report = Path(tmp) / "vitest.json"
-        argv = _node_runner_argv(["vitest", "run", "--reporter=default", "--reporter=json",
-                                  f"--outputFile={report}", *files,
-                                  *(["-t", _js_regex_literal(name)] if name else [])], repo_root)
+        argv = _node_runner_argv(["vitest", "run", "--bail=0", "--reporter=default",
+                                  "--reporter=json", f"--outputFile={report}", *files,
+                                  *(["-t", pattern] if pattern else [])], repo_root)
         try:
             done = subprocess.run(argv, cwd=str(repo_root), capture_output=True, text=True,
                                   timeout=timeout, env=_verifier_env())  # nosec B603
@@ -3564,13 +3637,18 @@ def vitest_batch_cache(repo_root: Path, files: list[str], timeout: float,
     here = Path(repo_root).resolve().as_posix() + "/"
     for result in data.get("testResults", []) if isinstance(data, dict) else []:
         file = str(result.get("name") or "").replace("\\", "/")
-        for a in result.get("assertionResults", []):
-            row = {"file": file, "name": a.get("fullName") or a.get("title") or "",
+        rel = file.removeprefix(here)
+        held = result.get("assertionResults", [])
+        # A file that did not load, or whose hook failed: its own error, or no test to blame.
+        if result.get("status") == "failed" and (
+                result.get("message") or not any(a.get("status") == "failed" for a in held)):
+            rows.broken = True
+        for a in held:
+            row = {"file": file, "rel": rel, "name": a.get("fullName") or a.get("title") or "",
                    "status": a.get("status")}
             if a.get("ancestorTitles"):     # as `-t` reads the titles from vitest 5 on
                 row["path"] = " > ".join([*a["ancestorTitles"], a.get("title") or ""])
             rows.append(row)
-        rel = file.removeprefix(here)
         if rows.files.get(rel) != "failed":      # one file may run in several projects
             rows.files[rel] = result.get("status")
     failed = "failed" in rows.files.values() or any(r["status"] == "failed" for r in rows)
@@ -3581,21 +3659,24 @@ def vitest_batch_cache(repo_root: Path, files: list[str], timeout: float,
 
 class VitestBatch(list):
     """The rows of one vitest run, with `resolved` counting the criteria answered from them.
-    `files` holds each file's status, under its path from the root, and `clean` is False where an
-    error no test owns may hide behind a green. `view()` gives each story its own count over the
-    same rows, so workers never share one counter; the caller adds the views' counts."""
+    `files` holds each file's status, under its path from the root; `clean` is False where an
+    error no test owns may hide behind a green, `broken` True where a file did not load, and
+    `names` the shared run's answers for name-only lines. `view()` gives each story its own count
+    over the same rows, so workers never share one counter; the caller adds the views' counts."""
 
     resolved = 0
     files: dict = {}
     clean = True
+    broken = False
+    names: dict = {}
 
     def __init__(self, rows=()):
         super().__init__(rows)
         if isinstance(rows, VitestBatch):
-            self.files, self.clean = rows.files, rows.clean
+            self.files, self.clean, self.broken, self.names = rows.files, rows.clean, rows.broken, rows.names
 
     def __bool__(self) -> bool:      # a file that failed to load reports no row
-        return bool(len(self) or self.files)
+        return bool(len(self) or self.files or self.names)
 
     def view(self) -> "VitestBatch":
         return VitestBatch(self)
@@ -3611,8 +3692,7 @@ def _node_line_alone(verifier: str, timeout: float, repo_root: Path) -> Verifier
     status as the batch judged it: green only when every test the line selects ran and passed.
     The runner's exit cannot say so, since both exit 0 past a test they skipped."""
     started = time.time()
-    from lib import story_reach  # noqa: PLC0415 - it reads this module's line parsers
-    crit = vitest_criterion(story_reach.named_line(verifier, repo_root))
+    crit = vitest_criterion(verifier)
     if crit:
         rows = _vitest_hits(vitest_batch_cache(repo_root, [crit[0]], timeout, crit[1]), *crit)
         ok = bool(rows) and all(r["status"] == "passed" for r in rows)
@@ -3625,8 +3705,9 @@ def _node_line_alone(verifier: str, timeout: float, repo_root: Path) -> Verifier
 
 def resolve_vitest_from_cache(verifier: str, rows: list[dict],
                               allow_shell: bool = True) -> VerifierResult | None:
-    """The verdict the batch gives a one-file, one-name vitest line or a `shell` line that runs one
-    whole file, or None where the caller must run it alone: the line is neither form, no test of
+    """The verdict the batch gives a name-only vitest line (`VitestBatch.names`, see
+    `_vitest_shared`), a one-file, one-name vitest line or a `shell` line that runs one
+    whole file, or None where the caller must run it alone: the line is none of these, no test of
     that file holds the name, or every test that does was skipped or left todo. A failed
     assertion is red, and so is a whole file that failed, to load or otherwise; a pass needs at
     least one assertion that passed, and a skip is never read as one. A named line whose file
@@ -3635,6 +3716,12 @@ def resolve_vitest_from_cache(verifier: str, rows: list[dict],
     where shell lines may run (`allow_shell`), because the cache must not stand in for a run
     the trust boundary would refuse."""
     from lib import story_reach  # noqa: PLC0415 - it reads this module's line parsers
+    if (name := vitest_name(verifier)) is not None:
+        ok = getattr(rows, "names", {}).get(name)
+        if ok is None:
+            return None
+        return VerifierResult(ok, "vitest", 0 if ok else 1, "",
+                              "" if ok else f"batched vitest run: {name!r} failed", 0)
     crit = vitest_criterion(verifier)
     whole = None if crit else story_reach.whole_file(verifier)
     if crit is None and whole is None:
@@ -3951,8 +4038,8 @@ def verify_story(
         if jest_cache is not None:
             result = resolve_jest_from_cache(verifier, jest_cache)
         if result is None and vitest_cache:
-            result = resolve_vitest_from_cache(story_reach.named_line(verifier, repo_root),
-                                               vitest_cache, allow_shell=story_allow_shell)
+            result = resolve_vitest_from_cache(verifier, vitest_cache,
+                                               allow_shell=story_allow_shell)
             if result is not None and isinstance(vitest_cache, VitestBatch):
                 vitest_cache.resolved += 1
         parallel = False
@@ -3971,7 +4058,7 @@ def verify_story(
             with turns.alone():
                 again = (_node_line_alone(verifier, longer, repo_root)
                          if verifier in batched and node_runner_words(verifier)
-                         and not story_reach.whole_file(verifier) else
+                         and vitest_name(verifier) is None and not story_reach.whole_file(verifier) else
                          run_verifier(verifier, longer, repo_root,
                                       allow_shell=story_allow_shell, allow_fallback=allow_fallback))
             if again.ok:
@@ -4946,11 +5033,13 @@ def cmd_run(args: argparse.Namespace) -> int:
               + (f" - {pytest_cache.reason}" if pytest_cache.reason else ""), file=sys.stderr)
     if getattr(args, "batch", False):
         print(f"batch: cached {len(jest_cache)} jest assertion(s) from one run", file=sys.stderr)
-    vitest_targets = vitest_batch_targets(paths, root=repo_root, **allowed) if batch_on else []
+    vitest_targets = vitest_batch_targets(paths, **allowed) if batch_on else []
     vitest_cache = (vitest_batch_cache(repo_root, list(dict.fromkeys(f for f, _ in vitest_targets)),
                                        args.timeout) if vitest_targets else None)
     if vitest_cache is not None:
-        print(f"batch: cached {len(vitest_cache)} vitest assertion(s) from one run",
+        shared = len(vitest_cache.names)
+        print(f"batch: cached {len(vitest_cache)} vitest assertion(s) from one run"
+              + (f", and {shared} name-only answer(s) from the shared run" if shared else ""),
               file=sys.stderr)
 
     reports: list[StoryReport] = []

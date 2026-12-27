@@ -13,6 +13,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent))
 SCRIPT = HERE.parent / "file_finding.py"
 
 
@@ -92,6 +93,44 @@ class FileFindingSubstitutionRefusalTests(unittest.TestCase):
                 ff.refuse_completed_substitution({"summary": text}, "file", stream=io.StringIO()),
                 text)
             self.assertTrue(ff.shell_hazards({"summary": text}))
+
+
+class ListFieldTests(unittest.TestCase):
+    """US1389: each `--ac` and `--option` entry is checked as `--summary` is."""
+
+    def test_hazards_in_criteria_and_options_are_reported(self) -> None:
+        clean = "the audit reports each file."
+        commands = {
+            "file": lambda root, extra: _run(["file", *BASE, *extra, "--root", str(root)]),
+            "new": lambda root, extra: _run_new(["new", "--type", "cr", "--title", "t",
+                                                 *extra, "--root", str(root)])}
+        for name, run in commands.items():
+            for flag in ("--ac", "--option"):
+                with self.subTest(command=name, flag=flag), tempfile.TemporaryDirectory() as d:
+                    root = Path(d)
+                    _seed(root)
+                    # second in its list, so every entry is read and not only the first
+                    _, _, err = run(root, [flag, clean, flag, "capture $(git rev-parse HEAD)"])
+                    self.assertIn(f"  {flag}: a `$(`", err)
+                    rc, _, err = run(root, [flag, clean, flag, MANGLED])
+                    self.assertNotEqual(rc, 0)
+                    self.assertIn(f"  {flag}: ", err)
+                    self.assertIn("refused", err)
+                    _, _, err = run(root, [flag, clean, flag, clean])
+                    self.assertNotIn("shell", err)
+        for key in ("acs", "options"):
+            for held in ("run `git status", ["run `git status"]):
+                with self.subTest(key=key, held=held):
+                    self.assertEqual([key], [k for k, _ in ff.shell_hazards({key: held})])
+            self.assertEqual([], ff.shell_hazards({key: [clean, 3, None]}))
+
+
+def _run_new(argv: list[str]) -> tuple[int, str, str]:
+    import artifact  # noqa: PLC0415 - the creator, beside the filer
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        rc = artifact.main(argv)
+    return rc, out.getvalue(), err.getvalue()
 
 
 if __name__ == "__main__":

@@ -155,5 +155,78 @@ class BriefCapTests(_Project):
             self.assertNotIn("Not shown", block)
 
 
+class BlockPerUnitTests(_Project):
+    """What one unit's block says is never taken from another unit's."""
+
+    def _affects(self, uid: str, value: str) -> None:
+        path = self.root / f"sdlc-studio/stories/{uid}-x.md"
+        path.write_text(path.read_text().replace(f"**Affects:** {UNITS[uid]}",
+                                                 f"**Affects:** {value}"), encoding="utf-8")
+
+    def test_a_unit_whose_counts_differ_prints_its_own_block(self) -> None:
+        # both units keep the same classes; only the second has quieter ones cut by the cap
+        long = " pad" * 150
+        self._store(*[_row(n, hits=20 - n, files=["src/widget.py", "src/other.py"],
+                           rule=f"Rule {n} holds." + long) for n in range(1, 9)],
+                    *[_row(n, files=["src/other.py"], rule=f"Rule {n} holds." + long)
+                      for n in range(9, 12)])
+        alone = _block(self._run("sprint.py", "lane", "brief", "--units", "US0002"))
+        both = self._run("sprint.py", "lane", "brief", "--units", "US0001", "US0002")
+        self.assertNotIn("see the block printed with", both)
+        self.assertIn(alone, both)
+
+    def test_units_whose_blocks_read_the_same_still_share_one(self) -> None:
+        self._store(_row(1, files=["src/widget.py", "src/other.py"]), _row(2))
+        both = self._run("sprint.py", "lane", "brief", "--units", "US0001", "US0002")
+        self.assertIn("see the block printed with US0001 above", both)
+
+    def test_a_folder_or_a_glob_matches_from_either_side(self) -> None:
+        for affects, held in (("src/", "src/widget.py"),
+                              ("src/*.py", "src/widget.py"), ("src/widget.py", "src/"),
+                              ("src/widget.py", "src/*.py"), ("src/*.py", "src/")):
+            with self.subTest(affects=affects, held=held):
+                self.setUp()
+                self._affects("US0001", affects)
+                self._store(_row(1, files=[held]), _row(2))
+                for brief in self._briefs("US0001"):
+                    self.assertIn("Rule 1 holds.", _block(brief))
+                self.assertIn("LC-001", self._plan()["unit_lessons"]["US0001"])
+
+    def test_a_path_that_only_shares_a_prefix_does_not_match(self) -> None:
+        self._affects("US0001", "src/wid")
+        self._store(_row(1, files=["src/widget.py"]), _row(2))
+        for brief in self._briefs("US0001"):
+            self.assertIn("1 scoped to files it does not name", _block(brief))
+
+    def test_one_class_too_long_to_fit_is_passed_over_and_counted(self) -> None:
+        self._store(_row(1, hits=9, files=["src/widget.py"], rule="Rule 1. " + "big " * 2000),
+                    _row(2, hits=1, files=["src/widget.py"]), _row(3))
+        for brief in self._briefs("US0001"):
+            block = _block(brief)
+            self.assertIn("Rule 2 holds.", block)
+            self.assertIn("Rule 3 holds.", block)
+            self.assertNotIn("big big", block)
+            self.assertIn("1 naming this unit's files, over the cap", block)
+
+    def test_the_order_is_most_hits_before_newest(self) -> None:
+        self._store(*[_row(n, hits=h, files=["src/widget.py"])
+                      for n, h in ((1, 2), (2, 5), (3, 0))])
+        for brief in self._briefs("US0001"):
+            self.assertEqual(["2", "1", "3"],
+                             re.findall(r"^  LC-0*(\d+) ", _block(brief), re.M))
+
+    def test_a_review_of_several_units_reads_every_units_files(self) -> None:
+        self._store(_row(1, files=["src/other.py"]), _row(2))
+        review = self._run("critic.py", "brief", "--unit", "US0001", "--unit", "US0002",
+                           "--seat", "qa")
+        self.assertIn("Rule 1 holds.", _block(review))
+
+    def test_the_units_own_spelling_of_a_path_is_normalised(self) -> None:
+        self._affects("US0001", "./src//widget.py")
+        self._store(_row(1, files=["src/widget.py"]), _row(2))
+        for brief in self._briefs("US0001"):
+            self.assertIn("Rule 1 holds.", _block(brief))
+
+
 if __name__ == "__main__":
     unittest.main()

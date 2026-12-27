@@ -15,11 +15,13 @@ import shlex
 import subprocess
 import sys
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gitutil
 import test_sprint_drive_step as stepped
-from lib import drive, sdlc_md
+from lib import drive, lanes, sdlc_md
 
 A, B, C = stepped.A, stepped.B, stepped.C
 WARNING = "WARNING the verdict was taken against an earlier Affects scope"
@@ -31,6 +33,181 @@ def _warn(real, root, script, *args, **kw):
         done = subprocess.CompletedProcess(done.args, 0, done.stdout,
                                            done.stderr + WARNING + "\n")
     return done
+
+
+class _Spied(stepped._StepFixture):  # noqa: SLF001
+    """A unit landed by `drive step`, its reviewer's verdict written."""
+
+    def reviewed(self, unit: str = A, builder: str = "a1", by: str = "ra",
+                 text: str = stepped.APPROVE) -> Path:
+        self.builder(builder, unit, f"{unit} = 2\n")
+        rc, out, err = self.step(builder)
+        self.assertEqual(0, rc, out + err)
+        return self.verdict(unit, text, by=by)
+
+    def accept(self, unit: str, verdict: Path | None, *extra: str, stub=None,
+               by: str = "qa-seat") -> tuple[int, str, str, list]:
+        """`sprint.py lane accept` in process, each script it runs noted with its limit."""
+        calls, real = [], lanes._script  # noqa: SLF001
+
+        def spy(root, script, *args, **kw):
+            calls.append((script, args, kw.get("timeout", lanes.COMMIT_TIMEOUT)))
+            return (stub or real)(root, script, *args, **kw)
+
+        given = ["--verdict", str(verdict), "--reviewer", by] if verdict else []
+        with unittest.mock.patch.object(lanes, "_script", spy):
+            rc, out, err = self.run_sprint("lane", "accept", "--unit", unit, *given, *extra)
+        return rc, out, err, calls
+
+
+class TimeoutTests(_Spied):
+    """US1378 AC1. MUTANTS: a route that drops the `--timeout`; an outer limit left at
+    `COMMIT_TIMEOUT` or the step's own."""
+
+    N = 5000
+
+    def config(self) -> str:
+        return "review:\n  author_self_check: block\n  gap_hold: on\n"
+
+    def assert_bounded(self, calls: list, route: str) -> None:
+        ran = [c for c in calls if c[0] == "verify_ac.py" or c[1][:2] == ("lane", "return")]
+        self.assertTrue(ran, f"{route}: no criteria run was seen")
+        for script, args, limit in ran:
+            self.assertEqual(str(self.N), args[args.index("--timeout") + 1], (route, script))
+            self.assertGreater(limit, self.N, (route, script, args))
+
+    def watch(self, seen: list):
+        def wrap(real, root, script, *args, **kw):
+            if args[:2] == ("lane", "accept"):
+                seen.append((args, kw.get("timeout")))
+            return real(root, script, *args, **kw)
+        return wrap
+
+    def assert_handed_on(self, seen: list) -> None:
+        self.assertEqual(1, len(seen), seen)
+        args, limit = seen[0]
+        self.assertEqual(str(self.N), args[args.index("--timeout") + 1], args)
+        # the accept runs the criteria twice, before the move and in the return
+        self.assertGreater(limit, 2 * self.N)
+
+    def test_the_timeout_reaches_the_criteria_run_on_every_route(self) -> None:
+        seen: list = []
+        self.reviewed()
+        rc, out, err = self.run_sprint("drive", "step", "--after", "ra", "--timeout", str(self.N),
+                                       wrap=self.watch(seen))
+        self.assertEqual(0, rc, out + err)
+        self.assert_handed_on(seen)
+        # `lane accept` itself, on an APPROVE
+        verdict = self.reviewed(B, "b1", "rb")
+        rc, out, err, calls = self.accept(B, verdict, "--timeout", str(self.N))
+        self.assertEqual(0, rc, out + err)
+        self.assert_bounded(calls, "approve")
+        # on a REJECT whose findings are all pre-existing, which finishes as an APPROVE does
+        verdict = self.reviewed(C, "c1", "rc", "VERDICT: REJECT\nISSUES: [pre-existing] old\n"
+                                               "BLOCKING: none\n")
+        rc, out, err, calls = self.accept(C, verdict, "--timeout", str(self.N))
+        self.assert_bounded(calls, "pre-existing")
+        # and the close of a gap hold, with no verdict
+        unit = stepped.D
+        verdict = self.reviewed(unit, "d1", "rd", "VERDICT: APPROVE\nISSUES: [gap] unpinned\n"
+                                                  "BLOCKING: none\n")
+        rc, out, err, _calls = self.accept(unit, verdict)
+        self.assertEqual(1, rc, out + err)
+        (self.root / "src" / "shared.py").write_text("closed = 1\n", encoding="utf-8")
+        gitutil.git(["commit", "-q", "-m", f"test({unit}): pin it", "--", "src/shared.py"],
+                    self.root)
+        rc, out, err, calls = self.accept(unit, None, "--timeout", str(self.N))
+        self.assertEqual(0, rc, out + err)
+        self.assert_bounded(calls, "gap close")
+        # each Verify line keeps its own limit
+        self.assertGreaterEqual(lanes.criteria_bound(self.root, A, self.N), self.N)
+
+    def test_the_walk_hands_its_timeout_to_the_accept(self) -> None:
+        self.spec({u: {"files": {a[0]: f"{u} = 2\n", f"changelog.d/{u}.md": "x\n"}}
+                   for u, a in self.UNITS.items()})
+        seen: list = []
+
+        def only_a(real, root, script, *args, **kw):
+            done = self.watch(seen)(real, root, script, *args, **kw)
+            if args[:2] == ("lane", "accept"):
+                done = subprocess.CompletedProcess(done.args, 1, "", "stop here\n")
+            return done
+
+        self.UNITS = {A: self.UNITS[A]}
+        self.run_sprint("drive", "--harness", "claude", "--timeout", str(self.N), wrap=only_a)
+        self.assert_handed_on(seen[:1])
+
+
+class ResumeTests(_Spied):
+    """US1378 AC2. MUTANTS: a second row or a replay refusal on the re-run; a resume of another
+    file, or of a diff its brief was not cut over."""
+
+    def _red_once(self) -> None:
+        """A's criterion fails on its first run only."""
+        story = self.root / f"sdlc-studio/stories/{A}-drive.md"
+        flag = self.base / "went-red"
+        story.write_text(story.read_text(encoding="utf-8").replace(
+            "shell true", f"shell test -e {flag} || {{ touch {flag}; exit 1; }}"),
+            encoding="utf-8")
+        gitutil.git(["commit", "-qam", "docs: a criterion red once"], self.root)
+
+    def test_a_recorded_approve_resumes_at_the_criteria(self) -> None:
+        self._red_once()
+        self.reviewed()
+        rc, out, err = self.step("ra")
+        self.assertEqual(1, rc, out + err)
+        self.assertEqual(1, len(self.rows(A)))
+        rc, out, err = self.step("ra")
+        self.assertEqual(0, rc, out + err)
+        self.assertIn("already, so nothing is recorded again", out)
+        self.assertEqual(1, len(self.rows(A)), self.rows(A))
+        self.assertEqual("Done", self.status_at(A))
+
+        # a transition that stopped, resumed by the same `lane accept`
+        verdict = self.reviewed(B, "b1", "rb")
+        real = lanes._script  # noqa: SLF001
+
+        def no_move(root, script, *args, **kw):
+            if script == "transition.py":
+                return subprocess.CompletedProcess(args, 1, "", "refused for the test\n")
+            return real(root, script, *args, **kw)
+
+        rc, out, err, _calls = self.accept(B, verdict, stub=no_move)
+        self.assertEqual(1, rc, out + err)
+        self.assertIn("NOT moved", err)
+        rc, out, err, calls = self.accept(B, verdict)
+        self.assertEqual(0, rc, out + err)
+        self.assertIn("already, so nothing is recorded again", out)
+        self.assertNotIn("critic.py", [c[0] for c in calls])
+        self.assertEqual(1, len(self.rows(B)), self.rows(B))
+
+    def test_another_file_or_another_diff_is_not_resumed(self) -> None:
+        verdict = self.reviewed()
+
+        def red(root, script, *args, **kw):
+            if script == "verify_ac.py":
+                return subprocess.CompletedProcess(args, 1, "", "red for the test\n")
+            return lanes._bounded(  # noqa: SLF001
+                [sys.executable, str(lanes.SCRIPTS / script), *args, "--root", str(root)],
+                300, cwd=str(root), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+        rc, out, err, _calls = self.accept(A, verdict, stub=red)
+        self.assertEqual(1, rc, out + err)
+        other = self.base / "other.txt"
+        other.write_text(verdict.read_text(encoding="utf-8").replace("none", "none ", 1)
+                         .replace("ISSUES: none ", "ISSUES: [new] another"), encoding="utf-8")
+        rc, out, err, calls = self.accept(A, other)
+        self.assertNotIn("already, so nothing", out + err)
+        self.assertIn("critic.py", [c[0] for c in calls])
+        rows = len(self.rows(A))
+        # under `report` a stale self-check refuses nothing, so the brief's digest alone holds
+        (self.root / "sdlc-studio" / ".config.yaml").write_text(
+            "review:\n  author_self_check: report\n", encoding="utf-8")
+        (self.root / "src" / "a.py").write_text("unreviewed = 1\n", encoding="utf-8")
+        rc, out, err, calls = self.accept(A, verdict)
+        self.assertNotEqual(0, rc, out + err)
+        self.assertNotIn("already, so nothing", out + err)
+        self.assertEqual(rows, len(self.rows(A)))
 
 
 class DriveStepAcceptResumeTests(stepped._StepFixture):  # noqa: SLF001

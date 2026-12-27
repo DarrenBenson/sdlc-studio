@@ -21,6 +21,7 @@ import json
 import os
 import re
 import shlex
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -700,6 +701,75 @@ class BuilderRunbookTests(unittest.TestCase):
         rows = [tuple(cells) for _n, cells in tables[0]["rows"]]
         for row in DELIVER_ROWS:
             self.assertIn(row, rows)
+
+
+class CorrectedClaimTests(unittest.TestCase):
+    """US1419: a unit that corrects a claim is briefed with every page that states it."""
+
+    CLAIM = "The gate runs every test on each commit."
+
+    def _fixture(self, d: str) -> Path:
+        root = _project(d, {"US0101": "docs/notes.md, src/other.py"})
+        seats = root / "sdlc-studio" / "personas" / "seats"
+        seats.mkdir(parents=True)
+        (seats / "qa.md").write_text(
+            "<!-- role: qa -->\n# Sam\n\ncharter\n\n## Lens\n\nx\n\n## Pushes Back When"
+            "\n\nx\n\n## Shadow\n\nx\n", encoding="utf-8")
+        pages = {
+            "docs/notes.md": f"# Notes\n\n{self.CLAIM}\n",
+            "docs/guide.md": "# Guide\n\n> Since 2.0 the gate runs **every** nothing.\n\n"
+                             f"- {self.CLAIM.lower()}\n",
+            "README.md": "Intro. The gate runs every\n> test on each\n  commit, so wait.\n",
+            "docs/apart.md": "The gate runs every test\n\non each commit.\n",
+            "sdlc-studio/notes.md": f"{self.CLAIM}\n",
+        }
+        for rel, body in pages.items():
+            path = root / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(body, encoding="utf-8")
+        for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "base"]):
+            gitutil.git(args, root)
+        return root
+
+    def _briefs(self, root: Path) -> list[str]:
+        out = []
+        for script, argv in (("sprint.py", ["lane", "brief", "--units", "US0101"]),
+                             ("critic.py", ["brief", "--unit", "US0101", "--seat", "qa"])):
+            done = subprocess.run(
+                [sys.executable, "-B", str(SKILL / "scripts" / script), *argv, "--root",
+                 str(root)], capture_output=True, text=True, timeout=200,
+                env=gitutil.git_env(), check=False)
+            self.assertEqual(0, done.returncode, done.stderr)
+            out.append(done.stdout)
+        return out
+
+    def test_every_page_that_states_the_claim_is_listed(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = self._fixture(d)
+            for brief in self._briefs(root):
+                self.assertNotIn("Corrected claim", brief)
+            story = root / "sdlc-studio" / "stories" / "US0101-x.md"
+            story.write_text(story.read_text(encoding="utf-8").replace(
+                "> **Points:** 2\n",
+                f"> **Points:** 2\n> **Corrects-claim:** {self.CLAIM}\n"), encoding="utf-8")
+            outside = " - outside this unit's Affects"
+            for brief in self._briefs(root):
+                block = brief[brief.index("Corrected claim"):].split("\n")
+                listed = [ln.strip() for ln in block[2:5]]
+                self.assertEqual([f"README.md:1{outside}", f"docs/guide.md:5{outside}",
+                                  "docs/notes.md:3"], listed)
+                self.assertNotIn("docs/apart.md", brief)
+                self.assertNotIn("sdlc-studio/notes.md:", brief)
+
+    def test_a_claim_no_page_states_says_so(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = self._fixture(d)
+            story = root / "sdlc-studio" / "stories" / "US0101-x.md"
+            story.write_text(story.read_text(encoding="utf-8").replace(
+                "> **Points:** 2\n", "> **Points:** 2\n> **Corrects-claim:** Never said.\n"),
+                encoding="utf-8")
+            for brief in self._briefs(root):
+                self.assertIn("no tracked page states it", brief)
 
 
 if __name__ == "__main__":

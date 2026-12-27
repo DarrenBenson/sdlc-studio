@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import contextlib
 import io
+import itertools
 import json
+import random
 import re
 import sys
 import time
@@ -878,6 +880,7 @@ class HandedOverRunTests(sessions._Store):
         self.assertEqual(ran, got["total"]["components"])
         self.assertEqual(total["priced"], got["total"]["priced"])
         rows = {r["role"]: r for r in got["roles"]}
+        self.assertNotIn("difference", rows)
         self.assertEqual(3, rows["orchestrator"]["agents"])
         self.assertEqual(meter._parts(sessions.BEFORE), rows["other"]["components"])
         self.assertEqual([], got["missing_sessions"])
@@ -891,14 +894,211 @@ class HandedOverRunTests(sessions._Store):
         (self.own / f"{first}.jsonl").unlink()
         gone = self.anatomy()
         self.assertEqual([first], gone["missing_sessions"])
-        self.assertEqual(meter._sum(sessions.SECOND, sessions.THIRD, sessions.BEFORE),
-                         gone["total"]["components"])
-        self.assertIn(f"gone and left out, so their spend is not in this table: {first}",
-                      self.cost())
+        self.assertEqual(ran, gone["total"]["components"])
+        rows = {r["role"]: r for r in gone["roles"]}
+        self.assertEqual(meter._parts(sessions.FIRST), rows[f"gone {first}"]["components"])
+        said = self.cost()
+        self.assertIn(f"counted as their stamps recorded, a row each: {first}", said)
+        self.assertNotIn("left out, so their spend", said)
         self.rs.stamp_cost_roles(self.ws.root)
         figure = self.section("cost_roles")["figures"]["roles_session"]["value"]
-        self.assertIn(f"gone and left out: {first}", figure)
+        self.assertIn(f"gone, counted as their stamps recorded: {first}", figure)
+        self.assertNotIn("gone and left out", figure)
 
+
+class ReconciledRunTests(sessions._Store):
+    """US1390: the anatomy's rows sum to the run's total, whatever became of each session."""
+
+    def agree(self) -> dict:
+        got, total = self.anatomy(), self.rs.run_token_total(self.ws.state())
+        for c in self.rs.TOKEN_COMPONENTS:
+            self.assertEqual(total["components"][c],
+                             sum(r["components"][c] for r in got["roles"]), c)
+        self.assertEqual(total["priced"], got["total"]["priced"])
+        return got
+
+    def rows(self, got: dict) -> dict:
+        return {r["role"]: r["components"] for r in got["roles"] if any(r["components"].values())}
+
+    def shortened(self, session: str, keep: str) -> None:
+        path = self.own / f"{session}.jsonl"
+        kept = [ln for ln in path.read_text(encoding="utf-8").splitlines() if f'"{keep}"' in ln]
+        path.write_text("".join(f"{ln}\n" for ln in kept), encoding="utf-8")
+
+    def test_what_another_session_lost_is_carried_and_a_gone_one_is_named(self) -> None:
+        """MUTANTS: the carried row only for the current session's loss; a gone session's
+        figure folded into it."""
+        first, second = sessions.SESSION_A, sessions.SESSION_B
+        self.handed_over()
+        self.shortened(first, "nothing")
+        self.stamp()
+        got = self.agree()
+        self.assertEqual(meter._parts(sessions.FIRST), self.rows(got)["carried forward"])
+        self.shortened(second, "nothing")
+        self.says(second, "msg_after", sessions.THIRD)
+        self.stamp()
+        (self.own / f"{first}.jsonl").unlink()
+        self.stamp()
+        rows = self.rows(self.agree())
+        self.assertEqual(meter._parts(sessions.FIRST), rows[f"gone {first}"])
+        self.assertEqual(meter._parts(sessions.SECOND), rows["carried forward"])
+        self.assertNotIn("difference", rows)
+
+    def test_a_copied_session_is_its_own_difference(self) -> None:
+        """MUTANT: what the total holds twice booked to a role, or left unsaid."""
+        self.handed_over()
+        copy = self.own / f"{sessions.SESSION_C}.jsonl"
+        copy.write_bytes((self.own / f"{sessions.SESSION_A}.jsonl").read_bytes())
+        self.running(sessions.SESSION_C)
+        self.says(sessions.SESSION_C, "msg_third", sessions.THIRD)
+        self.stamp()
+        got = self.agree()
+        self.assertEqual(meter._parts(sessions.FIRST), self.rows(got)["difference"])
+        self.assertIn("difference: what the run's total holds", self.cost())
+
+    def test_records_in_no_stamped_span_are_a_difference_below_nothing(self) -> None:
+        """MUTANT: only a positive difference given a row."""
+        self.says(sessions.SESSION_A, "msg_before", sessions.BEFORE, self.earlier())
+        self.running(sessions.SESSION_A)
+        self.open()
+        self.says(sessions.SESSION_A, "msg_first", sessions.FIRST)
+        self.running(sessions.SESSION_B)
+        self.says(sessions.SESSION_B, "msg_second", sessions.SECOND)
+        self.stamp()
+        self.says(sessions.SESSION_A, "msg_third", sessions.THIRD)
+        self.running(sessions.SESSION_A)
+        self.stamp()
+        state = self.ws.state()
+        state[self.rs.TOKEN_STAMPS] = [s for s in state[self.rs.TOKEN_STAMPS]
+                                       if Path(s["source"]).stem != sessions.SESSION_B
+                                       or s["kind"] == "report"]
+        self.rs.write(self.ws.root, state)
+        self.running(sessions.SESSION_A)
+        rows = self.rows(self.agree())
+        self.assertLess(rows["difference"]["input"], 0)
+        self.cost()  # a row below nothing still renders
+
+    def test_what_is_written_while_the_anatomy_is_built_is_in_neither(self) -> None:
+        """MUTANT: the current session read past the reading the total was taken at."""
+        self.handed_over()
+        real = self.rs._stamp  # noqa: SLF001
+
+        def then_more(*args, **kwargs):
+            got = real(*args, **kwargs)
+            time.sleep(0.02)
+            self.says(sessions.SESSION_B, "msg_meanwhile", sessions.THIRD,
+                      datetime.now(timezone.utc))
+            return got
+
+        with unittest.mock.patch.object(self.rs, "_stamp", then_more):
+            got = self.anatomy()
+        self.assertEqual(meter._sum(sessions.FIRST, sessions.SECOND), got["total"]["components"])
+        self.assertNotIn("difference", self.rows(got))
+
+    def test_a_tool_output_after_another_sessions_last_reading_is_out(self) -> None:
+        """MUTANTS: another session's outputs read past its last reading; its main thread
+        named as the current one's."""
+        self.handed_over()
+        path = self.own / f"{sessions.SESSION_A}.jsonl"
+
+        def output(tool: str, at: datetime) -> None:
+            stamp = at.isoformat().replace("+00:00", "Z")
+            with path.open("a", encoding="utf-8") as fh:
+                for rec in (
+                        {"type": "assistant", "message": {"content": [
+                            {"type": "tool_use", "id": tool, "name": tool, "input": {}}]}},
+                        {"type": "user", "message": {"content": [
+                            {"type": "tool_result", "tool_use_id": tool,
+                             "content": "x" * 100}]}},
+                        {"type": "assistant", "message": {"id": f"{tool}-m", "usage":
+                                                          sessions._usage(1, 1, 0, 0, 0),
+                                                          "content": []}}):
+                    fh.write(json.dumps({**rec, "timestamp": stamp, "sessionId": "x"}) + "\n")
+
+        time.sleep(0.02)
+        output("Early", datetime.now(timezone.utc))
+        self.running(sessions.SESSION_A)
+        self.stamp()
+        time.sleep(0.02)
+        output("Late", datetime.now(timezone.utc))
+        self.running(sessions.SESSION_B)
+        self.stamp()
+        outputs = self.anatomy()["outputs"]
+        self.assertEqual(["Early"], [o["producer"] for o in outputs])
+        self.assertEqual(sessions.SESSION_A, outputs[0]["agent"])
+
+    def test_a_window_that_cannot_be_applied_reads_the_current_session_alone(self) -> None:
+        """MUTANT: the run's other sessions read whole when no window places their records."""
+        self.handed_over()
+        path = self.own / f"{sessions.SESSION_B}.jsonl"
+        rec = json.loads(path.read_text(encoding="utf-8").splitlines()[0])
+        rec.pop("timestamp")
+        rec["message"]["id"] = "msg_untimed"
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(rec) + "\n")
+        got = self.anatomy()
+        self.assertTrue(got["window"]["whole_session"])
+        self.assertEqual(1, next(r for r in got["roles"]
+                                 if r["role"] == "orchestrator")["agents"])
+
+    def test_runs_of_one_to_three_sessions_reconcile(self) -> None:
+        """Each session whole, written on, shortened or gone, handed over in any order: the
+        rows sum to the run's total, which holds each stamped message once, and a total that
+        misses anything says so."""
+        ids = (sessions.SESSION_A, sessions.SESSION_B, sessions.SESSION_C)
+        states = ("whole", "on", "short", "gone")
+        every = [(order, fates) for n in (1, 2, 3)
+                 for order in [*itertools.permutations(ids[:n]),
+                               *([(*ids[:n], ids[0])] if n > 1 else [])]
+                 for fates in itertools.product(states, repeat=n)
+                 if fates[ids.index(order[-1])] != "gone"]
+        cases = [c for c in every if len(c[1]) == 1] + random.Random(7).sample(
+            [c for c in every if len(c[1]) > 1], 30)
+        for order, fates in cases:
+            with self.subTest(order=[x[0] for x in order], fates=fates):
+                self.doCleanups()
+                self.setUp()
+                ran = self.run_of(order)
+                for sid, fate in zip(ids, fates):
+                    if fate == "gone":
+                        (self.own / f"{sid}.jsonl").unlink()
+                    elif fate != "whole":
+                        time.sleep(0.02)
+                        self.says(sid, f"tail-{sid}", sessions.STRANGER)
+                        if fate == "short":
+                            self.shortened(sid, f"tail-{sid}")
+                self.stamp()
+                current = order[-1]
+                said = dict(zip(ids, fates))
+                if said[current] != "whole":  # its own later records are counted now
+                    ran.append(sessions.STRANGER)
+                got = self.agree()
+                total = self.rs.run_token_total(self.ws.state())
+                self.assertEqual(meter._sum(*ran), total["components"])
+                self.assertNotIn("difference", self.rows(got))
+                missed = [sid for sid, fate in said.items()
+                          if fate == "gone" or (fate != "whole" and sid != current)]
+                if missed or said[current] == "short":
+                    for sid in missed or [current]:
+                        self.assertIn(sid, total["floor"])
+                else:
+                    self.assertIsNone(total["floor"])
+
+    def run_of(self, order) -> list:
+        """An open run stamped by each session of `order` in turn; the usages it spent."""
+        ran = []
+        for n, sid in enumerate(order):
+            if not (self.own / f"{sid}.jsonl").exists():
+                self.says(sid, f"before-{sid}", sessions.BEFORE, self.earlier())
+            self.running(sid)
+            if n == 0:
+                self.open()
+            time.sleep(0.005)
+            usage = sessions._usage(10 + n, 100 + n, 0, 1_000, 10_000)
+            self.says(sid, f"msg-{n}", usage, datetime.now(timezone.utc))
+            ran.append(usage)
+            self.stamp()
+        return ran
 
 if __name__ == "__main__":
     unittest.main()

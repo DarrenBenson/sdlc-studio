@@ -1,0 +1,61 @@
+{
+  "unit": "US1381",
+  "digest": "34fb9062261a9ada at f89b71028ee4",
+  "report": "sdlc-studio/.local/lane/US1381-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "lane land keeps its own number",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        bound = commit_timeout(root_top)\n",
+      "new": "        bound = COMMIT_TIMEOUT\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::CommitTimeoutSettingTests::test_every_commit_a_lane_makes_reads_the_setting",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "paperwork keeps its own number",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "    bound = lanes.commit_timeout(root)\n    try:",
+      "new": "    bound = lanes.COMMIT_TIMEOUT\n    try:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::CommitTimeoutSettingTests::test_every_commit_a_lane_makes_reads_the_setting",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the walk's wait keeps its own number",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "timeout=lanes.commit_timeout(root) + 600)\n            if done.returncode == 0:",
+      "new": "timeout=lanes.COMMIT_TIMEOUT + 600)\n            if done.returncode == 0:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::CommitTimeoutSettingTests::test_every_commit_a_lane_makes_reads_the_setting",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the step's wait keeps its own number",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "                      timeout=lanes.commit_timeout(root) + 600)\n    _stop_for",
+      "new": "                      timeout=lanes.COMMIT_TIMEOUT + 600)\n    _stop_for",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::CommitTimeoutSettingTests::test_every_commit_a_lane_makes_reads_the_setting",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no warning",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        print(f\"warning: sprint.commit_timeout_s is",
+      "new": "        str(f\"warning: sprint.commit_timeout_s is",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::CommitTimeoutSettingTests::test_every_commit_a_lane_makes_reads_the_setting",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the refusal names no setting",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "f\"{where}. The bound is `sprint.commit_timeout_s`; raise it where the \"",
+      "new": "f\"{where}. Raise it where the \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::CommitTimeoutSettingTests::test_every_commit_a_lane_makes_reads_the_setting",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

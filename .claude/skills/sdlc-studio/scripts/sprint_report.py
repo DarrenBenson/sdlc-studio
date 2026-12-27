@@ -5458,11 +5458,14 @@ def _cost_roles_section(state: dict, state_rel: str, replay: dict | None,
         total += (f"; {cost_anatomy._usd(mt.get('usd'))} in dollars, "  # noqa: SLF001
                   + (mt["excludes"] if mt.get("excludes") else
                      "no unpriced model's tokens excluded"))
-    others, gone = got.get("other_sessions"), got.get("missing_sessions")
+    others, recorded = got.get("other_sessions"), got.get("recorded_sessions") or []
+    gone = [x for x in got.get("missing_sessions") or [] if x not in recorded]
     figures = {"roles_session": fig("roles_session", f"{got.get('source')}, "
                                     f"{got.get('subagent_files')} subagent transcript(s)"
                                     + (f"; also the run's sessions {', '.join(others)}"
                                        if others else "")
+                                    + (f"; gone, counted as their stamps recorded: "
+                                       f"{', '.join(recorded)}" if recorded else "")
                                     + (f"; gone and left out: {', '.join(gone)}" if gone else ""),
                                     state_rel),
                "roles_total": fig("roles_total", total, state_rel)}

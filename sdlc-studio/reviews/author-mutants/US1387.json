@@ -1,0 +1,34 @@
+{
+  "unit": "US1387",
+  "digest": "7dfb6d89a92ab091 at f89b71028ee4",
+  "report": "sdlc-studio/.local/lane/US1387-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "units outside the batch kept",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "            if k in units and e.get(\"run\") in (None, state.get(\"run_id\"))}",
+      "new": "            if e.get(\"run\") in (None, state.get(\"run_id\"))}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step_guards.py::EarlierRunTests::test_a_unit_of_an_earlier_run_is_not_awaited",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "another run's stamp ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "            if k in units and e.get(\"run\") in (None, state.get(\"run_id\"))}",
+      "new": "            if k in units}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step_guards.py::EarlierRunTests::test_an_earlier_runs_entry_does_not_keep_a_redelivered_unit_unbriefed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "new entry not stamped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "    record[sdlc_md.norm_id(nxt)] = {\"unit\": nxt, \"stage\": \"build\", \"run\": state.get(\"run_id\"),",
+      "new": "    record[sdlc_md.norm_id(nxt)] = {\"unit\": nxt, \"stage\": \"build\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step_guards.py::EarlierRunTests::test_an_earlier_runs_entry_does_not_keep_a_redelivered_unit_unbriefed",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

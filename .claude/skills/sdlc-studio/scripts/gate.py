@@ -2112,7 +2112,7 @@ def _vitest_batch_clause(seam, targets: int) -> str:
     if not seam:
         return (f" (vitest batch resolved 0 of {targets} vitest criteria: it gave no answer, "
                 f"so each ran on its own)")
-    return (f" (vitest batch resolved {seam.resolved} of {targets} vitest criteria in one run, "
+    return (f" (vitest batch resolved {seam.resolved} of {targets} vitest criteria, "
             f"the other {targets - seam.resolved} on their own)")
 
 
@@ -3524,6 +3524,12 @@ INVENTORY_TESTS = (
      "tests": ("tools/tests/test_test_noise.py::NoiseBudgetEntryTests",),
      "examples": (".claude/skills/sdlc-studio/scripts/tests/test_a_new_module.py",
                   "tools/test-noise-baseline.json")},
+    # The corpus scan reads the prose of every filed artefact for text a shell had eaten, and
+    # no import or census subject ties it to one.
+    {"paths": re.compile(r"^sdlc-studio/(?:bugs|stories|change-requests|rfcs)/[^/]+\.md$"),
+     "tests": (".claude/skills/sdlc-studio/scripts/tests/test_shell_hazard_rate.py",),
+     "examples": ("sdlc-studio/bugs/BG9999-a-filed-bug.md", "sdlc-studio/stories/US9999-s.md",
+                  "sdlc-studio/change-requests/CR9999-c.md", "sdlc-studio/rfcs/RFC9999-r.md")},
     # The repo-wide invariant modules: each guards a whole class of file, so
     # no import, load or census subject ties it to one change. Adding one is one entry here.
     # An agent card or its template: every card is held to the same rules.

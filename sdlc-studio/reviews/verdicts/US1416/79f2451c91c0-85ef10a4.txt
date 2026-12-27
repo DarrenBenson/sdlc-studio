@@ -1,0 +1,6 @@
+UNIT: US1416
+BRIEF: 79f2451c91c0-85ef10a4
+VERDICT: REJECT
+ISSUES: [new] a red run after the move is not on the record when the second run passes, because `_say_red_after_move` records a fresh `verify_ac.py run` and not the red one (lib/lanes.py:2618). Executed with a criterion that exits 3 once after the move: `lane accept` exits 1 and says AC1 went red, while verify-report.json holds passed AC1 and failed 0, verify-history.jsonl holds two green runs, and no file under the project holds the red one. The criterion says the red run is on the record, and a criterion green just before the move is often an intermittent one. A run red both times is recorded; [gap] no test pins that only red criteria are named: removing the `(?!passed\b|manual\b)` guard from the pattern leaves both tests green, since the fixture has one criterion (lib/lanes.py:2616)
+BLOCKING: [new] a red run after the move is not on the record when the second run passes
+RULINGS: Executed: the exit status, the status that holds and the names of the red criteria are right with two red, one green and one manual criterion, and with exit 127. The output says plainly that the second run passed, so only the record is wrong

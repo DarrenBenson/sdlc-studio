@@ -354,5 +354,45 @@ class InvariantModuleSelectionTests(unittest.TestCase):
         self.assertEqual({self.AGENTS}, picked)
 
 
+class ArtefactScanTests(unittest.TestCase):
+    """US1382: a commit that files a bug, story, CR or RFC selects the scan that reads it,
+    through `gate.py --suite-decision --staged` over a staged throwaway repository."""
+
+    SCAN = f"{SKILL_TESTS}/test_shell_hazard_rate.py"
+    FILED = ("sdlc-studio/bugs/BG0001-b.md", "sdlc-studio/stories/US0001-s.md",
+             "sdlc-studio/change-requests/CR0001-c.md", "sdlc-studio/rfcs/RFC0001-r.md")
+
+    def _staged(self, rel: str, scan: bool = True) -> tuple[set[str], str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            files = {f"{TOOLS_TESTS}/test_tool.py": _declaring(f"{SKILL}/tool.py"),
+                     f"{SKILL}/tool.py": "X = 1\n"}
+            if scan:
+                files[self.SCAN] = "import unittest\n"
+            _tree(root, files)
+            for argv in (["init", "-q"], ["add", "-A"],
+                         ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit",
+                          "-qm", "seed"]):
+                subprocess.run(["git", *argv], cwd=root, env=_env(), check=True,
+                               capture_output=True)
+            _tree(root, {rel: "changed\n"})
+            subprocess.run(["git", "add", "--", rel], cwd=root, env=_env(), check=True)
+            r = subprocess.run([sys.executable, str(GATE), "--root", str(root),
+                                "--suite-decision", "--staged"], cwd=root, env=_env(),
+                               capture_output=True, text=True, timeout=300)
+            assert r.returncode in (0, 1), r.stdout + r.stderr
+            return ({line.split(": ", 1)[1] for line in r.stdout.splitlines()
+                     if line.startswith("suite-selector: ")}, r.stdout)
+
+    def test_a_filed_artefact_selects_the_scan_that_reads_it(self) -> None:
+        for rel in self.FILED:
+            with self.subTest(rel=rel):
+                self.assertEqual({self.SCAN}, self._staged(rel)[0])
+                self.assertEqual(set(), self._staged(rel, scan=False)[0])
+        self.assertEqual(set(), self._staged("sdlc-studio/epics/EP0001-e.md")[0])
+        # a script's selection is what it was: the scan is not added to it
+        self.assertEqual({f"{TOOLS_TESTS}/test_tool.py"}, self._staged(f"{SKILL}/tool.py")[0])
+
+
 if __name__ == "__main__":
     unittest.main()

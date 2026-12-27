@@ -13,6 +13,7 @@ import os
 import re
 import shutil
 import sys
+import subprocess
 import tempfile
 import unittest
 import unittest.mock
@@ -4547,6 +4548,74 @@ class AliasedStatusColumnIndexTests(unittest.TestCase):
             self._assert_in_active(idx, "CR")
             cr = next((root / "sdlc-studio" / "change-requests").glob("CR*.md"))
             self._assert_state(idx, "CR", cr)
+
+
+class SelfReferenceTests(unittest.TestCase):
+    """US1418: a bug the release bar counts cannot be verified by running that bar."""
+
+    BAR = "shell python3 tools/known_issues.py check && python3 tools/known_issues.py bar"
+
+    def _cli(self, script: str, root: Path, *argv: str) -> tuple[int, str]:
+        done = subprocess.run([sys.executable, "-B", str(Path(__file__).resolve().parents[1] / script), *argv, "--root",
+                               str(root)], capture_output=True, text=True, timeout=200,
+                              check=False)
+        return done.returncode, done.stdout + done.stderr
+
+    def _case(self, severity: str, verify: str) -> tuple[str, int, str]:
+        """File a bug holding `verify` through the CLI, then plan it: (filing output, plan exit,
+        plan output)."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _seed_index(root, "bug")
+            (root / "src").mkdir(exist_ok=True)
+            (root / "src" / "thing.py").write_text("x = 1\n", encoding="utf-8")
+            rc, filed = self._cli("file_finding.py", root, "file", "--type", "bug", "--title",
+                                  "the parser drops a dash", "--severity", severity,
+                                  "--summary", "s", "--steps", "x", "--fix", "y", "--affects",
+                                  "src/thing.py", "--points", "2")
+            self.assertEqual(0, rc, filed)
+            [bug] = [p for p in (root / "sdlc-studio" / "bugs").glob("BG*.md")]
+            text = bug.read_text(encoding="utf-8")
+            head, tail = text.split("## Acceptance Criteria", 1)
+            bug.write_text(f"{head}## Acceptance Criteria\n\n### AC1: it holds\n\n"
+                           f"- **Verify:** {verify}\n\n## Revision History\n", encoding="utf-8")
+            (root / "worklist.txt").write_text(bug.stem.split("-")[0] + "\n", encoding="utf-8")
+            rc, planned = self._cli("sprint.py", root, "plan", "--worklist",
+                                    str(root / "worklist.txt"), "--skip-personas")
+            return filed, rc, planned
+
+    def test_a_bar_criterion_inside_a_counted_bug_is_refused(self) -> None:
+        for severity in ("High", "Medium"):
+            _filed, rc, planned = self._case(severity, self.BAR)
+            self.assertEqual(2, rc, planned)
+            self.assertRegex(planned, r"plan refused:.*\n  BG\d+ AC1: `Verify: .*can never pass")
+        for severity, verify in (("Low", self.BAR),
+                                 ("High", "shell python3 tools/known_issues.py bar --at v1.0.0"),
+                                 ("High", "shell python3 tools/known_issues.py bar | grep -q x"),
+                                 ("High", "shell ! python3 tools/known_issues.py bar"),
+                                 ("High", "shell python3 tools/known_issues.py check")):
+            with self.subTest(severity=severity, verify=verify):
+                _filed, rc, planned = self._case(severity, verify)
+                self.assertEqual(0, rc, planned)
+
+    def test_filing_a_counted_bug_with_the_bar_as_its_check_warns(self) -> None:
+        for severity, warned in (("High", True), ("Low", False)):
+            with self.subTest(severity=severity), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                _seed_index(root, "bug")
+                rc, out = self._cli(
+                    "file_finding.py", root, "file", "--type", "bug", "--title", "a dash",
+                    "--severity", severity, "--summary", "s", "--steps", "x", "--fix", "y",
+                    "--affects", "src/thing.py", "--points", "2", "--fields-file",
+                    self._fields(root))
+                self.assertEqual(0, rc, out)
+                self.assertEqual(warned, "can never pass" in out, out)
+
+    def _fields(self, root: Path) -> str:
+        path = root / "fields.json"
+        path.write_text(json.dumps({"acs": [f"it holds. **Verify:** {self.BAR}"]}),
+                        encoding="utf-8")
+        return str(path)
 
 
 if __name__ == "__main__":

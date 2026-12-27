@@ -104,6 +104,8 @@ class Lane:
     state: str
     brief: str | None
     title: str
+    #: it carries an in-flight marker no lane is behind (`lanes.marker_verdict`)
+    stale: bool = False
 
 
 def estimate_tokens(text: str) -> int:
@@ -187,6 +189,13 @@ def _artefact(root: Path, uid: str) -> tuple[bool, str]:
     return sdlc_md.is_terminal_status(type_, status), title
 
 
+def _home(root: Path, uid: str) -> bool:
+    """Whether the unit's lane is the main checkout (`Isolation: home`)."""
+    import sprint  # noqa: PLC0415 - sibling script that owns the header's reader
+    found = sdlc_md.find_by_id(root, uid)
+    return bool(found) and sprint.lane_home_isolated(sdlc_md.read_text_safe(found[0]))
+
+
 def _lanes(root: Path, state: dict) -> list[Lane]:
     """Each batch unit's lane, in plan order: wave by wave, then any unit no wave names."""
     batch = _batch(state)
@@ -209,9 +218,12 @@ def _lanes(root: Path, state: dict) -> list[Lane]:
             terminal, title = _artefact(root, uid)
             brief = briefs.get(key)
             state_, shown = UNBRIEFED, None
+            # a marker no lane is behind is never awaited; one whose brief landed is read below
+            stale = (key in flying and (brief is None or not _landed_since(brief, flying[key]))
+                     and lanes.marker_verdict(root, uid, flying[key], home=_home(root, uid))[0])
             if terminal:
                 state_ = TERMINAL
-            elif key in flying:
+            elif key in flying and not stale:
                 state_ = IN_FLIGHT
                 if brief is not None and _landed_since(brief, flying[key]):
                     # `lanes.refence` cuts again each brief older than the first stamp but the
@@ -221,11 +233,25 @@ def _lanes(root: Path, state: dict) -> list[Lane]:
                             brief.relative_to(root).as_posix())
                     said = _approved(root, uid, brief)
                     state_ = LANDED if said is None else ACCEPTED if said else REJECTED
-            out.append(Lane(uid, wave, state_, shown, title))
+            out.append(Lane(uid, wave, state_, shown, title, stale))
     return out
 
 
 def _ladder(rows: list[Lane]) -> Step:
+    """The next step, with each stale lane marker named beside it and the command that clears it."""
+    step = _rung(rows)
+    stale = [r.unit for r in rows if r.stale]
+    if not stale:
+        return step
+    text = step.text
+    for unit in stale:
+        text = say("{text}; {note}", text=text, note=say(
+            "{unit}'s lane marker is stale: clear it with `sprint.py lane clear --units {unit}`",
+            unit=unit))
+    return Step(step.rung, step.kind, step.units, text)
+
+
+def _rung(rows: list[Lane]) -> Step:
     flying = tuple(r.unit for r in rows if r.state == IN_FLIGHT)
     if flying:
         lane = say("lane") if len(flying) == 1 else say("lanes")

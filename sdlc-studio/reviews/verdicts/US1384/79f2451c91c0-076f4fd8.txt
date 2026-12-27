@@ -1,0 +1,6 @@
+UNIT: US1384
+BRIEF: 79f2451c91c0-076f4fd8
+VERDICT: REJECT
+ISSUES: [new] an APPROVE of an older diff still marks manual criteria once the self-check is recorded again, unless a commit naming the unit made the change (lib/lanes.py:2560-2563). Executed twice with the brief noted at HEAD: `src/a.py` changed after the brief and left uncommitted, and the same change committed as `fix: later`, each followed by `critic.py self-check record`. Both times `lane accept` exited 0, wrote `Verified: yes` naming the APPROVE and moved the unit to Done, though no reviewer saw the change. The criterion says a verdict on an older diff marks nothing
+BLOCKING: [new] an APPROVE of an older diff still marks manual criteria once the self-check is recorded again
+RULINGS: Executed: the marking itself is right in the plain, mixed, REJECT, red-run and recorded-no cases, and a criterion with no Verify line is refused before anything is recorded. Mutants dropping the self-check test and the named-commit test each go red. The changelog states the narrower rule the code applies, not the criterion's

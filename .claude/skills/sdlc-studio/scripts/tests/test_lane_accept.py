@@ -104,6 +104,8 @@ class AcceptFixture:
             self.fp[uid] = critic.brief_fingerprint(text)
             notes.append({"fp": self.fp[uid], "unit": uid, "seat": "qa", "tier": "full"})
             notes.append({"fp": "0123456789ab", "unit": uid, "seat": "qa", "tier": "light"})
+        for note in notes:
+            note["digest"] = critic.brief_digest(root, note["unit"])
         _write(root, "sdlc-studio/.local/briefs.jsonl", "".join(json.dumps(n) + "\n"
                                                               for n in notes))
         files = [_write(root, f"sc/{n}.json", json.dumps(v))
@@ -807,16 +809,30 @@ class RedAfterMoveTests(AcceptFixture, unittest.TestCase):
     """US1416: the status holds when the return's criteria run after the move is red."""
 
     def test_a_red_criterion_after_the_move_says_the_status_holds(self) -> None:
-        # green until the story reads Done, so only the run after the move is red
-        _unit(self.root, GREEN, f"! grep -q 'Status:\\*\\* Done' sdlc-studio/stories/{GREEN}-lane.md")
+        # AC1 stays green; AC2 exits 3 once, on the first run after the story reads Done, so
+        # a second run of it would pass
+        story = self.root / f"sdlc-studio/stories/{GREEN}-lane.md"
+        _unit(self.root, GREEN, "true")
+        flag = self.root / "sdlc-studio/.local/went-red"
+        story.write_text(story.read_text(encoding="utf-8") + (
+            f"\n### AC2: once\n- **Verify:** shell if grep -q 'Status:\\*\\* Done' "
+            f"sdlc-studio/stories/{GREEN}-lane.md && [ ! -e {flag} ]; then touch {flag}; "
+            f"exit 3; fi\n"), encoding="utf-8")
         rc, out, err = self._accept(GREEN, APPROVE)
         self.assertEqual(1, rc, out + err)
+        self.assertTrue(flag.exists(), "the criterion never went red, so no subject")
         self.assertEqual("Done", _status(self.root, GREEN))
-        self.assertIn(f"{GREEN}: stays Done: AC1 went red after the move; the status holds", err)
+        self.assertIn(f"{GREEN}: stays Done: AC2 went red after the move; the status holds", err)
         self.assertIn("the red run is recorded in sdlc-studio/.local/verify-report.json", err)
         report = json.loads((self.root / "sdlc-studio/.local/verify-report.json").read_text(
             encoding="utf-8"))["stories"][f"{GREEN}-lane"]
-        self.assertEqual((1, ["AC1"]), (report["failed"], [f["ac"] for f in report["failures"]]))
+        self.assertEqual((1, ["AC2"], ["AC1"]), (
+            report["failed"], [f["ac"] for f in report["failures"]], report["passed"]))
+        history = [json.loads(ln) for ln in
+                   (self.root / "sdlc-studio/.local/verify-history.jsonl").read_text(
+                       encoding="utf-8").splitlines()]
+        self.assertEqual([[], ["AC2"]], [h["failed_acs"] for h in history])
+        self.assertEqual(1, self._scripts().count("verify_ac.py run"), self._scripts())
 
     def test_a_green_run_says_nothing_about_holding(self) -> None:
         rc, out, err = self._accept(GREEN, APPROVE)
@@ -895,23 +911,63 @@ class ManualCriteriaTests(AcceptFixture, unittest.TestCase):
         self.assertEqual([], self._marks(story))
         self.assertEqual("Review", _status(self.root, GREEN))
 
-    def test_a_commit_of_the_unit_after_the_brief_marks_nothing(self) -> None:
-        """The self-check alone would pass: it is recorded again over the later commit."""
-        story = self._criteria("manual read it")
-        cut = gitutil.git(["rev-parse", "--short=12", "HEAD"], self.root).stdout.decode().strip()
-        with (self.root / "sdlc-studio/.local/briefs.jsonl").open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps({"fp": self.fp[GREEN], "unit": GREEN, "seat": "qa",
-                                 "tier": "full", "commit": cut}) + "\n")
-        _write(self.root, "src/a.py", "A = 2\n")
-        gitutil.git(["commit", "-q", "-m", f"fix({GREEN}): later", "--", "src/a.py"], self.root)
+    def _self_check(self) -> None:
         done = subprocess.run(
             [sys.executable, str(SCRIPTS / "critic.py"), "self-check", "record", "--unit", GREEN,
              "--claims", str(self.root / "sc/claims.json"), "--mutants",
              str(self.root / "sc/mutants.json"), "--author", AUTHOR, "--root", str(self.root)],
             capture_output=True, text=True, timeout=300, check=False)
         self.assertEqual(0, done.returncode, done.stderr)
+
+    def _cut(self) -> tuple[Path, str]:
+        """`critic.py brief`, and an APPROVE written to the verdict file it issued."""
+        done = subprocess.run(
+            [sys.executable, str(SCRIPTS / "critic.py"), "brief", "--unit", GREEN, "--seat", "qa",
+             "--root", str(self.root)], capture_output=True, text=True, timeout=300, check=False)
+        self.assertEqual(0, done.returncode, done.stderr)
+        path, uid, stem = re.findall(r"^(/.*/reviews/verdicts/.+\.txt)\nUNIT: (\S+)\n"
+                                     r"BRIEF: (\S+)", done.stdout, re.M)[-1]
+        said = f"UNIT: {uid}\nBRIEF: {stem}\n{APPROVE}"
+        _write(self.root, str(Path(path).relative_to(self.root)), said)
+        return Path(path), said
+
+    def test_a_change_after_the_brief_marks_nothing_whoever_committed_it(self) -> None:
+        """A self-check recorded again over the change proves nothing about what was reviewed."""
+        for name, commit in (("left uncommitted", None), ("committed as fix: later", "fix: later")):
+            with self.subTest(name):
+                self.tearDown()
+                self.setUp()
+                story = self._criteria("manual read it")
+                path, said = self._cut()
+                _write(self.root, "src/a.py", "A = 2\n")
+                if commit:
+                    gitutil.git(["commit", "-q", "-m", commit, "--", "src/a.py"], self.root)
+                self._self_check()
+                rc, out, err = self._accept(GREEN, said, at=path)
+                self.assertIn("its Affects have changed since that brief was cut", out, err)
+                self.assertEqual([], self._marks(story))
+                self.assertNotEqual("Done", _status(self.root, GREEN))
+
+    def test_an_unchanged_diff_is_marked_from_the_issued_brief(self) -> None:
+        story = self._criteria("shell true", "manual read it")
+        # the unit declares its own artefact, which the criteria run stamps before the mark
+        story.write_text(story.read_text(encoding="utf-8").replace(
+            "> **Affects:** ", f"> **Affects:** {story.relative_to(self.root).as_posix()}, "),
+            encoding="utf-8")
+        path, said = self._cut()
+        rc, out, err = self._accept(GREEN, said, at=path)
+        self.assertEqual(0, rc, out + err)
+        self.assertIn("manual, on the APPROVE", "".join(self._marks(story)))
+
+    def test_a_brief_that_noted_no_digest_marks_nothing_and_says_why(self) -> None:
+        story = self._criteria("manual read it")
+        notes = self.root / "sdlc-studio/.local/briefs.jsonl"
+        notes.write_text("".join(json.dumps({k: v for k, v in json.loads(ln).items()
+                                             if k != "digest"}) + "\n"
+                                 for ln in notes.read_text(encoding="utf-8").splitlines()),
+                         encoding="utf-8")
         rc, out, err = self._accept(GREEN, APPROVE)
-        self.assertIn("after that brief was cut", out, err)
+        self.assertIn("no digest of its Affects was noted", out, err)
         self.assertEqual([], self._marks(story))
 
     def test_a_recorded_verdict_on_a_manual_criterion_is_left_as_written(self) -> None:

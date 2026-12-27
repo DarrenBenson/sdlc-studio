@@ -1,0 +1,34 @@
+{
+  "unit": "US1416",
+  "digest": "1b51d0ac0d5dc71a at f89b71028ee4",
+  "report": "sdlc-studio/.local/lane/US1416-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "status left unsaid",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        _say_red_after_move(root, unit, target, back.stdout, timeout)\n",
+      "new": "        pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_accept.py::RedAfterMoveTests::test_a_red_criterion_after_the_move_says_the_status_holds",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "red run not recorded",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    ran = _script(root, \"verify_ac.py\", \"run\", \"--id\", unit, \"--timeout\", str(timeout))\n    report =",
+      "new": "    ran = subprocess.CompletedProcess([], 1)\n    report =",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_accept.py::RedAfterMoveTests::test_a_red_criterion_after_the_move_says_the_status_holds",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "said on a green run too",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if back.returncode and re.search(rf\"^{re.escape(unit)}: blocked \\(claimed\", back.stdout, re.M):",
+      "new": "    if True:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_accept.py::RedAfterMoveTests::test_a_green_run_says_nothing_about_holding",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -82,6 +82,15 @@ defect got through. `escape.py trace --bug BGxxxx` proposes the units its releas
 share a file with the fix, each with its recorded verdict and seat, and writes nothing;
 `--confirm <unit>` records one as `Escaped-via`, with its verdict as `Escaped-verdict`.
 
+A bug that puts right a wrong sentence shipped to users, such as a release-notes claim, can
+carry `> **Corrects-claim:** <the wrong sentence>` in its header, as can a story. Its
+`lane brief` and `critic.py brief` then list each tracked `.md`, `.mdx`, `.rst` or `.txt` page
+and line that states the sentence, `sdlc-studio/` left out, and mark a page the unit's Affects
+does not cover. Words are matched in any case and across a wrapped line, not across a blank one.
+
+A bug at Critical, High or Medium severity cannot use `known_issues.py bar` as its `Verify:`:
+the bar fails while that bug is open. Filing warns and `sprint.py plan` refuses it.
+
 Ids and index rows are **tool-allocated** - hand-authoring either is an error
 (collision safety under concurrency and rebase). The interactive `/sdlc-studio bug`
 below is a wrapper that delegates to this same allocation.

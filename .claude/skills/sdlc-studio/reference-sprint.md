@@ -169,7 +169,7 @@ that cap: the first `routing.escalation.max_same_tier` (default 2) failed attemp
 assigned tier, and the next escalates one declared tier up (`route.py escalate`). A repeated
 identical failure signature at a sub-maximum tier escalates once instead of quarantining; the same
 signature again at the escalated tier quarantines as usual. Each escalation appends a ledger entry,
-and the close records `tier_recommended` against `tier_delivered` and `escalated` in telemetry.
+and the close records `tier_recommended` against `tier_delivered` and `escalated` in telemetry. A review's REJECT counts the same way, whether routing is enabled or not: once a unit's present delivery holds `max_same_tier` REJECT rounds, its repair moves one mapped tier above `routing.roles.repair`, or stays and says so ([reference-config.md](reference-config.md#routing)).
 
 ### A question only the operator can answer
 

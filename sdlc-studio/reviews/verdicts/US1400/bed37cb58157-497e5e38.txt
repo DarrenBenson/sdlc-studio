@@ -1,0 +1,6 @@
+UNIT: US1400
+BRIEF: bed37cb58157-497e5e38
+VERDICT: APPROVE
+ISSUES: [new] not blocking: `lessons.py class-files --scoped LC-001` on a class that carries no mark still writes the store (lessons.py:2363-2374). In a project with no store of its own it creates `sdlc-studio/lessons.jsonl` from the bundled seed although nothing changed, so the project stops reading later seeds. The plain listing and a `--fill` that gains nothing write nothing there; [new] not blocking: a hit from a unit whose Affects names a folder stores the folder as a file of the class, and after two such units the class is scoped to that folder's own spelling, so a unit naming a file inside it is not told of the class (lessons.py:2234)
+BLOCKING: none
+RULINGS: Executed: the two criteria's tests pass, and mutants of the two-unit threshold, the changelog exclusion and the live-class filter all go red. An unreadable store is refused by `--fill` and `--general` with its bytes unchanged

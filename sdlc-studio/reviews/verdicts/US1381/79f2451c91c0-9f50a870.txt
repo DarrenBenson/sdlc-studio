@@ -1,0 +1,6 @@
+UNIT: US1381
+BRIEF: 79f2451c91c0-9f50a870
+VERDICT: APPROVE
+ISSUES: [gap] no test pins the setting on the commit of several worktrees: passing COMMIT_TIMEOUT to `_commit` in `_commit_several` leaves the CommitTimeout tests green (lib/lanes.py:1368); [pre-existing] drive's wait on a landing leaves out the gate-host wait of 1500 seconds that comes before the commit, so 1800 plus 600 is already shorter than 1500 plus 1800, and by reading, a setting below 900 makes the wait shorter than the gate-host wait alone (lib/drive.py:617, lib/drive.py:970, lib/lanes.py:176)
+BLOCKING: none
+RULINGS: Executed: the criterion's test passes and goes red when the step's wait keeps its own number. An unusable value warns and does not stop `drive step`. By reading, a landing killed while its commit runs is ended by the watchdog of `_bounded`, so the commit is not left running

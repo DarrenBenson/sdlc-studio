@@ -1,0 +1,43 @@
+{
+  "unit": "US1379",
+  "digest": "feb6d9d7baf13383 at f89b71028ee4",
+  "report": "sdlc-studio/.local/lane/US1379-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "recorded REJECT not looked for",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "    if (blocking := _recorded_reject(root, entry)) is not None:",
+      "new": "    if (blocking := None) is not None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::RecordedRejectTests::test_a_reject_recorded_by_hand_leads_to_the_repair_prompt",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unit with a recorded REJECT not ready without --unit",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "                      or _recorded_reject(root, e) is not None)]",
+      "new": "                      or False)]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::RecordedRejectTests::test_the_one_unit_a_hand_recorded_reject_awaits_needs_no_unit_flag",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "verdict file's own verdict ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "        if str(said or \"\").upper() != critic.REJECT:\n            return None",
+      "new": "        if False:\n            return None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::RecordedRejectTests::test_an_approve_in_the_file_is_still_put_to_the_record",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "carry bug not named at the cap",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "        bug = critic.carried_by(root, unit)",
+      "new": "        bug = None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::RecordedRejectAtCapTests::test_at_the_cap_a_hand_recorded_reject_says_the_unit_is_carried",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

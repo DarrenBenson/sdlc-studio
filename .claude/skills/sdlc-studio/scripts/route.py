@@ -296,6 +296,29 @@ def escalate_tier(tier: str, models: dict) -> dict:
     return {"tier": tier, "model": None, "at_max": True}
 
 
+def max_same_tier(routing: dict) -> int:
+    """`routing.escalation.max_same_tier`: the REJECTs a delivery takes at its assigned tier before
+    its repair moves up one. A value that is not a positive whole number reads as the default 2."""
+    escalation = routing.get("escalation")
+    raw = escalation.get("max_same_tier") if isinstance(escalation, dict) else None
+    return raw if isinstance(raw, int) and not isinstance(raw, bool) and raw > 0 else 2
+
+
+def repair_route(tier: str | None, routing: dict, rejects: int) -> dict | None:
+    """Where the repair of a delivery rejected `rejects` times runs, from the repair role's
+    `tier`: None below `max_same_tier`; else `{rejects, max, was, tier, model}`, one mapped tier
+    above `tier`, the model None where `routing.models` maps none higher or the role names no
+    tier, so there is none to move up from."""
+    limit = max_same_tier(routing)
+    if rejects < limit:
+        return None
+    models = routing.get("models")
+    up = escalate_tier(tier, models) if tier and isinstance(models, dict) and models else None
+    moved = bool(up) and not up["at_max"] and bool(up["model"])
+    return {"rejects": rejects, "max": limit, "was": tier,
+            "tier": up["tier"] if moved else tier, "model": str(up["model"]) if moved else None}
+
+
 def cmd_estimate(args: argparse.Namespace) -> int:
     est = estimate(args.root, args.unit)
     if args.format == "json":

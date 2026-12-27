@@ -6,7 +6,7 @@
 > **Created:** 2026-12-06
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/lib/drive.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_depends.py, .claude/skills/sdlc-studio/help/sprint.md, changelog.d/US1376.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/lib/drive.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_depends.py, .claude/skills/sdlc-studio/help/sprint.md, changelog.d/US1376.md, tools/test-noise-baseline.json
 > **Epic:** EP0390
 > **Points:** 3
 > **Persona:** Abena Osei
