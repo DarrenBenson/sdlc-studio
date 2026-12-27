@@ -1,10 +1,28 @@
 # Project Lessons
 
-**Last Updated:** 2026-12-25
+**Last Updated:** 2026-12-27
 
 <!-- Append new entries at the top. Keep each entry under 10 lines. -->
 <!-- Per-project tier (this repo only). Cross-project wisdom is promoted to the
      skill's lessons/ folder ONLY once it clearly generalises - see help/lessons.md. -->
+
+## L-0529: Start a gate or performance unit with a reading on a real project, and make that reading one of its criteria
+
+- **Added:** 2026-12-27
+- **Review-by:** 2027-03-27
+
+Start a gate or performance unit with a reading on a real project, and make that reading one of its criteria.
+
+Recorded from retro RETRO0190.
+
+## L-0528: Before a repair of an "every path" criterion is briefed, list what the command reads and writes, in order, and drive each entry
+
+- **Added:** 2026-12-27
+- **Review-by:** 2027-03-27
+
+Before a repair of an "every path" criterion is briefed, list what the command reads and writes, in order, and drive each entry.
+
+Recorded from retro RETRO0190.
 
 ## L-0527: Run the release gate's verify lane on the changed criteria before the cut, so that a criterion made out of date by the run's own work is…
 

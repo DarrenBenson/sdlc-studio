@@ -17,6 +17,8 @@
 
 BG2228 made the gate follow vitest and jest lines that name a file and a test. Three real vitest projects on this machine write them otherwise, so with one source file changed 0 of 824 stories were left out. In one, 165 of 168 stories have a line that gives only a test name (vitest "<name>") or runs an end-to-end script. In another, 417 of 593 stories have a criterion with no Verify line, and most vitest lines name a file with no -t. Ordinary code also makes a shared module unknown: a promise's resolve(), lastIndexOf('.') or a field named cwd. Nothing is missed, but these projects gain no time, and the pages do not say plainly that a line with no -t always runs.
 
+The goal review at the close of run 1 (2026-12-27) added two points. The example that `reference-verify.md` gives for vitest, `vitest "submits form"`, is a form that saves nothing, so the page should show one that does. A `vitest <file>` line with no `-t` was red under the full gate in its throwaway project, so check first whether that form works at all.
+
 ## Reach
 
 - `.claude/skills/sdlc-studio/scripts/lib/story_reach.py`
