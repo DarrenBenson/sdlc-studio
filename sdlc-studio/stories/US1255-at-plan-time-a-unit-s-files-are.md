@@ -1,12 +1,12 @@
 # US1255: At plan time a unit's files are matched to the failure classes, and only matches reach its briefs, capped
 
-> **Status:** Draft
+> **Status:** Ready
 > **Risk-class:** high
 > **Delivers:** CR0706
 > **Created:** 2026-11-17
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/lessons.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_failure_class_file_match.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/lessons.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_failure_class_file_match.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_brief_lessons.py, changelog.d/US1255.md
 > **Epic:** EP0346
 > **Points:** 5
 > **Persona:** Abena Osei
@@ -45,3 +45,4 @@
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-17 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-27 | Claude (v6.9 run 2) | Read again for v6.9 run 2: the lane brief already ranks and caps its classes (BG2105) but matches backticked names and not `files`, and the review brief is not filtered. The three criteria stand |

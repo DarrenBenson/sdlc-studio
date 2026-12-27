@@ -4,7 +4,7 @@
 > **Parent:** CR0793
 > **Severity:** Medium
 > **Points:** 5
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/story_reach.py,.claude/skills/sdlc-studio/scripts/tests/test_story_reach.py,.claude/skills/sdlc-studio/help/gate.md,.claude/skills/sdlc-studio/reference-config.md,.claude/skills/sdlc-studio/reference-scripts-verify.md,changelog.d/
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/story_reach.py, .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_story_reach.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py, .claude/skills/sdlc-studio/help/gate.md, .claude/skills/sdlc-studio/reference-config.md, .claude/skills/sdlc-studio/reference-verify.md, .claude/skills/sdlc-studio/reference-scripts-verify.md, changelog.d/BG2246.md
 > **Origin:** gap (BG2228)
 > **Evidence:** sdlc-studio/reviews/verdicts/BG2228/7786152fe37f-1a968216.txt
 > **Distinct-from:** BG2228
@@ -33,12 +33,22 @@ Read a shell line that runs whole files as naming those files. Find the file of 
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** A story whose vitest or jest line names its file, with or without a test name, is left out exactly when the change cannot reach that file
-- [ ] **AC2** shell npx vitest run <file> with no -t is scoped as the same line with -t is
-- [ ] **AC3** A promise's resolve() and a string's lastIndexOf('.') leave a module's reach known
+- [ ] **AC1 (invariant)** A story is left out only when a rule shows the change cannot reach any file its lines run or read. A line in a form no rule reads, and a file that starts a program or lists a folder, still runs the story
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectLineTests::test_a_line_no_rule_reads_still_runs_its_story
+- [ ] **AC2** `shell npx vitest run <file>` with no `-t` is scoped as the same line with `-t` is, also when it starts with `node_modules/.bin/vitest`, and so is a line that joins it with `&&` to `grep` or `test` over files it names in full. A change to a file such a `grep` or `test` reads runs the story
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectLineTests::test_whole_file_and_joined_lines_are_scoped_by_the_files_they_name
+- [ ] **AC3** A `vitest "<name>"` line is run, batched and scoped as the same line with its file, where exactly one vitest file writes a test title holding that name in full. With no such file, or more than one, it runs over the whole suite as it does today
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_a_name_only_line_runs_the_one_file_that_writes_its_title
+- [ ] **AC4** The verify lane answers both forms, the name alone and the whole file, from its one batched vitest run, and gives each the verdict its own run gives, for a pass, a failure, a skip and a name nothing holds
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_the_batch_answers_both_forms_as_a_run_alone_does
+- [ ] **AC5** A promise's `resolve()`, a string's `lastIndexOf('.')` and a field named `cwd` leave a module's reach known, where `path.resolve()`, a `resolve` taken from `path` and `process.cwd()` do not. A comment in a runner's configuration, and a `vite.config` in a folder the root configuration does not name, change nothing
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectModuleTests::test_ordinary_code_leaves_a_module_known
+- [ ] **AC6** `reference-verify.md`, `help/gate.md` and `reference-config.md` say which vitest forms are scoped and batched, that a criterion with no Verify line keeps the full verify red, and what still runs every story
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectLineTests::test_the_pages_state_the_forms_that_are_scoped
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-26 | Claude (v6.9 run 1) | Filed |
+| 2026-12-27 | Claude (v6.9 run 2) | Groomed for v6.9 run 2 after reading three real projects again. AC1 is worded as BG2228 left the rule. What stops most stories being left out is not their lines: their tests start programs, list folders or share a set-up file that does, and no static rule can clear those. The time such a project loses goes on `vitest \"<name>\"` lines, each of which runs the whole suite, so AC3 and AC4 answer them from one run. A criterion with no Verify line keeps running, since a full verify is red with one and no green base can be recorded |

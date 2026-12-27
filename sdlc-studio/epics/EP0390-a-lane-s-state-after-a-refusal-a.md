@@ -1,7 +1,7 @@
 # EP0390: A lane's state after a refusal, a cap or a stale brief is answered by a shipped command, not a hand fix
 
 > **Status:** Draft
-> **Derived Point Total:** 41
+> **Derived Point Total:** 37
 > **Parent:** CR0762
 > **Created:** 2026-12-06
 > **Created-by:** sdlc-studio new

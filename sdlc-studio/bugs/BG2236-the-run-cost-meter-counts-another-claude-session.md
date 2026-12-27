@@ -4,10 +4,10 @@
 > **Created:** 2026-12-26
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py, .claude/skills/sdlc-studio/scripts/tests/test_run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py, .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py, .claude/skills/sdlc-studio/scripts/tests/test_run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py, .claude/skills/sdlc-studio/reference-retro.md, changelog.d/BG2236.md
 > **Origin:** pre-existing (2026-12-26, derived: its filer named no origin)
 > **Severity:** Medium
-> **Points:** 3
+> **Points:** 5
 
 ## Summary
 
@@ -37,15 +37,19 @@ Read the transcript `CLAUDE_CODE_SESSION_ID` names, wherever in the store it is 
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** A run's cost counts each session that ran it once, and no session that did not
-- [ ] **AC2** With `CLAUDE_CODE_SESSION_ID` naming a transcript in the store, the meter reads that one, although another session's transcript names the repository and was written later
-- [ ] **AC3** Stamps that name one transcript by its own path and by a link to it count as one session, and its spend is added once
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::RunCostTests::test_each_session_that_ran_it_is_counted_once_and_no_other
+- [ ] **AC2** With `CLAUDE_CODE_SESSION_ID` naming a transcript in the store, the meter, `sprint.py cost --anatomy` and every stamp read that one, although another session's transcript names the repository and was written later. This holds in a repository the session was not started in (CR0746) and inside a folder named by `SDLC_STUDIO_TRANSCRIPTS`. With no such transcript the search by age is as it was
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::SessionIdTests::test_the_named_session_is_read_wherever_it_is_filed
+- [ ] **AC3** Stamps that name one transcript by its own path and by a link to it count as one session, and its spend is added once, in a run already stamped as in a new one
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::RunCostTests::test_a_link_and_its_transcript_are_one_session
 - [ ] **AC4** Where a run's stamps name a second session, the report's coverage line says so and gives each session's share
-- [ ] **AC5** Where the run's own transcript no longer reaches back to the run's start, the figure is stated as a floor, or the reading already recorded is carried forward, and never given as whole
-
-Each criterion gets its test and `Verify:` line when the bug is groomed for a run.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::CoverageTests::test_the_report_names_each_session_and_its_share
+- [ ] **AC5** Where the transcript no longer holds records a stamp already counted, the reading carries the lost part forward. Where records may have gone after the last stamp, the run's figure is stated as a floor, in `sprint.py cost`, at the close and in the report, and never given as whole
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_reading_taken_before_records_went_is_carried_forward
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-26 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-27 | Claude (v6.9 run 2) | Criteria given their tests for v6.9 run 2. AC2 takes in CR0746, which closes with this bug |

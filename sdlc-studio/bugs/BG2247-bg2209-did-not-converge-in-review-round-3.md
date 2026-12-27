@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/retro.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py, .claude/skills/sdlc-studio/scripts/tests/test_solution_review_spend.py, changelog.d/BG2247.md, .claude/skills/sdlc-studio/scripts/tests/test_run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_retro.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py, .claude/skills/sdlc-studio/scripts/tests/test_solution_review_spend.py, changelog.d/BG2247.md
 > **Origin:** gap (BG2209)
 > **Created:** 2026-12-27
 > **Created-by:** sdlc-studio file
@@ -34,15 +34,13 @@ Fix each finding above, then deliver BG2209 again in a later run.
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** Every finding the round 3 REJECT of BG2209 raised is closed on every path listed under Reach, not only where the reviewer saw it; each finding is its own criterion below
-  - **Verify:** manual - the independent review of the redelivery re-checks every finding on every Reach path
-- [ ] **AC2** The round 3 REJECT finding no longer holds: BLOCKING: [new] AC1 is not met by `critic.py record --verdict APPROVE` for a unit carried at the review cap, over a `plan_snapshot` of another type: it exits 2 with the new line, but has already written the APPROVE row and `review_base_out_of_batch`, so the file is not left as it is. The repair reads only `batch_changes` before it writes (critic.py:592-595), while the rejoin after the row reads the snapshot too (`_rejoin_if_discharged`, then `_snapshot_added`, lib/run\_state.py:4003). Driven by the shipped command: an open run, two REJECTs that carry US0001, `plan_snapshot` set to 5, then the APPROVE. With the file repaired, the same APPROVE is refused as past the cap, and the unit never rejoins the batch. The parent wrote the same two things and ended in a traceback, so this is the round 2 fault on one more field
-  - **Verify:** manual - the independent review of the redelivery re-checks this finding
-- [ ] **AC3** The round 3 REJECT finding no longer holds: [new] not blocking: `critic.py record --units US0001,US0002`, where only the second unit needs the odd field (`review_base_out_of_batch` with the second out of the batch, or `review_base` or `unit_actuals` with the first out of it), exits 2 with the line after the first unit is recorded, and no summary says one was written, where `_run_batch` gives 1 for a part-written batch. Each unit is itself recorded whole or refused whole
-  - **Verify:** manual - the independent review of the redelivery re-checks this finding
-- [ ] **AC4** BG2209 AC1 still passes: Where a run state file is not UTF-8 text, or holds a field of a type that a `critic.py` verb cannot use, the verb exits 2 with one line that names the file and the repair, and leaves the file as it is
+- [ ] **AC1 (invariant)** Every field `critic.py record` reads or writes on its way, the rejoin after the row included, is checked before anything is written. Over a run state holding any of them in another type the verb exits 2 with one line naming the file and the repair, and the run state and the verdict ledger are left as they were
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_a_record_past_the_cap_writes_nothing_over_a_field_it_cannot_use
+- [ ] **AC2** `critic.py record --units A,B`, where only the second needs the odd field, says the first was recorded and the second was not, and exits as any part-written batch does
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_a_part_written_batch_says_which_unit_was_recorded
+- [ ] **AC3** BG2209 AC1 still passes
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_no_verb_prints_a_traceback_over_a_run_state_of_the_wrong_shape
-- [ ] **AC5** BG2209 AC2 still passes: `critic.py approach spend` over a run state that cannot be read exits 2, as the other verbs do
+- [ ] **AC4** BG2209 AC2 still passes
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_solution_review_spend.py::SolutionReviewSpendTests::test_refused_and_unreadable_inputs_record_nothing
 
 ## Revision History
@@ -50,3 +48,4 @@ Fix each finding above, then deliver BG2209 again in a later run.
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-27 | sdlc-studio | Filed |
+| 2026-12-27 | Claude (v6.9 run 2) | Criteria given their tests for v6.9 run 2 |

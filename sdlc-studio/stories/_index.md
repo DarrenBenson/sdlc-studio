@@ -7,8 +7,8 @@
 | Status | Count |
 | --- | --- |
 | Proposed | 0 |
-| Draft | 103 |
-| Ready | 0 |
+| Draft | 80 |
+| Ready | 23 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
@@ -115,7 +115,7 @@
 | [US1252](US1252-the-evidence-pack-is-described-in-the-versioned.md) | The evidence pack is described in the versioned evidence annex, so a consumer reads it without the tool | Done | EP0345 | 2026-11-17 | 2026-11-17 |
 | [US1253](US1253-an-incident-is-recorded-as-an-issue-with.md) | An incident is recorded as an issue with a root-cause section and triaged into escaped bugs linked back to it | Draft | EP0346 | 2026-11-17 | 2026-11-17 |
 | [US1254](US1254-the-sprint-report-and-the-seat-scorecard-state.md) | The sprint report and the seat scorecard state escapes per 100 points delivered, from the linked records | Draft | EP0346 | 2026-11-17 | 2026-11-17 |
-| [US1255](US1255-at-plan-time-a-unit-s-files-are.md) | At plan time a unit's files are matched to the failure classes, and only matches reach its briefs, capped | Draft | EP0346 | 2026-11-17 | 2026-11-17 |
+| [US1255](US1255-at-plan-time-a-unit-s-files-are.md) | At plan time a unit's files are matched to the failure classes, and only matches reach its briefs, capped | Ready | EP0346 | 2026-11-17 | 2026-11-17 |
 | [US1256](US1256-sprint-lane-rebase-replays-a-lane-s-staged.md) | sprint lane rebase replays a lane's staged work onto main and stops on a conflict with the work intact and the files named | Draft | EP0347 | 2026-11-17 | 2026-11-17 |
 | [US1257](US1257-after-a-clean-replay-lane-rebase-regenerates-the.md) | After a clean replay, lane rebase regenerates the script surface page and re-stages it, naming any derived page left stale | Draft | EP0347 | 2026-11-17 | 2026-11-17 |
 | [US1258](US1258-a-finding-filed-without-authored-criteria-is-marked.md) | A finding filed without authored criteria is marked ungroomed in its file and at filing, naming the flags that supply criteria | Won't Implement | EP0348 | 2026-11-17 | 2026-11-17 |
@@ -163,21 +163,21 @@
 | [US1312](US1312-critic-py-brief-lists-a-unit-s-recorded.md) | `critic.py brief` lists a unit's recorded app evidence paths, and none without failing when it has no app criterion | Draft | EP0375 | 2026-11-17 | 2026-11-17 |
 | [US1323](US1323-the-signed-sprint-report-states-the-run-s.md) | The signed sprint report states the run's actual cost in one line under the verdict, beside the previous signed run's, and its Estimates table reads Actual before Forecast | Superseded | EP0378 | 2026-11-23 | 2026-11-23 |
 | [US1325](US1325-the-audit-finder-template-and-the-backlog-triage.md) | The audit finder template and the backlog triage briefs carry a persona seat's render, and the agent prompt template refuses a brief that names no seat | Draft | EP0378 | 2026-11-23 | 2026-11-23 |
-| [US1376](US1376-drive-step-and-lane-brief-never-offer-a.md) | drive step and lane brief never offer a unit whose Depends on are open, a unit added by batch add included | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
-| [US1377](US1377-a-shipped-command-clears-an-in-flight-lane.md) | A shipped command clears an in-flight lane marker whose agent never spawned or whose unit is terminal, and resume names it stale | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
-| [US1378](US1378-drive-step-takes-a-verifier-timeout-and-a.md) | drive step takes a verifier timeout, and a lane accept whose verdict is recorded but whose transition did not run resumes | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
-| [US1379](US1379-after-lane-accept-records-a-reject-drive-step.md) | After lane accept records a REJECT, drive step prints the repair brief rather than refusing the unit as recorded | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
-| [US1380](US1380-a-unit-carried-at-the-review-cap-keeps.md) | A unit carried at the review cap keeps its round count when batch add re-adds it, so a further round needs a ruling | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
-| [US1381](US1381-lane-land-s-commit-timeout-is-a-setting.md) | lane land's commit timeout is a setting that scales with the modules the commit selects | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
-| [US1382](US1382-a-commit-that-files-a-bug-story-cr.md) | A commit that files a bug, story, CR or RFC selects the shell-hazard corpus scan | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
-| [US1383](US1383-drive-s-paperwork-commit-carries-the-derived-close.md) | Drive's paperwork commit carries the derived close of the story's epic and request, and reconcile settle settles a request-derivable close | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
-| [US1384](US1384-an-all-manual-unit-reaches-done-through-drive.md) | An all-manual unit reaches Done through drive step, its Verified markers written from the recorded verdict | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
-| [US1385](US1385-a-repair-agent-spawned-fresh-into-a-recreated.md) | A repair agent spawned fresh into a recreated worktree is priced under its own agent id | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
-| [US1386](US1386-lane-return-judges-a-staged-only-lane-inside.md) | lane return judges a staged-only lane inside its worktree, so the lane's new tests are present | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
-| [US1387](US1387-drive-step-lists-no-unit-of-an-earlier.md) | drive step lists no unit of an earlier closed run as awaiting a verdict | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
-| [US1388](US1388-the-review-brief-s-verdict-contract-shows-a.md) | The review brief's verdict contract shows a BLOCKING item with its tag first, by example | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
-| [US1389](US1389-file-finding-py-s-shell-hazard-check-reads.md) | `file_finding.py`'s shell-hazard check reads the acs and options fields | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
-| [US1390](US1390-sprint-cost-anatomy-and-the-sprint-report-price.md) | sprint cost --anatomy and the sprint report price every session of a run handed over under D0682 | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
+| [US1376](US1376-drive-step-and-lane-brief-never-offer-a.md) | drive step and lane brief never offer a unit whose Depends on are open, a unit added by batch add included | Ready | EP0390 | 2026-12-06 | 2026-12-06 |
+| [US1377](US1377-a-shipped-command-clears-an-in-flight-lane.md) | A shipped command clears an in-flight lane marker whose agent never spawned or whose unit is terminal, and resume names it stale | Ready | EP0390 | 2026-12-06 | 2026-12-06 |
+| [US1378](US1378-drive-step-takes-a-verifier-timeout-and-a.md) | drive step takes a verifier timeout, and a lane accept whose verdict is recorded but whose transition did not run resumes | Ready | EP0390 | 2026-12-06 | 2026-12-06 |
+| [US1379](US1379-after-lane-accept-records-a-reject-drive-step.md) | After lane accept records a REJECT, drive step prints the repair brief rather than refusing the unit as recorded | Ready | EP0390 | 2026-12-06 | 2026-12-06 |
+| [US1380](US1380-a-unit-carried-at-the-review-cap-keeps.md) | A unit carried at the review cap keeps its round count when batch add re-adds it, so a further round needs a ruling | Ready | EP0390 | 2026-12-06 | 2026-12-06 |
+| [US1381](US1381-lane-land-s-commit-timeout-is-a-setting.md) | lane land's commit timeout is a setting that scales with the modules the commit selects | Ready | EP0390 | 2026-12-06 | 2026-12-06 |
+| [US1382](US1382-a-commit-that-files-a-bug-story-cr.md) | A commit that files a bug, story, CR or RFC selects the shell-hazard corpus scan | Ready | EP0390 | 2026-12-06 | 2026-12-06 |
+| [US1383](US1383-drive-s-paperwork-commit-carries-the-derived-close.md) | Drive's paperwork commit carries the derived close of the story's epic and request, and reconcile settle settles a request-derivable close | Ready | EP0390 | 2026-12-06 | 2026-12-06 |
+| [US1384](US1384-an-all-manual-unit-reaches-done-through-drive.md) | An all-manual unit reaches Done through drive step, its Verified markers written from the recorded verdict | Ready | EP0390 | 2026-12-06 | 2026-12-06 |
+| [US1385](US1385-a-repair-agent-spawned-fresh-into-a-recreated.md) | A repair agent spawned fresh into a recreated worktree is priced under its own agent id | Ready | EP0390 | 2026-12-06 | 2026-12-06 |
+| [US1386](US1386-lane-return-judges-a-staged-only-lane-inside.md) | lane return judges a staged-only lane inside its worktree, so the lane's new tests are present | Ready | EP0390 | 2026-12-06 | 2026-12-06 |
+| [US1387](US1387-drive-step-lists-no-unit-of-an-earlier.md) | drive step lists no unit of an earlier closed run as awaiting a verdict | Ready | EP0390 | 2026-12-06 | 2026-12-06 |
+| [US1388](US1388-the-review-brief-s-verdict-contract-shows-a.md) | The review brief's verdict contract shows a BLOCKING item with its tag first, by example | Ready | EP0390 | 2026-12-06 | 2026-12-06 |
+| [US1389](US1389-file-finding-py-s-shell-hazard-check-reads.md) | `file_finding.py`'s shell-hazard check reads the acs and options fields | Ready | EP0390 | 2026-12-06 | 2026-12-06 |
+| [US1390](US1390-sprint-cost-anatomy-and-the-sprint-report-price.md) | sprint cost --anatomy and the sprint report price every session of a run handed over under D0682 | Ready | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1391](US1391-lane-brief-and-critic-brief-print-a-unit.md) | lane brief and critic brief print a unit's externally sourced text inside a fence that names its source and says it is data | Done | EP0391 | 2026-12-06 | 2026-12-06 |
 | [US1392](US1392-sprint-plan-names-each-unit-of-external-provenance.md) | sprint plan names each unit of external provenance and refuses it until the operator confirms it | Done | EP0391 | 2026-12-06 | 2026-12-06 |
 | [US1393](US1393-refine-carries-the-external-provenance-stamp-from-a.md) | refine carries the external provenance stamp from a CR to every story it decomposes into | Done | EP0391 | 2026-12-06 | 2026-12-06 |
@@ -187,9 +187,9 @@
 | [US1397](US1397-cost-per-point-in-the-plan-the-report.md) | Cost per point in the plan, the report and the retro is dollars per point from the price table, never weighted tokens multiplied by an input price | Done | EP0394 | 2026-12-06 | 2026-12-06 |
 | [US1398](US1398-loop-guard-s-spend-appetite-can-be-declared.md) | `loop_guard`'s spend appetite can be declared in US dollars, and an appetite declared in weighted tokens is still read and named as such | Done | EP0394 | 2026-12-06 | 2026-12-06 |
 | [US1399](US1399-the-report-s-trend-table-marks-where-a.md) | The report's trend table marks where a run's cost figure changed basis | Done | EP0394 | 2026-12-06 | 2026-12-06 |
-| [US1400](US1400-each-active-build-lesson-class-records-the-paths.md) | Each active build-lesson class records the paths or unit kind it applies to, filled from the Affects of the units it hit | Draft | EP0395 | 2026-12-06 | 2026-12-06 |
-| [US1401](US1401-a-repair-answering-a-second-reject-routes-one.md) | A repair answering a second REJECT routes one mapped tier up, stays on the session's model and says so when no higher tier is mapped, and `max_same_tier` is read or removed | Draft | EP0395 | 2026-12-06 | 2026-12-06 |
-| [US1402](US1402-a-reviewer-names-its-reproduction-script-in-the.md) | A reviewer names its reproduction script in the verdict, the record keeps it, and the repair brief prints it fenced as data | Draft | EP0395 | 2026-12-06 | 2026-12-06 |
+| [US1400](US1400-each-active-build-lesson-class-records-the-paths.md) | Each active build-lesson class records the paths or unit kind it applies to, filled from the Affects of the units it hit | Ready | EP0395 | 2026-12-06 | 2026-12-06 |
+| [US1401](US1401-a-repair-answering-a-second-reject-routes-one.md) | A repair answering a second REJECT routes one mapped tier up, stays on the session's model and says so when no higher tier is mapped, and `max_same_tier` is read or removed | Ready | EP0395 | 2026-12-06 | 2026-12-06 |
+| [US1402](US1402-a-reviewer-names-its-reproduction-script-in-the.md) | A reviewer names its reproduction script in the verdict, the record keeps it, and the repair brief prints it fenced as data | Ready | EP0395 | 2026-12-06 | 2026-12-06 |
 | [US1403](US1403-drive-step-reads-the-load-average-and-outside.md) | drive step reads the load average and outside test runs before it starts an agent, with a threshold and mode in config and a faked-load fixture for each branch | Done | EP0396 | 2026-12-06 | 2026-12-06 |
 | [US1404](US1404-the-lane-brief-states-the-load-it-read.md) | The lane brief states the load it read and, over the threshold, tells the agent to run test modules one at a time | Draft | EP0396 | 2026-12-06 | 2026-12-06 |
 | [US1405](US1405-verify-ac-names-load-as-the-probable-cause.md) | `verify_ac` names load as the probable cause of a timeout under load and records it apart from a failure | Done | EP0396 | 2026-12-06 | 2026-12-06 |
@@ -203,10 +203,10 @@
 | [US1413](US1413-docs-enterprise-md-names-the-delivery-metrics-the.md) | docs/enterprise.md names the delivery metrics, the commands that derive them and the baseline | Draft | EP0399 | 2026-12-06 | 2026-12-06 |
 | [US1414](US1414-the-sprint-report-s-json-and-page-record.md) | The sprint report's JSON and page record the harnesses the meter read at the close | Done | EP0400 | 2026-12-06 | 2026-12-06 |
 | [US1415](US1415-the-evidence-page-gains-a-harness-column-that.md) | The evidence page gains a Harness column that reads not recorded for older reports | Done | EP0400 | 2026-12-06 | 2026-12-06 |
-| [US1416](US1416-lane-accept-s-behaviour-when-a-criterion-goes.md) | lane accept's behaviour when a criterion goes red after the move to Fixed is stated and tested, and its output says which | Draft | EP0401 | 2026-12-06 | 2026-12-06 |
-| [US1417](US1417-every-reviewer-brief-names-a-private-scratch-directory.md) | Every reviewer brief names a private scratch directory, and lane brief --repair creates no worktree for a fresh start | Draft | EP0401 | 2026-12-06 | 2026-12-06 |
-| [US1418](US1418-a-criterion-that-runs-the-release-bar-inside.md) | A criterion that runs the release bar inside a unit the bar counts is refused, naming the self-reference | Draft | EP0401 | 2026-12-06 | 2026-12-06 |
-| [US1419](US1419-a-unit-that-corrects-a-release-notes-claim.md) | A unit that corrects a release-notes claim is briefed with every shipped page that states the same claim | Draft | EP0401 | 2026-12-06 | 2026-12-06 |
+| [US1416](US1416-lane-accept-s-behaviour-when-a-criterion-goes.md) | lane accept's behaviour when a criterion goes red after the move to Fixed is stated and tested, and its output says which | Ready | EP0401 | 2026-12-06 | 2026-12-06 |
+| [US1417](US1417-every-reviewer-brief-names-a-private-scratch-directory.md) | Every reviewer brief names a private scratch directory, and lane brief --repair creates no worktree for a fresh start | Ready | EP0401 | 2026-12-06 | 2026-12-06 |
+| [US1418](US1418-a-criterion-that-runs-the-release-bar-inside.md) | A criterion that runs the release bar inside a unit the bar counts is refused, naming the self-reference | Ready | EP0401 | 2026-12-06 | 2026-12-06 |
+| [US1419](US1419-a-unit-that-corrects-a-release-notes-claim.md) | A unit that corrects a release-notes claim is briefed with every shipped page that states the same claim | Ready | EP0401 | 2026-12-06 | 2026-12-06 |
 | [US1420](US1420-abena-s-and-maya-s-end-goals-each.md) | Abena's and Maya's End goals each carry an executable Verify line the close can run, and validate personas checks it resolves | Draft | EP0287 | 2026-12-06 | 2026-12-06 |
 | [US1421](US1421-docs-harnesses-md-says-why-the-source-lives.md) | docs/harnesses.md says why the source lives under .claude/skills/, how each harness installs it, and that nothing requires Claude Code or a Claude model | Done | EP0402 | 2026-12-06 | 2026-12-06 |
 | [US1422](US1422-the-ci-coverage-run-uses-coverage-s-sysmon.md) | The CI coverage run uses coverage's sysmon core on Python 3.12 and later, and the 3.10 floor job prints no coverage warning | Done | EP0403 | 2026-12-06 | 2026-12-06 |

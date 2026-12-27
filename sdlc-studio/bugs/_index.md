@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 11 |
+| Open | 12 |
 | In Progress | 0 |
 | Fixed | 1754 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2246** |
+| **Total** | **2247** |
 
 ## All Bugs
 
@@ -500,6 +500,7 @@
 | [BG2245](BG2245-bg2228-did-not-converge-in-review-round-2.md) | BG2228 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-26 | 2026-12-26 |
 | [BG2246](BG2246-the-changed-only-gate-leaves-out-nothing-in.md) | The changed-only gate leaves out nothing in three real TypeScript projects, because of how their Verify lines are written | Open | Medium | 2026-12-26 | 2026-12-26 |
 | [BG2247](BG2247-bg2209-did-not-converge-in-review-round-3.md) | BG2209 did not converge in review: round 3 REJECT findings | Open | Low | 2026-12-27 | 2026-12-27 |
+| [BG2248](BG2248-install-sh-s-header-leaves-out-grok-build.md) | install.sh's header leaves out Grok Build, and US1319 still names Cursor among the harnesses | Open | Low | 2026-12-27 | 2026-12-27 |
 
 ## Archived Releases
 

@@ -1,7 +1,7 @@
 # EP0401: The v6.6.0 tag run's frictions that CR0762 does not cover
 
 > **Status:** Draft
-> **Derived Point Total:** 10
+> **Derived Point Total:** 9
 > **Parent:** CR0762
 > **Created:** 2026-12-06
 > **Created-by:** sdlc-studio new
