@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import ast
 import contextlib
+import io
 import os
 import signal
 import subprocess
@@ -24,6 +25,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_lane_land as base  # noqa: E402 - the lane fixture every landing case shares
+
+from lib import drive  # noqa: E402
 
 A = base.A
 #: the bound the land runs under, in seconds: well past git's own start, well short of the child
@@ -279,6 +282,84 @@ def _ctrl_c_timer_sites(source: str) -> list[tuple[int, str, str | None, bool]]:
             name = bound.get(id(call))
             sites.append((call.lineno, func.name, name, name in stopped))
     return sites
+
+
+class CommitTimeoutSettingTests(base._LaneFixture):
+    """US1381: `sprint.commit_timeout_s` bounds every commit a lane makes."""
+
+    def _set(self, value: str) -> None:
+        path = self.root / "sdlc-studio" / ".config.yaml"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"sprint:\n  commit_timeout_s: {value}\n", encoding="utf-8")
+
+    def _sleeping_hook(self, name: str) -> None:
+        hook = self.log.parent / "hooks" / name
+        hook.write_text("#!/bin/sh\nsleep 30\n", encoding="utf-8")
+        hook.chmod(0o755)
+
+    def _bound(self) -> tuple[float, str]:
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            return base.lanes.commit_timeout(self.root), err.getvalue()
+
+    def _waits(self) -> list[int]:
+        """The timeouts drive gives the two landings it waits on: the walk's and the step's."""
+        seen: list[int] = []
+
+        def stub(root, script, *args, timeout=None, **_kw):
+            seen.append(timeout)
+            return subprocess.CompletedProcess([script, *args], 1, "", "stubbed")
+
+        unit_wt = self.root / base.lanes.RUN_WORKTREES / f"lane-{A.lower()}"
+        message = unit_wt / base.lanes.HAND_IN / base.lanes.COMMIT_MSG
+        message.parent.mkdir(parents=True, exist_ok=True)
+        message.write_text("x\n", encoding="utf-8")
+        walker = drive._Wave(self.root, "claude", None, None, [A])
+        with unittest.mock.patch.object(drive, "run_script", stub), \
+                unittest.mock.patch.object(drive.lanes, "record_agent", lambda *a, **k: None), \
+                unittest.mock.patch.object(drive, "_handed_in", lambda wt: [A]), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            for wait in (lambda: drive._walk_steps(walker, A),
+                         lambda: drive._after_builder(self.root, "a1", self.wt,
+                                                      {"batch": [A]}, {})):
+                with self.assertRaises(drive._Stop):
+                    wait()
+        return seen
+
+    def test_every_commit_a_lane_makes_reads_the_setting(self) -> None:
+        self.assertEqual((1800, ""), self._bound(), "unset is not 1800")
+        self.assertEqual([2400, 2400], self._waits())
+        for value in ("soon", "0", "-5", "true", ".inf", "[5]"):
+            with self.subTest(value=value):
+                self._set(value)
+                bound, warned = self._bound()
+                self.assertEqual(1800, bound)
+                self.assertIn("warning: sprint.commit_timeout_s is", warned)
+                self.assertIn("using 1800", warned)
+        self._set("2")
+        self.assertEqual((2, ""), self._bound())
+        self.assertEqual([602, 602], self._waits(), "a wait on a landing keeps its own number")
+        # drive's paperwork commit, stopped at the setting
+        self._sleeping_hook("pre-commit")
+        note = self.root / "sdlc-studio" / "note.md"
+        note.write_text("x\n", encoding="utf-8")
+        head = base._git(self.root, "rev-parse", "HEAD")
+        with unittest.mock.patch.dict(os.environ, self._env(), clear=True):
+            done, _paths = drive.paperwork(self.root, A)
+        self.assertEqual(124, done.returncode, done.stderr)
+        self.assertIn("ran past 2s", done.stderr)
+        self.assertIn("sprint.commit_timeout_s", done.stderr)
+        self.assertEqual(head, base._git(self.root, "rev-parse", "HEAD"))
+        # lane land's commit
+        self._stage("src/a.py", "A = 2\n")
+        self._hand_in()
+        landed = self._land(A)
+        out = landed.stdout + landed.stderr
+        self.assertEqual(1, landed.returncode, out)
+        self.assertIn("the commit's hooks ran past 2s and were stopped", out)
+        self.assertIn("`sprint.commit_timeout_s`", out)
+        self.assertEqual(head, base._git(self.root, "rev-parse", "HEAD"))
 
 
 class LandCommitTimeoutKillsHooksTests(base._LaneFixture):

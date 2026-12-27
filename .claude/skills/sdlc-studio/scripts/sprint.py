@@ -3163,8 +3163,8 @@ def export_lanes(repo_root: Path | str, batch: list[dict], out_dir: Path | str) 
 # The lessons a phase carries: `lessons.phase_digest(root, "plan"|"build"|"review")`
 # ---------------------------------------------------------------------------
 # The plan output, every lane brief and the review brief each carry the active failure classes
-# injected at their phase, as rule plus behaviour (`lessons.render_phase`): at most five at plan
-# and review, and every live build class in a lane brief (`lessons.phase_digest`). They
+# injected at their phase, as rule plus behaviour (`lessons.render_phase`): at most five at plan,
+# and in a lane or review brief those that bear on its units (`lessons.lane_digest`). They
 # replaced a curated set of five titles that every brief carried unchanged for eight weeks.
 
 
@@ -3474,13 +3474,13 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
     import reconcile  # noqa: PLC0415 - sibling; the corpus walk is the already-delivered lane's
     # The lessons a lane brief carries: those relevant to that unit, capped. Each unit's brief
     # rendered alone carries its own block, since each can go to a separate agent; the text that
-    # prints several together prints the block once. The dispatch's own
+    # prints several together prints the block once for units matching the same scoped classes. The dispatch's own
     # `lessons` stays the full digest.
     for b in briefs:
         text = "\n".join([*b["affects"], *(c["title"] for c in b["criteria"]),
                           *(c["verifier"] or "" for c in b["criteria"]),
                           *(b.get("reach") or [])])
-        b["lessons"] = lessons.lane_digest(injected, [text])
+        b["lessons"] = lessons.lane_digest(injected, [text], affects=b["affects"])
     with sdlc_md.corpus_cache():
         for b in briefs:
             b["history"] = reconcile.file_history_section(root, b["id"], list(b["affects"]))
@@ -3847,10 +3847,13 @@ def _lane_agent_choice(root: Path | str, unit: str) -> dict:
             "line": lanes.resume_line(decision, f"the builder that built {unit}")}
 
 
-def share_lessons_with(brief: dict, first_id: str) -> dict:
+def share_lessons_with(brief: dict, first: dict) -> dict:
     """A copy of `brief` for the combined print of several briefs, its lesson block replaced by
-    a pointer at the first unit's. The brief itself, and so its render alone, is untouched."""
-    return {**brief, "lessons_of": first_id}
+    a pointer at the first unit's, when both carry the same classes scoped to files: a class one
+    unit's files bring in is never left to a block that lacks it. The brief itself, and so its
+    render alone, is untouched."""
+    mine, theirs = ((b.get("lessons") or {}).get("matched") for b in (brief, first))
+    return {**brief, "lessons_of": first["id"]} if mine == theirs else brief
 
 
 def _lane_seat_lines(brief: dict) -> list[str]:
@@ -5188,6 +5191,10 @@ def build_plan(repo_root: Path | str, kind: str | None = None, status: str | Non
         # The failure classes injected at plan, as rule plus behaviour, at most five. The lane
         # and review briefs read their own phase's classes from the store at brief time.
         "phase_lessons": lessons.phase_digest(root, "plan"),
+        # The classes scoped to files (`lessons.scope_of`) that each unit's Affects names.
+        "unit_lessons": lessons.scoped_matches(root, {
+            it["id"]: sdlc_md.affects_files(Path(it["path"]).read_text(encoding="utf-8"))
+            for it in batch or []}),
         # Carried so the runbook renderer can resolve it; the plan payload travels to lanes
         # that do not share this process's cwd.
         "root": str(root),
@@ -12767,7 +12774,7 @@ def cmd_lane(args: argparse.Namespace) -> int:
             print(json.dumps(lane_json(root, dispatch), indent=2))
         else:
             for i, brief in enumerate(dispatch["briefs"]):
-                shown = (share_lessons_with(brief, dispatch["briefs"][0]["id"]) if i
+                shown = (share_lessons_with(brief, dispatch["briefs"][0]) if i
                          else brief)
                 print(lane_repair_brief_text(shown, brief.get("repair"), brief.get("worktree")))
                 if brief.get("agent"):

@@ -803,5 +803,125 @@ class LaneAcceptTests(AcceptFixture, unittest.TestCase):
         self.assertIn("AC3: passed", out)
 
 
+class RedAfterMoveTests(AcceptFixture, unittest.TestCase):
+    """US1416: the status holds when the return's criteria run after the move is red."""
+
+    def test_a_red_criterion_after_the_move_says_the_status_holds(self) -> None:
+        # green until the story reads Done, so only the run after the move is red
+        _unit(self.root, GREEN, f"! grep -q 'Status:\\*\\* Done' sdlc-studio/stories/{GREEN}-lane.md")
+        rc, out, err = self._accept(GREEN, APPROVE)
+        self.assertEqual(1, rc, out + err)
+        self.assertEqual("Done", _status(self.root, GREEN))
+        self.assertIn(f"{GREEN}: stays Done: AC1 went red after the move; the status holds", err)
+        self.assertIn("the red run is recorded in sdlc-studio/.local/verify-report.json", err)
+        report = json.loads((self.root / "sdlc-studio/.local/verify-report.json").read_text(
+            encoding="utf-8"))["stories"][f"{GREEN}-lane"]
+        self.assertEqual((1, ["AC1"]), (report["failed"], [f["ac"] for f in report["failures"]]))
+
+    def test_a_green_run_says_nothing_about_holding(self) -> None:
+        rc, out, err = self._accept(GREEN, APPROVE)
+        self.assertEqual(0, rc, out + err)
+        self.assertNotIn("stays Done", out + err)
+
+
+class ManualCriteriaTests(AcceptFixture, unittest.TestCase):
+    """US1384: a manual criterion is marked from the recorded APPROVE, and from nothing else."""
+
+    def _criteria(self, *verifies: str, uid: str = GREEN) -> Path:
+        _unit(self.root, uid, "true")
+        path = next((self.root / "sdlc-studio").glob(f"*/{uid}-lane.md"))
+        head = path.read_text(encoding="utf-8").partition("## Acceptance Criteria")[0]
+        path.write_text(head + "## Acceptance Criteria\n" + "".join(
+            f"\n### AC{n}: c{n}\n- **Verify:** {v}\n" for n, v in enumerate(verifies, 1)),
+            encoding="utf-8")
+        return path
+
+    @staticmethod
+    def _marks(path: Path) -> list[str]:
+        return [ln for ln in path.read_text(encoding="utf-8").splitlines() if "Verified:" in ln]
+
+    def test_manual_criteria_are_marked_from_the_recorded_approval(self) -> None:
+        story = self._criteria("manual read it", "manually look at it")
+        rc, out, err = self._accept(GREEN, APPROVE)
+        self.assertEqual(0, rc, out + err)
+        self.assertEqual("Done", _status(self.root, GREEN))
+        marks = self._marks(story)
+        self.assertEqual(2, len(marks), marks)
+        for mark in marks:
+            self.assertRegex(mark, r"^- \*\*Verified:\*\* yes \(\d{4}-\d\d-\d\d\) - manual, on the "
+                                   rf"APPROVE of qa-seat( \(qa\))?, round 1, verdict verdicts/{GREEN}\.txt$")
+        # a bug with one manual criterion among executable ones reaches Fixed
+        bug = self._criteria("shell true", "manual read it", uid=BUG)
+        files = [str(self.root / f"sc/{n}.json") for n in ("claims", "mutants")]
+        _write(self.root, "sc/claims.json", json.dumps(
+            [CLAIMS[0], {**CLAIMS[1], "surface": f"changelog.d/{BUG}.md"}]))
+        done = subprocess.run(
+            [sys.executable, str(SCRIPTS / "critic.py"), "self-check", "record", "--unit", BUG,
+             "--claims", files[0], "--mutants", files[1], "--author", AUTHOR, "--root",
+             str(self.root)], capture_output=True, text=True, timeout=300, check=False)
+        self.assertEqual(0, done.returncode, done.stderr)
+        rc, out, err = self._accept(BUG, APPROVE)
+        self.assertEqual(0, rc, out + err)
+        self.assertEqual("Fixed", _status(self.root, BUG))
+        run, manual = self._marks(bug)
+        self.assertNotIn("APPROVE", run, "the executable criterion was marked without its run")
+        self.assertIn(f"verdict verdicts/{BUG}.txt", manual)
+
+    def test_an_executable_criterion_with_no_marker_is_never_marked(self) -> None:
+        story = self._criteria("shell true", "manual read it")
+        with contextlib.redirect_stdout(io.StringIO()):
+            lanes._mark_manual(self.root, GREEN, self.root / "v.txt", "qa-seat", "1",  # noqa: SLF001
+                               self.fp[GREEN])
+        text = story.read_text(encoding="utf-8")
+        self.assertEqual(1, len(self._marks(story)), text)
+        self.assertNotIn("Verified", text.partition("### AC2")[0])
+
+    def test_a_reject_or_a_red_run_marks_nothing(self) -> None:
+        story = self._criteria("manual read it", "shell false")
+        rc, out, err = self._accept(GREEN, REJECT)
+        self.assertEqual(1, rc, out + err)
+        self.assertEqual([], self._marks(story))
+        rc, out, err = self._accept(GREEN, APPROVE)
+        self.assertEqual(1, rc, out + err)
+        self.assertIn("a criterion is not green", err)
+        self.assertNotIn("APPROVE", "".join(self._marks(story)))
+
+    def test_an_approval_of_an_older_diff_marks_nothing(self) -> None:
+        story = self._criteria("manual read it")
+        _write(self.root, "src/a.py", "A = 2\n")
+        rc, out, err = self._accept(GREEN, APPROVE)
+        self.assertEqual(1, rc, out + err)
+        self.assertIn("AC1) not marked", out)
+        self.assertEqual([], self._marks(story))
+        self.assertEqual("Review", _status(self.root, GREEN))
+
+    def test_a_commit_of_the_unit_after_the_brief_marks_nothing(self) -> None:
+        """The self-check alone would pass: it is recorded again over the later commit."""
+        story = self._criteria("manual read it")
+        cut = gitutil.git(["rev-parse", "--short=12", "HEAD"], self.root).stdout.decode().strip()
+        with (self.root / "sdlc-studio/.local/briefs.jsonl").open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"fp": self.fp[GREEN], "unit": GREEN, "seat": "qa",
+                                 "tier": "full", "commit": cut}) + "\n")
+        _write(self.root, "src/a.py", "A = 2\n")
+        gitutil.git(["commit", "-q", "-m", f"fix({GREEN}): later", "--", "src/a.py"], self.root)
+        done = subprocess.run(
+            [sys.executable, str(SCRIPTS / "critic.py"), "self-check", "record", "--unit", GREEN,
+             "--claims", str(self.root / "sc/claims.json"), "--mutants",
+             str(self.root / "sc/mutants.json"), "--author", AUTHOR, "--root", str(self.root)],
+            capture_output=True, text=True, timeout=300, check=False)
+        self.assertEqual(0, done.returncode, done.stderr)
+        rc, out, err = self._accept(GREEN, APPROVE)
+        self.assertIn("after that brief was cut", out, err)
+        self.assertEqual([], self._marks(story))
+
+    def test_a_recorded_verdict_on_a_manual_criterion_is_left_as_written(self) -> None:
+        story = self._criteria("manual read it")
+        said = "- **Verified:** no (2026-01-01) - seen to fail"
+        story.write_text(story.read_text(encoding="utf-8") + said + "\n", encoding="utf-8")
+        rc, out, err = self._accept(GREEN, APPROVE)
+        self.assertEqual(1, rc, out + err)
+        self.assertEqual([said], self._marks(story))
+
+
 if __name__ == "__main__":
     unittest.main()

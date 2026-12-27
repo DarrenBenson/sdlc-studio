@@ -163,6 +163,7 @@ VERDICT_ROWS = "{name}.verdict-rows.json"
 SCRIPTS = Path(__file__).resolve().parent.parent
 CRITIC = SCRIPTS / "critic.py"
 #: The commit runs the repository's hooks, which may run test suites: minutes, not seconds.
+#: The default of `sprint.commit_timeout_s` (`commit_timeout`), and the bound of a `_script` step.
 COMMIT_TIMEOUT = 1800
 GIT_TIMEOUT = 120
 #: A push gate on the gate host writes this file in the clone's git common directory, which every
@@ -208,6 +209,22 @@ class LandError(Exception):
 def _git(cwd: Path, *args: str, timeout: int = GIT_TIMEOUT) -> subprocess.CompletedProcess:
     return subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True,
                           timeout=timeout, check=False)
+
+
+def commit_timeout(root: Path | str) -> float:
+    """The seconds a commit a lane makes may run: `sprint.commit_timeout_s`, else
+    `COMMIT_TIMEOUT`. A value that is not a positive number of seconds is named in a warning on
+    stderr and `COMMIT_TIMEOUT` is used."""
+    import config  # noqa: PLC0415 - sibling script; only a commit and its waits read it
+    raw = config.get(root, "sprint.commit_timeout_s")
+    if raw is None:
+        return COMMIT_TIMEOUT
+    value = _positive(raw)
+    if value is None or not value <= threading.TIMEOUT_MAX:
+        print(f"warning: sprint.commit_timeout_s is {raw!r}, not a positive number of seconds; "
+              f"using {COMMIT_TIMEOUT}", file=sys.stderr)
+        return COMMIT_TIMEOUT
+    return int(value) if value.is_integer() else value
 
 
 def _say(text: str, err: bool = False) -> None:
@@ -395,7 +412,7 @@ def _await_marker(wt_top: Path, deadline: float) -> None:
                     f"land when it finishes, or delete a leaked marker: {marker}")
 
 
-def _await_host_lock(wt_top: Path, host: str, deadline: float) -> None:
+def _await_host_lock(wt_top: Path, host: str, deadline: float, bound: float) -> None:
     """The gate host's own lock, which a run from any clone holds: a held one is said, naming
     its holder, and waited on until `deadline`, then a LandError naming the GATE_HOST_WAIT wait;
     a host that cannot be asked is said, with what the hooks may then do, before they start."""
@@ -403,7 +420,7 @@ def _await_host_lock(wt_top: Path, host: str, deadline: float) -> None:
     if held is None:
         _say(f"could not ask the gate host {host} whether its gate lock is held ({holder}): "
              f"starting the commit's hooks, which run their selection on this machine if the "
-             f"host is busy or unreachable, under the {COMMIT_TIMEOUT}s bound")
+             f"host is busy or unreachable, under the {bound}s bound")
         return
     if not held:
         return
@@ -416,7 +433,7 @@ def _await_host_lock(wt_top: Path, host: str, deadline: float) -> None:
         if held is None:
             _say(f"could not ask the gate host {host} again ({why}): starting the commit's "
                  f"hooks, which run their selection on this machine if the host is still busy, "
-                 f"under the {COMMIT_TIMEOUT}s bound")
+                 f"under the {bound}s bound")
             return
         if not held:
             _say(f"the gate host {host}'s gate lock is free: starting the commit's hooks")
@@ -426,34 +443,35 @@ def _await_host_lock(wt_top: Path, host: str, deadline: float) -> None:
                     f"was committed. Re-run lane land when it finishes.")
 
 
-def _await_gate_host(wt_top: Path) -> None:
+def _await_gate_host(wt_top: Path, bound: float) -> None:
     """Before the commit's hooks, in a project with an `sdlc.gateHost` (no other is checked):
     wait up to GATE_HOST_WAIT seconds in all for this clone's busy marker (`_await_marker`) and
     then for the host's own lock (`_await_host_lock`), which a gate from another clone holds
     though this clone's marker is absent, then stop with a LandError naming that wait, rather
-    than start hooks COMMIT_TIMEOUT would stop."""
+    than start hooks that would run beside that gate under the commit's `bound`."""
     host = _git(wt_top, "config", "--get", "sdlc.gateHost").stdout.strip()
     if not host:
         return
     deadline = time.monotonic() + GATE_HOST_WAIT
     _await_marker(wt_top, deadline)
-    _await_host_lock(wt_top, host, deadline)
+    _await_host_lock(wt_top, host, deadline, bound)
 
 
-def _commit(wt_top: Path, msg: Path, log: Path, target: str, where: str) -> str:
+def _commit(wt_top: Path, msg: Path, log: Path, target: str, where: str, bound: float) -> str:
     """Commit the staged change in `wt_top` through the hooks with the message at `msg`; the
     short sha, or a LandError carrying the hook's own output. `where` names the worktrees a
-    refusal leaves to resume in. Past COMMIT_TIMEOUT the commit's whole process group, git, its
+    refusal leaves to resume in. Past `bound` seconds the commit's whole process group, git, its
     hooks and what they started, is stopped before the LandError is raised (`_bounded`). A push
     gate holding the gate host is waited for first (`_await_gate_host`)."""
-    _await_gate_host(wt_top)
+    _await_gate_host(wt_top, bound)
     try:
-        done = _bounded(["git", "-C", str(wt_top), "commit", "-F", str(msg)], COMMIT_TIMEOUT,
+        done = _bounded(["git", "-C", str(wt_top), "commit", "-F", str(msg)], bound,
                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     except subprocess.TimeoutExpired:
-        raise LandError(f"the commit's hooks ran past {COMMIT_TIMEOUT}s and were stopped, so "
+        raise LandError(f"the commit's hooks ran past {bound}s and were stopped, so "
                         f"nothing was committed and {target} is as it was. Resume in "
-                        f"{where}.") from None
+                        f"{where}. The bound is `sprint.commit_timeout_s`; raise it where the "
+                        f"commit's selection needs longer.") from None
     log.write_text(done.stdout or "", encoding="utf-8")
     if done.returncode:
         raise LandError(f"the commit was refused (exit {done.returncode}). The staged change, "
@@ -1301,7 +1319,7 @@ def _unwind(top: Path, applied: list[bytes]) -> str | None:
     return None
 
 
-def _commit_several(lanes_: list[_Lane]) -> None:
+def _commit_several(lanes_: list[_Lane], bound: float) -> None:
     """Commit the staged changes of several worktrees as one, in the first, through the hooks
     once: each is replayed onto the root's branch in its own worktree, the later ones' changes
     are added to the first's staged change, and the first commits with `_combined_message`. A
@@ -1347,7 +1365,7 @@ def _commit_several(lanes_: list[_Lane]) -> None:
     msg, log = carrier.keep / LANDING_MSG, carrier.keep / "commit.log"
     sdlc_md.atomic_write(msg, _combined_message(lanes_))
     try:
-        sha = _commit(carrier.top, msg, log, target, where)
+        sha = _commit(carrier.top, msg, log, target, where, bound)
     except LandError as exc:
         stuck = _unwind(carrier.top, applied)
         if stuck:
@@ -1955,8 +1973,9 @@ def _steps(root_top: Path, lanes_: list[_Lane], record: dict, author: str | None
             _put_back_record(lane.top, lane.units, target)
         # a resume runs no preflight, and a leftover may have been made since it ran
         _refuse_leftovers(lanes_, 1)
+        bound = commit_timeout(root_top)
         if len(lanes_) > 1:
-            _commit_several(lanes_)
+            _commit_several(lanes_, bound)
         elif _has_staged(carrier.top):
             msg = carrier.keep / COMMIT_MSG
             if not msg.is_file() or not msg.read_text(encoding="utf-8").strip():
@@ -1965,7 +1984,7 @@ def _steps(root_top: Path, lanes_: list[_Lane], record: dict, author: str | None
                                 f"nothing was committed", 2)
             if _carry(carrier.top, target):
                 sha = _commit(carrier.top, msg, carrier.keep / "commit.log", target,
-                              str(carrier.top))
+                              str(carrier.top), bound)
                 _say(f"committed {sha} in {carrier.top} through the hooks")
         return True
 
@@ -2517,7 +2536,51 @@ def _accept(root: Path, unit: str, verdict: Path, reviewer: str, author: str | N
         _say(f"{unit}: NOT moved to {target}: `verify_ac.py run` exited {ran.returncode}, so a "
              f"criterion is not green:\n{_block(ran.stdout + ran.stderr)}", err=True)
         return 1
+    _mark_manual(root, unit, verdict, reviewer, rnd, fp)
     return _move_and_return(root, unit, target, rnd, timeout, passthrough)
+
+
+def _mark_manual(root: Path, unit: str, verdict: Path, reviewer: str, rnd: str,
+                 fp: str) -> None:
+    """Write `Verified: yes` on each manual criterion of `unit` that carries no `Verified:` line,
+    naming the APPROVE just recorded and its date (US1384). A line already there is left as
+    written. Nothing is marked when the APPROVE is not shown to cover the unit's diff as it
+    stands: no self-check of the unit's Affects as they are now (`critic.self_check_gap`), or a
+    commit naming the unit that changed them since the brief `fp` was cut
+    (`_closing_commits`); the reason is said."""
+    import critic  # noqa: PLC0415 - sibling; the diff's fingerprint and the brief's note
+    import verify_ac  # noqa: PLC0415 - sibling; the one reader and writer of these lines
+    path = Path(sdlc_md.find_by_id(root, unit)[0])
+    text = sdlc_md.read_text_safe(path) or ""
+    owed = [b for b in verify_ac.criteria_blocks(text)
+            if b.verified_state is None and b.verifier and verify_ac._is_manual(b.verifier)]  # noqa: SLF001
+    if not owed:
+        return
+    ids = ", ".join(b.ac_id for b in owed)
+    older = critic.self_check_gap(root, unit)
+    if not older:
+        cut = (critic._noted_row(root, sdlc_md.norm_id(unit), fp) or {}).get("commit")  # noqa: SLF001
+        if cut and _closing_commits(root, unit, cut)[0]:
+            older = f"a commit naming {unit} changed its Affects after that brief was cut"
+    if older:
+        _say(f"  {unit}: manual criteria ({ids}) not marked, as the APPROVE is not shown to "
+             f"cover the diff as it stands: {older}")
+        return
+    where = (verdict.relative_to(root).as_posix() if verdict.is_relative_to(root)
+             else verdict.name)
+    note = (f" - manual, on the APPROVE of {' '.join(reviewer.split())}, round {rnd}, "
+            f"verdict {where}")
+    today = f"**Verified:** yes ({sdlc_md.now_date()})"
+    lines = verify_ac._lines_as_written(text)  # noqa: SLF001
+    for block in sorted(owed, key=lambda b: b.heading_line, reverse=True):
+        marked = verify_ac.update_verified(lines, block, "yes")
+        first = next((n for n, (a, b) in enumerate(zip(marked, lines)) if a != b), len(lines))
+        at = next(n for n in range(first, len(marked)) if today in marked[n])
+        head, stamp, rest = marked[at].partition(today)
+        marked[at] = head + stamp + note + rest
+        lines = marked
+    sdlc_md.atomic_write(path, verify_ac._joined(lines))  # noqa: SLF001
+    _say(f"  {unit}: manual criteria ({ids}) marked Verified from the APPROVE")
 
 
 def _move_and_return(root: Path, unit: str, target: str, rnd: str, timeout: int,
@@ -2539,7 +2602,26 @@ def _move_and_return(root: Path, unit: str, target: str, rnd: str, timeout: int,
         _say(back.stdout.rstrip())
     if back.stderr.strip():
         _say(back.stderr.rstrip(), err=True)
+    if back.returncode and re.search(rf"^{re.escape(unit)}: blocked \(claimed", back.stdout, re.M):
+        _say_red_after_move(root, unit, target, back.stdout, timeout)
     return 1 if back.returncode else 0
+
+
+def _say_red_after_move(root: Path, unit: str, target: str, returned: str,
+                        timeout: int) -> None:
+    """The line that ends an accept whose `lane return` found a criterion red after the move
+    (US1416): the status holds, which criteria were red, and where a run of them is recorded.
+    The return writes no record of its run, so `verify_ac.py run` runs them once more, which
+    does."""
+    red = ", ".join(re.findall(r"^\s*(AC[\w.-]*\w): (?!passed\b|manual\b)[\w-]+ \(exit",
+                               "\n".join(outside_text.unfenced(returned)), re.M))
+    ran = _script(root, "verify_ac.py", "run", "--id", unit, "--timeout", str(timeout))
+    report = "sdlc-studio/.local/verify-report.json"
+    record = (f"that run passed them, and is the one recorded in {report}" if not ran.returncode
+              else f"the red run is recorded in {report}" if ran.returncode == 1
+              else f"`verify_ac.py run` exited {ran.returncode}, so no run of them is recorded")
+    _say(f"{unit}: stays {target}: {red or 'a criterion'} went red after the move; the status "
+         f"holds and nothing is rolled back; {record}", err=True)
 
 
 @outside_text.printing

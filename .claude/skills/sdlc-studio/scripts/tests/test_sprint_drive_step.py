@@ -15,6 +15,7 @@ import contextlib
 import io
 import json
 import re
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -127,6 +128,93 @@ class _StepFixture(walk._DriveFixture):  # noqa: SLF001
 class _CapOfOne(_StepFixture):
     def config(self) -> str:
         return "review:\n  author_self_check: block\n  max_rounds: 1\n"
+
+
+class _HandRecord:
+    """A verdict recorded outside `drive step`, through the shipped command."""
+
+    def accept_by_hand(self, unit: str, verdict: Path) -> None:
+        rc, out, err = self.run_sprint("lane", "accept", "--unit", unit, "--verdict",
+                                       str(verdict), "--reviewer", f"qa-seat-{unit}-hand")
+        self.assertEqual(1, rc, out + err)
+        self.assertIn(f"{unit}: REJECT recorded", out)
+
+    def record_by_hand(self, unit: str, by: str) -> None:
+        """`critic.py record`, with reviewer agent `by` briefed and no verdict file written."""
+        entry = self.lanes()[sdlc_md.norm_id(unit)]
+        self.briefed(by, (self.root / entry["prompt"]).read_text(encoding="utf-8"))
+        done = subprocess.run(
+            [sys.executable, str(drive.SCRIPTS / "critic.py"), "record", "--unit", unit,
+             "--verdict", "REJECT", "--reviewer", "qa-by-hand", "--author", "builder-b",
+             "--issues", f"[new] BLOCKING: {FINDING}", "--root", str(self.root)],
+            capture_output=True, text=True, timeout=300, env=self.env, check=False)
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+
+
+class RecordedRejectTests(_HandRecord, _StepFixture):
+
+    def test_a_reject_recorded_by_hand_leads_to_the_repair_prompt(self) -> None:
+        self.builder("a1", A, "A = 2\n")
+        rc, out, err = self.step("a1")
+        self.assertEqual(0, rc, out + err)
+        self.builder("b1", B, "B = 2\n")
+        rc, out, err = self.step("b1")
+        self.assertEqual(0, rc, out + err)
+        # A: by `lane accept`, from the verdict file its reviewer wrote
+        self.accept_by_hand(A, self.verdict(A, REJECT, by="ra"))
+        # B: by `critic.py record`, with no verdict file written at all
+        self.record_by_hand(B, by="rb")
+        # both await a recorded REJECT, so each reviewer names its unit
+        for unit, agent in ((A, "ra"), (B, "rb")):
+            with self.subTest(unit=unit):
+                before = self.rows(unit)
+                rc, out, err = self.run_sprint("drive", "step", "--after", agent, "--unit", unit)
+                self.assertEqual(0, rc, out + err)
+                self.assertIn("recorded already", out)
+                prompt = Path(self.last(out))
+                self.assertEqual(f"{sdlc_md.norm_id(unit)}-repair-r1.txt", prompt.name, out)
+                self.assertIn(FINDING, prompt.read_text(encoding="utf-8"))
+                self.assertEqual(before, self.rows(unit), "the REJECT was recorded twice")
+                self.assertEqual("repair", self.lanes()[sdlc_md.norm_id(unit)]["stage"])
+
+    def test_the_one_unit_a_hand_recorded_reject_awaits_needs_no_unit_flag(self) -> None:
+        self.builder("a1", A, "A = 2\n")
+        rc, out, err = self.step("a1")
+        self.assertEqual(0, rc, out + err)
+        self.record_by_hand(A, by="ra")
+        rc, out, err = self.step("ra")
+        self.assertEqual(0, rc, out + err)
+        self.assertIn(f"{sdlc_md.norm_id(A)}-repair-r1.txt", self.last(out))
+
+    def test_an_approve_in_the_file_is_still_put_to_the_record(self) -> None:
+        """The control: a REJECT recorded from elsewhere does not swallow a verdict file that
+        says something else."""
+        self.builder("a1", A, "A = 2\n")
+        rc, out, err = self.step("a1")
+        self.assertEqual(0, rc, out + err)
+        verdict = self.verdict(A, REJECT, by="ra")
+        self.accept_by_hand(A, verdict)
+        verdict.write_text(verdict.read_text(encoding="utf-8").replace(REJECT, APPROVE),
+                           encoding="utf-8")
+        rc, out, err = self.step("ra")
+        self.assertNotIn("recorded already", out + err)
+
+
+class RecordedRejectAtCapTests(_HandRecord, _CapOfOne):
+
+    def test_at_the_cap_a_hand_recorded_reject_says_the_unit_is_carried(self) -> None:
+        self.builder("a1", A, "A = 2\n")
+        rc, out, err = self.step("a1")
+        self.assertEqual(0, rc, out + err)
+        self.accept_by_hand(A, self.verdict(A, REJECT, by="ra"))
+        self.assertNotIn(A, run_state.read(self.root)["batch"], "not carried, so no subject")
+        before = self.rows(A)
+        rc, out, err = self.step("ra")
+        self.assertEqual(1, rc, out + err)
+        self.assertRegex(out, rf"{A} is carried as a known issue in BG\d+")
+        self.assertNotIn("repair builder", out)
+        self.assertEqual(before, self.rows(A))
+        self.assertFalse(list((self.root / drive.PROMPTS).glob("*-repair-*")))
 
 
 class SprintDriveStepTests(_StepFixture):

@@ -9,6 +9,7 @@ import json
 import sys
 import tempfile
 import shutil
+import subprocess
 import unittest
 import unittest.mock
 from pathlib import Path
@@ -5446,6 +5447,45 @@ class ReviewBaseForDroppedUnitTests(unittest.TestCase):
             (root / "sdlc-studio" / ".local" / "run-state.json").write_text(
                 json.dumps(state), encoding="utf-8")
             self.assertNotEqual(mod.coverage_state(root, "US0002"), mod.COVERAGE_APPROVED)
+
+
+class VerdictContractExampleTests(unittest.TestCase):
+    """US1388: the review brief's verdict contract shows a tagged finding by example, and the
+    shipped recorder takes that example as written."""
+
+    def test_the_contract_shows_a_tagged_finding_the_recorder_takes(self) -> None:
+        def cli(*argv: str) -> str:
+            done = subprocess.run([sys.executable, str(SCRIPT), *argv, "--root", str(root)],
+                                  capture_output=True, text=True, cwd=root)
+            self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+            return done.stdout
+
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "p"
+            seat = root / "sdlc-studio" / "personas" / "seats" / "qa.md"
+            story = root / "sdlc-studio" / "stories" / "US0001-x.md"
+            for path, body in (
+                    (seat, "<!-- role: qa -->\n# Sam - qa amigo\n\ncharter\n\n## Lens\n\nx\n\n"
+                           "## Pushes Back When\n\nx\n\n## Shadow\n\nx\n"),
+                    (story, "# US0001: x\n\n> **Status:** In Progress\n> **Affects:** src/app.py"
+                            "\n\n## Acceptance Criteria\n\n### AC1: it holds\n\n"
+                            "- **Verify:** shell true\n")):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(body, encoding="utf-8")
+            out = cli("brief", "--unit", "US0001", "--seat", "qa")
+            contract = out[out.index("The VERDICT block"):]
+            example = re.search(r"^  VERDICT: .*\n  ISSUES: .*\n  BLOCKING: .*$", contract, re.M)
+            self.assertIsNotNone(example, "the contract shows no example block")
+            block = "".join(f"{ln.strip()}\n" for ln in example.group().splitlines())
+            self.assertRegex(block, r"(?m)^BLOCKING: \[(new|regression)\] \S")
+            verdict = root / "verdict.txt"
+            verdict.write_text(block, encoding="utf-8")
+            cli("record", "--unit", "US0001", "--from-verdict", str(verdict), "--reviewer",
+                "qa-seat", "--author", "builder")
+            row = _load().delivery_rounds(root, "US0001", {})[-1]
+            self.assertEqual("REJECT", row["verdict"])
+            found = _load().parse_findings(row["issues"])
+            self.assertEqual(1, len(found), found)
 
 
 if __name__ == "__main__":

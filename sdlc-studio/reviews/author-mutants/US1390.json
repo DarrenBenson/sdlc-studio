@@ -1,0 +1,52 @@
+{
+  "unit": "US1390",
+  "digest": "becf1e167e6afbb9 at 3807c6a8c6a6",
+  "report": "sdlc-studio/.local/lane/US1390-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "only the current session read",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "found, gone = run_sessions(state, main) if not window[\"whole_session\"] else ([], [])",
+      "new": "found, gone = [], []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::HandedOverRunTests::test_every_session_the_run_names_is_priced_once",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a session read past its last reading",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "readings = [records if until is None else",
+      "new": "readings = [records if True else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::HandedOverRunTests::test_every_session_the_run_names_is_priced_once",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "--session widened to the run",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "found, gone = run_sessions(state, main) if not window[\"whole_session\"] else ([], [])",
+      "new": "found, gone = run_sessions(state, main)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::HandedOverRunTests::test_every_session_the_run_names_is_priced_once",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a gone transcript passed over in silence",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "            gone.append(Path(name).stem)",
+      "new": "            pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::HandedOverRunTests::test_every_session_the_run_names_is_priced_once",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the report names no other session",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "for key in (\"other_sessions\", \"missing_sessions\") if anatomy.get(key)}",
+      "new": "for key in () if anatomy.get(key)}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::HandedOverRunTests::test_every_session_the_run_names_is_priced_once",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

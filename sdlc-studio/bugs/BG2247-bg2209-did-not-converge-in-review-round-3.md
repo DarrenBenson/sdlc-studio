@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py, .claude/skills/sdlc-studio/scripts/tests/test_solution_review_spend.py, changelog.d/BG2247.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py, .claude/skills/sdlc-studio/scripts/tests/test_solution_review_spend.py, changelog.d/BG2247.md, changelog.d/BG2209.md
 > **Origin:** gap (BG2209)
 > **Created:** 2026-12-27
 > **Created-by:** sdlc-studio file
@@ -49,3 +49,4 @@ Fix each finding above, then deliver BG2209 again in a later run.
 | --- | --- | --- |
 | 2026-12-27 | sdlc-studio | Filed |
 | 2026-12-27 | Claude (v6.9 run 2) | Criteria given their tests for v6.9 run 2 |
+| 2026-12-27 | Claude (build) | Affects gained BG2209's fragment, whose known-case sentence this fix makes false |

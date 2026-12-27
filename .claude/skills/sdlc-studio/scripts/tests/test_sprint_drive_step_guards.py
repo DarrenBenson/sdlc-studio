@@ -26,12 +26,67 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_sprint_drive as walk
 import test_sprint_drive_step as stepped
-from lib import drive, sdlc_md
+from lib import drive, run_state, sdlc_md
 
 A, B, C, D = stepped.A, stepped.B, stepped.C, stepped.D
 #: The doctrine's order, written out, not read from `drive.STEPS`: a reorder there would
 #: otherwise reorder this too.
 ORDER = ("build", "land", "brief", "review", "accept", "return", "paperwork")
+
+
+class EarlierRunTests(stepped._StepFixture):  # noqa: SLF001
+
+    def _plant(self, entries: dict) -> None:
+        path = self.root / drive.LANES
+        record = self.lanes()
+        record.update(entries)
+        path.write_text(json.dumps(record), encoding="utf-8")
+
+    def _awaiting(self, unit: str, **more) -> dict:
+        """A review-stage entry as drive leaves one, its verdict file written."""
+        verdict = self.base / f"{unit}-old-verdict.txt"
+        verdict.write_text(stepped.APPROVE, encoding="utf-8")
+        return {sdlc_md.norm_id(unit): {"unit": unit, "stage": "review", "round": 1,
+                                        "builder": "old", "reviewer": None,
+                                        "verdict": str(verdict), **more}}
+
+    def test_a_unit_of_an_earlier_run_is_not_awaited(self) -> None:
+        self.builder("a1", A, "A = 2\n")
+        rc, out, err = self.step("a1")
+        self.assertEqual(0, rc, out + err)
+        self.verdict(A, stepped.APPROVE, by="ra")
+        # US0900 is in no batch of this run; B is, and another run stamped its entry
+        owed = {"unit": "US0901", "stage": drive.REPAIR_OWED, "round": 1, "reviewer": "ra"}
+        self._plant({**self._awaiting("US0900"), "US0901": owed,
+                     **self._awaiting(B, run="an-earlier-run")})
+        rc, out, err = self.step("ra")
+        self.assertEqual(0, rc, out + err)
+        self.assertNotIn("US0900", out + err)
+        self.assertEqual("Done", self.status_at(A))
+
+    def test_two_units_of_this_run_still_need_one_named(self) -> None:
+        """The control: an entry of the open run's batch is awaited, stamped or not."""
+        self.builder("a1", A, "A = 2\n")
+        rc, out, err = self.step("a1")
+        self.assertEqual(0, rc, out + err)
+        self.verdict(A, stepped.APPROVE, by="ra")
+        self._plant(self._awaiting(B))
+        rc, out, err = self.step("ra")
+        self.assertEqual(2, rc, out + err)
+        self.assertIn(f"{A}, {B} each await", err)
+
+    def test_an_earlier_runs_entry_does_not_keep_a_redelivered_unit_unbriefed(self) -> None:
+        self.builder("a1", A, "A = 2\n")
+        rc, out, err = self.step("a1")
+        self.assertEqual(0, rc, out + err)
+        self.verdict(A, stepped.APPROVE, by="ra")
+        self._plant({sdlc_md.norm_id(B): {"unit": B, "stage": "capped",
+                                          "run": "an-earlier-run"}})
+        rc, out, err = self.step("ra")
+        self.assertEqual(0, rc, out + err)
+        self.assertIn(f"{sdlc_md.norm_id(B)}-build.txt", self.last(out))
+        self.assertEqual(run_state.read(self.root)["run_id"],
+                         self.lanes()[sdlc_md.norm_id(B)]["run"])
 
 
 class DriveStepReviewerTests(stepped._StepFixture):  # noqa: SLF001

@@ -1,0 +1,205 @@
+{
+  "unit": "BG2236",
+  "digest": "eccafa890735008a at 3807c6a8c6a6",
+  "report": "sdlc-studio/.local/lane/BG2236-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the named session is not looked for in the store",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "named = _named_transcript(store_folders(repo_root), env)",
+      "new": "named = None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::SessionIdTests::test_the_named_session_is_read_wherever_it_is_filed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a named folder reads its newest over the named transcript",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "(_named_transcript([d], env) or _newest_transcript(d))",
+      "new": "_newest_transcript(d)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::SessionIdTests::test_the_named_session_is_read_wherever_it_is_filed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the id read from the process, not the env given",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "sid = str(env.get(SESSION_ID_ENV) or \"\")",
+      "new": "sid = str(os.environ.get(SESSION_ID_ENV) or \"\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::SessionIdTests::test_the_named_session_is_read_wherever_it_is_filed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an id that is not a plain name joined to a path",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "if not re.fullmatch(r\"[A-Za-z0-9_-]+\", sid):",
+      "new": "if not sid:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::SessionIdTests::test_the_named_session_is_read_wherever_it_is_filed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a session is its source string",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "return Path(os.path.realpath(text)).name",
+      "new": "return text",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::RunCostTests::test_a_link_and_its_transcript_are_one_session",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "sources not made one before they are digested",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    if not to:\n        return state\n",
+      "new": "    if True:\n        return state\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::RunCostTests::test_a_link_and_its_transcript_are_one_session",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the retro compares source strings",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "if run_state.session_key(base[\"source\"], run_state.harness_of(base)) != \\\n            run_state.session_key(cap[\"source\"], run_state.harness_of(cap)):",
+      "new": "if base[\"source\"] != cap[\"source\"]:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::RunCostTests::test_a_link_and_its_transcript_are_one_session",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no window-opening reading for a new session",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    if until is None or not path.is_file():\n        return []",
+      "new": "    if True:\n        return []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::RunCostTests::test_each_session_that_ran_it_is_counted_once_and_no_other",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "shares only past two sessions",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "if shares and len(sessions) > 1 and",
+      "new": "if shares and len(sessions) > 2 and",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::CoverageTests::test_the_report_names_each_session_and_its_share",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a page without the mark names the sessions",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "if shares and len(sessions) > 1 and",
+      "new": "if len(sessions) > 1 and",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::CoverageTests::test_the_report_names_each_session_and_its_share",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "nothing carried forward",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    if not any(lost.values()):\n        return reading",
+      "new": "    if True:\n        return reading",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_reading_taken_before_records_went_is_carried_forward",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "files taken to have only grown",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    if not isinstance(extent, list) or not extent:\n        return False",
+      "new": "    if True:\n        return True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_reading_taken_before_records_went_is_carried_forward",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the carry dropped once the file only grows again",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "if not last.get(RECORDS_LOST) and _appended_only",
+      "new": "if _appended_only",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_reading_taken_before_records_went_is_carried_forward",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the carried part added twice",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "whole = {c: int(comps.get(c) or 0) + lost[c]",
+      "new": "whole = {c: int(comps.get(c) or 0) + 2 * lost[c]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_reading_taken_before_records_went_is_carried_forward",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no floor on the total",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "if any(r.get(RECORDS_LOST) for r in rows):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_reading_taken_before_records_went_is_carried_forward",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the carried row left off the anatomy",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "    if carried is not None:\n        rows[CARRIED] = carried",
+      "new": "    if False:\n        rows[CARRIED] = carried",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_reading_taken_before_records_went_is_carried_forward",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the floor left off the coverage line",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "f\"; {total['floor']}\" if total.get(\"floor\") else \"\"",
+      "new": "\"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_reading_taken_before_records_went_is_carried_forward",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the floor left off the checklist row",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "        rebased += f\"; {total['floor']}\"",
+      "new": "        rebased += \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_reading_taken_before_records_went_is_carried_forward",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the floor left off the close report",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "            cost_line += f\"\\n    {cost['floor']}\"",
+      "new": "            cost_line += \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_reading_taken_before_records_went_is_carried_forward",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the dollars not called a lower bound",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "if run_tokens.get(\"floor\") and got[\"usd\"] is not None:",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_reading_taken_before_records_went_is_carried_forward",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the floor left off the cost command",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "        lines.append(f\"  the run's cost is {got['floor']}\")",
+      "new": "        lines.append(\"\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_reading_taken_before_records_went_is_carried_forward",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the tracked record keeps the file extents",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "{k: v for k, v in r.items() if k != READ_EXTENT} if isinstance(r, dict) else r",
+      "new": "r",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_tracked_record_names_no_session_file",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

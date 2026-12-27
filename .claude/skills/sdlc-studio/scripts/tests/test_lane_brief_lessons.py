@@ -1,5 +1,5 @@
 """BG2105: a lane brief carries only the build lessons that bear on its unit, each at most once,
-and names the rest by a pointer; a multi-unit lane prints the block once.
+and counts the rest beside the command that lists them; a multi-unit lane prints the block once.
 
 `phase_digest` still carries every live build class (BG1482); the narrowing is the lane brief's.
 The tests drive `sprint.py lane brief` in-process against a throwaway project with a lessons
@@ -98,11 +98,18 @@ class LaneBriefLessonsTests(unittest.TestCase):
         self.assertNotIn("LC-013", out.split("Not shown")[0], "a review-only class is no build one")
         pointer = [ln for ln in out.splitlines() if ln.strip().startswith("Not shown")]
         self.assertEqual(1, len(pointer), out)
-        self.assertIn("(4,", pointer[0])
+        self.assertIn("4 general, ranked below the cap", pointer[0])
+        self.assertNotIn("LC-0", pointer[0], "the held-back are counted, not listed")
         for n in (1, 2, 11, 12):
-            self.assertIn(f"LC-{n:03d}", pointer[0])
             self.assertNotIn(f"LC-{n:03d} class", out)
+        # the command the pointer names lists every one of them, with its rule
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            self.assertEqual(0, _live("lessons").main(["classes", "--root", str(self.root)]))
         self.assertIn("lessons.py classes", pointer[0])
+        for n in (1, 2, 11, 12):
+            self.assertIn(f"LC-{n:03d}", said.getvalue())
+            self.assertIn(f"Rule {n} ", said.getvalue())
         # each lesson at most once
         for n in range(1, 13):
             self.assertLessEqual(out.count(f"LC-{n:03d} class"), 1)

@@ -4,6 +4,7 @@
  "test_ac_heading_with_suffix": 0,
  "test_ac_scope": 0,
  "test_critic_brief_several_units": 0,
+ "test_failure_class_file_match": 0,
  "test_command_output_fence": 0,
  "test_external_text_fence": 0,
  "test_lane_accept_review_depth": 0,

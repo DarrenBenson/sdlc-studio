@@ -534,6 +534,36 @@ def _record(repo_root, unit, verdict, reviewer, author, issues="", phase="delive
             _rejoin_if_discharged(repo_root, unit, verdict, ruling))
 
 
+def _require_usable_run(repo_root: Path | str, unit: str, verdict: str) -> None:
+    """Raise `RunStateError` when the run state holds, in another type than it is written in, a
+    field that recording this verdict on this unit uses: asked before anything is written, so a
+    verdict is recorded whole or not at all. Which fields those are turns on whether the open
+    run holds the unit, and on whether an APPROVE returns it to the run it was carried out of."""
+    state = run_state.read(repo_root) or {}
+    run_state.require_fields(repo_root, state, ("batch", "batch_changes", "outcome", "run_id"))
+    uid = sdlc_md.norm_id(unit)
+    if run_state.batch_holds(state, uid):
+        run_state.require_fields(repo_root, state,
+                                 (run_state.REVIEW_BASE, run_state.UNIT_ACTUALS, "started_at"))
+    elif state.get("outcome") == run_state.RUNNING:
+        run_state.require_fields(repo_root, state, (OUT_OF_BATCH_BASE,))
+        if str(verdict or "").upper() == APPROVE and _carried_as(repo_root, state, uid):
+            run_state.require_fields(repo_root, state, (
+                run_state.PLAN_SNAPSHOT, f"{run_state.PLAN_SNAPSHOT}.units",
+                f"{run_state.PLAN_SNAPSHOT}.rates"))
+
+
+def _carried_as(repo_root: Path | str, state: dict, uid: str) -> str | None:
+    """The bug `uid` was carried out of the run in `state` as, when its latest drop there was
+    that carry (`_carry_bug`), else None."""
+    bug = None
+    for change in state.get("batch_changes") or []:
+        if (isinstance(change, dict) and change.get("action") == "drop"
+                and sdlc_md.norm_id(str(change.get("id") or "")) == uid):
+            bug = _carry_bug(repo_root, change.get("reason"))
+    return bug
+
+
 def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, brief,
                    tier, tier_explicit, ruling=None, source="-",
                    read_from=None) -> tuple[Path, str]:
@@ -554,6 +584,8 @@ def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, br
     if why := git_user_author_refusal(repo_root, author):
         raise ValueError(why)
     path = verdicts_path(repo_root, phase)
+    if phase == "delivery":
+        _require_usable_run(repo_root, unit, verdict)
     if phase == "delivery" and (why := family_refusal(repo_root, source)):
         raise ValueError(why)
     crossed = None
@@ -589,9 +621,12 @@ def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, br
            f"{sdlc_md.now_date()} | {_clean(brief) or '-'} | {extra_cell}"
            f"{_clean(_code_urls(issues)) or '-'} |\n")
     if phase == "delivery":
-        # what is read of the run after this writes is read here first, so that a run nobody can
-        # read refuses the verdict whole
-        iter(run_state.read(repo_root).get("batch_changes") or [])
+        # The mark below writes the run state. For a unit the run does not hold, the rounds
+        # read the same either side of it, so its refusal is asked first and writes nothing
+        if (not run_state.batch_holds(run_state.read(repo_root) or {}, sdlc_md.norm_id(unit))
+                and (why := round_refusal(repo_root, unit, reviewer, verdict, ruling, author,
+                                          brief, tier))):
+            raise ValueError(why)
         _mark_review_base(repo_root, unit)
     with _ledger_lock(path):
         past_cap = (phase == "delivery" and bool(ruling)
@@ -3074,11 +3109,7 @@ def _rejoin_if_discharged(repo_root: Path | str, unit: str, verdict: str,
     state = run_state.read(repo_root) or {}
     if state.get("outcome") != run_state.RUNNING or run_state.batch_holds(state, uid):
         return None
-    bug = None
-    for change in state.get("batch_changes") or []:
-        if (isinstance(change, dict) and change.get("action") == "drop"
-                and sdlc_md.norm_id(str(change.get("id") or "")) == uid):
-            bug = _carry_bug(repo_root, change.get("reason"))
+    bug = _carried_as(repo_root, state, uid)
     if not bug:
         return None
     why = f"discharged {CARRIED_REASON}: {bug}" + (f", ruling {str(ruling).strip().upper()}"
@@ -4117,7 +4148,11 @@ BLOCKING: <the subset that must be fixed before Done, or 'none'. Only [regressio
 RULINGS: <optional. On a re-review, each prior finding ruled CLOSED, OVER-CLAIMED or MOVED,
          quoting its start; otherwise any remark that is not a finding. Kept on the row as
          rulings and never read as a finding, so a defect that survived is an ISSUES finding
-         too>"""
+         too>
+A finished block, for its shape only (write your own findings):
+  VERDICT: REJECT
+  ISSUES: [new] an empty list is read as a missing one (src/app.py:12)
+  BLOCKING: [new] an empty list is read as a missing one"""
 
 
 # --- Standing review-brief practices ---------------------------------------------------
@@ -5545,15 +5580,15 @@ def tier_for(repo_root: Path | str, unit: str) -> str:
     return BAND_TIER.get(band or "", UNKNOWN_BAND_TIER)
 
 
-def _lessons_block(root: Path) -> str:
-    """The failure classes injected at review (rule plus behaviour, at most five), and how a
-    finding that repeats one cites it. The class store is the only lesson source a review brief
+def _lessons_block(root: Path, affects=()) -> str:
+    """The failure classes injected at review for units declaring `affects` (rule plus
+    behaviour, `lessons.review_digest`), and how a finding that repeats one cites it. The class store is the only lesson source a review brief
     carries: a seat told what has been repeating is the pass most likely to catch the repeat,
     and a cited code is what lets the repeat be counted rather than written up again."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import lessons  # noqa: PLC0415 - sibling; deferred so only a brief pays for it
-    digest = lessons.phase_digest(root, "review")
-    lines = lessons.render_phase(digest)
+    digest = lessons.review_digest(root, affects)
+    lines = lessons.render_lane(digest)
     if outside_text.held(root):
         lines = [say("Lessons for review, from the project's register, are in the fenced block: "
                      "look for a repeat of each."), outside_text.fence(lines)]
@@ -6824,7 +6859,7 @@ change, not finding it.
 {seat_memory_block}
 
 {return_contract}""", inventory=p["inventory"], practices=p["practices"],
-                lessons_block=_lessons_block(root),
+                lessons_block=_lessons_block(root, p["affects"]),
                 seat_memory_block=_seat_memory_block(root, seat, p["affects"]),
                 return_contract=say(_RETURN_CONTRACT))
     return before + p["diff"] + after, before + after
@@ -6955,7 +6990,7 @@ standing review practices, the lessons and the return contract) holds for every 
 
 {seat_memory_block}
 
-{return_contract}""", inventory=inventory, practices=practices, lessons_block=_lessons_block(root),
+{return_contract}""", inventory=inventory, practices=practices, lessons_block=_lessons_block(root, affects),
                 seat_memory_block=_seat_memory_block(root, seat, affects),
                 return_contract=say(_RETURN_CONTRACT))
     return {"text": intro + "\n\n".join(sections) + "\n\n" + after,
@@ -8273,7 +8308,11 @@ def _run_batch(args: argparse.Namespace, verb: str, write, done: str = "written"
     for unit in units:
         try:
             write(unit)
-        except (ValueError, OSError) as exc:
+        except (ValueError, OSError, run_state.RunStateError) as exc:
+            # a run state this unit cannot use: with nothing written yet, `main` answers it in
+            # its one line, as for every verb; after a write, the batch says what landed
+            if isinstance(exc, run_state.RunStateError) and not written:
+                raise
             failed.append(unit)
             print(f"{verb} refused for {unit}: {exc}", file=sys.stderr)
         else:
@@ -8502,6 +8541,7 @@ def _dry_run_verdict(args: argparse.Namespace, unit: str, brief: str,
     (`round_refusal`) and the model-family settings (`family_refusal`, on the `Source` cell the
     write would build) - raising ValueError on the first refusal, and writing nothing."""
     verdict = str(args.verdict or "").upper()
+    _require_usable_run(args.root, unit, verdict)
     for value in (args.reviewer, args.author, brief, _code_urls(args.issues)):
         _clean(value)
     if why := git_user_author_refusal(args.root, args.author):

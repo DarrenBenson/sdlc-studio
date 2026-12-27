@@ -6666,5 +6666,26 @@ class SameDepSetStrictSubsetTests(unittest.TestCase):
         self.assertTrue(reconcile._same_dep_set("ep0002, EP0001", "EP0001, EP0002"))
 
 
+class SettleRequestCloseTests(unittest.TestCase):
+    """US1383: what `close_derived`, the closer `settle` runs, leaves open."""
+
+    _repo = DerivableRequestDriftTests._repo
+    _cr = DerivableRequestDriftTests._cr
+    _story = DerivableRequestDriftTests._story
+
+    def test_a_request_with_an_open_child_is_not_closed(self) -> None:
+        root = self._repo()
+        self._cr(root, children=("US0001", "US0002"))
+        self._story(root, "US0001", "Done")
+        self._story(root, "US0002", "Draft")
+        self.assertEqual(([], []), reconcile.close_derived(root, set(), root.resolve()))
+
+    def test_a_project_that_closes_requests_by_assertion_keeps_its_request_open(self) -> None:
+        root = self._repo(enforce=False)
+        self._cr(root)
+        self._story(root, "US0001", "Done")
+        self.assertEqual(([], []), reconcile.close_derived(root, set(), root.resolve()))
+
+
 if __name__ == "__main__":
     unittest.main()

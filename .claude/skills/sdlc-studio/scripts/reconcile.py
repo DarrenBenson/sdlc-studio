@@ -3819,12 +3819,82 @@ def _unstaged(top: Path) -> dict[str, str]:
     return out
 
 
+def _derivation_inputs(root: Path, artifact_id: str) -> list[Path]:
+    """The files a derived close of `artifact_id` is read from: its own, an epic's breakdown
+    units, a request's children, and theirs in turn."""
+    seen: set[str] = set()
+    queue, files = [artifact_id], []
+    while queue:
+        aid = queue.pop()
+        hit = sdlc_md.find_by_id(root, aid)
+        if not hit or _norm_id(aid) in seen:
+            continue
+        seen.add(_norm_id(aid))
+        files.append(Path(hit[0]))
+        if hit[1] == "epic":
+            queue += declared_breakdown_ids(sdlc_md.read_text_safe(hit[0]))
+        elif hit[1] in sdlc_md.DISCOVERY_TYPES:
+            queue += [child for child, _type in sdlc_md.children_of(root, aid)]
+    return files
+
+
+def close_derived(repo_root: Path | str, held: set[str], top: Path,
+                  after: str | None = None) -> tuple[list, list]:
+    """Close each epic `epic_status_stale_drift` reports and, where the project enforces two
+    backlogs, each request `derivable_request_drift` reports, through `transition.transition`,
+    and go round again while a close earns another. `after`, given, keeps to what that unit's
+    close finishes: an epic or request with it, or with one closed here, among its children.
+    One read from a path in `held` (relative to `top`) is not closed, so no commit carries a
+    close derived from work it does not hold. Returns ([(id, from, to)], [(id, reason)])."""
+    import transition  # noqa: PLC0415 - lazy: transition imports reconcile at module level
+    root = Path(repo_root).resolve()
+    chain = None if after is None else {_norm_id(after)}
+    closed: list[tuple[str, str, str]] = []
+    refused: list[tuple[str, str]] = []
+    tried: set[str] = set()
+    progressed = True
+    while progressed:
+        progressed = False
+        found = []
+        for d in epic_status_stale_drift(root):
+            hit = sdlc_md.find_by_id(root, d["id"])
+            found.append((d, d["target"], declared_breakdown_ids(
+                sdlc_md.read_text_safe(hit[0]) if hit else "")))
+        if sdlc_md.two_backlog_enforced(root):
+            found += [(d, sdlc_md.default_terminal_status(d["type"]),
+                       [child for child, _type in sdlc_md.children_of(root, d["id"])])
+                      for d in derivable_request_drift(root, explain=False)]
+        for d, target, children in found:
+            key = _norm_id(d["id"])
+            if key in tried or (chain is not None
+                                and not chain & {_norm_id(c) for c in children}):
+                continue
+            tried.add(key)
+            dirty = sorted({p.resolve().relative_to(top).as_posix()
+                            for p in _derivation_inputs(root, d["id"])} & set(held))
+            if dirty:
+                refused.append((d["id"], f"it derives from unstaged edits in "
+                                         f"{', '.join(dirty)} - stage them first"))
+                continue
+            try:
+                transition.transition(root, d["id"], target)
+            except Exception as exc:  # noqa: BLE001 - one artefact's fault must not stop the rest
+                refused.append((d["id"], (str(exc).strip() or type(exc).__name__)
+                                .splitlines()[0]))
+                continue
+            closed.append((d["id"], d["file_status"], target))
+            progressed = True
+            if chain is not None:
+                chain.add(key)
+    return closed, refused
+
+
 def settle(repo_root: Path | str) -> dict:
     """Apply the drift `settled_items` names and restage exactly the files the fix wrote.
 
     Two writers, each the one that already owns the change: `transition.transition` closes every
-    epic `epic_status_stale_drift` reports and starts every epic `epic_partial_delivery_drift`
-    reports, each to its DERIVED status and through the epic's own gates; then `apply_type`
+    epic and request `close_derived` finds and starts every epic `epic_partial_delivery_drift`
+    reports, each to its DERIVED status and through its own gates; then `apply_type`
     regenerates every pipeline index. A refusal or a fault on one epic or one index is recorded
     and the rest still run; nothing is forced.
 
@@ -3832,7 +3902,7 @@ def settle(repo_root: Path | str) -> dict:
     through it, directly or derived. A written file is restaged only when it had no unstaged
     edits of its own, and an index only when nothing else in its directory had any either (its
     rows derive from those files); anything else is left in the working tree and named. An epic
-    whose own file or any breakdown child carries unstaged edits is not closed at all. That is
+    or request whose own file, or any it derives from, carries unstaged edits is not closed. That is
     why this compares hashes before and after rather than restaging every tracked change. Under
     a temporary index (`_temporary_index`) nothing is written or staged at all.
 
@@ -3848,25 +3918,23 @@ def settle(repo_root: Path | str) -> dict:
     if out["skipped"]:
         return out
     before = _unstaged(top)
+    out["closed"], out["refused"] = close_derived(root, set(before), top)
     stale = []
     with sdlc_md.corpus_cache():
-        lanes = ([("closed", d) for d in epic_status_stale_drift(root)]
-                 + [("started", d) for d in epic_partial_delivery_drift(root)])
-        for lane, d in lanes:
+        for d in epic_partial_delivery_drift(root):
             hit = sdlc_md.find_by_id(root, d["id"])
-            text = sdlc_md.read_text_safe(hit[0]) if hit else ""
-            inputs = [hit] + [sdlc_md.find_by_id(root, u) for u in declared_breakdown_ids(text)]
-            dirty = sorted({Path(p).resolve().relative_to(top).as_posix()
-                            for p, _t in filter(None, inputs)} & set(before))
+            dirty = sorted({p.resolve().relative_to(top).as_posix()
+                            for p in (_derivation_inputs(root, d["id"]) if hit else [])}
+                           & set(before))
             if dirty:
                 out["refused"].append((d["id"], f"it derives from unstaged edits in "
                                                 f"{', '.join(dirty)} - stage them first"))
             else:
-                stale.append((lane, d))
-    for lane, d in stale:
+                stale.append(d)
+    for d in stale:
         try:
             transition.transition(root, d["id"], d["target"])
-            out[lane].append((d["id"], d["file_status"], d["target"]))
+            out["started"].append((d["id"], d["file_status"], d["target"]))
         except Exception as exc:  # noqa: BLE001 - one epic's fault must not stop the rest
             out["refused"].append((d["id"], (str(exc).strip() or type(exc).__name__)
                                    .splitlines()[0]))
@@ -3902,7 +3970,10 @@ def cmd_settle(args: argparse.Namespace) -> int:
         print(f"skipped: {res['skipped']}")
         return 0
     for eid, frm, to in res["closed"]:
-        print(f"settled {eid}: {frm} -> {to} (every breakdown unit is terminal)")
+        hit = sdlc_md.find_by_id(Path(args.root).resolve(), eid)
+        why = ("every breakdown unit is terminal" if hit and hit[1] == "epic"
+               else "every child it produced is resolved")
+        print(f"settled {eid}: {frm} -> {to} ({why})")
     for eid, frm, to in res["started"]:
         print(f"settled {eid}: {frm} -> {to} (a breakdown unit is delivered or under way)")
     for path in res["restaged"]:

@@ -103,6 +103,22 @@ def _record(cwd: Path, root: Path, argv: list[str]) -> subprocess.CompletedProce
     return r
 
 
+def _open_run(root: Path, batch: list[str]) -> Path:
+    """A hand-written open run over `batch`, with a plan snapshot; its state file."""
+    state = root / "sdlc-studio" / ".local" / "run-state.json"
+    state.parent.mkdir(parents=True, exist_ok=True)
+    state.write_text(json.dumps({
+        "run_id": "RUN-01ABCDEF", "outcome": "running", "started_at": "2026-12-24T00:00:00Z",
+        "batch": batch, "plan_snapshot": {"units": {}, "rates": {}}}), encoding="utf-8")
+    return state
+
+
+def _verdict(root: Path, verdict: str, units: str, flag: str = "--unit", extra=()):
+    issues = "[new] broken (src/widget.py:1)" if verdict == "REJECT" else "none"
+    return _critic(root, "record", flag, units, "--verdict", verdict, "--issues", issues,
+                   "--reviewer", "r (qa)", "--author", "b (engineering)", *extra, "--root", str(root))
+
+
 class UnreadableRunTests(unittest.TestCase):
 
     def test_no_verb_prints_a_traceback_over_a_run_state_cut_short(self) -> None:
@@ -236,6 +252,85 @@ class UnreadableRunTests(unittest.TestCase):
                                 self.assertEqual(held, state.read_text(encoding="utf-8"))
                                 self.assertFalse(ledger.exists())
             self.assertLessEqual({"batch", "batch_changes", "review_base_out_of_batch"}, refused)
+
+
+    def test_a_record_past_the_cap_writes_nothing_over_a_field_it_cannot_use(self) -> None:
+        """BG2247. Each field `record` uses, in another type, before an APPROVE that would return a
+        carried unit to the run and before a verdict on a unit the run holds. MUTANTS: the
+        snapshot, its units or its rates checked after the row, or not at all; the fields of a
+        held unit not checked. Control: the same verdict over the repaired file is recorded."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _project(root)
+            state = _open_run(root, [UNIT])
+            ledger = critic.verdicts_path(root)
+
+            def refuses(name: str, held: dict, odd, verdict: str) -> None:
+                wrong = json.loads(json.dumps(held))
+                at, keys = wrong, name.split(".")
+                for key in keys[:-1]:
+                    at = at[key]
+                at[keys[-1]] = odd
+                state.write_text(json.dumps(wrong), encoding="utf-8")
+                before = (state.read_bytes(), ledger.read_bytes() if ledger.exists() else None)
+                with self.subTest(name=name, verdict=verdict):
+                    r = _verdict(root, verdict, UNIT)
+                    self.assertEqual((2, "", 1), (r.returncode, r.stdout,
+                                                  len(r.stderr.splitlines())), r.stderr)
+                    self.assertIn(f"the run state at {state} holds a `{name}` of the wrong type",
+                                  r.stderr)
+                    self.assertIn("Repair it", r.stderr)
+                    self.assertEqual(before, (state.read_bytes(),
+                                              ledger.read_bytes() if ledger.exists() else None))
+                    r = _verdict(root, verdict, UNIT, extra=("--dry-run",))
+                    self.assertEqual(2, r.returncode, r.stdout)
+                state.write_text(json.dumps(held), encoding="utf-8")
+
+            held = json.loads(state.read_text(encoding="utf-8"))
+            for name, odd in (("batch", 5), ("batch_changes", 5), ("outcome", 5), ("run_id", 5),
+                              ("started_at", 5), ("review_base", []), ("unit_actuals", [])):
+                refuses(name, held, odd, "REJECT")
+            for _ in range(2):
+                r = _verdict(root, "REJECT", UNIT)
+                self.assertEqual(0, r.returncode, r.stderr)
+            carried = json.loads(state.read_text(encoding="utf-8"))
+            self.assertEqual([], carried["batch"], "the unit was not carried at the cap")
+            # a refusal at the cap, of the carried unit the run no longer holds, writes nothing
+            before = (state.read_bytes(), ledger.read_bytes())
+            r = _verdict(root, "REJECT", UNIT)
+            self.assertEqual(2, r.returncode, r.stdout)
+            self.assertEqual(before, (state.read_bytes(), ledger.read_bytes()))
+            for name, odd in (("plan_snapshot", 5), ("plan_snapshot.units", 5),
+                              ("plan_snapshot.rates", "x"), ("review_base_out_of_batch", 5),
+                              ("batch_changes", "x"), ("batch", 5)):
+                refuses(name, carried, odd, "APPROVE")
+            r = _verdict(root, "APPROVE", UNIT)
+            self.assertEqual(0, r.returncode, r.stderr)
+            self.assertEqual([UNIT], json.loads(state.read_text(encoding="utf-8"))["batch"])
+
+    def test_a_part_written_batch_says_which_unit_was_recorded(self) -> None:
+        """BG2247. Two units, only the second needing the odd field. MUTANT: the refusal ends the
+        command, so no line says the first was recorded and the exit reads as nothing written."""
+        for name, batch, units in (("review_base_out_of_batch", [UNIT], (UNIT, "US0002")),
+                                   ("review_base", [UNIT], ("US0002", UNIT)),
+                                   ("unit_actuals", [UNIT], ("US0002", UNIT))):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                _project(root)
+                story = root / f"sdlc-studio/stories/{UNIT}-widget.md"
+                _write(root, "sdlc-studio/stories/US0002-other.md",
+                       story.read_text(encoding="utf-8").replace(UNIT, "US0002"))
+                state = _open_run(root, batch)
+                held = json.loads(state.read_text(encoding="utf-8"))
+                state.write_text(json.dumps({**held, name: 5}), encoding="utf-8")
+                r = _verdict(root, "APPROVE", ",".join(units), flag="--units")
+                self.assertEqual(1, r.returncode, r.stdout + r.stderr)
+                self.assertIn(f"record: 1 unit(s) written ({units[0]}); 1 REFUSED ({units[1]})",
+                              r.stdout)
+                self.assertIn(f"record refused for {units[1]}: the run state at {state} holds a "
+                              f"`{name}` of the wrong type", r.stderr)
+                self.assertEqual([units[0]],
+                                 [row["unit"] for row in critic.read_verdicts(root)])
 
 
 class BriefVerdictPathTests(unittest.TestCase):

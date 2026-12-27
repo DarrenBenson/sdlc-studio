@@ -6,7 +6,7 @@
 > **Created:** 2026-12-06
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/lessons.py, .claude/skills/sdlc-studio/scripts/tests/test_lessons_class_add.py, .claude/skills/sdlc-studio/help/lessons.md, sdlc-studio/lessons.jsonl, changelog.d/US1400.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/lessons.py, .claude/skills/sdlc-studio/scripts/tests/test_lessons_class_add.py, .claude/skills/sdlc-studio/help/lessons.md, sdlc-studio/lessons.jsonl, .claude/skills/sdlc-studio/reference-scripts-surface.md, .claude/skills/sdlc-studio/scripts/sprint_report.py, changelog.d/US1400.md
 > **Epic:** EP0395
 > **Points:** 3
 > **Persona:** Abena Osei
@@ -39,3 +39,5 @@
 | --- | --- | --- |
 | 2026-12-06 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-12-27 | Claude (v6.9 run 2) | Groomed for v6.9 run 2 |
+| 2026-12-27 | Claude (build) | Affects gained the generated verb table and `sprint_report.py`, which a new `lessons.py` verb must appear in |
+| 2026-12-27 | Claude (build) | Repair before landing: gathered files scope a class only once two units back them, and a class can be marked general |

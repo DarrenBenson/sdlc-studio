@@ -19,6 +19,7 @@ import re
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -153,6 +154,136 @@ class ClassAddTests(unittest.TestCase):
         rc, out = _add(self.root, "brief read twice", "plan")
         self.assertEqual(rc, 0, out)
         self.assertEqual([r["id"] for r in self._rows()], ["LC-001", "LC-002"])
+
+
+def _unit(root: Path, uid: str, affects: str) -> None:
+    path = root / "sdlc-studio" / "stories" / f"{uid}-x.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    field = f"> **Affects:** {affects}\n" if affects else ""
+    path.write_text(f"# {uid}: x\n\n> **Status:** Ready\n{field}", encoding="utf-8")
+
+
+class HitFilesTests(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        _unit(self.root, "US0001", "./src/a.py, src/b.md, tests/test_a.py, tests/loader.py, "
+                                   "changelog.d/US0001.md, sdlc-studio/trd.md, src/test_b.py, src/a.py")
+        _unit(self.root, "US0002", "src/a.py, src/c.py")
+        _unit(self.root, "US0003", "")
+
+    def _files(self) -> dict:
+        return {r["id"]: r.get("files") for r in lessons.load_store(self.root)}
+
+    def test_a_hit_adds_the_units_files_to_the_class(self) -> None:
+        """A retro item naming a unit (`retro.py extract`), then a unit's REJECT (the close's
+        `close_pass`), each add the unit's source files once."""
+        _store(self.root, KNOWN, {**KNOWN, "id": "LC-002", "class": "two", "files": ["src/z.py"]},
+               {**KNOWN, "id": "LC-003", "class": "three",
+                "hits": [{"run": "R", "unit": "US0002", "source": "old"}]})
+        retros = self.root / "sdlc-studio" / "retros"
+        retros.mkdir(parents=True)
+        (retros / "RETRO0001-x.md").write_text(
+            "# RETRO0001: x\n\n## Keep\n\n- k\n\n## Stop\n\n- s\n\n## Try\n\n"
+            "- [LC-001] US0001: it came back.\n- [LC-002] US0003: it came back.\n",
+            encoding="utf-8")
+        retro = loader.load_script("retro")
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            rc = retro.main(["--root", str(self.root), "extract", "--id", "RETRO0001"])
+        self.assertEqual(0, rc, out.getvalue())
+        self.assertEqual({"LC-001": ["src/a.py", "src/b.md"], "LC-002": ["src/z.py"],
+                          "LC-003": None}, self._files(), "a hit already stored adds nothing")
+        cited = [("LC-001", "US0002", "again"), ("LC-002", "", "no unit")]
+        with unittest.mock.patch.object(_critic(), "cited_lessons", return_value=cited):
+            lessons.close_pass(self.root, RUN, {})
+        self.assertEqual({"LC-001": ["src/a.py", "src/b.md", "src/c.py"],
+                          "LC-002": ["src/z.py"], "LC-003": None}, self._files())
+
+    def test_the_store_is_filled_once_from_its_hits(self) -> None:
+        """MUTANT: add the files again on the second run; list a filled class as general."""
+        hit = [{"run": "R", "unit": "US0002", "source": "s"},
+               {"run": "R", "unit": "US0001", "source": "t"}]
+        one = [{"run": "R", "unit": "US0002", "source": "s"},
+               {"run": "S", "unit": "US0002", "source": "u"},
+               {"run": "R", "unit": "US0003", "source": "s"}]
+        wide = [f"src/f{n}.py" for n in range(lessons.SCOPE_MAX + 1)]
+        path = _store(self.root, {**KNOWN, "hits": hit},
+                      {**KNOWN, "id": "LC-002", "class": "two",
+                       "hits": [{"run": "R", "unit": "US0003", "source": "s"}]},
+                      {**KNOWN, "id": "LC-003", "class": "three", "files": wide, "hits": hit},
+                      {**KNOWN, "id": "LC-004", "class": "four", "state": "retired",
+                       "hits": hit},
+                      {**KNOWN, "id": "LC-005", "class": "five", "hits": one})
+        rc, out = _cli(["class-files", "--fill", "--root", str(self.root)])
+        self.assertEqual(0, rc, out)
+        files = self._files()
+        both = ["src/a.py", "src/c.py", "src/b.md"]
+        self.assertEqual(both, files["LC-001"])
+        self.assertEqual(["src/a.py", "src/c.py"], files["LC-005"])
+        self.assertIsNone(files["LC-002"])
+        self.assertEqual(wide + both, files["LC-003"])
+        self.assertIsNone(files["LC-004"], "only the live classes are filled")
+        self.assertIn("LC-001 applies to src/a.py, src/b.md, src/c.py", out)
+        self.assertIn("LC-005 general (2 files backed by hits of 1 unit(s), scoped from 2)", out)
+        self.assertIn("LC-002 general (no files)", out)
+        self.assertIn(f"LC-003 general ({len(wide) + 3} files, over the limit of "
+                      f"{lessons.SCOPE_MAX})", out)
+        before = path.read_bytes()
+        rc, out = _cli(["class-files", "--fill", "--root", str(self.root)])
+        self.assertEqual(0, rc, out)
+        self.assertIn("nothing changed", out)
+        self.assertEqual(before, path.read_bytes())
+
+    def test_one_units_hit_leaves_a_class_general_and_a_second_units_scopes_it(self) -> None:
+        """A class about process is not silenced by its first hit. A person's files scope at
+        once; an escape's files are a tool's, so they wait for hits like any others."""
+        _store(self.root, KNOWN, {**KNOWN, "id": "LC-002", "class": "two", "files": ["src/z.py"]},
+               {**KNOWN, "id": "LC-003", "class": "three", "files": ["src/z.py"],
+                "recorded_source": "escape:BG0001"})
+
+        def hit(unit: str, source: str) -> list[set]:
+            rows = lessons.load_store(self.root)
+            for row in rows:
+                lessons.add_hit(row, RUN, unit, source)
+            lessons.save_store(self.root, rows)
+            return [lessons.scope_of(r) for r in lessons.load_store(self.root)]
+
+        self.assertEqual([set(), {"src/z.py"}, set()],
+                         [lessons.scope_of(r) for r in lessons.load_store(self.root)])
+        one, person, escaped = hit("US0001", "retro:R1")
+        self.assertEqual((set(), {"src/z.py", "src/a.py", "src/b.md"}, set()),
+                         (one, person, escaped))
+        self.assertEqual(set(), hit("US0001", "critic:R2")[0], "the same unit again is one")
+        two, _person, escaped = hit("US0002", "retro:R3")
+        self.assertEqual({"src/a.py", "src/b.md", "src/c.py"}, two)
+        self.assertEqual({"src/z.py", "src/a.py", "src/b.md", "src/c.py"}, escaped)
+
+    def test_a_class_marked_general_stays_general_until_the_mark_is_lifted(self) -> None:
+        hits = [{"run": "R", "unit": "US0001", "source": "s"},
+                {"run": "R", "unit": "US0002", "source": "t"}]
+        path = _store(self.root, {**KNOWN, "hits": hits})
+
+        def files(*argv: str) -> str:
+            rc, out = _cli(["class-files", *argv, "--root", str(self.root)])
+            self.assertEqual(0, rc, out)
+            return out
+
+        self.assertIn("LC-001 general (marked general)", files("--general", "LC-001"))
+        self.assertIn("LC-001 general (marked general)", files("--fill"))
+        rows = lessons.load_store(self.root)
+        lessons.add_hit(rows[0], RUN, "US0002", "retro:R9")
+        lessons.save_store(self.root, rows)
+        self.assertEqual(set(), lessons.scope_of(lessons.load_store(self.root)[0]))
+        self.assertIn("LC-001 applies to src/a.py", files("--scoped", "LC-001"))
+        before = path.read_bytes()
+        rc, out = _cli(["class-files", "--general", "LC-099", "--root", str(self.root)])
+        self.assertEqual((1, before), (rc, path.read_bytes()), out)
+
+
+def _critic():
+    loader.load_script("critic")
+    return sys.modules["critic"]
 
 
 class ClassAddDocsTests(unittest.TestCase):

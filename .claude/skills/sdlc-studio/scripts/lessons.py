@@ -48,6 +48,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -2170,13 +2171,26 @@ GRADUATE_AT = 2
 #: build: a builder trap reaches every lane brief, so it is quiet because it works, and it leaves
 #: the briefs only when its graduation CR closes.
 QUIET_RUNS = 5
-#: How many lessons the plan and review output carry. Five is what a reader holds while working.
+#: How many lessons the plan carries, and how many general ones a review brief fills up to. Five
+#: is what a reader holds while working.
 #: The lane brief is not capped: a build class leaves only when its graduation CR closes, so a cap
 #: would drop the oldest builder traps from the brief while they are still live.
 INJECT_MAX = 5
 #: How many build lessons a lane brief carries: the classes with hits are about seven, so
 #: a brief that fits them all is kept whole and a store that has grown is cut to the most relevant.
 LANE_MAX = 8
+#: A class applies to the units whose Affects names one of its `files`. Past this many files it
+#: has struck too widely for them to say where it applies, so it stays general.
+SCOPE_MAX = 8
+#: Files gained from hits scope a class only once this many units back them: one hit is as
+#: likely to say where a unit happened to be working as what the class is about.
+SCOPE_MIN_UNITS = 2
+#: The row keys of a scope: the units whose hits gave a class its files (absent when a person
+#: set them), and the mark that holds a class general whatever it gains.
+FILES_FROM_HITS, GENERAL_MARK = "files_from_hits", "general"
+#: The most a unit's lessons block may take, in tokens estimated at CHARS_PER_TOKEN characters.
+LESSON_TOKEN_CAP = 1500
+CHARS_PER_TOKEN = 4
 CLASS_CODE_RE = re.compile(r"^LC-(\d{3,})$")
 
 
@@ -2212,10 +2226,160 @@ def load_store(repo_root) -> list[dict]:
     return rows
 
 
+def _norm_path(path: str) -> str:
+    """One spelling of an Affects path: no surrounding space or backticks, no leading `./`."""
+    text = str(path or "").strip().strip("`").strip()
+    return posixpath.normpath(text) if text else ""
+
+
+def _source_paths(paths) -> list[str]:
+    """The source files among `paths`, normalised, each once: tests, changelog fragments and
+    the project's own `sdlc-studio/` records are left out."""
+    from file_finding import is_test_path  # noqa: PLC0415 - sibling; only a hit pays for it
+    out: list[str] = []
+    for raw in paths:
+        path = _norm_path(raw)
+        parts = path.split("/")
+        if (not path or path in out or is_test_path(path) or parts[0] in ("sdlc-studio",
+                "changelog.d") or {"tests", "__tests__"} & set(parts[:-1])):
+            continue
+        out.append(path)
+    return out
+
+
+def unit_source_files(repo_root, unit: str) -> list[str]:
+    """The source files of `unit`'s Affects, or [] for no unit, one that does not resolve, or
+    one that cannot be read."""
+    if not unit:
+        return []
+    try:
+        found = sdlc_md.find_by_id(repo_root, unit)
+        if not found:
+            return []
+        text = Path(found[0]).read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        return []
+    return _source_paths(sdlc_md.affects_files(text))
+
+
+def _from_hits(row: dict) -> bool:
+    """Whether the class's files were gathered by a tool rather than set by a person: from
+    its hits, or by `escape.py to-class` from the one bug it was read from."""
+    return FILES_FROM_HITS in row or str(row.get("recorded_source") or "").startswith("escape:")
+
+
+def _gain_from_hit(repo_root, row: dict, unit: str) -> list[str]:
+    """Add the source files of a hit's `unit` to the class's `files`, note the unit as backing
+    them unless a person set them, and return the files gained."""
+    files = unit_source_files(repo_root, unit)
+    if not files:
+        return []
+    held = list(row.get("files") or ())
+    if not held or _from_hits(row):
+        units = list(row.get(FILES_FROM_HITS) or ())
+        if unit not in units:
+            row[FILES_FROM_HITS] = units + [unit]
+    have = {_norm_path(f) for f in held}
+    gained = [f for f in files if f not in have]
+    if gained:
+        row["files"] = held + gained
+    return gained
+
+
+def _files_of_new_hits(repo_root, rows: list[dict]) -> None:
+    """Every hit `rows` holds that the store on disk does not adds its unit's source files to
+    the class. Done at the write, so each command that records a hit does it."""
+    try:
+        before = {r["id"]: r for r in load_store(repo_root)}
+    except (OSError, ValueError):
+        return
+    for row in rows:
+        old = {(h.get("source"), h.get("unit"))
+               for h in before.get(row.get("id"), {}).get("hits") or ()}
+        for hit in row.get("hits") or ():
+            if (hit.get("source"), hit.get("unit")) not in old:
+                _gain_from_hit(repo_root, row, hit.get("unit"))
+
+
+def _general_why(row: dict) -> str:
+    """Why a class is general, or "" when its files scope it."""
+    held = len({_norm_path(f) for f in row.get("files") or ()} - {""})
+    if row.get(GENERAL_MARK):
+        return "marked general"
+    if not held:
+        return "no files"
+    units = len(row.get(FILES_FROM_HITS) or ())
+    if _from_hits(row) and units < SCOPE_MIN_UNITS:
+        return (f"{held} files backed by hits of {units} unit(s), "
+                f"scoped from {SCOPE_MIN_UNITS}")
+    if held > SCOPE_MAX:
+        return f"{held} files, over the limit of {SCOPE_MAX}"
+    return ""
+
+
+def scope_of(row: dict) -> set:
+    """The files that scope a class, or an empty set for a general one (`_general_why`)."""
+    return set() if _general_why(row) else (
+        {_norm_path(f) for f in row.get("files") or ()} - {""})
+
+
+def scoped_matches(repo_root, affects_by_unit: dict) -> dict:
+    """`{unit: [class codes]}`: the live classes whose own `files` each unit's Affects names.
+    General classes are not listed, and an unreadable store matches nothing (the phase digest
+    beside it reports the error)."""
+    try:
+        rows = [r for r in load_store(repo_root) if r.get("state") in LIVE_STATES]
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    for unit, affects in affects_by_unit.items():
+        named = {_norm_path(a) for a in affects}
+        out[unit] = [r["id"] for r in rows if scope_of(r) & named]
+    return out
+
+
+def fill_class_files(repo_root) -> dict:
+    """Give each live class the source files of the units its hits name, and return
+    `{gained: {code: [files]}, general: [codes], changed: bool}`. A second run gains nothing
+    and writes nothing."""
+    rows = load_store(repo_root)
+    gained, general, changed = {}, [], False
+    for row in rows:
+        if row.get("state") not in LIVE_STATES:
+            continue
+        before = (list(row.get("files") or ()), list(row.get(FILES_FROM_HITS) or ()))
+        for hit in row.get("hits") or ():
+            new = _gain_from_hit(repo_root, row, hit.get("unit"))
+            if new:
+                gained.setdefault(row["id"], []).extend(new)
+        changed |= before != (list(row.get("files") or ()), list(row.get(FILES_FROM_HITS) or ()))
+        if not scope_of(row):
+            general.append(row["id"])
+    if changed:
+        save_store(repo_root, rows)
+    return {"gained": gained, "general": general, "changed": changed}
+
+
+def mark_general(repo_root, code: str, general: bool) -> None:
+    """Hold the class `code` general whatever files it gains, or with `general` False let its
+    files scope it again. An unknown code raises ValueError and writes nothing."""
+    rows = load_store(repo_root)
+    row = find_class(rows, code)
+    if row is None:
+        raise ValueError(f"no class {code} in {store_source(repo_root)}")
+    if general:
+        row[GENERAL_MARK] = True
+    else:
+        row.pop(GENERAL_MARK, None)
+    save_store(repo_root, rows)
+
+
 def save_store(repo_root, rows: list[dict]) -> None:
     """Write the project's store atomically, one row per line, so a diff shows the one class
     that moved. Always the project's: rows `load_store` read from the seed land here, which is
-    how a project's first write creates its store from the seed."""
+    how a project's first write creates its store from the seed. A hit being written for the
+    first time adds its unit's source files to its class (`_files_of_new_hits`)."""
+    _files_of_new_hits(repo_root, rows)
     sdlc_md.atomic_write(store_path(repo_root),
                          "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
 
@@ -2348,40 +2512,91 @@ def _token_in(token: str, blob: str) -> bool:
     return token in blob or (len(base) >= 4 and "." in base and base in blob)
 
 
-def lane_digest(digest: dict, units: list, cap: int = LANE_MAX) -> dict:
-    """The build digest narrowed to what a lane's units bear on, for the lane brief only
-    (`phase_digest` still carries every live class, BG1482). `units` is one text per unit: its
-    Affects paths and criteria. Classes are ranked by how many of their own backticked names occur
-    in a unit's text, then by hits, then newest, and at most `cap` are carried, so a store that
-    fits the cap is carried whole. The rest are named in `rest`, so a class whose graduation CR
-    is open stays reachable by id. A digest with an error is returned as it is."""
+def lane_digest(digest: dict, units: list, cap: int = LANE_MAX, affects=(),
+                token_cap: int = LESSON_TOKEN_CAP) -> dict:
+    """A digest narrowed to what some units bear on, for their briefs only (`phase_digest`
+    still carries every live build class, BG1482). `affects` are the units' declared files and
+    `units` is one text per unit that general classes are ranked against.
+
+    A class scoped by `files` (`scope_of`) is carried only when `affects` names one of them.
+    Those that match come first, most hits then newest, and are not held to `cap`. General
+    classes fill what is left of `cap`, ranked by how many of their own backticked names occur
+    in a unit's text, then hits, then newest. The rendered block is then held to `token_cap`
+    by cutting from the end of that order. What is left out is named in `rest` (it applies) and
+    `elsewhere` (scoped to other files). A digest with an error is returned as it is."""
     rows = list(digest.get("lessons") or [])
     if digest.get("error") or not rows:
         return digest
     blob = "\n".join(units).lower()
+    named = {_norm_path(a) for a in affects}
+    matched, general, elsewhere = [], [], []
+    for r in rows:
+        scope = scope_of(r)
+        if not scope:
+            general.append(r)
+        elif scope & named:
+            matched.append(r)
+        else:
+            elsewhere.append(r["id"])
 
-    def match(r: dict) -> int:
-        return sum(1 for t in _lesson_tokens(r) if _token_in(t, blob))
+    def weight(r: dict) -> tuple:
+        return (-len(r.get("hits") or ()), -int(r["id"][3:]))
 
-    scored = [(match(r), len(r.get("hits") or ()), int(r["id"][3:]), r) for r in rows]
-    scored.sort(key=lambda x: (-x[0], -x[1], -x[2]))
-    kept = [x[3] for x in scored[:cap]]
-    keep_ids = {r["id"] for r in kept}
-    return {**digest, "lessons": kept, "lane": True,
-            "rest": [r["id"] for r in rows if r["id"] not in keep_ids]}
+    matched.sort(key=weight)
+    general.sort(key=lambda r: (-sum(1 for t in _lesson_tokens(r) if _token_in(t, blob)),
+                                *weight(r)))
+    ranked = matched + general[:max(0, cap - len(matched))]
+    applies = [r for r in rows if r["id"] not in elsewhere]
+    ids = {r["id"] for r in matched}
+    for n in range(len(ranked), -1, -1):
+        kept = ranked[:n]
+        shown = {r["id"] for r in kept}
+        out = {**digest, "lessons": kept, "lane": True, "token_cap": token_cap,
+               "matched": [r["id"] for r in kept if r["id"] in ids],
+               "cut_matched": len(ids - shown), "elsewhere": elsewhere,
+               "rest": [r["id"] for r in applies if r["id"] not in shown]}
+        if estimated_tokens(render_lane(out)) <= token_cap:
+            break
+    return out
+
+
+def estimated_tokens(lines: list[str]) -> int:
+    return -(-len("\n".join(lines)) // CHARS_PER_TOKEN)
+
+
+def review_digest(repo_root, affects) -> dict:
+    """The review brief's lessons for a unit (or several) declaring `affects`: `lane_digest`
+    over every live review class, at most INJECT_MAX general ones."""
+    digest = phase_digest(repo_root, "review")
+    if digest.get("error"):
+        return digest
+    rows = active_for(repo_root, "review")
+    return lane_digest({**digest, "lessons": rows}, [], INJECT_MAX, affects)
 
 
 def render_lane(digest: dict) -> list[str]:
-    """A lane brief's lesson block: the narrowed digest and a pointer naming the rest. Any other
-    digest renders as `render_phase` does."""
+    """A unit's lesson block: the narrowed digest, the cap it is held to and a count of what it
+    leaves out. Any other digest renders as `render_phase` does."""
     lines = render_phase(digest)
-    if digest.get("lane"):
-        lines = [ln for ln in lines if not ln.startswith("  (+")]
-    if digest.get("lane") and digest.get("rest"):
-        rest = digest["rest"]
-        lines.append(f"  Not shown ({len(rest)}, ranked below the cap for this unit's files"
-                     f"): {', '.join(rest)}. `lessons.py classes` lists every one with "
-                     f"its rule.")
+    if not digest.get("lane"):
+        return lines
+    lines = [ln for ln in lines if not ln.startswith("  (+")]
+    if digest.get("lessons"):
+        lines[0] = f"{lines[0][:-1]} (block capped at {digest['token_cap']} tokens):"
+    elif digest.get("rest") or digest.get("elsewhere"):
+        lines = [f"Lessons for {digest['phase']}: none of the {digest['active']} active is "
+                 f"printed here."]
+    cut = digest.get("cut_matched", 0)
+    other = len(digest.get("rest") or ()) - cut
+    left = [f"{n} {what}" for n, what in (
+        (cut, "naming this unit's files, over the cap"),
+        (other, "general, ranked below the cap"),
+        (len(digest.get("elsewhere") or ()), "scoped to files it does not name")) if n]
+    if left:
+        note = f"  Not shown: {'; '.join(left)}. `lessons.py classes` lists every one with its rule."
+        at = next((i for i, ln in enumerate(lines) if ln.startswith("  A finding that")),
+                  len(lines))
+        lines.insert(at, note)
     return lines
 
 
@@ -3019,6 +3234,18 @@ def build_parser() -> argparse.ArgumentParser:
     _common(ps)
     ps.set_defaults(func=cmd_propose)
 
+    cf = sub.add_parser("class-files",
+                        help="List the files each live failure class applies to.")
+    how = cf.add_mutually_exclusive_group()
+    how.add_argument("--fill", action="store_true",
+                     help="Add the source files of the units each class's hits name")
+    how.add_argument("--general", metavar="LC-NNN",
+                     help="Hold a class general, whatever files it gains")
+    how.add_argument("--scoped", metavar="LC-NNN",
+                     help="Lift the general mark, so a class's files scope it again")
+    _common(cf)
+    cf.set_defaults(func=cmd_class_files)
+
     sdlc_md.add_global_root(p)
     return p
 
@@ -3052,7 +3279,8 @@ def cmd_classes(args: argparse.Namespace) -> int:
         return 1
     if args.format == "json":
         print(json.dumps([{"id": r["id"], "class": r.get("class"), "state": r.get("state"),
-                           "inject": r.get("inject"), "hits": len(r.get("hits") or ())}
+                           "inject": r.get("inject"), "hits": len(r.get("hits") or ()),
+                           "rule": r.get("rule"), "files": r.get("files") or []}
                           for r in rows], indent=2))
         return 0
     if not rows:
@@ -3062,11 +3290,45 @@ def cmd_classes(args: argparse.Namespace) -> int:
     for r in rows:
         print(f"{r['id']}  {r.get('state', '?'):<9}  {len(r.get('hits') or ()):>2} hit(s)  "
               f"{r.get('class', '')}  [{', '.join(r.get('inject') or ())}]")
+        print(f"        {r.get('rule', '')}")
+        if scope_of(r):
+            print(f"        applies to: {', '.join(sorted(scope_of(r)))}")
     source = store_source(_root(args))
     seeded = (f" from {source}; the first hit or new class creates {STORE_FILE} from it"
               if source != STORE_FILE else "")
     print(f"\n{len(rows)} class(es){seeded}. Cite one in a Try item as `[LC-NNN] what "
           f"happened`.")
+    return 0
+
+
+def cmd_class_files(args: argparse.Namespace) -> int:
+    """List the files each live class applies to; `--fill` adds the source files of the units
+    its hits name, `--general` and `--scoped` set and lift the general mark."""
+    root = _root(args)
+    try:
+        if code := args.general or args.scoped:
+            mark_general(root, code, bool(args.general))
+        res = fill_class_files(root) if args.fill else None
+        rows = [r for r in load_store(root) if r.get("state") in LIVE_STATES]
+    except (OSError, ValueError) as exc:
+        print(f"class-files refused: {exc}", file=sys.stderr)
+        return 1
+    listing = {r["id"]: sorted(scope_of(r)) for r in rows}
+    if args.format == "json":
+        out = {"classes": listing, "general": [c for c, f in listing.items() if not f]}
+        if res:
+            out["gained"] = res["gained"]
+        print(json.dumps(out, indent=2))
+        return 0
+    for code, files in (res or {}).get("gained", {}).items():
+        print(f"{code} gained {', '.join(files)}")
+    for r in rows:
+        if listing[r["id"]]:
+            print(f"{r['id']} applies to {', '.join(listing[r['id']])}")
+        else:
+            print(f"{r['id']} general ({_general_why(r)})")
+    if res and not res["changed"]:
+        print("nothing changed")
     return 0
 
 

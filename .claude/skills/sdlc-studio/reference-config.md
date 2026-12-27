@@ -7,22 +7,22 @@
 | --- | --- |
 | Contents | 52-84 |
 | Configuration Files | 85-92 |
-| Configuration Loading | 93-111 |
-| Coverage Targets | 112-125 |
-| Story Quality Gates | 126-129 |
-| &nbsp;&nbsp;Edge Cases | 130-138 |
-| &nbsp;&nbsp;Test Scenarios | 139-145 |
-| &nbsp;&nbsp;Story Sizing | 146-154 |
-| &nbsp;&nbsp;Story Risk Class {#risk-map} | 155-160 |
-| Engagement Floor {#engagement-floor} | 161-176 |
-| TDD Trigger | 177-188 |
-| E2E Limits | 189-200 |
-| Epic Perspectives | 201-216 |
-| Review Configuration | 217-233 |
-| &nbsp;&nbsp;Review gate cutoffs {#review-cutoffs} | 234-239 |
-| Persona Staleness {#personas-staleness-days} | 240-252 |
-| Lessons Validity {#lessons-validity} | 253-271 |
-| Sprint Breakdown Gate {#breakdown} | 272-284 |
+| Configuration Loading | 93-110 |
+| Coverage Targets | 111-124 |
+| Story Quality Gates | 125-128 |
+| &nbsp;&nbsp;Edge Cases | 129-137 |
+| &nbsp;&nbsp;Test Scenarios | 138-144 |
+| &nbsp;&nbsp;Story Sizing | 145-153 |
+| &nbsp;&nbsp;Story Risk Class {#risk-map} | 154-159 |
+| Engagement Floor {#engagement-floor} | 160-175 |
+| TDD Trigger | 176-187 |
+| E2E Limits | 188-199 |
+| Epic Perspectives | 200-215 |
+| Review Configuration | 216-232 |
+| &nbsp;&nbsp;Review gate cutoffs {#review-cutoffs} | 233-238 |
+| Persona Staleness {#personas-staleness-days} | 239-251 |
+| Lessons Validity {#lessons-validity} | 252-270 |
+| Sprint Breakdown Gate {#breakdown} | 271-284 |
 | Two-Backlog Enforcement {#two-backlog} | 285-294 |
 | Sprint Capacity {#capacity} | 295-318 |
 | Run Appetite {#appetite} | 319-333 |
@@ -104,8 +104,7 @@ Project config only needs to specify values that differ from defaults.
 `config.py show` prints the merged configuration as JSON. `config.py show --sources` prints one line per key that `config-defaults.yaml` or the project's `.config.yaml` declares, `<source> <dotted key> = <value>`, where the source is `project` for a leaf `.config.yaml` sets and `default` for one it does not; a project that sets `coverage.unit` leaves `coverage.integration` reading `default`. `config-defaults.yaml` declares every key a script reads, with the value the script uses when the project sets none (`null` where an unset key is off or follows another setting), as it does `review.max_rounds`, so each is listed with the value in force. A key a script reads from the project's own file alone, through `project_override`, never reads that declaration: it mirrors the script's fallback. `--key` narrows the lines to that key or section.
 
 **PyYAML dependency (required):** parsing `.config.yaml` needs PyYAML (`python3 -m pip install
-pyyaml`). When PyYAML will not import, a command that reads a present `.config.yaml` refuses
-(exit 1) with one stderr line naming the file and that install command.
+pyyaml`). When PyYAML will not import, a command that reads a present `.config.yaml` refuses (exit 1) with one stderr line naming the file and that install command.
 
 ---
 
@@ -278,6 +277,7 @@ lessons:
 | `sprint.fresh_session` | `warn` | What a session over 80,000 tokens of context (its newest call's input + cache write + cache read) does at `sprint resume` and `sprint plan --write`: `warn` names it on stderr with the re-read the next 100 calls would pay, and goes on; `block` also makes `resume` exit 2, while `plan --write` still only warns; `off` reads nothing. Any other value reads as `warn`. See `help/sprint.md` |
 | `sprint.orchestrator_context_budget` | `150000` | Tokens of orchestrator context past which `sprint drive step`, at a wave's end that is not the last, writes the resume brief and says to continue in a fresh context with `sprint.py resume`; below it nothing is asked. An unreadable context, or `--cannot-restart WHY`, skips the handover and records it in the run's `handover_skips`, which `sprint report` prints. Not a positive whole number reads as 150000 |
 | `sprint.drive_load_mode`, `sprint.drive_load_threshold` | `warn`, `4.0` | Mode `wait`, `warn` or `off` (anything else reads as `warn`). Over the threshold (one-minute load average, not a positive number reads as 4.0), `sprint drive step` and `sprint drive --harness <cli>` name the load and the outside pytest runs before each builder start. `wait` withholds the start, a repair builder's as a first build's: `drive step --after <agent>`, or `drive --harness <cli>`, run again under the threshold starts it. `warn` starts it under a warning, `off` reads neither. Read by `lib/drive.py load_probe`, the one probe later callers share |
+| `sprint.commit_timeout_s` | `1800` | Seconds a commit a lane makes may run before its process group is stopped: `lane land`'s commit and `drive`'s paperwork commit. `drive` waits on a landing for this long and 600 seconds more. A value that is not a positive number of seconds draws a warning and reads as 1800. A step that makes no commit, as those of `lane accept` are, keeps its own fixed bound |
 | `sprint.wsjf_inputs_stale_days` | `7` | Days after which `sprint plan` reports the review seats' scores in `.local/wsjf-inputs.json` as stale, of the scores that apply to the batch; advisory, never a refusal |
 
 ---

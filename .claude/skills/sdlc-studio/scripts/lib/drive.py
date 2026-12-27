@@ -348,6 +348,36 @@ def _written(path) -> bool:
         return False
 
 
+def _other_artefacts(root: Path, unit: str) -> set[str]:
+    """The artefact of every other unit of the open run's batch, from the root."""
+    others, key = set(), sdlc_md.norm_id(unit)
+    for other in run_state.read(root).get("batch") or []:
+        hit = sdlc_md.find_by_id(root, str(other))
+        if hit and sdlc_md.norm_id(str(other)) != key:
+            with contextlib.suppress(ValueError):
+                others.add(Path(hit[0]).resolve().relative_to(root).as_posix())
+    return others
+
+
+def _derived_closes(root: Path, unit: str) -> str:
+    """Close the epic and request `unit`'s close finishes (`reconcile.close_derived`), ahead of
+    the paperwork commit that then carries them; what was closed or left, to be said after the
+    commit, or "". The uncommitted artefact of another unit of the batch feeds no close."""
+    import reconcile  # noqa: PLC0415 - sibling; it owns the derivation
+    others = sorted(_other_artefacts(root, unit))
+    held: set[str] = set()
+    if others:
+        changed = lanes._git(root, "--no-optional-locks", "status", "--porcelain", "-z",  # noqa: SLF001
+                             "--untracked-files=all", "--", *others).stdout.split("\0")
+        held = {entry[3:] for entry in changed if len(entry) > 3}
+    closed, left = reconcile.close_derived(root, held, root, after=unit)
+    said = [f"{aid} {frm} -> {to}" for aid, frm, to in closed]
+    for aid, why in left:
+        said.append(f"{aid} left open" + (f":\n{outside_text.block(why)}\n"
+                                          if outside_text.quoting() else f": {why}"))
+    return "; ".join(said)
+
+
 def _paperwork_paths(root: Path, unit: str) -> tuple[list[str], list[str]]:
     """The paths `paperwork` commits for `unit`, and those of them git does not track yet. The
     read takes no optional lock: a resume a walk names outside the root lock reads it too."""
@@ -363,12 +393,7 @@ def _paperwork_paths(root: Path, unit: str) -> tuple[list[str], list[str]]:
         if entry[:2] == "??":
             new.add(entry[3:])
     verdicts, key = "sdlc-studio/reviews/verdicts/", sdlc_md.norm_id(unit)
-    others = set()
-    for other in run_state.read(root).get("batch") or []:
-        hit = sdlc_md.find_by_id(root, str(other))
-        if hit and sdlc_md.norm_id(str(other)) != key:
-            with contextlib.suppress(ValueError):
-                others.add(Path(hit[0]).resolve().relative_to(root).as_posix())
+    others = _other_artefacts(root, unit)
     paths = [p for p in paths if not p.startswith("sdlc-studio/.local/") and p not in others
              and not (p.startswith(verdicts)
                       and sdlc_md.norm_id(p[len(verdicts):].split("/", 1)[0]) != key)]
@@ -405,14 +430,23 @@ def paperwork(root: Path, unit: str) -> tuple[subprocess.CompletedProcess | None
         added = lanes._git(root, "add", "--intent-to-add", "--", *new)  # noqa: SLF001
         if added.returncode:
             return added, paths
-    done = lanes._git(root, "commit", "-q", "-m", _paperwork_message(root, unit),  # noqa: SLF001
-                      "--only", "--", *paths, timeout=lanes.COMMIT_TIMEOUT)
+    cmd = ["git", "-C", str(root), "commit", "-q", "-m", _paperwork_message(root, unit),
+           "--only", "--", *paths]
+    bound = lanes.commit_timeout(root)
+    try:
+        done = lanes._bounded(cmd, bound, stdout=subprocess.PIPE,  # noqa: SLF001
+                              stderr=subprocess.PIPE)
+    except subprocess.TimeoutExpired:
+        done = subprocess.CompletedProcess(
+            cmd, 124, "", f"the paperwork commit's hooks ran past {bound}s and were stopped; "
+                          f"the bound is `sprint.commit_timeout_s`\n")
     if done.returncode and new:
         lanes._git(root, "reset", "-q", "--", *new)  # noqa: SLF001
     return done, paths
 
 
 def _paperwork_step(root: Path, unit: str) -> str:
+    derived = _derived_closes(root, unit)
     done, paths = paperwork(root, unit)
     if done is None:
         return "nothing under sdlc-studio/ to commit"
@@ -423,7 +457,8 @@ def _paperwork_step(root: Path, unit: str) -> str:
             resume=f"repair what the hook names, then {paperwork_command(root, unit)}"),
             done.returncode)
     sha = lanes._git(root, "rev-parse", "--short", "HEAD").stdout.strip()  # noqa: SLF001
-    return f"committed {sha} ({len(paths)} file(s))"
+    return (f"committed {sha} ({len(paths)} file(s))"
+            + (f"; derived: {derived}" if derived else ""))
 
 
 def _refused_paperwork(root: Path, unit: str) -> tuple[str, str] | None:
@@ -482,11 +517,6 @@ def _stop_for(root: Path, unit: str, step: str, done: subprocess.CompletedProces
 
 def _blocking(text: str) -> list[str]:
     return [ln.strip() for ln in (text or "").splitlines() if re.match(r"\s*BLOCKING\s*:", ln)]
-
-
-def _found(said: str, text: str) -> list[str]:
-    """What a REJECT recorded, `said`, and the findings its accept printed, as `step` prints them."""
-    return [said, *([outside_text.block("\n".join(items))] if (items := _blocking(text)) else [])]
 
 
 # -- walk -----------------------------------------------------------------------------------
@@ -583,7 +613,8 @@ def _walk_steps(w: _Wave, unit: str) -> None:
                 stopped = _stopped_landing(root, wt.name)
                 resume = ["--resume"] if stopped and unit in (stopped.get("units") or []) else []
                 done = run_script(root, "sprint.py", "lane", "land", "--worktree", str(wt),
-                                  "--units", unit, *resume, timeout=lanes.COMMIT_TIMEOUT + 600)
+                                  "--units", unit, *resume,
+                                  timeout=lanes.commit_timeout(root) + 600)
             if done.returncode == 0:
                 w.mark_landed(unit)
             _stop_for(root, unit, step, done, f"repair the lane in {wt}, then {w.again}", w.own)
@@ -811,6 +842,43 @@ def _save(root: Path, record: dict) -> None:
     sdlc_md.atomic_write(root / LANES, json.dumps(record, indent=2, sort_keys=True) + "\n")
 
 
+def _this_run(state: dict, record: dict) -> dict:
+    """The lane record's entries of the open run (US1387): the units of its batch and those it
+    dropped from the batch, less an entry another run stamped. The rest are of earlier runs, and
+    nothing waits on them; `step`'s next save leaves them out of the file."""
+    units = {sdlc_md.norm_id(str(u)) for u in state.get("batch") or []}
+    units |= {sdlc_md.norm_id(str(c.get("id") or "")) for c in state.get("batch_changes") or []
+              if isinstance(c, dict) and c.get("action") == "drop"}
+    return {k: e for k, e in record.items()
+            if k in units and e.get("run") in (None, state.get("run_id"))}
+
+
+def _recorded_reject(root: Path, entry: dict) -> list[str] | None:
+    """The BLOCKING findings of the REJECT already recorded for the round `entry` awaits
+    (US1379), by `lane accept` or `critic.py record` outside `drive step`; None when that round
+    holds no standing REJECT, or when the reviewer's verdict file holds anything but a REJECT,
+    which is then recorded as usual."""
+    import critic  # noqa: PLC0415 - sibling; it owns the ledger
+    unit, verdict = entry["unit"], entry.get("verdict")
+    if _written(verdict):
+        try:
+            said = critic.parse_verdict_block(Path(verdict).read_text(encoding="utf-8"),
+                                              strict=False)[0]
+        except ValueError:
+            return None
+        if str(said or "").upper() != critic.REJECT:
+            return None
+    spent = critic.rounds_spent(critic.delivery_rounds(root, unit))
+    if spent < int(entry.get("round") or 1):
+        return None
+    rows = [r for r in lanes._latest_by_seat(root, unit).values()  # noqa: SLF001
+            if str(r.get("verdict") or "").upper() == critic.REJECT]
+    if not rows:
+        return None
+    return [item.strip() for r in rows for item in critic.split_items(r.get("issues") or "")
+            if re.match(r"\s*BLOCKING\s*:", item, re.I)]
+
+
 def _prompt(root: Path, name: str, text: str) -> Path:
     path = root / PROMPTS / name
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -899,7 +967,7 @@ def _after_builder(root: Path, agent: str, wt: Path, state: dict, record: dict) 
         lanes.record_agent(root, finished, "builder", "finish")
     done = run_script(root, "sprint.py", "lane", "land", "--worktree", str(wt), "--units",
                       *units, "--agent", agent, *(["--resume"] if stopped else []),
-                      timeout=lanes.COMMIT_TIMEOUT + 600)
+                      timeout=lanes.commit_timeout(root) + 600)
     _stop_for(root, units[0], "land", done, f"repair the lane in {wt}, then sprint.py drive "
                                             f"step --after {agent}", set(batch))
     out = [ln.strip() for ln in done.stdout.splitlines()
@@ -961,6 +1029,7 @@ def _after_builder(root: Path, agent: str, wt: Path, state: dict, record: dict) 
             said = f"{unit}: landed; the reviewer's prompt (round 1):"
         verdict = _verdict_file(text)
         record[key] = {"unit": unit, "stage": "review", "round": rnd, "builder": agent,
+                       "run": state.get("run_id"),
                        "reviewer": reviewer, "verdict": str(verdict) if verdict else None,
                        "prompt": str(path.relative_to(root))}
         paths += [said, str(path)]
@@ -986,7 +1055,8 @@ def _briefed(root: Path, agent: str, verdict) -> str | None:
     return f"agent {agent}'s transcript {path} does not name the verdict file {verdict}"
 
 
-def _resolve_reviewer(root: Path, agent: str, unit: str | None, record: dict) -> str:
+def _resolve_reviewer(root: Path, agent: str, unit: str | None, record: dict,
+                      batch: set[str]) -> str:
     """The key of the unit whose verdict `agent` hands back. A unit whose accept stopped on a
     warning, or whose repair is still to be handed out, is taken up by the reviewer drive's record
     names for it, with or without `--unit`,
@@ -1010,8 +1080,10 @@ def _resolve_reviewer(root: Path, agent: str, unit: str | None, record: dict) ->
         mine = [k for k, e in waiting.items() if e.get("reviewer") == agent]
         if mine:
             return mine[0]
-        ready = [k for k, e in waiting.items()
-                 if not e.get("reviewer") and _written(e.get("verdict"))]
+        # a unit the run dropped is waited on only for the REJECT that carried it
+        ready = [k for k, e in waiting.items() if not e.get("reviewer")
+                 and ((k in batch and _written(e.get("verdict")))
+                      or _recorded_reject(root, e) is not None)]
         if not ready:
             raise _Refused(f"the open run has no lane for agent {agent}: no worktree is named "
                            f"agent-{agent}, and no unit awaits a verdict from it, so nothing was "
@@ -1040,8 +1112,8 @@ def _resolve_reviewer(root: Path, agent: str, unit: str | None, record: dict) ->
 
 def _after_reviewer(root: Path, agent: str, unit: str | None, state: dict,
                     record: dict, cannot_restart: str | None = None) -> list[str]:
-    import critic  # noqa: PLC0415
-    key = _resolve_reviewer(root, agent, unit, record)
+    own = {sdlc_md.norm_id(u) for u in state.get("batch") or []}
+    key = _resolve_reviewer(root, agent, unit, record, own)
     entry = record[key]
     unit, verdict = entry["unit"], Path(entry.get("verdict") or "")
     again = f"sprint.py drive step --after {agent}"
@@ -1068,13 +1140,15 @@ def _after_reviewer(root: Path, agent: str, unit: str | None, state: dict,
     if entry.get("stage") == REPAIR_OWED:
         # the REJECT is recorded: no second accept, only the repair's hand-out
         return _repair_prompt(root, key, record, agent)
+    if (blocking := _recorded_reject(root, entry)) is not None:
+        said = f"{unit}: REJECT recorded already, so nothing is recorded again"
+        return _after_reject(root, key, record, agent, said, blocking)
     if not _written(verdict):
         raise _Refused(f"agent {agent} has written no verdict to {verdict}, so nothing was "
                        f"recorded")
     done = run_script(root, "sprint.py", "lane", "accept", "--unit", unit, "--verdict",
                       str(verdict), "--reviewer", f"qa-seat-{unit}-{agent}")
     rejected = re.search(rf"^{re.escape(unit)}: REJECT recorded, round \S+", done.stdout, re.M)
-    own = {sdlc_md.norm_id(u) for u in state.get("batch") or []}
     if not rejected:
         if done.returncode and lanes.gap_hold_said(done.stdout, unit):
             # saved first, so a re-run takes the entry up again without accepting twice
@@ -1100,26 +1174,43 @@ def _after_reviewer(root: Path, agent: str, unit: str | None, state: dict,
             out.append(f"{unit}'s [gap] findings:\n" + outside_text.block("\n".join(gaps)))
         out.append(f"{unit} paperwork: {_paperwork_step(root, unit)}")
         return out + _next_prompt(root, unit, state, record, cannot_restart, agent)
-    kept = keep(root, unit, "accept", done)
+    return _after_reject(root, key, record, agent, rejected.group(0).rstrip(";"),
+                         _blocking(done.stdout), done.returncode,
+                         keep(root, unit, "accept", done))
+
+
+def _after_reject(root: Path, key: str, record: dict, agent: str, said: str,
+                  blocking: list[str], status: int | None = None,
+                  kept: str | None = None) -> list[str]:
+    """What follows a recorded REJECT: at the review round cap the stop that says so, naming the
+    bug the unit is carried as; under it the repair builder's prompt."""
+    import critic  # noqa: PLC0415 - sibling; the rounds, the cap and the carry
+    entry = record[key]
+    unit = entry["unit"]
     entry["reviewer"] = agent
     # the round the REJECT took, which a second seat shares with an APPROVE held for it
     rounds = critic.rounds_spent(critic.delivery_rounds(root, unit))
     cap = critic.review_ceiling(root)
-    found = [rejected.group(0).rstrip(";"), *_blocking(done.stdout)]
+    found = [said, *blocking]
     if rounds >= cap:
         entry["stage"] = "capped"
         _save(root, record)
+        bug = critic.carried_by(root, unit)
+        ruling = "authorise one more round with a recorded decision (critic.py record --ruling DNNNN)"
+        resume = (f"nothing is briefed for {unit}, carried as {bug}; only the operator's "
+                  f"ruling can {ruling}" if bug else
+                  f"the operator's ruling: carry {unit} as a known issue, or {ruling}")
         raise _Stop(decision_record(
-            unit, "accept", REJECTED, done.returncode, "", kept,
-            resume=f"the operator's ruling: carry {unit} as a known issue, or authorise one "
-                   f"more round with a recorded decision (critic.py record --ruling DNNNN)",
+            unit, "accept", REJECTED, status, "", kept, resume=resume,
             quote=[*found, f"round {rounds} is at the review round cap of {cap} "
-                           f"(review.max_rounds), so no repair is briefed: the operator's "
-                           f"ruling is owed"]), done.returncode)
+                           f"(review.max_rounds), so no repair is briefed: "
+                   + (f"{unit} is carried as a known issue in {bug}" if bug else
+                      "the operator's ruling is owed")]), status or 1)
     # saved before the hand-out, so a re-run resumes from the recorded REJECT
     entry.update(stage=REPAIR_OWED, round=rounds)
     _save(root, record)
-    return _found(found[0], done.stdout) + _repair_prompt(root, key, record, agent)
+    return ([said, *([outside_text.block("\n".join(blocking))] if blocking else [])]
+            + _repair_prompt(root, key, record, agent))
 
 
 def _repair_prompt(root: Path, key: str, record: dict, agent: str) -> list[str]:
@@ -1345,7 +1436,7 @@ def _next_prompt(root: Path, unit: str, state: dict, record: dict,
                                     resume=f"sprint.py lane brief --units {nxt}"),
                     brief.returncode)
     path = _prompt(root, f"{sdlc_md.norm_id(nxt)}-build.txt", brief.stdout)
-    record[sdlc_md.norm_id(nxt)] = {"unit": nxt, "stage": "build",
+    record[sdlc_md.norm_id(nxt)] = {"unit": nxt, "stage": "build", "run": state.get("run_id"),
                                     "prompt": str(path.relative_to(root))}
     _save(root, record)
     return said + [f"{nxt}: the next unit's builder prompt:", str(path)]
@@ -1364,7 +1455,7 @@ def step(root: Path | str, after: str, unit: str | None = None,
         if not _AGENT.fullmatch(after):
             raise _Refused(f"{after!r} is not an agent id (letters, digits, `_` and `-`)")
         state = _open_run(root)
-        record = _load(root)
+        record = _this_run(state, _load(root))
         wt = _agent_worktree(root, after)
         if wt is None and (stopped := _stopped_landing_of(root, after)):
             # the landing removed the worktree and then stopped: its land record names it

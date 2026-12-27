@@ -27,7 +27,8 @@ project-specific *fact* (a config path, an incident, a box name) is **memory**,
 not a lesson – keep those in the project's memory store.
 
 All actions are backed by `python3 "$CLAUDE_SKILL_DIR/scripts/lessons.py"`
-(`list` / `add` / `prune` / `recall` / `revalidate` / `summary` / `classes` / `class-add`).
+(`list` / `add` / `prune` / `recall` / `revalidate` / `summary` / `classes` / `class-add` /
+`class-files`).
 
 The sprint's own learning loop runs on a third store: `sdlc-studio/lessons.jsonl`, committed,
 one row per failure CLASS. A retro Try item cites a class (`[LC-003] ...`) or records one
@@ -48,6 +49,20 @@ row with the next `LC-` code, the open run's id (blank with no run open) and the
 refuses a class the store already holds, a blank field or an unreadable run state, leaving the
 store untouched. The lane brief reads the store, not the `lessons/`
 registry: a class reaches a lane as a row in `sdlc-studio/lessons.jsonl`.
+
+A class row's `files` say where it applies. A hit written to the store adds the source files of
+its unit's `Affects` (tests, changelog fragments and `sdlc-studio/` records left out), and
+`class-add --file <path>` names them by hand. A class scoped by its files reaches the lane and
+review briefs of the units whose `Affects` names one of them, and `sprint.py plan --format json`
+records it under `unit_lessons`. Files a person set scope it at once; files gathered from hits
+(or from the bug `escape.py to-class` read) scope it once hits of two different units back them,
+so one hit never silences a class. A class naming no file, or more than eight, is general and
+reaches briefs as a ranked list. For a class about how work is done rather than about its files,
+`lessons.py class-files --general LC-NNN` holds it general whatever it gains, and
+`lessons.py class-files --scoped LC-NNN` lifts the mark. Each block is capped at 1500 tokens (estimated at four
+characters each) and counts what it leaves out. `lessons.py class-files` lists what each live
+class applies to and why a class is general; `lessons.py class-files --fill` adds the files of the units its hits already
+name, and a second run changes nothing.
 
 ## You can just ask
 

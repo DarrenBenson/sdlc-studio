@@ -1,0 +1,8 @@
+UNIT: US1385
+BRIEF: 2403ff1bef0d-9d867be2
+VERDICT: APPROVE
+ISSUES: [gap] `lane land` run by hand on the remade worktree without `--agent` prices the first agent's transcript again and says nothing of the fresh agent, whose spend is then under no id. The first agent's record stays single at 20,290 priced, so nothing is counted twice, and `drive step` passes the id itself. The `lane land` row of .claude/skills/sdlc-studio/reference-sprint-toolchain.md:61 does not name `--agent`;
+        [gap] four branches can be changed with test_lane_priced.py green: the stopped landing found by its agent (.claude/skills/sdlc-studio/scripts/lib/drive.py:835), the refusal of several matching worktrees (863), the check that the worktree hands in an awaited unit (861) and `--agent` on `--resume` (.claude/skills/sdlc-studio/scripts/lib/lanes.py:2177). The first was probed and works;
+        [gap] the criterion's `as a repair` is asserted by no test, though the role is right when read
+BLOCKING: none
+RULINGS: Probed on the fixture repository: after `drive step --after b9` the roles read a1 builder and b9 repair, a1 stays at 20,290 priced and b9 is recorded at 18,820. A landing that stopped after the worktree went is resumed by the same command and prices b9 once. A second step for either agent is refused and changes nothing. test_lane_priced, test_sprint_drive_step and test_lane_land_resume pass. test_lane_land gave no result inside its 200 second limit, so it is not claimed.

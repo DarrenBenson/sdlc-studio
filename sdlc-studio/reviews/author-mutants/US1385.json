@@ -1,0 +1,52 @@
+{
+  "unit": "US1385",
+  "digest": "917d1cd11ae11ff0 at 3807c6a8c6a6",
+  "report": "sdlc-studio/.local/lane/US1385-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "priced from the worktree name",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "agent = working or (named.group(1) if named else None)",
+      "new": "agent = named.group(1) if named else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_priced.py::FreshRepairAgentTests::test_a_fresh_repair_agent_is_priced_under_its_own_id",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the worktree looked up by the id alone",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "wt = _taken_over_worktree(root, after, record)",
+      "new": "wt = None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_priced.py::FreshRepairAgentTests::test_a_fresh_repair_agent_is_priced_under_its_own_id",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drive does not hand the id to the landing",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "*units, \"--agent\", agent, *([\"--resume\"]",
+      "new": "*units, *([\"--resume\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_priced.py::FreshRepairAgentTests::test_a_fresh_repair_agent_is_priced_under_its_own_id",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lane land drops --agent",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "question=lane_question_path, agent=args.agent)",
+      "new": "question=lane_question_path)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_priced.py::FreshRepairAgentTests::test_lane_land_by_hand_prices_the_agent_it_is_told",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the id keeps its agent- prefix",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "agent = (agent or \"\").strip().removeprefix(\"agent-\") or None",
+      "new": "agent = (agent or \"\").strip() or None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_priced.py::FreshRepairAgentTests::test_lane_land_by_hand_prices_the_agent_it_is_told",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

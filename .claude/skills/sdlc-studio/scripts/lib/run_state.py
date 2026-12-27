@@ -538,11 +538,31 @@ def misshapen(repo_root: Path | str) -> RunStateError | None:
         state = read(repo_root)
     except RunStateError as exc:
         return exc
-    name = next((n for n, kind in _WRITTEN_AS.items()
-                 if state.get(n) is not None and not isinstance(state[n], kind)), None)
-    if name is None and any(not isinstance(u, str) for u in state.get("batch") or []):
-        name = "batch"      # its units are ids: one that is not text ends the reader as well
+    name = _wrong_field(state, _WRITTEN_AS)
     return _damaged(path(repo_root), f"holds a `{name}` of the wrong type") if name else None
+
+
+def _wrong_field(state: dict, names) -> str | None:
+    """The first of `names` that `state` holds in another type than it is written in. A dotted
+    name is a mapping's own key, written as a mapping."""
+    for name in names:
+        value = state
+        for key in name.split("."):
+            value = value.get(key) if isinstance(value, dict) else None
+        if value is None:
+            continue
+        if not isinstance(value, _WRITTEN_AS.get(name, dict)):
+            return name
+        if name == "batch" and any(not isinstance(u, str) for u in value):
+            return name     # its units are ids: one that is not text ends the reader as well
+    return None
+
+
+def require_fields(repo_root: Path | str, state: dict, names) -> None:
+    """Raise `RunStateError` when `state` holds one of `names` in another type than it is
+    written in. For a writer to ask BEFORE it writes anything, of the fields it will use."""
+    if name := _wrong_field(state, names):
+        raise _damaged(path(repo_root), f"holds a `{name}` of the wrong type")
 
 
 def write(repo_root: Path | str, state: dict) -> dict:

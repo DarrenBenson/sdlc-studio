@@ -985,8 +985,8 @@ NON_CEREMONY_VERBS = {
     # A persona's learnings are recorded and read between runs; no verb certifies a close.
     "persona_memory": ("add", "approve", "approve-brief", "learn-brief", "list", "propose",
                        "recall"),
-    "lessons": ("add", "carried", "carry", "class-add", "classes", "list", "propose", "prune",
-                "rank", "recall", "repeats", "revalidate", "violated"),
+    "lessons": ("add", "carried", "carry", "class-add", "class-files", "classes", "list",
+                "propose", "prune", "rank", "recall", "repeats", "revalidate", "violated"),
     "retro": ("accuracy", "collate", "cost-baseline", "dispose", "estimator", "extract",
               "known-issues", "seats", "velocity"),
 }
