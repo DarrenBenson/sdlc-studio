@@ -47,3 +47,4 @@ Write the page back with its own line ends, and add the two missing tests.
 | 2026-12-24 | Claude (v6.8 run 5) | Criteria given their tests. Not covered: where the break stands before the first criterion, the ready check for `Fixed` still reads it as a heading and refuses, as it did before |
 | 2026-12-24 | Claude (v6.8 run 5) | Round 1 review: a page that ends on such a break, and evidence that holds one. AC1 names these breaks alone: a page with Windows line ends is still written back with plain ones, as before |
 | 2026-12-24 | Claude (v6.8 run 5) | Round 2 review: the rest of the criterion's own first line is not read as a bullet either |
+| 2026-12-26 | Claude (v6.9) | The unreviewed repair brought onto main, with a test that runs twice over a heading and a fence mark after the break on the check's line |

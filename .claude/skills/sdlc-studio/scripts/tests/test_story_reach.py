@@ -479,6 +479,10 @@ class OrdinaryProjectTests(_Reach):
             "loadTestsFromName": ("import unittest\nunittest.defaultTestLoader.loadTestsFromName('config')\n",
                                   {"config.py": core}, CORE),
             "a generated module": ("import foo_pb2\n", {"main.py": "import pkg.core\n"}, CORE),
+            "an app named with no dot": ("import uvicorn\nuvicorn.Config('main:app').load()\n",
+                                         {"requirements.txt": "uvicorn\n", "other.py": "import pkg.core\n",
+                                          "main.py": "import pkgutil\n"}, CORE),
+            "an entry point": ("X = 'main'\n", {"other.py": "import pkg.core\n", "main.py": "import glob\n"}, CORE),
         }
         for name, (test, files, changed) in rows.items():
             with self.subTest(name):
@@ -490,10 +494,38 @@ class OrdinaryProjectTests(_Reach):
             "a computed importActual": ("const mod = '../src/mid'\nawait vi.importActual(mod)\n", {}, ("src/a.ts",)),
             "rules behind rules": ("import r from '../rules/app.json'\n",
                                    {"rules/app.json": '{"extends": "./base.json"}'}, ("shared/limits.json",)),
+            "what postcss imports": ("\n", {"postcss.config.js": "import c from './css/mid.js'\nexport default c\n",
+                                            "css/mid.js": "export * from '../src/a'\n"}, ("src/a.ts",)),
+            "a postcss plugin by path": ("\n", {".postcssrc.json": '{"plugins": {"./css/mid.js": {}}}',
+                                                "css/mid.js": "import '../src/a'\n"}, ("src/a.ts",)),
+            "a postcss plugin by a computed path": ("\n", {"postcss.config.cjs": "const n = './css/' + p\nmodule.exports"
+                                                                                 " = { plugins: [require(n)] }\n"}, ("src/a.ts",)),
         }
         for name, (test, files, changed) in scripts.items():
             with self.subTest(name):
                 self.assertTrue(self.js(test, changed, files))
+        # A folder a style configuration only scans, and a word that is no module, still save.
+        scans = {"tailwind.config.ts": "export default { content: ['./src/**/*.ts'] }\n",
+                 "postcss.config.js": "export default { plugins: { tailwindcss: {} } }\n"}
+        self.assertFalse(self.js("\n", ("src/a.ts",), scans))
+        self.assertFalse(self.py("X = 'main'\n", CORE, {"other.py": "import pkg.core\n", "main.py": "Y = 1\n"}))
+
+    def test_a_script_that_cannot_be_told_apart_is_searched_for_imports_twice(self) -> None:
+        body = "import { a } from './a'\nconst n = (a + 2) / 2\n" + "".join(f"use('./w{i}')\n" for i in range(50))
+        root = self.project({**JS, "src/big.ts": body})
+        real, calls = story_reach._JS_SPECIFIER, []
+
+        class Counting:
+            def finditer(self, text):
+                calls.append(1)
+                return real.finditer(text)
+
+        project = story_reach.Project(root, ["src/a.ts"])
+        self.assertEqual(project.js_setup[0], [])
+        with mock.patch.object(story_reach, "_JS_SPECIFIER", Counting()):
+            reading = project.info("src/big.ts")
+        self.assertIn("src/a.ts", reading.edges)
+        self.assertLessEqual(len(calls), 2, "once for its imports and once for the words that are not")
 
     def test_every_loader_is_followed_and_unknown_with_a_computed_name(self) -> None:
         used = {"main.ts": "import './src/mid'\nimport './src/b'\n"}

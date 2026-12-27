@@ -4493,7 +4493,7 @@ def cmd_accuracy(args) -> int:
             rec = run_state.record_delegated_tokens(
                 args.root, delegated, agent=getattr(args, "delegated_agent", "") or "",
                 unit=unit or "", minutes=minutes, model=model, harness=harness)
-        except ValueError as exc:
+        except (run_state.RunStateError, ValueError) as exc:
             print(f"delegated total refused: {exc}", file=sys.stderr)
             return 1
         if rec is None:

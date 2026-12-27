@@ -353,8 +353,8 @@ class SolutionReviewSpendTests(meter._Case):
         self.assertIn("recorded US0103's qa seat agent agent-q1 ", out)
 
     def test_refused_and_unreadable_inputs_record_nothing(self) -> None:
-        """A blank seat and an unknown unit exit 2; a reading the record refuses and an
-        unreadable run state exit 1; an id holding `agent` but not as its prefix is read as
+        """A blank seat, an unknown unit and an unreadable run state exit 2; a reading the record
+        refuses exits 1; an id holding `agent` but not as its prefix is read as
         given. Nothing is recorded by any refusal."""
         ws = self.panel_ws()
         ws.tx.agent_says("q1", "msg_q1_1", QA_1)
@@ -371,7 +371,7 @@ class SolutionReviewSpendTests(meter._Case):
             [rec] = [r for r in self.records(ws) if r["agent"] == f"agent-{agent}"]
             self.assertEqual(f"agent-{agent}.jsonl", Path(rec["transcript"]).name)
         self.rs.path(ws.root).write_text("{not json", encoding="utf-8")
-        self.assert_nothing(self.spend(ws, "qa", "q1"), 1, "not valid JSON")
+        self.assert_nothing(self.spend(ws, "qa", "q1"), 2, "not valid JSON")
         self.assertEqual("{not json", self.rs.path(ws.root).read_text(encoding="utf-8"))
 
     def test_a_reading_the_record_refuses_records_nothing(self) -> None:
@@ -395,6 +395,34 @@ class SolutionReviewSpendTests(meter._Case):
         self.assertEqual((1, ""), (rc, out.getvalue()), err.getvalue())
         self.assertIn("positive integer", err.getvalue())
         self.assertEqual(before, self.records(ws))
+
+    def test_a_field_of_the_wrong_type_is_refused_before_anything_is_recorded(self) -> None:
+        """BG2209. Each field of the run, given each other type: the spend is recorded, or the
+        verb says why not and the file is as it was. MUTANTS: the batch read after the record is
+        made; `report` or `plan_snapshot` left out of the types a run is written in."""
+        import critic  # noqa: PLC0415 - in-process: a program for each value would take minutes
+        ws = self.panel_ws()
+        ws.tx.agent_says("q1", "msg_q1_1", QA_1)
+        whole, path, refused = ws.state(), self.rs.path(ws.root), set()
+        for name in sorted({*whole, *self.rs._WRITTEN_AS}):
+            for odd in (5, "x", ["x"], {"x": 1}, True):
+                held = json.dumps({**whole, name: odd})
+                path.write_text(held, encoding="utf-8")
+                err = io.StringIO()
+                with self.subTest(name=name, odd=odd), contextlib.redirect_stderr(err), \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    rc = critic.main(["approach", "spend", "--unit", UNIT, "--seat", "qa",
+                                      "--agent", "q1", "--root", str(ws.root)])
+                    if rc:
+                        refused.add((name, rc))
+                        self.assertEqual(held, path.read_text(encoding="utf-8"))
+                    if rc == 2:
+                        self.assertEqual(1, len(err.getvalue().splitlines()), err.getvalue())
+                        self.assertIn(f"the run state at {path} holds a `{name}` of the wrong "
+                                      f"type", err.getvalue())
+        # an outcome that is not `running` is read as a sealed run, whatever it is
+        self.assertEqual({("batch", 2), ("batch_changes", 2), ("delegated_tokens", 2), ("outcome", 1),
+                          ("plan_snapshot", 2), ("report", 1), ("report", 2)}, refused)
 
 
 if __name__ == "__main__":

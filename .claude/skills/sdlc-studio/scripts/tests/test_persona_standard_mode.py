@@ -155,8 +155,9 @@ class PersonaStandardModeTests(unittest.TestCase):
         self.assertEqual([], _lines(err, REPORT))
         named = [ln for ln in err.splitlines() if "personas.standard" in ln]
         self.assertEqual(1, len(named), err)
-        for word in ("'warn'", "block", "report"):
+        for word in (".config.yaml line 4", "block", "report"):
             self.assertIn(word, named[0])
+        self.assertNotIn("warn", named[0])
         self.assertNotIn(FRAMED["resolve"], out)
 
     def test_an_initialised_project_keeps_block_through_an_upgrade(self) -> None:

@@ -1368,6 +1368,11 @@ class BriefCriteriaTests(unittest.TestCase):
         self.assertEqual("  - **Evidence:** seen\n  - and held", shown(
             "## Acceptance Criteria\n\n  - **Evidence:** seen\n  - and held\n"))
         self.assertIn("(none binding)", shown(f"## Acceptance Criteria (none binding)\n\n{self.REAL}"))
+        # a later one is shown, so that what follows is not read as part of the first (BG2211)
+        self.assertIn("\n## Acceptance Criteria\n\nmore", shown(
+            f"## Acceptance Criteria\n\n{self.REAL}\n## Notes\n\nx\n\n## Acceptance Criteria\n\nmore\n"))
+        # and a page whose fence never closes keeps its first line's indentation too
+        self.assertTrue(shown("```\nopen\n\n## Acceptance Criteria\n\n  - first\n").startswith("  - first"))
 
 
 class NeutralBriefTests(unittest.TestCase):

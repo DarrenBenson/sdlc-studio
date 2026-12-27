@@ -40,6 +40,8 @@ _DOCUMENT = re.compile(r"(?i)([^/]+|docs?/.+)\.(md|rst|adoc)$|sdlc-studio/(?!\.c
 _PY_CONFIG = re.compile(r"(^|/)(\.?pytest\.(ini|toml)|pyproject\.toml|setup\.(cfg|py)|tox\.ini)$")
 _JS_CONFIG = re.compile(r"(^|/)((vite|vitest|jest)\.(config|workspace)[^/]*|babel\.config[^/]*"
                         r"|\.babelrc[^/]*)$")
+#: Configuration vite or vitest finds by its name, whatever the runner's own file says.
+_FOUND_CONFIG = re.compile(r"(^|/)((postcss|tailwind|svelte|uno|windi)\.config\.[cm]?[jt]s|\.postcssrc[^/]*)$")
 #: Files whose own words are settings, not something a test that reads them goes on to load.
 _MANIFEST = re.compile(r"(^|/)(package(-lock)?\.json|[tj]sconfig[^/]*\.json|pyproject\.toml|[^/]*\.lock"
                        r"|pnpm-lock\.yaml)$|\.(css|scss|sass|less|png|jpe?g|gif|webp|ico|pdf|woff2?|zip|gz)$")
@@ -386,8 +388,8 @@ class Reading:
     """What one file loads and names, and what it leaves unknown."""
     edges: set[str] = field(default_factory=set)    # what it imports
     named: set[str] = field(default_factory=set)    # what a string in it names as a path or module
-    #: What a bare word in it may name. It counts where it holds the change, and what it leaves
-    #: unknown does not, since the word is as likely to be just a word.
+    #: What a bare word in it may name. The word is as likely to be just a word, so the fixtures
+    #: asked for there do not count, but the change and what it leaves unknown do.
     words: set[str] = field(default_factory=set)
     skill: set[str] = field(default_factory=set)    # the installed skill's files a name also fits
     why: str = ""
@@ -1231,7 +1233,21 @@ class Project:
             aliases.extend((key, target if target is None else
                             _norm(posixpath.join(posixpath.dirname(path), target)))
                            for key, target in entries or ())
+        for path in sorted(p for p in self.files if re.search(r"postcss(\.config\.|rc\.)[cm]?[jt]s$", p)):
+            if _JS_OPAQUE.search(self.text(path) or ""):
+                why = why or f"{path} loads its plugins by more than a literal path"
         return configs, why, aliases
+
+    @functools.cached_property
+    def style_loads(self) -> set[str]:
+        """What the configuration files that vite or vitest finds by name load, such as the plugins
+        of `postcss.config.js`. Those files also name folders to scan, so only a relative path to
+        one file counts."""
+        out: set[str] = set()
+        for path in sorted(p for p in self.files or () if _FOUND_CONFIG.search(p)):
+            for value in re.findall(r"""['"`](\.\.?/[^'"`\n]+)['"`]""", self.text(path) or ""):
+                out |= self._candidates(posixpath.join(posixpath.dirname(path), value))
+        return out
 
     def _config_text(self, rel: str) -> str:
         """A runner configuration's text, without the sections that load nothing for a test: what
@@ -1381,8 +1397,9 @@ class Project:
                     beside = code[:at - 1].rstrip()[-1:] == "+" or code[at + len(value) + 1:].lstrip()[:1] == "+"
                     self._string(value, composed or beside or bool(_JS_COMPOSES.search(line)), rel, out)
         else:                               # every word that could be one, whatever quotes it
+            specifiers = {m.group(2) for m in _JS_SPECIFIER.finditer(text)}
             for value in set(re.findall(r"[\w@$./*-]*[./][\w@$./*-]*|(?<=['\"`])\w+(?=['\"`])", text)):
-                if value not in {m.group(2) for m in _JS_SPECIFIER.finditer(text)}:
+                if value not in specifiers:
                     self._string(value, False, rel, out)
 
     def _settings(self, rel: str, text: str, out: Reading) -> None:
@@ -1427,7 +1444,7 @@ class Project:
                                          for n in ("conftest.py", "__init__.py")} & self.files
         else:
             configs = self.js_setup[0]
-            first.edges = {test_file} | {f for f in self.source if "__mocks__/" in f}
+            first.edges = {test_file} | {f for f in self.source if "__mocks__/" in f} | self.style_loads
         if self.census(self.text(test_file) or "") & self.changed:
             return True, f"{test_file} declares a changed file as its subject"
         why, wants, gives, skill, texts = "", set(), set(), set(), []
@@ -1448,8 +1465,8 @@ class Project:
         def add(reading: Reading, rel: str, loose: bool, by: str) -> None:
             nonlocal why
             texts.append(rel)
+            why = why or reading.why
             if not loose:
-                why = why or reading.why
                 wants.update(reading.wants)
                 skill.update(reading.skill)
             gives.update(reading.gives)

@@ -480,6 +480,14 @@ def path(repo_root: Path | str) -> Path:
     return Path(repo_root) / REL
 
 
+def _damaged(p: Path, why: str) -> RunStateError:
+    return RunStateError(
+        f"the run state at {p} {why} - it holds the run's id, start "
+        f"time, approved batch and outcome, and nothing may overwrite it blind. Repair "
+        f"it, or delete it to start a fresh run (the run it described is then "
+        f"unrecoverable, which is the point of saying so out loud)")
+
+
 def read(repo_root: Path | str) -> dict:
     """The current run state, or `{}` when there is none.
 
@@ -494,20 +502,46 @@ def read(repo_root: Path | str) -> dict:
         return {}
     except OSError as exc:
         raise RunStateError(f"cannot read the run state at {p}: {exc}") from exc
+    except UnicodeDecodeError as exc:
+        raise _damaged(p, f"is not UTF-8 text ({exc})") from exc
     if not text.strip():
         return {}
     try:
         state = json.loads(text)
     except json.JSONDecodeError as exc:
-        raise RunStateError(
-            f"the run state at {p} is not valid JSON ({exc}) - it holds the run's id, start "
-            f"time, approved batch and outcome, and nothing may overwrite it blind. Repair "
-            f"it, or delete it to start a fresh run (the run it described is then "
-            f"unrecoverable, which is the point of saying so out loud)") from exc
+        raise _damaged(p, f"is not valid JSON ({exc})") from exc
     if not isinstance(state, dict):
-        raise RunStateError(
-            f"the run state at {p} is not an object (got {type(state).__name__})")
+        raise _damaged(p, f"is not an object (got {type(state).__name__})")
     return state
+
+
+#: The type each field a review reads is written in. `read` passes the fields as they stand, as
+#: many a reader takes an odd one in its stride, so this is asked only once a reader has failed.
+_WRITTEN_AS = {
+    **dict.fromkeys(("run_id", "started_at", "ended_at", "outcome", "sprint_goal", "goal",
+                     "base_ref", "report"), str),
+    **dict.fromkeys(("batch", "batch_changes", "delegated_tokens", "lanes_in_flight", "reopened",
+                     "review_ceiling_overrides", "review_rounds", "rulings", "session_token_stamps"), list),
+    **dict.fromkeys(("appetite", "lane_seats", "plan_snapshot", "review_base",
+                     "review_base_out_of_batch", "review_rows",
+                     "session_token_baseline", "solution_review_rows", "sprint_goal_review",
+                     "sprint_goal_verdict", "unit_actuals"), dict),
+}
+
+
+def misshapen(repo_root: Path | str) -> RunStateError | None:
+    """The refusal naming the first field of the run state that is of another type than it is
+    written in, or a `batch` holding a unit that is not text, the refusal of a file that cannot be read at all, or None. For a caller to answer
+    with when reading the state has failed."""
+    try:
+        state = read(repo_root)
+    except RunStateError as exc:
+        return exc
+    name = next((n for n, kind in _WRITTEN_AS.items()
+                 if state.get(n) is not None and not isinstance(state[n], kind)), None)
+    if name is None and any(not isinstance(u, str) for u in state.get("batch") or []):
+        name = "batch"      # its units are ids: one that is not text ends the reader as well
+    return _damaged(path(repo_root), f"holds a `{name}` of the wrong type") if name else None
 
 
 def write(repo_root: Path | str, state: dict) -> dict:

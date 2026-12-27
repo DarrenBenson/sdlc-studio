@@ -2673,6 +2673,20 @@ def _build_http(tail: str) -> str:
 # -----------------------------------------------------------------------------
 
 
+def _lines_as_written(text: str) -> list[str]:
+    """`text.splitlines()`, each line that ends in a break only Unicode calls one (U+2028, a form
+    feed) keeping it, so that `_joined` writes it back and no text after it becomes a line."""
+    return [ln.rstrip("\r\n") for ln in text.splitlines(keepends=True)]
+
+
+def _runs_on(line: str) -> bool:
+    return line.splitlines() != [line] and bool(line)
+
+
+def _joined(lines: list[str]) -> str:
+    return "".join(ln if _runs_on(ln) else ln + "\n" for ln in lines)
+
+
 def update_verified(lines: list[str], block: ACBlock, new_state: str) -> list[str]:
     """Return a modified list of lines with the AC's Verified state set.
 
@@ -2692,7 +2706,7 @@ def update_verified(lines: list[str], block: ACBlock, new_state: str) -> list[st
         new_line = (f"{indent}- **Verified:** {new_state}" if "(" in new_state
                     else f"{indent}- **Verified:** {new_state} ({today})")
         lines = lines.copy()
-        lines[block.verified_line] = new_line
+        lines[block.verified_line] = new_line + (orig[-1] if _runs_on(orig) else "")
         return lines
 
     # Insert after the Verify line or last bullet. Clamp to the file bounds so
@@ -2704,7 +2718,11 @@ def update_verified(lines: list[str], block: ACBlock, new_state: str) -> list[st
     indent_match = re.match(r"^(\s*)", base)
     indent = indent_match.group(1) if indent_match else ""
     new_line = f"{indent}- **Verified:** {new_state} ({today})"
-    lines = lines[: insert_at + 1] + [new_line] + lines[insert_at + 1 :]
+    while insert_at < len(lines) - 1 and _runs_on(lines[insert_at]):
+        insert_at += 1      # the rest of that line: a stamp in the middle of one is not read
+    # a page that ends on such a break has its last line ended first, for the same reason
+    ended = [""] if _runs_on(lines[insert_at]) else []
+    lines = lines[: insert_at + 1] + ended + [new_line] + lines[insert_at + 1 :]
     return lines
 
 
@@ -2839,6 +2857,9 @@ def drop_evidence(lines: list[str], block: ACBlock) -> list[str]:
     i = start
     while i < len(out):
         line = out[i]
+        if _runs_on(out[i - 1]):                    # the rest of the line before: no bullet
+            i += 1
+            continue
         if line.strip() and (_indent_of(line) < floor or (i > start and _BLOCK_START_RE.match(line))):
             break
         m = _EVIDENCE_RE.match(line)
@@ -2848,6 +2869,9 @@ def drop_evidence(lines: list[str], block: ACBlock) -> list[str]:
         indent = len(m.group(1))
         j = i + 1
         while j < len(out):
+            if _runs_on(out[j - 1]):                # the rest of a line that goes goes with it
+                j += 1
+                continue
             if out[j].strip():
                 if _indent_of(out[j]) <= indent:
                     break
@@ -3833,7 +3857,7 @@ def verify_story(
     prior_fingerprints = prior_fingerprints or {}
     prior_hashes = set(prior_fingerprints.values())
     text = _read_body(story_path)
-    lines = text.splitlines()
+    lines = _lines_as_written(text)
     blocks = criteria_blocks(text)
     prior_holders = collections.Counter(prior_fingerprints.values())
     current_holders = collections.Counter(
@@ -4035,9 +4059,9 @@ def verify_story(
             lines = drop_evidence(lines, block)
 
     if report.changed and not dry_run:
-        new_text = "\n".join(lines)
-        if text.endswith("\n"):
-            new_text += "\n"
+        new_text = _joined(lines)
+        if not text.endswith("\n"):
+            new_text = new_text.removesuffix("\n")
         sdlc_md.atomic_write(story_path, new_text)
 
     return report

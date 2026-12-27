@@ -888,6 +888,65 @@ class ApprovedCriteriaTests(_Fixture):
         tabbed = _BUG + "\n## Notes\n\nx\n\n##\tAcceptance Criteria, more\n\nIt ends.\n"
         self.assertNotEqual(token(tabbed), token(tabbed.replace("It ends", "It may end")))
 
+    def test_a_run_leaves_a_break_only_unicode_knows_as_it_stands(self) -> None:
+        """BG2211, by its own steps. MUTANTS: the break is written as a new line; the stamp goes in
+        the middle of the line the check stands on, where nothing reads it, or of the page's last;
+        a stamp written over loses the break after it; a page with no newline at its end is given
+        one; evidence that goes leaves what stood after a break in it; the rest of the criterion's
+        own first line is taken for a bullet. Control: a clause after the
+        break taken out is refused."""
+        self._page("grep -q fixed src/app.py\n", "grep -q fixed src/app.py\n\nIt ends.\u2028## Not a heading\n\nand on\n")
+        # the run below has a stamp to write: the fixture's own is taken off
+        self.bug.write_text(re.sub(r"\n *- \*\*Verified:.*", "", self.bug.read_text(encoding="utf-8")),
+                            encoding="utf-8")
+        self._approve()
+        self._run("verify_ac.py", "run", "--id", "BG0001")
+        self.assertRegex(self.bug.read_text(encoding="utf-8"),
+                         r"- \*\*Verified:\*\* yes \(.*\)\n\nIt ends\.\u2028## Not a heading\n\nand on\n")
+        self._closes()
+        self._page("\u2028## Not a heading", "")
+        self._refused(self.MOVED)
+        text = "### AC1: a\n\n- **Verify:** grep a b\u2028more\n"
+        verify_ac = loader.load_script("verify_ac")
+        for stamp in ("", "- **Verified:** no (2026-01-01)\u2028## end\n"):
+            page = text + stamp
+            lines = verify_ac.update_verified(verify_ac._lines_as_written(page),
+                                              verify_ac.criteria_blocks(page)[0], "yes")
+            written = verify_ac._joined(lines)
+            self.assertTrue(written.startswith(text + "- **Verified:** yes ("), written)
+            self.assertEqual(written.count("\u2028## end\n"), 1 if stamp else 0)
+            self.assertEqual(verify_ac.criteria_blocks(written)[0].verified_state, "yes")
+        ends = "### AC1: a\n\n- **Verify:** grep a b\u2028more\u2028"
+        for page in (ends, ends[:-1]):
+            bug = self.root / "sdlc-studio" / "bugs" / "BG0002-b.md"
+            bug.write_text(f"# BG0002: b\n\n> **Status:** Open\n\n## Acceptance Criteria\n\n"
+                           + page.replace("grep a b", "grep -q fixed src/app.py"), encoding="utf-8")
+            self._run("verify_ac.py", "run", "--id", "BG0002")
+            once = bug.read_text(encoding="utf-8")
+            self._run("verify_ac.py", "run", "--id", "BG0002")
+            self.assertEqual(once, bug.read_text(encoding="utf-8"))
+            self.assertRegex(once, r"\n- \*\*Verified:\*\* yes \([0-9-]+\)\Z")
+        # a heading or a fence mark after the break on the check's own line: still one stamp
+        for mark in ("## end", "```"):
+            bug.write_text("# BG0002: b\n\n> **Status:** Open\n\n## Acceptance Criteria\n\n"
+                           f"### AC1: a\n\n- **Verify:** grep -q fixed src/app.py\u2028{mark}\n",
+                           encoding="utf-8")
+            for _ in range(2):
+                self._run("verify_ac.py", "run", "--id", "BG0002")
+                self.assertEqual(bug.read_text(encoding="utf-8").count("**Verified:**"), 1, mark)
+        page = ("### AC1: a\n\n- **Verify:** grep a b\n- **Verified:** yes\n"
+                "- **Evidence:** seen\u2028## end\u2028and on\n- kept\u2028- **Evidence:** too\n")
+        left = verify_ac.drop_evidence(verify_ac._lines_as_written(page),
+                                       verify_ac.criteria_blocks(page)[0])
+        self.assertEqual(verify_ac._joined(left), page.replace(
+            "- **Evidence:** seen\u2028## end\u2028and on\n", ""))
+        # the criterion's own first line holds the break, with an evidence bullet after it
+        page = ("- **AC1:** the app says fixed\u2028- **Evidence:** seen\n"
+                "- **Verify:** grep a b\n- **Verified:** yes\n")
+        block = verify_ac.criteria_blocks(page)[0]
+        self.assertEqual(page, verify_ac._joined(
+            verify_ac.drop_evidence(verify_ac._lines_as_written(page), block)))
+
     def test_an_approval_with_no_record_of_the_criteria_is_refused(self) -> None:
         """A row written before the criteria were kept. MUTANT: it passes. Control: a second
         approval closes the unit. The record's own token is the last, whatever source it was

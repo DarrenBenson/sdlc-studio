@@ -659,16 +659,17 @@ def refusal(root: Path | str, card: Path | str, held: list[dict]) -> str:
 
 def standard_mode(root: Path | str) -> str:
     """`personas.standard` from the project's config: `block` when it is unset, `report` or
-    `block` as set, and `block` for any other value, printing one stderr line naming the key and
-    its two values, so a mistyped value never turns the refusal off."""
+    `block` as set, and `block` for any other value, printing one stderr line naming the key, its
+    two values, the settings file and the line where it can be found, never the value, so a mistyped value never turns the refusal off."""
     value = sdlc_md.project_override(root, STANDARD_KEY)
     if value is None:
         return "block"
     mode = str(value).strip().lower()
     if mode in STANDARD_MODES:
         return mode
-    print(f"{STANDARD_KEY} is {value!r}, which is neither block nor report, so it is read as "
-          "block", file=sys.stderr)
+    # named by its place, never by the value: a brief command prints this and no settings text
+    print(f"{STANDARD_KEY}, set in {sdlc_md.settings_place(root, STANDARD_KEY)}, is neither block "
+          "nor report, so it is read as block", file=sys.stderr)
     return "block"
 
 

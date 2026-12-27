@@ -401,8 +401,9 @@ class SolutionReviewPanelBriefTests(unittest.TestCase):
         typo = self.project("typo", config=PANEL + "personas:\n  standard: reprot\n",
                             role="Secondary")
         for run in (self.brief("persona", root=typo), self.panel(root=typo)):
-            self.refused(run, "personas.standard is 'reprot'", "read as block",
+            self.refused(run, "personas.standard, set in ", "read as block",
                          "persona-registry-role", REMEDY)
+            self.assertNotIn("reprot", run[2])
 
     def test_the_panel_resolves_no_seat_card(self) -> None:
         with mock.patch.object(persona_resolve, "review_card",

@@ -3672,7 +3672,7 @@ def _landed_delivery(root: Path, unit: str) -> str | None:
     try:
         state = run_state.read(root)
         started = sdlc_md.parse_iso8601(state.get("started_at") or "")
-    except (OSError, ValueError, TypeError, AttributeError):
+    except (run_state.RunStateError, OSError, ValueError, TypeError, AttributeError):
         return None
     if started is None or state.get("ended_at") or latest.stat().st_mtime < started.timestamp():
         return None
@@ -17898,6 +17898,14 @@ def main(argv: list[str] | None = None) -> int:
     except (sdlc_md.AllocationLockTimeout, sdlc_md.AllocationLockError) as exc:  # wrote nothing
         print(f"error: {exc}", file=sys.stderr)
         return 1
+    except run_state.RunStateError as exc:      # its message names the file and the repair
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except (TypeError, AttributeError, ValueError, LookupError):
+        if (why := run_state.misshapen(args.root)) is None:
+            raise       # no fault of the run state's
+        print(f"error: {why}", file=sys.stderr)
+        return 2
 
 
 # ---------------------------------------------------------------------------

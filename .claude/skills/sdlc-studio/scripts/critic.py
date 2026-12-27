@@ -589,6 +589,9 @@ def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, br
            f"{sdlc_md.now_date()} | {_clean(brief) or '-'} | {extra_cell}"
            f"{_clean(_code_urls(issues)) or '-'} |\n")
     if phase == "delivery":
+        # what is read of the run after this writes is read here first, so that a run nobody can
+        # read refuses the verdict whole
+        iter(run_state.read(repo_root).get("batch_changes") or [])
         _mark_review_base(repo_root, unit)
     with _ledger_lock(path):
         past_cap = (phase == "delivery" and bool(ruling)
@@ -9648,9 +9651,10 @@ def approach_spend(repo_root: Path | str, unit: str, seat: str,
     own rule), which is how a mistyped seat is corrected: the seat word is recorded as given,
     stripped, and not checked against the panel. A unit outside the open run's batch is
     recorded with a stderr WARNING that no per-unit row shows it. Nothing is recorded,
-    `(None, why)`, when the run state cannot be read, no run is open (said before any
+    `(None, why)`, when no run is open (said before any
     transcript is read), the agent has no readable transcript, the run is sealed or its page
-    filed, or the record refuses the reading. Refused with ValueError, nothing recorded: an
+    filed, or the record refuses the reading. A run state that cannot be read raises
+    `RunStateError`, which `main` answers with exit 2, as for every verb. Refused with ValueError, nothing recorded: an
     unknown unit, a blank seat, the transcript of a record against the unit not written by this
     verb, the builder's own, and a transcript the run already records against another unit or
     against none, so each transcript counts once in the run. Writes no ledger row, checks no
@@ -9664,10 +9668,7 @@ def approach_spend(repo_root: Path | str, unit: str, seat: str,
     seat = seat.strip()
     if not seat:
         raise ValueError(f"the seat is blank, so the record against {shown} would name no seat")
-    try:
-        state = run_state.read(root)
-    except run_state.RunStateError as exc:
-        return None, f"{shown}'s {seat} seat agent's spend was not recorded: {exc}"
+    state = run_state.read(root)
     if not state.get("run_id"):
         return None, (f"no run is open, so {shown}'s {seat} seat agent's spend was not recorded "
                       f"- nothing was recorded")
@@ -9689,6 +9690,10 @@ def approach_spend(repo_root: Path | str, unit: str, seat: str,
                              f"as {rec.get('note')!r}, not as a seat agent's, so a seat "
                              f"record would replace it - the builder's own agent is not a "
                              f"seat agent")
+    import sprint_report  # noqa: PLC0415 - deferred sibling, as `sprint lane return` reads it
+    # the page's units: planned, added, dropped. Read before the record is made, so that a batch
+    # nobody can read refuses it.
+    units = sprint_report._unit_order(state)[4]
     try:
         rec = run_state.record_delegated_tokens(
             root, reading["tokens"], agent=f"agent-{bare}", note=_SPEND_NOTE.format(seat),
@@ -9697,8 +9702,7 @@ def approach_spend(repo_root: Path | str, unit: str, seat: str,
         return None, f"{shown}'s {seat} seat agent's spend was not recorded: {exc}"
     if rec is None:
         return None, f"{shown}'s {seat} seat agent's spend was not recorded"
-    import sprint_report  # noqa: PLC0415 - deferred sibling, as `sprint lane return` reads it
-    if uid not in sprint_report._unit_order(state)[4]:  # the page's units: planned, added, dropped
+    if uid not in units:
         print(f"WARNING the seat agent's spend was recorded off the batch: {shown} was never in "
               f"the open run's batch, so it counts in the run's total but no per-unit row shows "
               f"it", file=sys.stderr)
@@ -10095,6 +10099,11 @@ def main(argv: list[str] | None = None) -> int:
         return args.func(args)
     except run_state.RunStateError as exc:      # its message names the file and the repair
         print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except (TypeError, AttributeError, ValueError, LookupError):
+        if (why := run_state.misshapen(args.root)) is None:
+            raise       # no fault of the run state's
+        print(f"error: {why}", file=sys.stderr)
         return 2
 
 

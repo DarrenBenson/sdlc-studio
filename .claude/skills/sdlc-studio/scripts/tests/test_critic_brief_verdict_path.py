@@ -12,12 +12,16 @@ directory that is not the project root.
 # test-census-subject: .claude/skills/sdlc-studio/scripts/critic.py
 from __future__ import annotations
 
+import contextlib
+import io
+import json
 import re
 import shlex
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -27,6 +31,7 @@ import loader  # noqa: E402
 SCRIPTS = Path(__file__).resolve().parent.parent
 CRITIC = SCRIPTS / "critic.py"
 critic = loader.load_script("critic")
+run_state = critic.run_state
 
 
 def _seats_dropped(argv: list[str]) -> list[str]:
@@ -115,6 +120,122 @@ class UnreadableRunTests(unittest.TestCase):
             r = _critic(root, "brief", "--seat", "qa", *at)
             self.assertEqual((2, "", 1), (r.returncode, r.stdout, len(r.stderr.splitlines())), r.stderr)
             self.assertIn("run-state.json is not valid JSON", r.stderr)
+
+    def test_no_verb_prints_a_traceback_over_a_run_state_of_the_wrong_shape(self) -> None:
+        """BG2209. MUTANTS: bytes that are not text, or a field no reader can use, end the program;
+        `approach spend` answers with another exit than the other verbs; a fault that is not the run
+        state's is called one. Control: an odd field every reader passes over refuses nothing."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _project(root)
+            state = root / "sdlc-studio" / ".local" / "run-state.json"
+            state.parent.mkdir(parents=True, exist_ok=True)
+            at = ("--unit", UNIT, "--root", str(root))
+            brief = ("brief", "--seat", "qa")
+            both = (brief, ("approach", "spend", "--seat", "qa", "--agent", "a"))
+            for held, why, verbs in (
+                    (b'{"goal": "\xff"}', "is not UTF-8 text", both),
+                    (b'{"run":', "is not valid JSON", both),
+                    (b'{"batch": 5, "outcome": "running"}', "holds a `batch` of the", (brief,)),
+                    (b'{"batch": [5], "outcome": "running", "run_id": "RUN-1"}',
+                     "holds a `batch` of the", (brief,)),
+                    (b'{"batch_changes": 5, "run_id": "RUN-1"}', "holds a `batch_changes` of the",
+                     (brief,))):
+                state.write_bytes(held)
+                for verb in verbs:
+                    with self.subTest(held=held, verb=verb):
+                        r = _critic(root, *verb, *at)
+                        self.assertEqual((2, ""), (r.returncode, r.stdout), r.stderr)
+                        self.assertEqual(1, len(r.stderr.splitlines()), r.stderr)
+                        self.assertIn(f"the run state at {state} {why}", r.stderr)
+                        self.assertIn("Repair it, or delete it", r.stderr)
+                self.assertEqual(held, state.read_bytes())
+            for names, wrong in (
+                    (("run_id", "started_at", "ended_at", "outcome", "sprint_goal", "goal",
+                      "base_ref", "report"), 5),
+                    (("batch", "batch_changes", "delegated_tokens", "lanes_in_flight", "reopened",
+                      "review_ceiling_overrides", "review_rounds", "rulings",
+                      "session_token_stamps"), "x"),
+                    (("appetite", "lane_seats", "plan_snapshot", "review_base",
+                      "review_base_out_of_batch", "review_rows",
+                      "session_token_baseline", "solution_review_rows", "sprint_goal_review",
+                      "sprint_goal_verdict", "unit_actuals"), [])):
+                for name in names:
+                    state.write_text(json.dumps({name: wrong}), encoding="utf-8")
+                    self.assertIn(f"holds a `{name}` of the wrong type",
+                                  str(run_state.misshapen(root)))
+                    state.write_text(json.dumps({name: None}), encoding="utf-8")
+                    self.assertIsNone(run_state.misshapen(root), name)
+            state.write_bytes(b'{"goal": "\xff"}')
+            for script, rc, *args in (
+                    ("sprint.py", 2, "reopen", "--reason", "late", "--root", str(root)),
+                    ("retro.py", 1, "--root", str(root), "accuracy", "--id", "RETRO0001",
+                     "--delegated-tokens", "5")):
+                r = subprocess.run([sys.executable, "-B", str(SCRIPTS / script), *args],
+                                   capture_output=True, text=True, timeout=120,
+                                   env=gitutil.git_env(), check=False)
+                self.assertEqual((rc, 1), (r.returncode, len(r.stderr.splitlines())), r.stderr)
+                self.assertIn("is not UTF-8 text", r.stderr)
+            for held, why in ((b'{"run":', "is not valid JSON"),
+                              (b'{"goal": "\xff"}', "is not UTF-8 text"),
+                              (b'{"batch": 5, "outcome": "running", "run_id": "RUN-1"}',
+                               "holds a `batch` of the")):
+                state.write_bytes(held)
+                r = subprocess.run(
+                    [sys.executable, "-B", str(SCRIPTS / "sprint.py"), "handoff", "--root",
+                     str(root)], capture_output=True, text=True, timeout=120,
+                    env=gitutil.git_env(), check=False)
+                self.assertEqual((2, 1), (r.returncode, len(r.stderr.splitlines())), r.stderr)
+                self.assertIn(f"the run state at {state} {why}", r.stderr)
+                self.assertEqual(held, state.read_bytes())
+            state.write_bytes(b'{"goal": "\xff"}')
+            sprint, landing = loader.load_script("sprint"), root / "landing"
+            _write(landing, "commit.log", "[main 0123abc] fix\n 1 file changed\n")
+            with mock.patch.object(sprint, "_latest_landing", return_value=landing), \
+                    mock.patch.object(sprint, "_COMMIT_MADE_RE", re.compile("main")):
+                self.assertIsNone(sprint._landed_delivery(root, UNIT))
+            state.write_bytes(b'{"batch": null, "plan": {}, "rulings": ["x"], "run_id": 5}')
+            self.assertEqual(0, _critic(root, *brief, *at).returncode)
+            state.write_bytes(b"{}")
+            with mock.patch.object(critic, "cmd_show", side_effect=TypeError("another fault")), \
+                    self.assertRaisesRegex(TypeError, "another fault"):
+                critic.main(["show", "--root", str(root)])
+
+
+    def test_a_verdict_is_recorded_or_the_run_file_is_left_as_it_was(self) -> None:
+        """BG2209. `record` over each field given each other type, for a unit the run holds and one
+        it does not. MUTANTS: the review base is noted before the rounds are read; the base noted
+        out of the batch is left out of the types a run is written in."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _project(root)
+            state = root / "sdlc-studio" / ".local" / "run-state.json"
+            state.parent.mkdir(parents=True, exist_ok=True)
+            ledger = critic.verdicts_path(root)
+            whole = {"run_id": "RUN-01ABCDEF", "outcome": "running",
+                     "started_at": "2026-12-24T00:00:00Z"}
+            refused = set()
+            for batch in ([UNIT], ["US0002"]):
+                for name in sorted({*whole, *run_state._WRITTEN_AS}):
+                    for odd in (5, "x", ["x"], {"x": 1}, True):
+                        held = json.dumps({**whole, "batch": batch, name: odd})
+                        state.write_text(held, encoding="utf-8")
+                        ledger.unlink(missing_ok=True)
+                        err = io.StringIO()
+                        with self.subTest(batch=batch, name=name, odd=odd), \
+                                contextlib.redirect_stderr(err), \
+                                contextlib.redirect_stdout(io.StringIO()):
+                            rc = critic.main(["record", "--unit", UNIT, "--verdict", "APPROVE",
+                                              "--reviewer", "r", "--author", "a", "--root",
+                                              str(root)])
+                            if rc:
+                                refused.add(name)
+                                self.assertEqual(2, rc)
+                                self.assertIn(f"the run state at {state} holds a `{name}` of the "
+                                              f"wrong type", err.getvalue())
+                                self.assertEqual(held, state.read_text(encoding="utf-8"))
+                                self.assertFalse(ledger.exists())
+            self.assertLessEqual({"batch", "batch_changes", "review_base_out_of_batch"}, refused)
 
 
 class BriefVerdictPathTests(unittest.TestCase):

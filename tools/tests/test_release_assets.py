@@ -454,10 +454,8 @@ RELATIVE = (
 )
 #: What must reach the page as written.
 AS_WRITTEN = ("[m](https://example.invalid/x.md)", "[n](mailto:someone@example.invalid)",
-              "[o](//example.invalid/y)", "`[p](nowhere.md)`",
-              "```text\n[q](nowhere.md)\n```", "```[r](nowhere.md)``` on one line",
-              "````\n```\n[s](nowhere.md)\n````", "- in a list:\n\n  ```sh\n  [t](nowhere.md)\n  ```")
-
+              "[o](//example.invalid/y)", "`[p](https://example.invalid/p.md)`",
+              "```text\n[q](HTTP://example.invalid/q.md)\n```", "[t](tel:+440000000000)")
 #: Forms a relative link can take that the rewrite may not reach, `T` standing for its target.
 HIDDEN = {
     "between escaped backticks": "\\`[a](T) and \\`",
@@ -484,6 +482,10 @@ HIDDEN = {
     "a quoted link broken before its target": "> [a](\n> T)",
     "after a full address on the same line": "![i](https://x.invalid/i.png)[a](T)",
     "a fence after a line separator": "x\u2028```\n[a](T)\n```",
+    "HTML on a numbered list line, then a fence": "1. <div>\n\n   ```\n   <a href=T>x</a>\n   ```",
+    "the same under a bracketed number": "1) <div>\n   ```\n   <a href=T>x</a>\n   ```",
+    "a list's fence closed further in": "- ```\n  c\n        ```\n[k]:\n  T\n\n```\n```",
+    "a label and a title holding one backtick each": '[a`]: T "`"\n\n[a`]',
 }
 
 
@@ -565,6 +567,10 @@ class ReleaseBodyLinkTests(unittest.TestCase):
             "a heading inside a comment": ("[a](other.md#hidden)", None),
             "a heading of a list item": ("[a](other.md#item)", None),
             "an empty target": ("[a]()", None),
+            "a name and a line number": ("[a](missing.md:12)", None),
+            "a scheme with no slashes": ("[a](https:missing.md)", None),
+            "a link in a code span": ("`[a](other.md)`", None),
+            "a link in a fenced block": ("```\n[a](other.md)\n```", None),
             "a file written after the tag": ("[a](late.md)", {"docs/late.md": "# Late\n"}),
             "a heading written after the tag": (
                 "[a](other.md#late)", {"docs/other.md": "## Late\n"}),
@@ -585,7 +591,7 @@ class ReleaseBodyLinkTests(unittest.TestCase):
 
     def test_a_form_the_rewrite_may_miss_is_pinned_or_refused(self) -> None:
         """MUTANTS: the final check dropped; it consumes a target and so hides the next; it
-        blanks a fence or a span that markdown does not read as code."""
+        passes over text it takes for code."""
         with tempfile.TemporaryDirectory() as d:
             work = Path(d)
             _tagged(work, "# Notes\n")
@@ -603,7 +609,7 @@ class ReleaseBodyLinkTests(unittest.TestCase):
                         if done.returncode:
                             self.assertEqual(1, done.returncode, done.stderr)
                             self.assertFalse(body.exists(), "written past a refusal")
-                            self.assertRegex(done.stderr, r"line \d+ may still|holds no missing")
+                            self.assertRegex(done.stderr, r"line \d+ may still|holds no .*missing")
                         else:
                             self.assertEqual("other.md", target, "a missing file passed")
                             text = body.read_text(encoding="utf-8")
@@ -612,12 +618,13 @@ class ReleaseBodyLinkTests(unittest.TestCase):
                             body.unlink()
 
     def test_the_refusal_names_the_line(self) -> None:
-        """MUTANT: the line number counted from nought, or the line left unnamed."""
+        """MUTANTS: the line number counted from nought, or the line left unnamed; the author is
+        not told what to do."""
         with tempfile.TemporaryDirectory() as d:
             done, _body = _release(Path(d), "# Notes\n\ntext\n[k]:\n  other.md\n")
         self.assertEqual(1, done.returncode, done.stderr)
-        self.assertIn("release notes link: line 4 may still hold a relative link: [k]:",
-                      done.stderr)
+        self.assertIn("release notes link: line 4 may still hold a relative link; write the "
+                      "address in full, or take the link out: [k]:", done.stderr)
 
     def test_an_existing_release_is_completed_without_reading_the_notes(self) -> None:
         """MUTANT: the tool run before the branch that only uploads, so a bad link in an old

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import re
 import subprocess
 import sys
 import tempfile
@@ -360,6 +361,26 @@ class SettingsRefusalTests(steps._StepFixture):  # noqa: SLF001
                     self.assertIn(f"conventions.{key}", text)
                     self.assertIn(".config.yaml line 2", text)
                     self.assertNotIn("zzsecret", text)
+
+    def test_a_mistyped_persona_standard_is_named_and_not_quoted(self) -> None:
+        """With a seat card below the standard, the state that reads `personas.standard`.
+        MUTANT: the warning quotes the value."""
+        for seat in ("qa", "engineering"):      # the reviewing seat and the building one
+            card = self.root / f"sdlc-studio/personas/seats/{seat}.md"
+            card.parent.mkdir(parents=True, exist_ok=True)
+            shipped = (SCRIPTS.parent / f"templates/personas/amigos/{seat}.md").read_text(
+                encoding="utf-8")
+            cut = re.sub(r"(?s)\n## Pushes Back When.*?(?=\n## Tensions)", "", shipped)
+            self.assertNotEqual(shipped, cut)
+            card.write_text(cut, encoding="utf-8")
+        for command in (["critic.py", "brief", "--unit", A, "--seat", "qa"],
+                        ["sprint.py", "lane", "brief", "--units", A],
+                        ["persona_resolve.py", "resolve", "--seat", "qa"]):
+            with self.subTest(command=command[:2]):
+                _rc, text = self.brief(command, b"personas:\n  standard: zzsecret\n")
+                self.assertIn("personas.standard, set in ", text)
+                self.assertIn(".config.yaml line 2, is neither block nor report", text)
+                self.assertNotIn("zzsecret", text)
 
     def test_no_convention_refusal_quotes_the_file(self) -> None:
         """The readers no brief reached in the fixture refuse in the same words."""

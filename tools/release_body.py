@@ -7,12 +7,14 @@ The release workflow runs this over the notes before it publishes them.
 
 Each relative link becomes `https://github.com/<repo>/blob/<tag>/<path>` (`tree` for a folder,
 `raw` for an image). The path must exist in the tagged tree, and a `#heading` must be one the
-tagged file has; otherwise nothing is written and the exit status is 1. Links with a scheme, and
-text inside code spans and fenced blocks, are left as they are.
+tagged file has; otherwise nothing is written and the exit status is 1. A full address is a scheme
+followed by `//`, a `mailto:`, `tel:` or `xmpp:` address, or one that starts `//`; it is left as it
+is. The rewrite also leaves text inside code spans and fenced blocks as it is.
 
-The rewrite is then checked by broader patterns than its own. Anything in the result that could
-still be a relative link stops it the same way, naming the line. Only a closed fenced block and a
-backtick span on one line are read as code by that check, so it can stop text that is no link.
+The result is then checked by broader patterns than the rewrite's. A relative target still
+standing anywhere in it, in code or not, stops it the same way, naming the line. That check reads
+no markdown, so it also stops link syntax that is only an example: write the address in full, or
+take the link out.
 
 Usage:
     python3 tools/release_body.py --tag v1.2.3 --notes docs/release-notes-v1.2.3.md \
@@ -39,7 +41,7 @@ _TARGETS = (
     re.compile(r"(?i)(?:href|src)\s*=\s*'([^'\n]*)'"),
     re.compile(r"(?i)<[a-z][^<>\n]*?[\s/](?:href|src)\s*=\s*([^\s\"'=<>`]+)"),
 )
-_FULL = re.compile(r"[a-zA-Z][a-zA-Z0-9+.-]*:|//")
+_FULL = re.compile(r"(?i:[a-z][a-z0-9+.-]*://|(?:mailto|tel|xmpp):)|//")
 _IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp")
 
 
@@ -73,121 +75,23 @@ _LEFT = (
     re.compile(r"(?i)(?<![a-z])(?P<name>href|src|srcset|poster|longdesc|background)" + _SKIP + "="
                + _SKIP + r"(?=\"(?P<double>[^\"]*)\"|'(?P<single>[^']*)'|(?P<to>[^\s\"'>]*))"),
 )
-_OPEN = re.compile(r"( {0,3})(`{3,}(?=[^`]*$)|~{3,}).*")
-_BURIED = re.compile(r"(?:\t| {4}|[ \t]*(?:(?:>|[-*+]|\d{1,9}[.)])[ \t]*)+)[ \t]*(?:```|~~~)")
-_TAIL = re.compile(r"\]\(\s*(?:<[^<>`]*>|(?:\\.|[^()\s\\`]|\([^()\s`]*\))*)"
-                   r"(?:\s+(?:\"(?:\\.|[^\"\\`])*\"|'(?:\\.|[^'\\`])*'|\([^()\\`]*\)))?\s*\)")
-#: HTML that runs past a blank line, inside which a fence or a backtick is not markdown.
-_HTML_RUNS = (("<!--", "-->"), ("<pre", "</pre>"), ("<script", "</script>"),
-              ("<style", "</style>"), ("<textarea", "</textarea>"), ("<?", "?>"),
-              ("<![cdata[", "]]>"))
-
-
-def _spans(line: str) -> tuple[list[tuple[int, int]], int | None]:
-    """The simple backtick spans of one line, and where the line stops being simple enough to
-    read them (None when it never does): an escaped or unpaired backtick, HTML, a link tail
-    holding a backtick, or a span reaching over a table's cells."""
-    spans, at = [], 0
-    while at < len(line):
-        if line[at] == "\\":
-            if line[at + 1:at + 2] == "`":
-                return spans, at
-            at += 2
-        elif line[at] == "`":
-            run = len(line[at:]) - len(line[at:].lstrip("`"))
-            close = re.compile(rf"(?<!`)`{{{run}}}(?!`)").search(line, at + run)
-            if not close:
-                return spans, at
-            inside = line[at + run:close.start()]
-            if inside.endswith("\\") or re.search(r"(?<!\\)\|", inside):
-                return [], at
-            spans.append((at, close.end()))
-            at = close.end()
-        elif re.match(r"<[A-Za-z/!?]", line[at:]):
-            return spans, at
-        elif line.startswith("](", at):
-            tail = _TAIL.match(line, at)
-            if not tail:
-                return spans, at
-            at = tail.end()
-        else:
-            at += 1
-    return spans, None
-
-
-def _without_code(text: str) -> str:
-    """`text` with only what is unambiguously code blanked, offsets unchanged: a closed fenced
-    block, and a simple backtick span on one line. In doubt the text is left to be checked."""
-    lines = [part for part in re.split(r"(?<=\n)", text) if part]
-    out, at = [], 0
-    fences_trusted, doubtful, html, closer = True, False, False, None
-    while at < len(lines):
-        line = lines[at]
-        body = line.rstrip("\r\n")
-        if not body.strip():
-            doubtful = html = False
-        elif closer:
-            fences_trusted = fences_trusted and not re.search(r"```|~~~", body)
-            if closer in body.lower():
-                closer, doubtful = None, True
-        else:
-            html = html or re.match(r"[ \t>*+-]*<", body) is not None
-            mark = _OPEN.fullmatch(body)
-            if mark and fences_trusted and not html:
-                end = _closing(lines, at, mark)
-                if end is not None:
-                    out.extend(_blank(part) for part in lines[at:end + 1])
-                    at, doubtful = end + 1, False
-                    continue
-            if mark or _BURIED.match(body) or (html and re.search(r"```|~~~", body)):
-                fences_trusted = False
-            spans, stop = _spans(body)
-            if not doubtful:
-                for start, end in spans:
-                    line = line[:start] + " " * (end - start) + line[end:]
-            doubtful = doubtful or stop is not None
-            seen = line.lower()     # the spans are blanked, so a marker inside one is not read
-            for opening, ending in _HTML_RUNS:
-                found = seen.find(opening)
-                if found >= 0 and ending not in seen[found + len(opening):]:
-                    closer = ending
-                    break
-        out.append(line)
-        at += 1
-    return "".join(out)
-
-
-def _closing(lines: list[str], at: int, mark: re.Match) -> int | None:
-    """The line closing the fence `mark` opens at `at`, or None when it is not closed, or a line
-    inside is indented less than the opening, which would end a list item and the fence with it."""
-    indent, fence = len(mark.group(1)), mark.group(2)
-    end = re.compile(rf" {{{indent},3}}{fence[0]}{{{len(fence)},}}[ \t]*")
-    for number in range(at + 1, len(lines)):
-        body = lines[number].rstrip("\r\n")
-        if end.fullmatch(body):
-            return number
-        if body.strip() and len(body) - len(body.lstrip(" ")) < indent:
-            return None
-    return None
-
-
 def left_relative(text: str) -> list[str]:
-    """Each line of `text` holding something that could still be a relative link."""
+    """Each line of `text` holding something that could still be a relative link, in code or
+    not."""
     text = re.sub(r"\r\n?", "\n", text)      # a lone return ends a line in markdown too
-    prose = _without_code(text)
     numbers = set()
     for rx in _LEFT:
-        for match in rx.finditer(prose):
+        for match in rx.finditer(text):
             found = match.groupdict()
             target = next((found[k] for k in ("to", "double", "single")
                            if found.get(k) is not None), "")
             targets = target.split(",") if (found.get("name") or "").lower() == "srcset" \
                 else [target]
             if not all(_FULL.match(t.strip()) for t in targets):
-                numbers.add(prose.count("\n", 0, match.start()))
+                numbers.add(text.count("\n", 0, match.start()))
     lines = text.split("\n")
-    return [f"line {n + 1} may still hold a relative link: {lines[n].strip()}"
-            for n in sorted(numbers)]
+    return [f"line {n + 1} may still hold a relative link; write the address in full, or take "
+            f"the link out: {lines[n].strip()}" for n in sorted(numbers)]
 
 
 def anchors(markdown: str) -> set[str]:
