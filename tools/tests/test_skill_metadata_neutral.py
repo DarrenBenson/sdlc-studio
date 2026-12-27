@@ -28,9 +28,9 @@ LLMS = REPO / "llms.txt"
 REFERENCE_EPIC = REPO / ".claude" / "skills" / "sdlc-studio" / "reference-epic.md"
 
 #: The six harnesses, alphabetical without regard to case: the order llms.txt names them in.
-HARNESSES = ("Claude Code", "Codex", "Cursor", "Gemini CLI", "GitHub Copilot", "opencode")
+HARNESSES = ("Claude Code", "Codex", "Gemini CLI", "GitHub Copilot", "Grok Build", "opencode")
 #: A harness or vendor named in a sentence that states a requirement makes it a requirement.
-_HARNESS = re.compile(r"Claude|Anthropic|Codex|Cursor|Gemini|Copilot|opencode")
+_HARNESS = re.compile(r"Claude|Anthropic|Codex|Cursor|Gemini|Copilot|Grok|opencode")
 _REQUIRES = re.compile(r"(?i)\b(requires?|required|needs?|needed|only)\b|-only\b")
 _SENTENCE = re.compile(r"(?<=[.;])\s+")
 #: What the compatibility line must say `--agentic` does, with sub-agents and without.
@@ -188,12 +188,12 @@ class SkillMetadataNeutralTests(unittest.TestCase):
                          ["compatibility does not say one at a time"])
 
     def test_llms_txt_names_six_harnesses_and_links_the_new_pages(self) -> None:
-        """AC2. Mutants: Codex dropped, Cursor named before Codex, either new page unlinked."""
+        """AC2. Mutants: Codex dropped, Gemini CLI named before Codex, either new page unlinked."""
         text = LLMS.read_text(encoding="utf-8")
         self.assertEqual(llms_faults(text), [])
 
         self.assertIn("the summary does not name Codex", llms_faults(text.replace("Codex", "")))
-        swapped = text.replace("Codex, Cursor", "Cursor, Codex", 1)
+        swapped = text.replace("Codex, Gemini CLI", "Gemini CLI, Codex", 1)
         self.assertEqual(llms_faults(swapped),
                          ["the summary does not name the harnesses alphabetically"])
         for page in NEW_PAGES:

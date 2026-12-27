@@ -20,7 +20,10 @@ import yaml
 
 REPO = Path(__file__).resolve().parents[2]
 WORKFLOW = REPO / ".github" / "workflows" / "release.yml"
+RELEASE_BODY = REPO / "tools" / "release_body.py"
 STEP = "Publish the Release with its assets"
+#: What each variable the step declares holds in the throwaway run.
+STEP_ENV = {"GH_TOKEN": "stub", "REPO": "example/project"}
 TAG_EXPR = "${{ steps.tag.outputs.tag }}"
 
 #: A stub `gh`: records each call's argv (unit separator between arguments, record separator
@@ -33,9 +36,9 @@ exit 0
 """
 
 
-def _publish_script() -> str:
+def _publish_step() -> dict:
     steps = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["publish"]["steps"]
-    matches = [s["run"] for s in steps if s.get("name") == STEP]
+    matches = [s for s in steps if s.get("name") == STEP]
     if len(matches) != 1:
         raise AssertionError(f"expected one step named {STEP!r}, found {len(matches)}")
     return matches[0]
@@ -43,7 +46,8 @@ def _publish_script() -> str:
 
 def _run_publish(tag: str, with_notes: bool) -> list[list[str]]:
     """Run the publish step for `tag` and return every argv the stub `gh` received."""
-    script = _publish_script()
+    step = _publish_step()
+    script = step["run"]
     if script.count(TAG_EXPR) != 1:
         raise AssertionError(f"the publish step no longer reads the tag from {TAG_EXPR}")
     script = script.replace(TAG_EXPR, tag)
@@ -54,13 +58,20 @@ def _run_publish(tag: str, with_notes: bool) -> list[list[str]]:
         if with_notes:
             (work / "docs").mkdir()
             (work / "docs" / f"release-notes-{tag}.md").write_text("notes\n", encoding="utf-8")
+            # The step rewrites the notes with the checkout's own tool, so the checkout holds it.
+            (work / "tools").mkdir()
+            shutil.copy(RELEASE_BODY, work / "tools" / RELEASE_BODY.name)
         bindir.mkdir()
         gh = bindir / "gh"
         gh.write_text(GH_STUB, encoding="utf-8")
         gh.chmod(0o755)
         log = Path(tmp) / "gh.log"
         env = {**os.environ, "PATH": f"{bindir}{os.pathsep}{os.environ['PATH']}",
-               "GH_LOG": str(log), "GH_TOKEN": "stub"}
+               "GH_LOG": str(log)}
+        # Only what the step itself declares: a variable the script reads and the workflow does not
+        # set must fail here as it would there.
+        env.pop("REPO", None)
+        env.update({k: STEP_ENV[k] for k in step.get("env") or {}})
         proc = subprocess.run([shutil.which("bash") or "bash", "-c", script], cwd=work,
                               env=env, capture_output=True, text=True)
         if proc.returncode != 0:
