@@ -190,8 +190,8 @@ The six criteria below that asked for a manual check now name the test that hold
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_brief_saved_before_the_project_held_outside_text_is_cut_again
   - **Verified:** yes (2026-12-25)
 - [ ] **AC6** The round 2 REJECT finding no longer holds: [gap] Low: the first history search now takes 13.7 s on this repository (5188 commits, 9.6 s in round 1) and is paid again in each fresh worktree. Later calls take 0.5 s, and a made-up repository of 30,000 commits and 20,000 files took 1.8 s
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests
-  - **Verified:** yes (2026-12-25)
+  - **Verify:** manual - retired by US1491: the history search and its kept answers were removed, and every brief of every project fences its text (US1488)
+  - **Verified:** manual (2026-12-28) - retired, superseded by US1491
 - [ ] **AC7** BG2142 AC1 still passes: Text of an external unit, its request, its verdicts or a file that copies them is never printed outside a fence in any brief (`sprint.py lane brief`, `critic.py brief` at each tier and seat, a joint brief, a re-review, an approach brief), whichever unit the brief is for. One test plants a marked phrase in every such source and searches every brief for it
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_no_brief_prints_an_external_phrase_outside_a_fence
   - **Verified:** yes (2026-12-25)
@@ -205,14 +205,14 @@ The six criteria below that asked for a manual check now name the test that hold
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
   - **Verified:** yes (2026-12-25)
 - [ ] **AC11** BG2142 AC5 still passes: A stamp that only the git history holds still counts
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_stamp_in_the_history_alone_still_counts
-  - **Verified:** yes (2026-12-25)
+  - **Verify:** manual - retired by US1491: the history search and its kept answers were removed, and every brief of every project fences its text (US1488)
+  - **Verified:** manual (2026-12-28) - retired, superseded by US1491
 - [ ] **AC12** BG2142 AC6 still passes: A history git cannot search is read as holding outside text
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_history_git_cannot_search_is_read_as_holding_outside_text
-  - **Verified:** yes (2026-12-25)
+  - **Verify:** manual - retired by US1491: the history search and its kept answers were removed, and every brief of every project fences its text (US1488)
+  - **Verified:** manual (2026-12-28) - retired, superseded by US1491
 - [ ] **AC13** BG2142 AC7 still passes: A project counts as holding outside text unless git's history shows that it never held a stamped artefact: a repository git will not open, a file it calls binary or cannot read, a stamp only a merge holds, a history that is not whole, a workspace that moved from where it held one or is reached through a link, and a stamp once seen on disk, committed or not, all read as yes
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests
-  - **Verified:** yes (2026-12-25)
+  - **Verify:** manual - retired by US1491: the history search and its kept answers were removed, and every brief of every project fences its text (US1488)
+  - **Verified:** manual (2026-12-28) - retired, superseded by US1491
 - [ ] **AC14** BG2142 AC8 still passes: A brief has one way out: a line stands outside a fence only when the tool's own code marked all of it, so a section that marks nothing is printed as data, whatever line break or mark its text holds
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::OneWayOutTests .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::ComposerSourceTests
   - **Verified:** yes (2026-12-25)

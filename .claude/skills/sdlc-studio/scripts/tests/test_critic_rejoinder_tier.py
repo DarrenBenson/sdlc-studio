@@ -88,7 +88,7 @@ class RejoinderTierTests(unittest.TestCase):
     def _inherits_full(self, r: subprocess.CompletedProcess) -> None:
         line = _tier_line(r.stderr)
         self.assertTrue(line.startswith("review tier: full ("), line)
-        self.assertIn(f"{REVIEWER}'s REJECT of {UNIT}", line, "the source REJECT is not named")
+        self.assertIn(f"the qa seat's REJECT of {UNIT}", line, "the source REJECT is not named")
         self.assertNotIn(DERIVED, line)
         record = next(ln for ln in r.stderr.splitlines() if "critic.py record" in ln)
         self.assertIn("--tier full", record)
@@ -158,7 +158,7 @@ class RejoinderTierTests(unittest.TestCase):
             self.assertEqual(0, r.returncode, r.stderr)
             line = _tier_line(r.stderr)
             self.assertTrue(line.startswith("review tier: full ("), line)
-            self.assertIn(f"engineering-seat's REJECT of {UNIT}", line,
+            self.assertIn(f"the engineering seat's REJECT of {UNIT}", line,
                           "the engineering seat's own REJECT is not the tier's source")
 
     def test_a_shallower_reject_never_lowers_the_band(self) -> None:
@@ -170,7 +170,7 @@ class RejoinderTierTests(unittest.TestCase):
         _reject(self.root, "--tier", "full")
         tier, source = critic.rejoinder_tier(self.root, UNIT, "qa")
         self.assertEqual("full", tier)
-        self.assertIn(f"{REVIEWER}'s REJECT of {UNIT}", source or "")
+        self.assertIn(f"the qa seat's REJECT of {UNIT}", source or "")
 
 
 if __name__ == "__main__":

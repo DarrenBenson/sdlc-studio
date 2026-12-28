@@ -92,10 +92,14 @@ def _transcribe(cwd: Path, root: Path, verdict: str, issues: str, reviewer: str)
 
 
 def _quote(stdout: str) -> tuple[str, str]:
-    """(the line introducing the prior verdict, the quoted block) beneath the RE-REVIEW mark."""
+    """(the line introducing the prior verdict, what its fence holds) beneath the RE-REVIEW mark:
+    the quote is one fence marked as data, and nothing else stands between the two lines."""
     after = stdout.split(critic._REJOINDER_MARK, 1)[1]
     intro, rest = after.split("Your prior verdict", 1)[1].split("\n", 1)
-    return intro, rest.split("The author's repairs summary", 1)[0].strip()
+    lines = rest.split("The author's repairs summary", 1)[0].strip().split("\n")
+    assert lines[0].startswith("```external-text ") and lines[-1] == "```", lines
+    assert "```" not in lines[1:-1], lines
+    return intro, "\n".join(lines[1:-1]).strip()
 
 
 class RejoinderFromLedgerTests(unittest.TestCase):

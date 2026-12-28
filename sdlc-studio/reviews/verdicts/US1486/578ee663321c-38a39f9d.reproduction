@@ -1,0 +1,23 @@
+Path: /tmp/sdlc-review-d112a1011b/US1486/qa/skip_priced.py
+"""Run from the root of a checkout holding US1486: a run that skipped some tests is priced."""
+import sys,json
+R='.claude/skills/sdlc-studio/scripts'
+sys.path[:0]=[R,R+'/tests']
+import test_test_budget as T
+from lib import story_budget as b
+class P(T.RecordedTimeTests):
+    def runTest(self):
+        for extra in ((),("--batch",)):
+            T._write(self.root/'tests/test_a.py',"import time,pytest\ndef test_run():\n    time.sleep(0.3)\ndef test_left():\n    pytest.skip('x')\n")
+            T._write(self.root/'tests/test_s.py',"import pytest\ndef test_left():\n    pytest.skip('x')\n")
+            i=T._unit(self.root,'US0001',["pytest tests/test_a.py","pytest tests/test_s.py","pytest tests/test_gone.py","shell sleep 0.2\n- **Verify:** shell sleep 1\n- **Verified:** no - author says so"])
+            self._verify(*extra)
+            e=self._entry()
+            print(extra,'run_ms',e.get('run_ms'))
+            for f in e['failures']: print('  row',{k:f.get(k) for k in('ac','verifier','kind','exit_code','duration_ms','vacuous','partly_skipped')})
+            print('  priced',b.budget(self.root,[i])['units'][0]['criteria'])
+            rep=self.root/b.REPORT_REL; d=json.loads(rep.read_text())
+            for s in d['stories'].values(): s.pop('run_ms',None)
+            rep.write_text(json.dumps(d)); print('  as an older report',b.budget(self.root,[i])['units'][0]['criteria'])
+import unittest
+unittest.TextTestRunner().run(P())

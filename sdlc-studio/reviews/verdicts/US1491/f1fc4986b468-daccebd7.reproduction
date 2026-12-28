@@ -1,0 +1,18 @@
+Path: /tmp/sdlc-review-d112a1011b/US1491/qa/gone.py
+import sys,json,subprocess,tempfile
+from pathlib import Path
+SC=Path(sys.argv[1])/".claude/skills/sdlc-studio/scripts"; sys.path[:0]=[str(SC/"tests"),str(SC)]
+import test_external_text_fence as F, gitutil, brief_text
+from lib import lanes, drive
+def cli(*a):
+    r=F._cli(*a,"--root",str(root)); return r
+root=Path(tempfile.mkdtemp(dir="/tmp/sdlc-review-d112a1011b/US1491/qa"))/"r"
+F._write(root,"src/widget.py","x=1\n");F._write(root,"sdlc-studio/personas/seats/qa.md",F.SEAT)
+F._write(root,"sdlc-studio/stories/US0001-x.md",F._story("US0001",title="ORDER",words="ORDER"));F._write(root,".gitignore","sdlc-studio/.local/\n")
+gitutil.git(["init","-q","-b","main"],root);b=F._commit(root,"b");F._open_run(root,b,"US0001")
+p=root/lanes.BRIEFS/"US0001-qa.txt";F._write(root,str(lanes.BRIEFS/"US0001-qa.txt"),F.review(root,"US0001"));F._old(p)
+print("drive reads for us0001:",len(drive._landed_brief(root,"us0001")))
+F._old(p)
+F._write(root,"sdlc-studio/personas/seats/qa.md","<!-- role: qa -->\n# broken\n")
+r=cli("sprint.py","lane","review","--units","US0001"); print(r.returncode,"OUT",r.stdout,"ERR",r.stderr)
+r=cli("sprint.py","handoff"); print("HANDOFF",r.stdout[:1500],"ERR",r.stderr[:600]); print((root/"sdlc-studio/.local/resume-brief.md").read_text()[:1900])

@@ -63,7 +63,9 @@ class BriefBaseRefTests(unittest.TestCase):
         self._open_run(["BG0001"])
         proc = self._brief()
         self.assertEqual(0, proc.returncode, proc.stderr)
-        self.assertIn(f"git diff {self.sha} -- a.py", proc.stdout)
+        self.assertIn(f"git diff {self.sha} -- <the declared Affects, as the fenced block gives "
+                      f"them shell-quoted>", proc.stdout)
+        self.assertIn("\nAffects, shell-quoted: a.py\n", proc.stdout)
         # no run at all: the brief still renders, and names no diff command
         (self.root / "sdlc-studio" / ".local" / "run-state.json").unlink()
         proc = self._brief()

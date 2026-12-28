@@ -238,22 +238,18 @@ def _tail(text: str) -> str:
 
 
 def _block(text: str) -> str:
-    """The end of a step's output, on lines of its own: data where the project holds outside text."""
+    """The end of a step's output, on lines of its own, as data."""
     return outside_text.block(_tail(text))
 
 
 def _inline(text: str) -> str:
-    """The end of a step's output within a sentence. Where the project holds no outside text it
-    is printed as it was."""
-    said = _tail(text)
-    quoted = outside_text.inline(said)
-    return quoted if outside_text.quoting() else said
+    """The end of a step's output within a sentence."""
+    return outside_text.inline(_tail(text))
 
 
 def _after(text: str) -> str:
-    """The end of a step's output, closing a sentence: on its line, or in a block of its own where
-    the project holds outside text."""
-    return f":\n{_block(text)}" if outside_text.quoting() else f" - {_tail(text)}"
+    """The end of a step's output, closing a sentence, in a block of its own."""
+    return f":\n{_block(text)}"
 
 
 def _top(path: Path, what: str) -> Path:
@@ -810,19 +806,14 @@ def _reviewer_line(root_top: Path, unit: str) -> str | None:
         return None
     if not row or not str(row.get("verdict") or "").upper().startswith(critic.REJECT):
         return None
-    who = str(row.get("reviewer") or "").strip()
-    if not who:
+    if not str(row.get("reviewer") or "").strip():
         return None
-    if outside_text.held(root_top):
-        # one line, as `critic.REVIEWER_LINE` is read, so the ledger's cell is named, not quoted
-        return outside_text.beside(root_top, lambda: say(
-            "{line}the reviewer whose REJECT stands on {unit} (`critic.py show --unit {unit}` "
-            "names them) - this repair answers that REJECT: resume that reviewer for round two "
-            "rather than spawning a new reviewer, since a round-two verdict from any other "
-            "reviewer is refused at record", line=say(critic.REVIEWER_LINE), unit=unit))
-    return (f"{critic.REVIEWER_LINE}{who} - this repair answers {who}'s REJECT: resume {who} "
-            f"for round two rather than spawning a new reviewer, since a round-two verdict from "
-            f"any other reviewer is refused at record")
+    # one line, as `critic.REVIEWER_LINE` is read, so the ledger's cell is named, not quoted
+    return outside_text.beside(lambda: say(
+        "{line}the reviewer whose REJECT stands on {unit} (`critic.py show --unit {unit}` "
+        "names them) - this repair answers that REJECT: resume that reviewer for round two "
+        "rather than spawning a new reviewer, since a round-two verdict from any other "
+        "reviewer is refused at record", line=say(critic.REVIEWER_LINE), unit=unit))
 
 
 #: Where each agent finish, resume and fresh start is kept, one JSON object a line, so a later
@@ -999,6 +990,12 @@ def saved_briefs(root_top: Path, unit: str) -> list[Path]:
     return sorted(mine, key=lambda p: not p.name.endswith("-qa.txt"))
 
 
+def qa_brief(root_top: Path, unit: str) -> str:
+    """The text of the `-qa.txt` brief saved for `unit`, however the id is spelled, or ""."""
+    return next((sdlc_md.read_text_safe(p) or "" for p in saved_briefs(root_top, unit)
+                 if p.name.endswith("-qa.txt")), "")
+
+
 def fenced_brief(root_top: Path, unit: str, text: str) -> bool:
     """Whether `text`, a saved review brief of `unit`, was cut with the project's text fenced."""
     import critic  # noqa: PLC0415 - sibling; it notes each brief it cuts
@@ -1018,15 +1015,13 @@ def answered(path: Path | None) -> bool:
 
 
 def refence(root_top: Path, units: list[str]) -> list[str]:
-    """Cut again each saved review brief of `units` that was written before the project was read
-    as holding outside text, so none is handed to a reviewer with that text unfenced; the units
+    """Cut again each saved review brief of `units` that an earlier version wrote without fences,
+    so none is handed to a reviewer with the project's text unfenced; the units
     whose brief was. A brief already answered is left, since nobody is handed it. One that
     cannot be cut again is dropped, and the unit left unbriefed (`_unbrief`) with why. The file
     keeps its time, by which the resume brief tells this lane's landing from an earlier one's."""
     from lib import drive  # noqa: PLC0415 - the one reader of a brief's verdict path
     done: list[str] = []
-    if not outside_text.held(root_top):
-        return done
     for unit in units:
         for path in saved_briefs(root_top, unit):
             text = sdlc_md.read_text_safe(path) or ""
@@ -1042,8 +1037,8 @@ def refence(root_top: Path, units: list[str]) -> list[str]:
                 why = f"`critic.py brief` was stopped at {exc.timeout:g}s"
             done.append(unit)
             if why:
-                _unbrief(root_top, unit, f"the brief saved for {unit} was written before the "
-                                         f"project held outside text, and was not cut again: "
+                _unbrief(root_top, unit, f"the brief saved for {unit} has no fences, as an "
+                                         f"earlier version wrote it, and was not cut again: "
                                          f"{why}")
                 break
             line = _reviewer_line(root_top, unit) if path.name.endswith("-qa.txt") else None
@@ -1138,7 +1133,7 @@ def _record_and_brief(root_top: Path, keep: Path, unit: str, author: str) -> tup
         tier, fp = _tier_and_fingerprint(done)
         line += (f"\n  the {other} seat judged the delivery before the repair (round "
                  f"{row.get('round')} {row.get('verdict')}"
-                 + ("" if outside_text.held(root_top) else f", {row.get('reviewer')}") + "), so it is "
+                 + "), so it is "
                  f"briefed again: {other} seat's brief {again}, review tier: "
                  f"{tier}, fingerprint: "
                  f"{fp}")
@@ -1148,9 +1143,8 @@ def _record_and_brief(root_top: Path, keep: Path, unit: str, author: str) -> tup
 def _unbrief(root_top: Path, unit: str, why: str) -> None:
     """Leave `unit` with no QA brief nor any repair brief, and the note of the landing that
     wrote none."""
-    (root_top / BRIEFS / f"{unit}-qa.txt").unlink(missing_ok=True)
-    for again in (root_top / BRIEFS).glob(REPAIR_BRIEF.format(unit=unit, seat="*")):
-        again.unlink(missing_ok=True)
+    for path in saved_briefs(root_top, unit):
+        path.unlink(missing_ok=True)
     (root_top / BRIEFS).mkdir(parents=True, exist_ok=True)
     sdlc_md.atomic_write(root_top / BRIEFS / NO_BRIEF.format(unit=unit), why + "\n")
 
@@ -1205,7 +1199,7 @@ def unit_worktrees(root_top: Path, unit: str, affects) -> tuple[list[dict], str 
 
 
 def brief_mark(root: Path | str, unit: str) -> str:
-    """The line every lane brief carries, fenced or not: the unit and this repository, the latter
+    """The line every lane brief carries outside its fences: the unit and this repository, the latter
     as a digest of its main worktree's path, so that a brief printed in any of its worktrees
     carries the same and it can stand outside a fence. `_agent_started` reads it."""
     listed = _git(Path(root), "worktree", "list", "--porcelain")
@@ -2346,7 +2340,6 @@ def _resume(root: Path, worktrees: list[Path], units: list[str], author: str | N
     return _steps(root_top, lanes_, record, author or record.get("author"), price)
 
 
-@outside_text.printing
 def land(root: Path | str, worktrees: list[Path | str] | Path | str | None, units: list[str],
          author: str | None = None, price=None, resume: bool = False, question=None,
          agent: str | None = None) -> int:
@@ -2874,15 +2867,15 @@ def _move_and_return(root: Path, unit: str, target: str, rnd: str, timeout: int,
 def _say_red_after_move(unit: str, target: str, returned: str) -> None:
     """The line that ends an accept whose `lane return` found a criterion red after the move
     (US1416): the status holds, which criteria were red, and where that return recorded its
-    run."""
-    red = ", ".join(re.findall(r"^\s*(AC[\w.-]*\w): (?!passed\b|manual\b)[\w-]+ \(exit",
-                               "\n".join(outside_text.unfenced(returned)), re.M))
+    run. The ids are read from the criterion lines the return fences: an output line it quotes
+    opens with `|`, so it cannot be read as one."""
+    red = ", ".join(re.findall(r"^\s*(AC\d[\w.]*): (?!passed\b|manual\b)[\w-]+ \(exit",
+                               returned, re.M))
     _say(f"{unit}: stays {target}: {red or 'a criterion'} went red after the move; the status "
          f"holds and nothing is rolled back; the red run is recorded in "
          f"sdlc-studio/.local/verify-report.json", err=True)
 
 
-@outside_text.printing
 def accept(root: Path | str, unit: str | None, verdict: Path | str | None,
            reviewer: str | None, terminal: dict[str, str], author: str | None = None,
            timeout: int = 300, passthrough: list[str] | None = None,
@@ -3078,7 +3071,6 @@ def _closing_commits(root: Path, unit: str, head: str) -> tuple[list[str], list[
     return shas, bare
 
 
-@outside_text.printing
 def close_gaps(root: Path | str, unit: str | None, terminal: dict[str, str], timeout: int = 300,
                passthrough: list[str] | None = None, unspecified=None) -> int:
     """`lane accept --unit` with no `--verdict`: move a unit held for its [gap] findings once a
@@ -3244,8 +3236,7 @@ def reviewer_dispatch(root: Path | str, harness: str | None, builder_model: str 
     knows and a model from `routing.models` (largest tier first) of another known family; None
     where none can be named, and `line` then says why. A model is never guessed or taken from
     a vendor's list: only the project's own declared models are named. `line` quotes the
-    builder's model as its record words it unless `quoted` is False, as in a brief of a project
-    that holds text from outside it."""
+    builder's model as its record words it unless `quoted` is False, as in a brief."""
     from lib import model_family  # noqa: PLC0415 - only a family-setting brief reads the table
     models = sdlc_md.project_override(root, "routing.models", None)
     models = models if isinstance(models, dict) else {}
@@ -3724,7 +3715,6 @@ def _text(raw) -> str:
     return raw.decode("utf-8", "replace") if isinstance(raw, bytes) else (raw or "")
 
 
-@outside_text.printing
 def run(root: Path | str, unit: str, harness: str, brief: str, model: str | None = None,
         worktree: Path | str | None = None, timeout: int = RUN_TIMEOUT,
         run_id: str | None = None, on_start=None, question=None, repair: bool = False) -> int:

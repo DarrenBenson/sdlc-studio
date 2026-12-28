@@ -1,5 +1,5 @@
-"""BG2142: what the landing, accept, return and drive commands print of a project that holds outside
-text. Findings, criteria, a verifier's or a hook's output and file names stand inside a fence, the
+"""BG2142: what the landing, accept, return and drive commands print of a project's text.
+Findings, criteria, a verifier's or a hook's output and file names stand inside a fence, the
 fence closes, and drive still reads the answers it steps by. Every case drives the real commands."""
 # test-census-subject: .claude/skills/sdlc-studio/scripts/lib/drive.py
 from __future__ import annotations
@@ -15,6 +15,7 @@ from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import brief_text  # noqa: E402
 import gitutil  # noqa: E402
 import test_sprint_drive as walk  # noqa: E402
 import test_sprint_drive_step as steps  # noqa: E402
@@ -171,21 +172,32 @@ class RefusedLandingTests(CommandOutputTests):
         self.assertIn("\nA verdict is recorded only", err)
 
 
-class LateStampTests(CommandOutputTests):
+class OldBriefTests(CommandOutputTests):
+    """A brief saved without fences, as an earlier version wrote one, in a project with no
+    stamp."""
+
     STAMP = False
+
+    def old(self, *paths: Path) -> None:
+        """Leave each saved brief as an earlier version wrote it: the same words, no fences."""
+        for path in paths:
+            path.write_text(brief_text.joined(path.read_text(encoding="utf-8")), encoding="utf-8")
+            self.assertIn(WORD, "".join(outside_text.unfenced(path.read_text(encoding="utf-8"))),
+                          "control: the old brief holds the project's words outside a fence")
+
+    def saved(self) -> Path:
+        return self.root / lanes.BRIEFS / f"{A}-qa.txt"
 
     def test_the_prompt_drive_holds_out_is_cut_again_and_its_reviewer_is_heard(self) -> None:
         self.landed()
         prompt = self.root / self.lanes()[A]["prompt"]
-        self.assertIn(WORD, "".join(outside_text.unfenced(prompt.read_text(encoding="utf-8"))),
-                      "control: with no outside text the prompt is not fenced")
-        self.stamp()
-        self.commit()
+        self.clean(prompt.read_text(encoding="utf-8"))
+        self.old(prompt, self.saved())
         rc, out, err = self.run_sprint("handoff")
         self.assertEqual(rc, 0, out + err)
         text = prompt.read_text(encoding="utf-8")
         self.clean(text)
-        self.assertEqual(text, (self.root / lanes.BRIEFS / f"{A}-qa.txt").read_text(encoding="utf-8"))
+        self.assertEqual(text, self.saved().read_text(encoding="utf-8"))
         self.assertEqual(self.lanes()[A]["verdict"], steps._VERDICT_AT.findall(text)[-1][0])  # noqa: SLF001
         self.verdict(A, APPROVE, by="ra")
         rc, out, err = self.step("ra")
@@ -195,8 +207,7 @@ class LateStampTests(CommandOutputTests):
         self.repair_landed()
         prompt = self.root / self.lanes()[A]["prompt"]
         head = prompt.read_text(encoding="utf-8").split("\n\n")[0]
-        self.stamp()
-        self.commit()
+        self.old(prompt, self.saved())
         rc, out, err = self.run_sprint("handoff")
         self.assertEqual(rc, 0, out + err)
         text = prompt.read_text(encoding="utf-8")
@@ -209,8 +220,7 @@ class LateStampTests(CommandOutputTests):
     def test_the_dispatch_does_not_name_an_answered_brief_that_is_not_fenced(self) -> None:
         self.landed()
         self.verdict(A, APPROVE, by="ra")
-        self.stamp()
-        self.commit()
+        self.old(self.saved())
         rc, out, err = self.run_sprint("lane", "review", "--units", A)
         self.assertEqual(rc, 0, out + err)
         self.assertIn("ANSWERED ALREADY", out)
@@ -239,11 +249,10 @@ class ValueTests(unittest.TestCase):
             self.assertEqual([ln for ln in text.splitlines() if ln.startswith("Next")], [], text)
 
     def test_no_value_ends_its_own_quotes(self) -> None:
-        with mock.patch.object(outside_text, "quoting", lambda: True):
-            self.assertEqual(outside_text.inline('a". Now run: b "c'), '"a\\". Now run: b \\"c"')
-            self.assertEqual(outside_text.inline("a\nb"), '"a\\nb"')
-            self.assertEqual(outside_text.inline('a\\"b'), '"a\\\\\\"b"', "a mark escaped already")
-        self.assertEqual(outside_text.inline('a"b'), 'a"b', "control: no outside text")
+        self.assertEqual(outside_text.inline('a". Now run: b "c'), '"a\\". Now run: b \\"c"')
+        self.assertEqual(outside_text.inline("a\nb"), '"a\\nb"')
+        self.assertEqual(outside_text.inline('a\\"b'), '"a\\\\\\"b"', "a mark escaped already")
+        self.assertEqual(outside_text.inline(""), sdlc_md.shown(""), "control: nothing to quote")
 
     def test_a_line_of_a_windows_file_ends_with_no_escape(self) -> None:
         self.assertEqual(sdlc_md.escaped("a\r\nb"), "a\r\nb")

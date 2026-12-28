@@ -92,12 +92,12 @@ class BriefHandoverTests(unittest.TestCase):
                  *units, "--root", str(root)], capture_output=True, text=True, check=False,
                 timeout=120, cwd=str(root), env=gitutil.git_env())
         self.assertEqual(0, proc.returncode, proc.stderr)
-        briefs = dict(re.findall(r"^Unit: (BG\d+) (.*?)(?=^Unit: |\Z)", proc.stdout, re.M | re.S))
+        briefs = dict(re.findall(r"^Unit: (BG\d+)$(.*?)(?=^Unit: |\Z)", proc.stdout, re.M | re.S))
         self.assertEqual(sorted(briefs), sorted(units))
         home = briefs["BG0002"]
         self.assertIn(f"{_MAIN} - BG0002 declares `Isolation: home`", home)
         for said in ("run it as the wave's last lane", "every other lane's commit held",
-                     "git add -- a.py"):
+                     "Paths to stage, shell-quoted: a.py"):
             self.assertIn(said, " ".join(home.split()))
         self.assertNotIn(_LANDS, home)
         for uid in ("BG0001", "BG0003"):

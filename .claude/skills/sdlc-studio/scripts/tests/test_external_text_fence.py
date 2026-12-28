@@ -24,6 +24,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import brief_text  # noqa: E402
 import gitutil  # noqa: E402
 import loader  # noqa: E402
 
@@ -115,6 +116,11 @@ def blocks(text: str) -> tuple[list[tuple[str, list[str]]], list[str]]:
     return found, outside
 
 
+def _old(saved: Path) -> None:
+    """Leave a saved brief as an earlier version wrote it: the same words, no fences."""
+    saved.write_text(brief_text.joined(saved.read_text(encoding="utf-8")), encoding="utf-8")
+
+
 def unit_block(out: str) -> tuple[str, str]:
     """The opening line and the body of the block holding the unit's own criteria."""
     return next((o, "\n".join(b)) for o, b in blocks(out)[0]
@@ -168,17 +174,19 @@ class ExternalTextFenceTests(unittest.TestCase):
             self.assertEqual(one["project_text"]["criteria"][0]["title"], SENTENCE)
             self.assertNotIn(SENTENCE, json.dumps({k: v for k, v in one.items()
                                                    if k != "project_text"}))
-        # control: a project that holds no outside text is briefed as ever, unfenced
+        # a project with no stamp at all is briefed in the same shape, naming no source
         with tempfile.TemporaryDirectory() as d:
             root = Path(d) / "repo"
             _project(root, US0002=_story("US0002", title="plain", words=OWN))
             plain = lane(root, "US0002")
-            self.assertEqual(blocks(plain)[0], [])
-            self.assertIn(f"  AC1: {OWN}\n    Verify: shell echo", plain)
-            self.assertNotIn(outside_text.RULE, plain)
-            data = _json(lane(root, "US0002", extra=("--format", "json")))
-            self.assertNotIn("external", json.dumps(data))
-            self.assertEqual(data["briefs"][0]["criteria"][0]["title"], OWN)
+            assert_only_fenced(self, plain, OWN, "project text")
+            self.assertIn("  AC1: " + OWN, unit_block(plain)[1])
+            self.assertEqual(blocks(plain)[1].count(outside_text.RULE), 1)
+            one = _json(lane(root, "US0002", extra=("--format", "json")))["briefs"][0]
+            self.assertEqual(one["external"], {"sources": [], "note": NOTE})
+            self.assertEqual(one["project_text"]["criteria"][0]["title"], OWN)
+            self.assertNotIn(OWN, json.dumps({k: v for k, v in one.items()
+                                              if k != "project_text"}))
 
     def test_the_review_brief_prints_external_text_only_inside_the_fence(self) -> None:
         stamp = "> **Provenance:** external\n"
@@ -199,13 +207,13 @@ class ExternalTextFenceTests(unittest.TestCase):
                 for text in (out, own):
                     self.assertEqual(blocks(text)[1].count(outside_text.RULE), 1)
                     self.assertEqual([ln for ln in blocks(text)[1] if "widget.py" in ln], [])
-        # control: a project that holds no outside text keeps the heading line
+        # and in a project with no stamp at all, the heading line is in the block
         with tempfile.TemporaryDirectory() as d:
             root = Path(d) / "repo"
             _project(root, US0002=_story("US0002", title=OWN, words=OWN))
             plain = review(root, "US0002")
-            self.assertEqual(blocks(plain)[0], [])
-            self.assertIn(f"Unit under review: US0002 - US0002: {OWN}", plain)
+            assert_only_fenced(self, plain, OWN, "project text")
+            self.assertIn(f"Unit under review: US0002 - US0002: {OWN}", unit_block(plain)[1])
         # a bug's Reach is quoted from the bug, so it is data in a bug of outside text
         with tempfile.TemporaryDirectory() as d:
             root = Path(d) / "repo"
@@ -293,7 +301,8 @@ class ExternalTextFenceTests(unittest.TestCase):
                      if any(ln.startswith("Acceptance criteria") for ln in b)]
             self.assertEqual(named, ["CR0001", "project text"])
             assert_only_fenced(self, both, OWN, "project text")
-        # control: with no request stamped, a unit is not fenced, whether or not it names one
+        # control: with no request stamped, a unit's fence names no source, whether or not it
+        # names a request
         with tempfile.TemporaryDirectory() as d:
             root = Path(d) / "repo"
             _project(root,
@@ -303,12 +312,12 @@ class ExternalTextFenceTests(unittest.TestCase):
                    "# CR0002: ask\n\n> **Status:** Proposed\n")
             for uid in ("US0002", "US0003"):
                 for out in (lane(root, uid), review(root, uid)):
-                    self.assertEqual(blocks(out)[0], [], uid)
-                    self.assertNotIn("external-text", out)
-                    self.assertIn(OWN, "\n".join(blocks(out)[1]))
+                    assert_only_fenced(self, out, OWN, "project text")
+                    self.assertEqual([o for o, _b in blocks(out)[0] if "source: project text" not in o],
+                                     [], uid)
                 self.assertIn(f"  AC1: {OWN}\n    Verify: shell echo 'x' # {OWN}\n",
-                              lane(root, uid))
-                self.assertIn(f"Unit: {uid} (", lane(root, uid))
+                              unit_block(lane(root, uid))[1] + "\n")
+                self.assertIn(f"Unit: {uid}\n", lane(root, uid))
 
     def test_a_reject_quoted_to_the_builder_and_reviewer_is_data_for_outside_text(self) -> None:
         sprint = loader.load_script("sprint")
@@ -316,13 +325,15 @@ class ExternalTextFenceTests(unittest.TestCase):
                                                 "output": f"{SENTENCE}\n```\n"},
                  "reject": {"date": "d", "reviewer": "r", "source": "s", "bound": True,
                             "issues": f"- {SENTENCE}", "blocking": f"- {SENTENCE}"}}
-        fenced = sprint.lane_repair_text(scope, ["US0001"], True)
+        fenced = sprint.lane_repair_text(scope, ["US0001"])
         assert_only_fenced(self, fenced, SENTENCE, "US0001")
         self.assertEqual(len(blocks(fenced)[0]), 3)
-        # positive control: with no outside source the quotation is verbatim, as before
+        # with no outside source the quotation is fenced too, as the project's text
         plain = sprint.lane_repair_text(scope)
-        self.assertEqual(blocks(plain.replace("```\n", ""))[0], [])
-        self.assertIn(f"ISSUES:\n- {SENTENCE}\n", plain)
+        assert_only_fenced(self, plain, SENTENCE, "project text")
+        self.assertEqual(len(blocks(plain)[0]), 3)
+        self.assertIn("ISSUES:", blocks(plain)[1])
+        self.assertIn(f"- {SENTENCE}", [ln for _o, b in blocks(plain)[0] for ln in b])
         # the re-review's quote of the prior verdict, through the shipped command
         stamp = "> **Provenance:** external\n"
         with tempfile.TemporaryDirectory() as d:
@@ -379,14 +390,16 @@ class ExternalTextFenceTests(unittest.TestCase):
                 inside = [ln for _o, b in blocks(out)[0] for ln in b]
                 self.assertIn(f"- notes/{SENTENCE}.txt", inside)
                 self.assertIn(f"+revised: {SENTENCE}", inside)
-        # positive control: a unit of the project's own text has its diff, story file and all
+        # positive control: a unit of the project's own text has its diff, story file and all,
+        # fenced as the project's
         with tempfile.TemporaryDirectory() as d:
             root = Path(d) / "repo"
             self._based(root, stamp="", affects=affects)
             out = review(root, "US0001", "--tier", "full")
-            self.assertEqual(blocks(out)[0], [])
-            self.assertIn(f"+revised: {SENTENCE}", out)
-            self.assertIn(f"notes/{SENTENCE}.txt", out)
+            assert_only_fenced(self, out, SENTENCE, "project text")
+            inside = [ln for _o, b in blocks(out)[0] for ln in b]
+            self.assertIn(f"+revised: {SENTENCE}", inside)
+            self.assertIn(f"- notes/{SENTENCE}.txt", inside)
 
     def test_a_declared_directory_holding_the_artefact_prints_no_outside_text(self) -> None:
         stamp = "> **Provenance:** external\n"
@@ -446,7 +459,7 @@ class ExternalTextFenceTests(unittest.TestCase):
             self._based(plain, stamp="", affects="src/widget.py, docs/")
             _write(plain, f"docs/{SENTENCE} two.md", "not committed\n")
             r = _cli("critic.py", "brief", "--unit", "US0001", "--seat", "qa", "--root", str(plain))
-            self.assertIn(SENTENCE, r.stderr)
+            assert_only_fenced(self, r.stderr, f"docs/{SENTENCE} two.md", "project text")
             # the approach brief fences the unit's words too
             sections = "\n\n".join(f"## {n}\n\ntext" for n in critic.APPROACH_HEADINGS)
             note = Path(d) / "note.md"
@@ -456,11 +469,9 @@ class ExternalTextFenceTests(unittest.TestCase):
                 r = _cli("critic.py", "approach", "brief", "--unit", "US0001", "--seat", "qa",
                          "--note", str(note), "--root", str(where))
                 self.assertEqual(r.returncode, 0, r.stderr)
-                if fenced:
-                    assert_only_fenced(self, r.stdout, SENTENCE, "US0001")
-                else:
-                    self.assertEqual(blocks(r.stdout)[0], [])
-                    self.assertIn(f"Unit: US0001 - US0001: {SENTENCE}", r.stdout)
+                assert_only_fenced(self, r.stdout, SENTENCE, "US0001" if fenced else "project text")
+                self.assertIn(f"Unit: US0001 - US0001: {SENTENCE}",
+                              [ln for _o, b in blocks(r.stdout)[0] for ln in b])
         # a joint brief refuses a unit whose text reads as another's heading, without quoting it
         with tempfile.TemporaryDirectory() as d:
             root = Path(d) / "repo"
@@ -480,7 +491,8 @@ class ExternalTextFenceTests(unittest.TestCase):
                                               f"{heading} {SENTENCE}\n"))
             r = _cli("critic.py", "brief", "--unit", "US0001", "--unit", "US0002", "--seat", "qa",
                      "--root", str(root))
-            self.assertIn(heading[:30], r.stderr)   # control: an unstamped unit is quoted, as before
+            self.assertIn("reads as the heading", r.stderr)
+            self.assertNotIn("US0009", r.stderr + r.stdout)   # nor is an unstamped unit's line
 
     def test_a_delivers_in_every_shape_the_field_reader_reads_is_fenced_in_both_briefs(
             self) -> None:
@@ -507,7 +519,7 @@ class ExternalTextFenceTests(unittest.TestCase):
                 for out in (lane(root, "US0001"), review(root, "US0001")):
                     assert_only_fenced(self, out, SENTENCE, source)
             # positive control: the same shape naming an unstamped request, in a project that
-            # never held a stamp, is not fenced
+            # never held a stamp, is fenced as the project's text and names no source
             with tempfile.TemporaryDirectory() as d:
                 root = Path(d) / "repo"
                 _project(root, US0001=_story("US0001", delivers=field))
@@ -516,7 +528,9 @@ class ExternalTextFenceTests(unittest.TestCase):
                 _write(root, "sdlc-studio/change-requests/CR-01M3CVPV-ask.md",
                        "# CR-01M3CVPV: ask\n\n> **Status:** Proposed\n")
                 for out in (lane(root, "US0001"), review(root, "US0001")):
-                    self.assertEqual(blocks(out)[0], [], name)
+                    assert_only_fenced(self, out, SENTENCE, "project text")
+                    self.assertEqual([o for o, _b in blocks(out)[0]
+                                      if "source: project text" not in o], [], name)
 
     def test_a_seam_names_its_files_only_inside_the_fence(self) -> None:
         stamp = "> **Provenance:** external\n"
@@ -856,12 +870,13 @@ class FileHistoryFenceTests(unittest.TestCase):
             affects = ["src/widget.py", f"docs/{_phrase('PATH')}.md"]
             plain = reconcile.file_history_section(root, "US0002", affects)
             lead = plain.splitlines()[0]
-            self.assertEqual(plain, (
-                f"{lead}\n- US0001 (Done, undated) {_phrase('TITLE')}; changed "
-                f"docs/{_phrase('PATH')}.md, src/widget.py\n  - [new] {_phrase('FINDING')}\n"))
-            self.assertEqual(lead, "History of the files this unit touches (the most recent "
-                                   "delivered units that changed them, and the blocking defects "
-                                   "their reviews found - look first for a repeat):")
+            rows = [f"- US0001 (Done, undated) {_phrase('TITLE')}; changed "
+                    f"docs/{_phrase('PATH')}.md, src/widget.py", f"  - [new] {_phrase('FINDING')}"]
+            self.assertEqual(plain, f"{lead}\n{outside_text.fence(rows)}\n")
+            self.assertTrue(lead.startswith(
+                "History of the files this unit touches (the most recent delivered units that "
+                "changed them, and the blocking defects their reviews found - look first for a "
+                "repeat"), lead)
         with tempfile.TemporaryDirectory() as d:
             root = Path(d) / "repo"
             self._shared(root, STAMP)
@@ -958,10 +973,11 @@ class UnitDiffWorkspaceTests(unittest.TestCase):
             paths = self.PATHS.split(", ")
             want = gitutil.git(["diff", base, "HEAD", "--", *paths], root, text=True).stdout
             self.assertIn(_phrase("TITLE"), want)
-            head = f"--- UNIT DIFF (git diff {base[:12]} HEAD -- {' '.join(paths)}) ---"
+            head = f"--- UNIT DIFF (git diff {base[:12]} HEAD -- {outside_text.AFFECTS}) ---"
+            fenced = outside_text.fence(want.rstrip(chr(10)))
             self.assertEqual(critic._unit_diff_section(root, base[:12], paths, "full", "US0002"),
-                             f"{head}\n{want.rstrip(chr(10))}")
-            self.assertIn(f"\n{want}", review(root, "US0002"))
+                             f"{head}\n{fenced}")
+            self.assertIn(f"\n{fenced}", review(root, "US0002"))
 
 
 #: What a customer wrote, and the ways the project's own people repeat it: whole, shortened to two
@@ -1397,7 +1413,7 @@ class SourceRuleTests(unittest.TestCase):
                 "goal line": lambda: critic.brief_goal_line(root),
                 "blast": lambda: critic.blast_section(root, "US0002"),
                 "reach": lambda: "\n".join(critic.builder_reach_lines(
-                    "bug", "# BG0001: x\n\n## Reach\n\ny\n", [], True)),
+                    "bug", "# BG0001: x\n\n## Reach\n\ny\n", [])),
                 "history": lambda: reconcile.file_history_section(root, "US0002",
                                                                   ["src/totals.py"]),
                 "lane": lambda: sprint.lane_brief_text(lane_brief),
@@ -1426,8 +1442,8 @@ class SourceRuleTests(unittest.TestCase):
                         self.assertNotIn(stray, blocks(text)[1])
 
     def test_a_saved_resume_brief_with_no_fences_is_composed_again(self) -> None:
-        """MUTANT: the saved brief printed as it was written, before the project held outside
-        text. Its agents and known issues are kept, in the block. Control: with none held, it is
+        """MUTANT: a brief an earlier version saved without fences printed as it was written.
+        Its agents and known issues are kept, in the block. Control: one written since is
         printed as saved."""
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
@@ -1435,10 +1451,12 @@ class SourceRuleTests(unittest.TestCase):
             r = _cli("sprint.py", "handoff", "--issue", SENTENCE, "--agent", "US0001=lane-7",
                      "--root", str(root))
             self.assertEqual(r.returncode, 0, r.stderr)
-            saved = _cli("sprint.py", "resume", "--root", str(root)).stdout
-            self.assertIn(SENTENCE, "\n".join(blocks(saved)[1]))
-            _write(root, "sdlc-studio/change-requests/CR0001-ask.md",
-                   f"# CR0001: ask\n\n> **Status:** Proposed\n{STAMP}")
+            kept = root / "sdlc-studio/.local/resume-brief.md"
+            _old(kept)
+            lines = kept.read_text(encoding="utf-8").split("\n")
+            lines[2] = "- Sprint Goal: g"      # the third line as an earlier version wrote it
+            kept.write_text("\n".join(lines), encoding="utf-8")
+            self.assertIn(SENTENCE, "\n".join(blocks("\n".join(lines))[1]))
             again = _cli("sprint.py", "resume", "--root", str(root))
             self.assertIn("composed again", again.stderr)
             for words in (SENTENCE, OWN, "lane-7"):
@@ -1506,7 +1524,7 @@ class SourceRuleTests(unittest.TestCase):
 
     def test_a_brief_saved_before_the_project_held_outside_text_is_cut_again(self) -> None:
         """BG2142. `handoff`, `resume` and the review dispatch name a saved review brief for a
-        reviewer to be handed. MUTANTS: the saved one named as it is; its time moved, by which
+        reviewer to be handed, and one an earlier version saved has no fences. MUTANTS: the saved one named as it is; its time moved, by which
         the resume brief tells this lane's landing from an earlier one's; one already answered,
         or already fenced, cut again."""
         from lib import cost_anatomy, drive, lanes, run_state  # noqa: PLC0415
@@ -1525,10 +1543,10 @@ class SourceRuleTests(unittest.TestCase):
                                                    "started_at": "2023-01-01T00:00:00Z"}]
                     run_state.write(root, state)
                 _cli("sprint.py", "handoff", "--root", str(root))
+                _old(saved)
+                os.utime(saved, (1_700_000_000, 1_700_000_000))
                 before = saved.read_text(encoding="utf-8")
                 self.assertIn(OWN, "\n".join(blocks(before)[1]))
-                _write(root, "sdlc-studio/change-requests/CR0001-ask.md",
-                       f"# CR0001: ask\n\n> **Status:** Proposed\n{STAMP}")
                 answered = Path(re.search(r"^/\S+/verdicts/\S+$", before, re.M)[0])
                 for verdict in ("VERDICT: APPROVE\n", "UNIT: US0001\n"):     # one only begun
                     _write(answered.parent, answered.name, verdict)
@@ -1572,7 +1590,7 @@ class SourceRuleTests(unittest.TestCase):
             for name, seat in zip(names, ("qa", "engineering")):
                 r = _cli("critic.py", "brief", "--unit", "US0001", "--seat", seat, "--root", str(root))
                 _write(root, str(lanes.BRIEFS / name), r.stdout)
-            _write(root, "sdlc-studio/change-requests/CR0001-ask.md", f"# CR0001: ask\n\n{STAMP}")
+                _old(root / lanes.BRIEFS / name)
             self.assertEqual(lanes.refence(root, ["us0001"]), ["us0001"])
             for name in names:
                 assert_only_fenced(self, (root / lanes.BRIEFS / name).read_text(encoding="utf-8"),
@@ -1598,61 +1616,6 @@ class SourceRuleTests(unittest.TestCase):
                 + brief.stderr)
             self.assertEqual(lanes._tier_and_fingerprint(forged), ("full", fp[-1]))
 
-    def test_a_stamp_in_the_history_alone_still_counts(self) -> None:
-        """MUTANTS: only the files on disk are read; the kept answer is not searched on from."""
-        with tempfile.TemporaryDirectory() as d:
-            root = Path(d) / "repo"
-            _project(root, US0002=_story("US0002", words=OWN))
-            _write(root, ".gitignore", "sdlc-studio/.local/\n")
-            _commit(root, "base")
-            # control: a project that never held one, asked twice, the second from the kept answer
-            for _ in range(2):
-                self.assertFalse(outside_text.held(root))
-            self.assertEqual(blocks(review(root, "US0002"))[0], [])
-            _write(root, "sdlc-studio/bugs/BG0009-x.md",
-                   f"# BG0009: {SENTENCE}\n\nThis page quotes `Provenance: external` in prose.\n")
-            _commit(root, "docs: a page about the stamp")
-            self.assertFalse(outside_text.held(root))
-            _write(root, "sdlc-studio/change-requests/CR0001-ask.md",
-                   f"# CR0001: ask\n\n> **Status:** Proposed\n{STAMP}")
-            self.assertTrue(outside_text.held(root))    # on disk, before any commit
-            _commit(root, "docs: take the request in")
-            gitutil.git(["rm", "-q", "sdlc-studio/change-requests/CR0001-ask.md"], root)
-            _commit(root, "docs: drop the request")
-            for _ in range(2):
-                self.assertTrue(outside_text.held(root))
-            assert_only_fenced(self, review(root, "US0002"), OWN, "project text")
-            # the kept answer follows the history: a branch that never held one is not read as it,
-            # in a copy of the project that saw the stamp in the history alone
-            for kept in (outside_text.CACHE_REL, outside_text.SEEN_REL):
-                (root / kept).unlink()
-            self.assertTrue(outside_text.held(root))
-            (root / outside_text.SEEN_REL).unlink()     # another copy never saw this branch
-            first = gitutil.git(["rev-list", "--max-parents=0", "HEAD"], root, text=True)
-            gitutil.git(["checkout", "-q", first.stdout.strip()], root)
-            self.assertFalse(outside_text.held(root))
-
-    def test_a_history_git_cannot_search_is_read_as_holding_outside_text(self) -> None:
-        """BG2154. MUTANTS: a git that cannot say is read as no, so the brief is printed unfenced; a
-        shallow clone, which lacks the start of the history, is read as searched. Controls: a
-        history git can search, whole, and a project with no history at all."""
-        with tempfile.TemporaryDirectory() as d:
-            root = Path(d) / "repo"
-            _project(root, US0002=_story("US0002", words=OWN))
-            self.assertFalse(outside_text.held(root))
-            _commit(root, "base")
-            self.assertFalse(outside_text.held(root))
-            (root / outside_text.CACHE_REL).unlink()
-            with mock.patch.object(outside_text, "_searched", return_value=None):
-                self.assertTrue(outside_text.held(root))
-            self.assertFalse(outside_text.held(root))    # and the guess was not kept
-            self.assertIsNone(outside_text._searched(root, "no-such-commit"))
-            _commit(root, "more")
-            for depth, held in (("1", True), ("9", False)):
-                clone = Path(d) / f"clone{depth}"
-                gitutil.git(["clone", "-q", "--depth", depth, root.as_uri(), str(clone)], root)
-                self.assertEqual(outside_text.held(clone), held, depth)
-
     def test_a_shared_word_of_an_unspaced_script_names_no_source(self) -> None:
         """BG2167. An own unit that shares a word written without spaces, or a whole sentence, with
         an external one is fenced as the project's text, never as the external unit's. Control:
@@ -1677,7 +1640,7 @@ class SourceRuleTests(unittest.TestCase):
                                             "title": SENTENCE, "finding": SENTENCE}]}
         entry = {"title": SENTENCE, "fields": {"persona": "qa", "retro": "RETRO0001"}, "body": ""}
         with tempfile.TemporaryDirectory() as d:
-            for stamp, fenced in ((STAMP, True), ("", False)):
+            for stamp in (STAMP, ""):
                 root = Path(d) / ("held" if stamp else "clean")
                 _project(root, US0001=_story("US0001", stamp=stamp, words=OWN))
                 digest = {"persona": "qa", "path": "p", "live": 1,
@@ -1694,12 +1657,9 @@ class SourceRuleTests(unittest.TestCase):
                              memory.learn_brief(root, "qa", "RETRO0001"),
                              memory.approve_brief(root, "PL-1", "engineering"))
                 for text in texts:
-                    if fenced:
-                        assert_only_fenced(self, text, SENTENCE, "project text")
-                    else:
-                        self.assertIn(SENTENCE, "\n".join(blocks(text)[1]))
+                    assert_only_fenced(self, text, SENTENCE, "project text")
                 for text in texts[1:]:
-                    self.assertEqual(text.count(outside_text.RULE), int(fenced))
+                    self.assertEqual(text.count(outside_text.RULE), 1)
 
 
 class DecoratedStampTests(unittest.TestCase):
@@ -1726,7 +1686,8 @@ class DecoratedStampTests(unittest.TestCase):
                         self.assertEqual([ln for ln in blocks(out)[1] if "LEAK" in ln], [])
                         self.assertIn("source: US0001", out)
                     else:
-                        self.assertEqual(blocks(out)[0], [])
+                        self.assertNotIn("source: US0001", out)
+                        self.assertEqual([ln for ln in blocks(out)[1] if "LEAK" in ln], [])
                 work = Path(d) / "work.txt"
                 work.write_text("US0001\n", encoding="utf-8")
                 plan = _cli("sprint.py", "plan", "--worklist", str(work), "--no-fetch",

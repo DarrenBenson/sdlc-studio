@@ -22,6 +22,7 @@ import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import brief_text  # noqa: E402 - a brief without its fence lines
 import gitutil  # noqa: E402 - confined git for the fixture repo
 import loader  # noqa: E402
 
@@ -77,10 +78,11 @@ def _brief(root: Path, unit: str, *argv: str) -> subprocess.CompletedProcess:
 
 
 def _section(brief: str) -> tuple[str, list[str]]:
-    """The UNIT DIFF heading's parenthesis and the section's lines after it."""
+    """The UNIT DIFF heading's parenthesis and the section's lines after it, without the fence
+    lines around the project text."""
     m = re.search(r"(?m)^--- UNIT DIFF \(([^\n]*)\) ---\n", brief)
     assert m is not None, brief
-    return m.group(1), brief[m.end():brief.index("\n\n", m.end())].split("\n")
+    return m.group(1), brief_text.joined(brief[m.end():brief.index("\n\n", m.end())]).split("\n")
 
 
 def _added(lines: list[str]) -> list[str]:
@@ -122,7 +124,7 @@ class UnitDiffOwnTests(unittest.TestCase):
         self.assertEqual(["one = 1", "refs = 1", "three = 3"], _added(lines), proc.stdout)
         self.assertNotIn("two = 2", proc.stdout)
         self.assertEqual(f"the 3 commits since {base} naming US0001: "
-                         f"git diff <commit>^ <commit> -- src/a.py", heading)
+                         f"git diff <commit>^ <commit> -- {brief_text.AFFECTS}", heading)
         markers = [ln for ln in lines if ln.startswith("commit ")]
         self.assertEqual([f"commit {shas['one'][:12]} feat(US0001): one",
                           f"commit {shas['refs'][:12]} chore: a shared tidy",
@@ -137,7 +139,8 @@ class UnitDiffOwnTests(unittest.TestCase):
         self.assertEqual(expected, lines[:len(expected)])
         self.assertEqual([f"Left out: 1 commit since the base changes these files without "
                           f"naming US0001 in its subject or a Refs: line ({shas['two'][:12]}); "
-                          f"git diff {base} HEAD -- src/a.py shows it with this unit's."],
+                          f"git diff {base} HEAD -- {brief_text.AFFECTS} shows it with this "
+                          f"unit's."],
                          lines[len(expected):])
         # the other unit's brief: its own hunk, none of US0001's
         proc = _brief(root, "US0002")
@@ -148,7 +151,7 @@ class UnitDiffOwnTests(unittest.TestCase):
         self.assertIn(f"Left out: 3 commits since the base change these files without naming "
                       f"US0002 in their subject or a Refs: line ({shas['one'][:12]}, "
                       f"{shas['refs'][:12]}, {shas['three'][:12]}); git diff {base} HEAD -- "
-                      f"src/a.py shows them with this unit's.", proc.stdout)
+                      f"{brief_text.AFFECTS} shows them with this unit's.", proc.stdout)
         self.assertNotIn(shas["records"][:12], proc.stdout)
 
     def test_a_range_of_only_the_units_commits_or_none_keeps_the_whole_diff(self) -> None:
@@ -174,7 +177,7 @@ class UnitDiffOwnTests(unittest.TestCase):
                 proc = _brief(root, unit)
                 self.assertEqual(0, proc.returncode, proc.stderr)
                 heading, lines = _section(proc.stdout)
-                self.assertEqual(f"git diff {base} HEAD -- src/a.py", heading)
+                self.assertEqual(f"git diff {base} HEAD -- {brief_text.AFFECTS}", heading)
                 self.assertEqual(whole, lines)
                 self.assertEqual(added, _added(lines))
                 self.assertNotIn("Left out:", proc.stdout)
@@ -189,15 +192,15 @@ class UnitDiffOwnTests(unittest.TestCase):
                 unittest.mock.patch.dict(os.environ, gitutil.git_env(), clear=True):
             text = critic.brief(root, "US0001", "qa", "light")
         _heading, lines = _section(text)
-        self.assertEqual(14, len(lines), lines)
+        self.assertEqual(15, len(lines), lines)
         three = shas["three"][:12]
         refs = shas["refs"][:12]
-        self.assertRegex(lines[12], r"^Diff cut at the 12-line cap for the light tier "
+        self.assertRegex(lines[13], r"^Diff cut at the 12-line cap for the light tier "
                                     r"\(review\.brief_diff_lines\)\. Not shown: ")
         self.assertIn(f"(git diff {three}^ {three} -- src/a.py)", lines[12])
         self.assertIn(f"(git diff {refs}^ {refs} -- src/a.py)", lines[12])
         self.assertNotIn("two = 2", text)
-        self.assertTrue(lines[13].startswith("Left out: 1 commit"), lines[13])
+        self.assertTrue(lines[14].startswith("Left out: 1 commit"), lines[14])
 
     def test_commits_git_cannot_list_are_said(self) -> None:
         """The unit's commits unreadable: the section says git could not take the diff, never
@@ -210,8 +213,8 @@ class UnitDiffOwnTests(unittest.TestCase):
                 unittest.mock.patch.dict(os.environ, gitutil.git_env(), clear=True):
             text = critic.brief(root, "US0001", "qa", "light")
         _heading, lines = _section(text)
-        self.assertEqual(["(git could not take this diff: git could not list base..HEAD: "
-                          "['fatal: x'])"], lines)
+        self.assertEqual(["(git could not take this diff: its error is in the fenced block)",
+                          "git could not list base..HEAD: ['fatal: x']"], lines)
 
 
 if __name__ == "__main__":

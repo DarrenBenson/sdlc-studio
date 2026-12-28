@@ -31,7 +31,7 @@ SCRIPTS = loader.SCRIPTS_DIR
 critic = loader.load_script("critic")
 sys.path.insert(0, str(SCRIPTS))
 import reconcile  # noqa: E402
-from lib import sdlc_md  # noqa: E402
+from lib import outside_text, sdlc_md  # noqa: E402
 
 SEAT = ("<!-- role: {seat} -->\n# Sam - {seat} amigo\n\ncharter\n\n## Lens\n\nx\n\n"
         "## Pushes Back When\n\nx\n\n## Shadow\n\nx\n")
@@ -204,25 +204,35 @@ def _single_oracle(root: Path, uid: str, tier: str, base: str) -> str:
              "its ACs say and nothing else; run the unit's criteria once, through `verify_ac.py`.")
     history = (f"--- FILE HISTORY ---\n{reconcile.file_history_section(root, uid, affects)}\n"
                if full else "")
-    scope = (f"{', '.join(affects)}\nDiff against the base commit of RUN-A: git diff {base} -- "
-             f"{' '.join(affects)}\nSee the criteria fail without the change: "
+    named = "<the declared Affects, as the fenced block gives them shell-quoted>"
+    scope = (f"(the declared Affects are in the fenced block with the acceptance criteria)\n"
+             f"Diff against the base commit of RUN-A: git diff {base} -- {named}\n"
+             f"See the criteria fail without the change: "
              f"{sdlc_md.script_command('verify_ac.py')} revert-check --unit {uid} --base {base}")
     if undeclared := critic._undeclared_block(root, uid, uid, base, affects):
         scope += f"\n\n{undeclared}"
+    shared = critic._shared_selector_block(path)
+    block = outside_text.fence(
+        [f"Unit under review: {uid} - {title}", f"Artefact: {path}",
+         f"Declared Affects: {', '.join(affects)}",
+         f"Affects, shell-quoted: {shlex.join(affects)}", "", "Acceptance criteria:",
+         critic._brief_criteria(text), *([shared.rstrip("\n")] if shared else [])])
     verify = critic._verify_section(uid)
     diff = critic._unit_diff_section(root, base, affects, tier, uid)
     inventory = f"{critic._CLAIM_INVENTORY_BLOCK}\n\n" if full else ""
-    return (f"{critic.sprint_goal_line(root)}\n"
+    return (f"{critic.brief_goal_line(root)}\n"
             f"You are the qa review seat. Read and adopt the charter at\n"
             f"{root / 'sdlc-studio/personas/seats/qa.md'} (the review render). You did NOT "
             f"author this diff; your job is\nindependent judgement of it against the ACs below - "
             f"they are law, your stance never\noverrides them.\n\n"
             f"Repo root: {root.resolve()}\n\n"
-            f"Unit under review: {uid} - {title}\nArtefact: {path}\n\n"
+            f"Unit under review: {uid}. Its title, artefact path, Affects and criteria are in "
+            f"the fenced block under the acceptance criteria heading, which is "
+            f"{sdlc_md.EXTERNAL_FENCE_NOTE}.\n\n"
             f"Diff scope (the unit's declared Affects - inspect with git diff/status on these "
             f"paths):\n{scope}\n\n{critic.blast_section(root, uid)}\n\n"
-            f"Acceptance criteria (canonical - judge against THESE, not a paraphrase):\n"
-            f"{critic._brief_criteria(text)}\n{critic._shared_selector_block(path)}\n"
+            f"Acceptance criteria (canonical - judge against THESE, not a paraphrase), in the "
+            f"fenced block:\n{block}\n"
             f"{critic.gap_route_block('story')}{history}Review depth: {depth}\n"
             f"Tool-call budget: {critic.TIER_TOOL_BUDGET[tier]} tool calls at the {tier} tier; "
             f"spend them judging the\nchange, not finding it.\n\n{verify}\n\n{diff}\n\n"
@@ -321,8 +331,8 @@ class BriefSeveralUnitsTests(unittest.TestCase):
     def test_external_text_stays_in_its_own_units_fence(self) -> None:
         """AC1. Mutants: the fence built once for the brief, so another unit's text sits in it
         or outside any; the outside unit's words printed in the plain unit's section. The plain
-        unit's own text is fenced too, as the project's. Control: with no outside unit in the
-        project, it is not."""
+        unit's own text is fenced too, as the project's, and so it is in a project with no
+        outside unit."""
         root = self.tmp / "p"
         _project(root, external=True)
         out = _ok(self, _brief(root, "US0001", "US0003")).stdout
@@ -340,8 +350,10 @@ class BriefSeveralUnitsTests(unittest.TestCase):
         clean = self.tmp / "clean"
         _project(clean)
         plain = _sections(_ok(self, _brief(clean, "US0001", "US0002")).stdout)["US0001"]
-        self.assertEqual([], blocks(plain)[0])
-        self.assertIn("ALPHA works", plain)
+        found, outside = blocks(plain)
+        self.assertTrue(any("ALPHA works" in ln for _o, b in found for ln in b))
+        self.assertEqual([], [ln for ln in outside if "ALPHA works" in ln])
+        self.assertEqual([], [o for o, _b in found if "source: project text" not in o])
 
     def test_each_unit_has_its_own_verdict_path_and_records(self) -> None:
         """AC2. Mutants: one verdict file for both units; a record command that names the first

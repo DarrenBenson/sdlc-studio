@@ -1,0 +1,268 @@
+{
+  "unit": "US1486",
+  "digest": "62ae483a94eebd51 at 675dda07c78a",
+  "report": "sdlc-studio/.local/lane/US1486-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "refine apply prints no budget",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "            print(f\"    - {q}\")\n    print(story_budget.render(result[\"test_budget\"]))",
+      "new": "            print(f\"    - {q}\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::RefineBudgetTests::test_refine_prints_each_storys_budget",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refine add prints no budget",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "        print(f\"  {result['request']} now decomposed into {', '.join(result['all_epics'])}\")\n    print(story_budget.render(result[\"test_budget\"]))",
+      "new": "        print(f\"  {result['request']} now decomposed into {', '.join(result['all_epics'])}\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::RefineBudgetTests::test_refine_prints_each_storys_budget",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "only the minted stories are budgeted",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "        if sdlc_md.norm_id(uid) not in wanted:\n",
+      "new": "        if sdlc_md.norm_id(uid) not in wanted:\n            continue\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::RefineBudgetTests::test_refine_prints_each_storys_budget",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a unit with no Verify line reads as budgeted zero",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "budgeted = any(lines for _, lines in unit[\"criteria\"])",
+      "new": "budgeted = True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::RefineBudgetTests::test_refine_prints_each_storys_budget",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the total drops the prices",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "                _add_price(total[\"cost\"], found[\"basis\"], found[\"seconds\"])",
+      "new": "                pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::PlanBudgetTests::test_the_plan_prints_each_units_budget_and_a_total",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "manual lines are priced",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "runs = [line for line in lines if not verify_ac._is_manual(line)]",
+      "new": "runs = lines",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::PlanBudgetTests::test_the_plan_prints_each_units_budget_and_a_total",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "estimate is marked recorded",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "seconds, basis = self.medians.get(tier_of(line)), \"estimate\"",
+      "new": "seconds = self.medians.get(tier_of(line))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::PredictedCostTests::test_each_price_names_its_basis",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "median of every tier together",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "seconds, basis = self.medians.get(tier_of(line)), \"estimate\"",
+      "new": "seconds, basis = statistics.median([v for v in self.medians.values()]) if self.medians else None, \"estimate\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::PredictedCostTests::test_each_price_names_its_basis",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "mean rather than median",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "self.medians = {tier: statistics.median(times)",
+      "new": "self.medians = {tier: statistics.mean(times)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::PredictedCostTests::test_each_price_names_its_basis",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no price reads as zero",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "return \"unpriced\", None       # a part of a price is no price",
+      "new": "return \"estimate\", 0.0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::PredictedCostTests::test_each_price_names_its_basis",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "playwright is not end-to-end",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "        return \"end-to-end\"\n    tiers",
+      "new": "        return \"unit\"\n    tiers",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::TierTests::test_each_runner_has_its_tier",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unplaced path is guessed unit",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "        return \"unit\"\n    return None",
+      "new": "        return \"unit\"\n    return \"unit\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::TierTests::test_each_runner_has_its_tier",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "http is other",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "        return \"integration\"\n    run = read_line",
+      "new": "        return \"other\"\n    run = read_line",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::TierTests::test_each_runner_has_its_tier",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "mixed tiers take one of them",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "found = tiers.pop() if len(tiers) == 1 else None",
+      "new": "found = tiers.pop() if tiers else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::TierTests::test_each_runner_has_its_tier",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a bare vitest name is read as a path",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "if runner in (\"vitest\", \"jest\") and args and not named:",
+      "new": "if runner in (\"vitest\", \"jest\") and args and not named and False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::TierTests::test_each_runner_has_its_tier",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the report drops the times",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "**({\"run_ms\": s.run_ms} if s.run_ms else {}),",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::RecordedTimeTests::test_a_passing_and_a_red_run_keep_their_times_and_are_priced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a timeout or an unrun line is timed",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "return (exit_code in (0, 1) and",
+      "new": "return (True and",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::RecordedTimeTests::test_a_passing_and_a_red_run_keep_their_times_and_are_priced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a vacuous run is timed",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "and not vacuous and not partly_skipped)",
+      "new": "and not partly_skipped)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::RecordedTimeTests::test_a_batched_pytest_pass_keeps_its_nodes_time_and_a_skip_keeps_none",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a batched pass keeps no node time",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "if not (result.ok and isinstance(batch, PytestBatch)):",
+      "new": "if True:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::RecordedTimeTests::test_a_batched_pytest_pass_keeps_its_nodes_time_and_a_skip_keeps_none",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a quick real run is timed as nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "return max(1, result.duration_ms)     # it did run, however quickly",
+      "new": "return result.duration_ms",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::RecordedTimeTests::test_a_batched_answer_with_no_time_of_its_own_keeps_none",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the map is never read",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "self._keep(stem, ac, line, millis)",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::RecordedTimeTests::test_a_passing_and_a_red_run_keep_their_times_and_are_priced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an older red time beats the newer",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "            times = entry.get(\"run_ms\")",
+      "new": "            times = {} if failures else entry.get(\"run_ms\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::RecordedTimeTests::test_a_report_without_times_reads_as_before",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an older report loses its red time",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "self._keep(stem, row.get(\"ac\"), row.get(\"verifier\"), row.get(\"duration_ms\"))",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::RecordedTimeTests::test_a_report_without_times_reads_as_before",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a partly skipped run may price",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "and not vacuous and not partly_skipped)",
+      "new": "and not vacuous)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::RecordedTimeTests::test_a_run_that_skipped_some_of_its_tests_prices_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "run_ms ignores partly skipped",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "if not may_price(result.exit_code, result.kind, result.vacuous, result.partly_skipped):",
+      "new": "if not may_price(result.exit_code, result.kind, result.vacuous, False):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::RecordedTimeTests::test_a_run_that_skipped_some_of_its_tests_prices_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the failure row ignores partly skipped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "row.get(\"partly_skipped\")):",
+      "new": "False):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::RecordedTimeTests::test_a_run_that_skipped_some_of_its_tests_prices_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a recorded-not-verified row prices",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "\"blocked\", \"invalid\", \"recorded-not-verified\")",
+      "new": "\"blocked\", \"invalid\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::RecordedTimeTests::test_a_row_holding_another_lines_time_prices_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a huge figure is converted",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "return float(value) if 0 <= value <= _LONGEST else None",
+      "new": "return float(value) if 0 <= value else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::PredictedCostTests::test_a_figure_too_large_costs_only_its_own_entry",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a very long integer is parsed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "parse_int=lambda s: int(s) if len(s) < 20 else math.inf",
+      "new": "parse_int=int",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::PredictedCostTests::test_a_figure_too_large_costs_only_its_own_entry",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

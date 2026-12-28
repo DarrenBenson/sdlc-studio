@@ -1,0 +1,79 @@
+{
+  "unit": "US1491",
+  "digest": "6392e9a0fb6d6f41 at 675dda07c78a",
+  "report": "sdlc-studio/.local/lane/US1491-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "no saved brief is cut again",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "if (not seat or fenced_brief(root_top, unit, text)",
+      "new": "if (True or fenced_brief(root_top, unit, text)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::NothingKeptTests::test_an_unfenced_saved_brief_is_never_handed_out",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every saved brief reads as fenced",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "return bool((noted or {}).get(\"fenced\"))",
+      "new": "return True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::NothingKeptTests::test_an_unfenced_saved_brief_is_never_handed_out",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "briefs looked for by the spelling given",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "if sdlc_md.norm_id(m[1]) == sdlc_md.norm_id(unit)]",
+      "new": "if m[1] == unit]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::NothingKeptTests::test_an_unfenced_saved_brief_is_never_handed_out",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the uncut brief is left in place",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        path.unlink(missing_ok=True)\n    (root_top / BRIEFS)",
+      "new": "        pass\n    (root_top / BRIEFS)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::NothingKeptTests::test_an_unfenced_saved_brief_is_never_handed_out",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a history search put back",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "    lines = plain(text if isinstance(text, str) else",
+      "new": "    __import__(\"subprocess\").run([\"git\", \"log\", \"-Gexternal\"], capture_output=True)\n    lines = plain(text if isinstance(text, str) else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::NothingKeptTests::test_no_history_is_searched_and_nothing_is_kept",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a kept answer named again",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "_now: Composing | None = None",
+      "new": "_now: Composing | None = None\n_KEPT = \"outside-text.json\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::NothingKeptTests::test_no_history_is_searched_and_nothing_is_kept",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a resume brief reads as fenced",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/resume_brief.py",
+      "old": "return text.split(\"\\n\")[2:3] == [FENCED_GOAL_LINE]",
+      "new": "return True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_saved_resume_brief_with_no_fences_is_composed_again",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a fenced prompt is cut again",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "if not text or _written(_verdict_file(text)) or lanes.fenced_brief(\n            root, unit, brief if later else text):",
+      "new": "if not text or _written(_verdict_file(text)):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::LastReviewGapTests::test_a_prompt_is_cut_again_and_an_older_answer_is_searched_past",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

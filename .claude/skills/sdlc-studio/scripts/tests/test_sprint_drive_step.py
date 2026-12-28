@@ -190,7 +190,7 @@ class SprintDriveStepTests(_StepFixture):
         # the next prompt is the next unit's builder's, never B's, which is built already
         prompt = Path(self.last(out))
         self.assertTrue(prompt.is_file(), out)
-        self.assertIn(f"Unit: {C} ", prompt.read_text(encoding="utf-8"))
+        self.assertIn(f"Unit: {C}\n", prompt.read_text(encoding="utf-8"))
         self.assertFalse((self.root / drive.PROMPTS / f"{B}-build.txt").exists())
         # with every other unit of the wave Done, the wave has ended and the next wave waits
         story = self.root / "sdlc-studio" / "stories" / f"{C}-drive.md"
@@ -301,11 +301,13 @@ class SprintDriveStepTests(_StepFixture):
         prompt = Path(self.last(out))
         self.assertTrue(prompt.is_file(), out)
         text = prompt.read_text(encoding="utf-8")
-        self.assertIn(f"Unit: {A} ", text)
+        self.assertIn(f"Unit: {A}\n", text)
         # the repair brief, carrying the REJECT's blocking finding verbatim
         self.assertIn(f"--- REPAIR: what this repair of {A} answers, quoted verbatim ---", text)
-        self.assertRegex(text, rf"\nBLOCKING \(every finding[^\n]*\n\[new\] {FINDING}\n")
-        self.assertIn("by qa-seat-US0101-ra (qa)", text)
+        self.assertRegex(text, rf"\nBLOCKING \(every finding[^\n]*\n```external-text [^\n]*\n"
+                               rf"\[new\] {FINDING}\n")
+        # the record's file, which the block names, holds who rejected and when
+        self.assertRegex(text, r"(?m)^```external-text [^\n]*\nSource: \S*US0101\S*\n")
         self.assertFalse((self.root / drive.PROMPTS / f"{B}-build.txt").exists())
 
     def test_a_re_review_past_the_cache_lifetime_goes_to_a_fresh_reviewer(self) -> None:

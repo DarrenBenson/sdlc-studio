@@ -31,7 +31,7 @@ from test_lane_accept import (APPROVE, AcceptFixture, BUG, SCRIPTS, _status,  # 
 
 critic = loader.load_script("critic")
 sprint = loader.load_script("sprint")
-from lib import lanes, run_state  # noqa: E402
+from lib import lanes, run_state, sdlc_md  # noqa: E402
 
 REACHED, UNREACHED = "BG0201", "BG0202"
 PATHS = ("src/app.py::load - the file loader", "src/cli.py::main - the `load` command",
@@ -86,7 +86,7 @@ class BuilderBriefReachTests(_BriefFixture, unittest.TestCase):
         reached = _run(sprint.main, ["lane", "brief", "--units", REACHED,
                                      "--root", str(self.root)])
         for path in PATHS:
-            self.assertIn(f"  - {path}\n", reached, f"the brief omits the listed path {path}")
+            self.assertIn(f"\n- {path}\n", reached, f"the brief omits the listed path {path}")
         self.assertIn("quoted verbatim from the bug", reached)
         self.assertIn("The fix and its tests must cover every path listed above", reached)
         self.assertNotIn("names no reach", reached)
@@ -143,8 +143,9 @@ class BlastRadiusBriefTests(_BriefFixture, unittest.TestCase):
         for name, text in self._briefs().items():
             with self.subTest(case="no map", brief=name):
                 head = text.index("Blast radius\n")
-                line = text[head:].split("\n")[1]
-                self.assertIn("repo_map.py build", line)
+                under = text[head:].split("\n")
+                self.assertTrue(under[1].startswith("```external-text "), under[1])
+                self.assertIn("repo_map.py build", under[2])
         repo_map = loader.load_script("repo_map")
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(0, repo_map.main(["build", "--root", str(self.root)]))
@@ -152,7 +153,8 @@ class BlastRadiusBriefTests(_BriefFixture, unittest.TestCase):
         briefs = self._briefs()
         for name, text in briefs.items():
             with self.subTest(case="map", brief=name):
-                self.assertIn(f"Blast radius\n{note}", text)
+                fenced = "\n".join(sdlc_md.fence_external(note.split("\n"), [], of_project=True))
+                self.assertIn(f"Blast radius\n{fenced}", text)
                 self.assertNotIn("repo_map.py build", text.split("Blast radius\n", 1)[1]
                                  .split("\n\n", 1)[0])
         lane, review = briefs["lane"], briefs["review"]

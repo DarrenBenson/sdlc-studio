@@ -1,0 +1,7 @@
+UNIT: US1491
+BRIEF: f1fc4986b468-daccebd7
+VERDICT: APPROVE
+ISSUES: [gap] when a saved brief cannot be cut again, `lane review` removes it and prints only that the brief is not written and that `lane land` writes it, with nothing on stderr: the removal and its reason are only in the `US0001-qa.none` file, which `lane accept` quotes later, the base does the same in a stamped project (.claude/skills/sdlc-studio/scripts/sprint.py:12464); [gap] the drive case of the unfenced brief test drops what `_landed_brief` returns and saves only a `-seat.txt` file, so `qa_brief` reading by the batch's own spelling survives four test modules (.claude/skills/sdlc-studio/scripts/tests/test_outside_text.py:257)
+BLOCKING: none
+RULINGS: BG2224's steps leave the worktree's brief unfenced at the base and fenced here, and `held` is gone. BG2227's steps, with briefs cut by the base's own code and the batch spelling the id three ways, end with the brief cut again, or removed when the cut fails. The twelve retired criteria each ran only tests of the history search or its kept answers. No Verify selector of a bug or story newly points at a missing test
+REPRODUCTION: /tmp/sdlc-review-d112a1011b/US1491/qa/gone.py

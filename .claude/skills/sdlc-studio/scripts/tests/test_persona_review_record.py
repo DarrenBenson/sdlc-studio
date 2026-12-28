@@ -112,7 +112,9 @@ class PersonaReviewRecordTests(unittest.TestCase):
         self.assertEqual(rc, 0, err)
         self.assertIn(PRODUCT, out)              # the card the reviewing seat adopts
         self.assertIn("best-practices/persona.md", out)  # the standard
-        self.assertIn(f"Card under review: {QA}", out)
+        self.assertIn("Card under review: CARD", out)
+        # the card's path is project text, so it is named inside the fenced block
+        self.assertRegex(out, rf"(?m)^```external-text source: [^\n]*\nCARD: {re.escape(QA)}$")
         # The card's mechanical floor, each finding with its severity: one rule that blocks and
         # one that is reported, as the fixture's qa card breaks them.
         self.assertRegex(out, r"(?m)^\s*blocks\s+seat-demographic-fluff\b")
@@ -121,7 +123,7 @@ class PersonaReviewRecordTests(unittest.TestCase):
         self.assertEqual(len(found), 2, found)
         for f in found:
             self.assertRegex(out, rf"(?m)^\s*{f['severity']}\s+{re.escape(f['rule'])}\b")
-        self.assertIn(f"persona_review.py record --card {QA} --outcome", out)
+        self.assertIn("persona_review.py record --card CARD --outcome", out)
         self.assertIn('--reviewer "Lena Marsh (product)"', out)
         # The card's own seat is refused, and no brief is printed.
         rc, out, err = _run(persona_review, ["brief", "--root", str(self.root),

@@ -2132,16 +2132,17 @@ class ScopedUnscopedEquivalenceTests(unittest.TestCase):
 
     @staticmethod
     def _timeless(entry: dict) -> dict:
-        """The entry with its two WALL-CLOCK fields dropped and everything else kept.
+        """The entry with its WALL-CLOCK figures dropped and everything else kept.
 
-        `verified_at` is when the run happened and `duration_ms` is how long a verifier
-        took; neither is part of the verdict, and both differ between two runs of identical
+        `verified_at` is when the run happened, and `duration_ms` and the values of `run_ms`
+        are how long a verifier took; none is part of the verdict, and both differ between two runs of identical
         work. Every judgement field - the counts, the passed list, the failure records with
         their exit codes and stderr, the flips, the fingerprint - is compared.
         """
         out = {k: v for k, v in entry.items() if k != "verified_at"}
         out["failures"] = [{k: v for k, v in f.items() if k != "duration_ms"}
                            for f in out.get("failures", [])]
+        out["run_ms"] = {ac: sorted(lines) for ac, lines in out.get("run_ms", {}).items()}
         return out
 
     def test_shared_story_entries_and_exit_are_identical_under_both_scopes(self) -> None:

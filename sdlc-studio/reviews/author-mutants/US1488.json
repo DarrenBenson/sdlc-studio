@@ -1,0 +1,52 @@
+{
+  "unit": "US1488",
+  "digest": "ac9a12cadbcfd75e at 675dda07c78a",
+  "report": "sdlc-studio/.local/lane/US1488-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "fence() prints its text bare",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "block = sdlc_md.fence_external(lines, sources or [], of_project=not sources)",
+      "new": "block = lines",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::EveryProjectTests::test_a_project_with_no_stamp_is_briefed_in_fences",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unmarked line leaves unfenced",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "if rest.strip(\" \\t,;\"):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::EveryProjectTests::test_a_project_with_no_stamp_is_briefed_in_fences",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a fence names no source",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "sources or [], of_project=not sources)",
+      "new": "[], of_project=True)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::EveryProjectTests::test_the_stamp_still_names_its_source_and_gates_its_shell_lines",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the dispatch authors outside the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "outside_text.fence(authors)]",
+      "new": "trusted(authors, \"text\")]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::EveryProjectTests::test_a_project_with_no_stamp_is_briefed_in_fences",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the unit diff outside the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "body = outside_text.fence(body, sources)",
+      "new": "body = trusted(body, \"text\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::EveryProjectTests::test_a_project_with_no_stamp_is_briefed_in_fences",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

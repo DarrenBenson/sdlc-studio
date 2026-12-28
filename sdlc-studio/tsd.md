@@ -856,6 +856,7 @@ What 6.8 adds, each with the module that holds it:
     loader.py               # the one authority for importing a script under test
     gitutil.py              # hermetic git, with a fixed identity, for the tests that run git
     quiet.py                # captures the diagnostics a tool writes in a test not about them
+    brief_text.py           # a brief less its fence lines, for a test about what a brief says
     workspace.py            # whether a test runs inside this artefact-bearing dev repo
     boundary.py             # boundary_only for unittest, keyed on SDLC_STUDIO_BOUNDARY_SUITE
     retired_surface.py      # the retired v5 surface the shipped-doc tests scan for
@@ -955,6 +956,7 @@ one is set (see Pipeline Stages), whose `full-suite` lane runs both suites once,
 | 2026-12-22 | BG2156 | The differential tests' oracle is `markdown-it-py` first and `node` second. The section gains the release verify modes, the lone retry, CI reuse, the small-change close gate and the outside-text fence, and the tools table the plugin manifest and PRD Changelog row checkers (TSD-1) |
 | 2026-12-22 | BG2162 | The CI reuse row says it never applies under `--full` |
 | 2026-12-23 | US1485 | The release cut: the header's Version moves to 6.8.0 and its Coverage baseline to v6.8.0, with the 6.9 work on `main` beside it |
+| 2026-12-28 | US1488, US1491 | Test Organisation names the shared helper `brief_text.py` |
 
 ---
 

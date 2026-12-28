@@ -1,0 +1,6 @@
+UNIT: US1488
+BRIEF: f1fc4986b468-9c92f85c
+VERDICT: APPROVE
+ISSUES: [gap] no test holds the fence round a stopped step's output in drive's decision record: with the block replaced by the bare lines, eight drive and fence test modules stay green, and the record now takes that shape in every project (.claude/skills/sdlc-studio/scripts/lib/drive.py:206); [gap] the help page says each drive stop prints the command that resumes, but after a warned accept or a refused paperwork commit the record now gives prose, with the paths left to the operator, where an unstamped project got a runnable `git add` and `git commit` line (.claude/skills/sdlc-studio/help/sprint.md:1093)
+BLOCKING: none
+RULINGS: Own sweep with a distinct word in each title, criterion, file name, commit subject, decision, lesson, goal, finding, persona card and reviewer name of an unstamped project: 93 outputs, none with a planted word outside a fence or the JSON `project_text` key. Eight brief commands compared with the base in a stamped project: the same text, so the prose paperwork step, the unnamed reviewer and the unnamed panel persona were already so there. Each lost name is one command or one block away (`critic.py show --unit` names the reviewer, the persona's brief gives PERSONA and SIGNED)

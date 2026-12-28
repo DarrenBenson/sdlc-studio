@@ -23,10 +23,10 @@ from datetime import date
 from pathlib import Path
 
 try:
-    from lib import risk_class, sdlc_md
+    from lib import risk_class, sdlc_md, story_budget
 except ImportError:  # invoked from inside scripts/
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from lib import risk_class, sdlc_md
+    from lib import risk_class, sdlc_md, story_budget
 
 import artifact
 import changelog
@@ -1381,6 +1381,11 @@ def _print_unrefined(result: dict) -> None:
           + (" - reconcile does not derive it terminal while any is left" if left else ""))
 
 
+def _add_test_budget(root, result: dict) -> None:
+    """The stories' tests by tier and predicted check cost, kept on the result. Advice only."""
+    result["test_budget"] = story_budget.for_refine(root, result)
+
+
 def cmd_apply(args: argparse.Namespace) -> int:
     try:
         stories, epic_title, into_epic = breakdown_inputs(args)
@@ -1392,6 +1397,7 @@ def cmd_apply(args: argparse.Namespace) -> int:
     except (ValueError, FileNotFoundError, persona_resolve.RenderError) as exc:
         print(f"refine refused: {exc}", file=sys.stderr)
         return 2
+    _add_test_budget(args.root, result)
     if args.format == "json":
         print(json.dumps(result, indent=2))
         return 0
@@ -1428,6 +1434,7 @@ def cmd_apply(args: argparse.Namespace) -> int:
               f"({lead_note}{panel}) - settle before building:")
         for q in result["open_questions"]:
             print(f"    - {q}")
+    print(story_budget.render(result["test_budget"]))
     return 0
 
 
@@ -1439,6 +1446,7 @@ def cmd_add(args: argparse.Namespace) -> int:
     except (ValueError, FileNotFoundError) as exc:
         print(f"refine add refused: {exc}", file=sys.stderr)
         return 2
+    _add_test_budget(args.root, result)
     if args.format == "json":
         print(json.dumps(result, indent=2))
         return 0
@@ -1453,6 +1461,7 @@ def cmd_add(args: argparse.Namespace) -> int:
     _print_unrefined(result)
     if not result["dry_run"]:
         print(f"  {result['request']} now decomposed into {', '.join(result['all_epics'])}")
+    print(story_budget.render(result["test_budget"]))
     return 0
 
 

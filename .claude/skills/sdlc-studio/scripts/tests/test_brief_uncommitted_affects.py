@@ -77,9 +77,15 @@ def _warning(stderr: str) -> str:
 
 
 def _named(stderr: str) -> list[str]:
-    """The paths the warning names, in its order, or none when there is no warning."""
+    """The paths the warning gives, in the fence under its line and in its order, or none when
+    there is no warning."""
     line = _warning(stderr)
-    return line.split(f"{UNSEEN}: ", 1)[1].split(". A reviewer's", 1)[0].split(", ") if line else []
+    if not line:
+        return []
+    lines = stderr.splitlines()
+    at = lines.index(line) + 1
+    assert lines[at].startswith("```external-text "), stderr
+    return lines[at + 1:lines.index("```", at + 1)]
 
 
 def _notes(root: Path) -> list[dict]:
@@ -111,15 +117,16 @@ class UncommittedAffectsTests(unittest.TestCase):
         line = _warning(proc.stderr)
         self.assertTrue(line, f"no warning on stderr:\n{proc.stderr}")
         for rel in ("src/a.py", "src/new.py", "src/pkg/m.py"):
-            self.assertIn(rel, line)
+            self.assertIn(rel, _named(proc.stderr))
+            self.assertNotIn(rel, line, "a path stands outside the fence")
         self.assertIn("uncommitted", line)
-        self.assertNotIn("src/c.py", line, "an undeclared file is not the unit's")
+        self.assertNotIn("src/c.py", proc.stderr, "an undeclared file is not the unit's")
         self.assertNotIn(UNSEEN, proc.stdout, "the warning reached the brief itself")
         prior = root / "prior.txt"
         prior.write_text(PRIOR, encoding="utf-8")
         again = _brief(root, "--rejoinder", str(prior))
         self.assertEqual(0, again.returncode, again.stderr)
-        self.assertIn("src/a.py", _warning(again.stderr), "the re-review brief said nothing")
+        self.assertIn("src/a.py", _named(again.stderr), "the re-review brief said nothing")
 
     def test_brief_warns_on_uncommitted_affects_staged_deleted_or_renamed(self) -> None:
         """AC1's other states, each named by its own path: a staged edit, a staged deletion, a
@@ -220,7 +227,8 @@ class UncommittedAffectsTests(unittest.TestCase):
             rc = critic.main(["brief", "--unit", "US0001", "--seat", "qa", "--tier", "light",
                               "--root", str(root)])
         self.assertEqual(0, rc, err.getvalue())
-        self.assertIn("could not read git status (fatal: index file corrupt)", err.getvalue())
+        self.assertIn("could not read git status (its error names paths)", err.getvalue())
+        self.assertNotIn("index file corrupt", out.getvalue() + err.getvalue())
         self.assertIn("cannot say whether US0001's Affects hold uncommitted", err.getvalue())
 
     def test_brief_records_its_commit(self) -> None:

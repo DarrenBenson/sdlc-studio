@@ -27,6 +27,8 @@ from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SCRIPTS))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import brief_text  # noqa: E402
 import critic  # noqa: E402
 import reconcile  # noqa: E402
 
@@ -77,7 +79,7 @@ def _brief(root: Path, unit: str) -> str:
 
 def _section(brief: str) -> list[str]:
     """The history section's lines: the heading line and everything up to the next blank line."""
-    lines = brief.splitlines()
+    lines = brief_text.joined(brief).splitlines()  # the rows are fenced as data
     starts = [i for i, ln in enumerate(lines) if ln.startswith(HEADING)]
     if len(starts) != 1:
         raise AssertionError(f"expected one history section, found {len(starts)}")

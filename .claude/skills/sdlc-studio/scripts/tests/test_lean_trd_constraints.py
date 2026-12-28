@@ -101,8 +101,9 @@ class TrdConstraintsTests(unittest.TestCase):
         self._unit("US0001", "src/app/main.py")
         # The same unit where a row DOES match: the only difference must be the TRD block.
         self._write_trd(_trd(rows=(("`src/`", "Owns the domain."),)))
+        said = f"{HEADING} in the fenced block."    # the rows are project text
         matched = [ln for ln in self._brief("US0001").splitlines()
-                   if ln not in (HEADING, "  `src/`: Owns the domain.")]
+                   if ln not in (said, "  `src/`: Owns the domain.")]
         cases = {"no matching component": _trd(), "no Constraints column": _trd(False),
                  "no TRD": None,
                  "empty constraint cell": _trd(rows=(("`src/`", "-"),))}
@@ -111,7 +112,7 @@ class TrdConstraintsTests(unittest.TestCase):
                 self._write_trd(text)
                 lines = self._brief("US0001").splitlines()
                 self.assertEqual(1, lines.count(NONE_LINE), lines)
-                self.assertNotIn(HEADING, lines)
+                self.assertNotIn(said, lines)
                 self.assertEqual(matched, [ln for ln in lines if ln != NONE_LINE])
 
     def test_the_template_carries_the_constraints_column(self) -> None:

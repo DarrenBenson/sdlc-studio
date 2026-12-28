@@ -157,6 +157,22 @@ class DriveStepReviewerTests(stepped._StepFixture):  # noqa: SLF001
         self.assertEqual("Done", self.status_at(A))
 
 
+def paperwork_by_hand(case, step: str, unit: str, others: tuple[str, ...]) -> None:
+    """The paperwork commit as the operator makes it from the printed step: what `git status`
+    lists under `sdlc-studio/`, less the other units', with the message the step gives."""
+    case.assertTrue(step.startswith(f"commit {unit}'s paperwork by hand: "), step)
+    message = re.search(r'`git commit -m "([^"]+)" --`', step).group(1)
+
+    def run(*argv: str) -> str:
+        return subprocess.run(["git", *argv], cwd=case.root, env=case.env, check=True,
+                              capture_output=True, text=True).stdout
+
+    listed = run("status", "--porcelain", "--no-renames", "-uall", "--", "sdlc-studio")
+    paths = [ln[3:] for ln in listed.splitlines() if not any(o in ln for o in others)]
+    run("add", "--", *paths)
+    run("commit", "-q", "-m", message, "--", *paths)
+
+
 class DriveRerunAfterRefusedPaperworkTests(walk._DriveFixture):  # noqa: SLF001
 
     def test_a_rerun_after_a_refused_paperwork_commit_stops_naming_it(self) -> None:
@@ -184,8 +200,7 @@ class DriveRerunAfterRefusedPaperworkTests(walk._DriveFixture):  # noqa: SLF001
             self.assertEqual(self.STATUS, self.status_at(A))
         # the commit the record names, then a drive: the wave ends
         self.refuse.unlink()
-        subprocess.run(resume, shell=True, cwd=self.root, env=self.env, check=True,
-                       capture_output=True)
+        paperwork_by_hand(self, resume, A, (B,))
         rc, out, err = self.drive()
         self.assertEqual(0, rc, out + err)
         self.assertEqual("Done", self.status_at(A))

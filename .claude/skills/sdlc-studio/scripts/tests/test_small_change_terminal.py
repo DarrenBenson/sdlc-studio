@@ -18,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gitutil  # noqa: E402
 import loader  # noqa: E402
+from brief_text import AFFECTS  # noqa: E402 - a diff line names no path
 
 # test-census-subject: .claude/skills/sdlc-studio/scripts/transition.py
 SCRIPTS = Path(__file__).resolve().parent.parent
@@ -1546,8 +1547,9 @@ class RunTakesTheUnitTests(_Fixture):
 
     def _still_on_the_path(self, uid: str, base: str, file: str) -> None:
         """`uid` holds its field, its brief diffs from it, and Fixed is refused for its review."""
-        self.assertIn(f"git diff {base} -- {file}", self._out(self._run(
-            "critic.py", "brief", "--unit", uid, "--seat", "qa")))
+        brief = self._out(self._run("critic.py", "brief", "--unit", uid, "--seat", "qa"))
+        self.assertIn(f"git diff {base} -- {AFFECTS}", brief)
+        self.assertIn(f"\nAffects, shell-quoted: {file}\n", brief)
         proc = self._run("transition.py", "set", uid, "Fixed")
         self.assertEqual(1, proc.returncode, self._out(proc))
         self.assertIn("small-change path", self._out(proc))

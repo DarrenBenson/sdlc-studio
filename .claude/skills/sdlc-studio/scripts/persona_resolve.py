@@ -380,8 +380,7 @@ def consult(root: Path | str, roles, questions, *, skip_personas: bool = False) 
             "lead": p[0]["seat"] if p else None}
 
 
-@outside_text.one_way_out(lambda *_a, root=None, **_k: root is not None and
-                          outside_text.held(root), rule=True)
+@outside_text.one_way_out(rule=True)
 def frame(card: Path | None, seat: str, render: str, *, root: Path | str | None = None) -> str:
     """The framing text to append after the caller's concrete contract. Empty string for
     the generic path, so `--skip-personas` yields a byte-equivalent contract. Given the project

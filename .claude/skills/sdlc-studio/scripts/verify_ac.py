@@ -2762,6 +2762,9 @@ class StoryReport:
     #: Criteria red in the batched pass and green when run alone: `{ac, verifier, load,
     #: threshold, over}`, the load being the one shared probe's reading when the retry went green.
     flaky: list[dict] = field(default_factory=list)
+    #: Per criterion, `{line: milliseconds}` for each of its lines that ran and was judged, passing
+    #: or red. A line with no time of its own, timed out, vacuous or skipped is not in it.
+    run_ms: dict[str, dict[str, int]] = field(default_factory=dict)
 
 
 class Turns:
@@ -3603,14 +3606,45 @@ def resolve_pytest_from_cache(verifier: str, nodes: dict[str, bool],
     return result
 
 
+def _batch_cases(target: str, nodes: dict[str, bool]) -> list[str]:
+    """The batch's nodes `target` selects: itself, else each case and test under it."""
+    return ([target] if target in nodes else
+            [n for n in nodes if n.startswith((f"{target}::", f"{target}["))])
+
+
+def may_price(exit_code: object, kind: object, vacuous: object, partly_skipped: object) -> bool:
+    """Whether a run's time may price its line. The one rule, for `run_ms` here and for the
+    failure rows the test budget reads back: the run judged the line (exit 0 or 1, not refused)
+    and ran every test it selected. A `recorded-not-verified` row is refused too: it names the
+    criterion's first line and holds its last line's time."""
+    return (exit_code in (0, 1) and kind not in ("blocked", "invalid", "recorded-not-verified")
+            and not vacuous and not partly_skipped)
+
+
+def _run_millis(verifier: str, result: VerifierResult, batched: bool,
+                batch: object = None) -> int:
+    """The milliseconds a line's run took, or 0 where there is none to keep: it was not judged
+    (a timeout, a refusal, a runner that never ran), it ran nothing or skipped some, or a batch
+    answered it (`batched`) without a time. `batch` is the pytest batch that answered it, whose
+    own seconds for the nodes are used where the line passed (it cannot tell a red from a
+    skip)."""
+    if not may_price(result.exit_code, result.kind, result.vacuous, result.partly_skipped):
+        return 0
+    if not batched:
+        return max(1, result.duration_ms)     # it did run, however quickly
+    if not (result.ok and isinstance(batch, PytestBatch)):
+        return result.duration_ms
+    cases = _batch_cases(_batchable_pytest_target(verifier) or "", batch)
+    return round(1000 * sum(batch.durations.get(n, 0.0) for n in cases))
+
+
 def _resolve_pytest_node(verifier: str, nodes: dict[str, bool],
                          collected: set[str] | None) -> VerifierResult | None:
     """`resolve_pytest_from_cache`'s answer, uncounted."""
     target = _batchable_pytest_target(verifier)
     if target is None:
         return None  # another verb, flags or several targets: let the subprocess own it
-    cases = ([target] if target in nodes else
-             [n for n in nodes if n.startswith((f"{target}::", f"{target}["))])
+    cases = _batch_cases(target, nodes)
     seconds = sum(getattr(nodes, "durations", {}).get(n, 0.0) for n in cases)
     ceiling = getattr(nodes, "ceiling", None)
     if cases and ceiling is not None and seconds > ceiling:
@@ -4370,7 +4404,12 @@ def verify_story(
         # EVERY line runs, in order, and the first red one is the criterion's verdict and the
         # line its failure names. Once only the first ran, so a criterion that must hold
         # in two environments was green while its second line failed.
-        verifier, result = first_red(run_lines(block.verifiers, run_one))
+        runs = run_lines(block.verifiers, run_one)
+        verifier, result = first_red(runs)
+        times = {line: ms for line, ran in runs
+                 if (ms := _run_millis(line, ran, line in batched, counted.get(line)))}
+        if times:
+            report.run_ms[block.ac_id] = times
         fingerprint = verifier_fingerprint(block)
         # A retried line is reported only when the criterion as a whole is green: another line
         # red alone, or the author's recorded verdict, leaves the criterion red and not flaky.
@@ -4599,6 +4638,9 @@ def write_report(path: Path, stories: list[StoryReport], dry_run: bool = False,
             "ac_fingerprint": s.ac_fingerprint,
             # a unit on the small-change path only: the declared files' content it ran against
             **({"code": s.code} if s.code is not None else {}),
+            # what each line that ran took, held against the line so an edited one reads as
+            # untimed; the entry is replaced whole, so a re-run drops the older times
+            **({"run_ms": s.run_ms} if s.run_ms else {}),
             # per criterion, the expression it last passed under: the next run compares it
             # to the current one to see that a pass is under a changed expression
             "verifier_fingerprints": s.verifier_fingerprints,

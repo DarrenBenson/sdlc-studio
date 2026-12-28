@@ -1,0 +1,7 @@
+UNIT: US1486
+BRIEF: 72dc7a1fbcd9-303f3072
+VERDICT: APPROVE
+ISSUES: [gap] the help page says `A run that skipped some of its tests gives no time` with no exception (help/refine.md:130), and that is untrue of `suite-durations.json`. Executed: `gate.record_durations` on a run with one passing and one skipped test keeps the skipped one at 0.0, so a line for the whole file reads `recorded` 0.3s, and a line whose only test was skipped reads `recorded` 0.0s and adds a zero to its tier's median. The record carries no skip mark, so the code cannot tell, but the page must state the limit
+BLOCKING: none
+RULINGS: Round 1 findings. `a run that skipped some of its tests is priced as recorded` CLOSED: the reproduction, plain and with `--batch`, now gives unpriced and sets no median, and removing the `partly_skipped` test in either place is killed. `a recorded-not-verified row names the criterion's first line` CLOSED: refused by `may_price`, and that mutant is killed. `an estimate for a whole-file or class line is the median of single tests` CLOSED: the help page says such a line reads low. `a time too large for a float` CLOSED: 400 and 5000 digits cost only their own entry. The `sprint plan` failure on a malformed report is still pre-existing. The four criteria pass under a dry run, and so do the verify_ac, partial skip, vitest batch, refine, plan and help modules. The clone was byte-identical after the mutants.
+REPRODUCTION: /tmp/sdlc-review-d112a1011b/US1486/qa/gate_skip.py

@@ -30,8 +30,8 @@ Where the answer cannot be written under `.local/`, hold it in the process, by p
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** One process searches the history of a project once, whether or not its answer can be kept under `.local/`: a directory with no workspace, and a workspace whose `.local/` cannot be made. The answer is held for that project alone, covers only the commits it searched, and is gone with the process
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_a_project_that_cannot_keep_its_answer_searches_once_a_process
-  - **Verified:** yes (2026-12-24)
+  - **Verify:** manual - retired by US1491: the history search and its kept answers were removed, and every brief of every project fences its text (US1488)
+  - **Verified:** manual (2026-12-28) - retired, superseded by US1491
 
 ## Revision History
 

@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 18 |
+| Open | 17 |
 | In Progress | 0 |
 | Fixed | 1767 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
-| Superseded | 65 |
-| **Total** | **2272** |
+| Superseded | 67 |
+| **Total** | **2273** |
 
 ## All Bugs
 
@@ -476,10 +476,10 @@
 | [BG2222](BG2222-a-ctrl-c-while-a-bounded-command-is.md) | A Ctrl-C while a bounded command is starting leaves that command running | Fixed | Low | 2026-12-24 | 2026-12-24 |
 | [BG2218](BG2218-a-saved-brief-for-a-second-seat-whose.md) | A saved brief for a second seat whose role holds a hyphen or a digit is no longer found | Fixed | Low | 2026-12-24 | -- |
 | [BG2223](BG2223-a-settings-file-the-tool-cannot-read-has.md) | A settings file the tool cannot read has part of its text quoted outside a fence | Fixed | Low | 2026-12-25 | 2026-12-25 |
-| [BG2224](BG2224-a-linked-worktree-misses-a-stamp-seen-from.md) | A linked worktree misses a stamp seen from the main checkout when .local cannot be written | Open | Low | 2026-12-25 | 2026-12-25 |
+| [BG2224](BG2224-a-linked-worktree-misses-a-stamp-seen-from.md) | A linked worktree misses a stamp seen from the main checkout when .local cannot be written | Superseded | Low | 2026-12-25 | 2026-12-25 |
 | [BG2225](BG2225-persona-resolve-py-resolve-crashes-when-the-personas.md) | `persona_resolve.py` resolve crashes when the personas memory folder cannot be entered | Fixed | Low | 2026-12-25 | 2026-12-25 |
 | [BG2226](BG2226-six-behaviours-that-v6-8-s-last-reviews.md) | Six behaviours that v6.8's last reviews read as right have no test that fails without them | Fixed | Low | 2026-12-25 | 2026-12-25 |
-| [BG2227](BG2227-a-saved-brief-that-cannot-be-cut-again.md) | A saved brief that cannot be cut again is kept when the batch spells its unit id another way | Open | Low | 2026-12-25 | 2026-12-25 |
+| [BG2227](BG2227-a-saved-brief-that-cannot-be-cut-again.md) | A saved brief that cannot be cut again is kept when the batch spells its unit id another way | Superseded | Low | 2026-12-25 | 2026-12-25 |
 | [BG2228](BG2228-the-changed-only-release-gate-saves-nothing-outside.md) | The changed-only release gate saves nothing outside this repository's own test layout | Fixed | Medium | 2026-12-25 | 2026-12-25 |
 | [BG2229](BG2229-the-lone-retry-of-a-red-criterion-and.md) | The lone retry of a red criterion, and CI reuse, cover only criteria written as one bare pytest line | Fixed | Medium | 2026-12-25 | 2026-12-25 |
 | [BG2230](BG2230-sprint-drive-harness-starts-builders-without-reading-the.md) | `sprint drive --harness` starts builders without reading the host's load | Fixed | Low | 2026-12-25 | 2026-12-25 |
@@ -526,6 +526,7 @@
 | [BG2271](BG2271-a-lesson-glob-with-nine-or-more-double.md) | A lesson glob with nine or more double stars takes seconds to refuse a path | Open | Low | 2026-12-28 | 2026-12-28 |
 | [BG2272](BG2272-a-unit-carried-twice-stops-at-the-rejoinder.md) | A unit carried twice stops at the rejoinder when two of its rejections are unanswered | Open | Low | 2026-12-28 | 2026-12-28 |
 | [BG2273](BG2273-drive-step-names-the-wrong-unit-or-none.md) | Drive step names the wrong unit or none when it cannot place a reviewer's hand-back | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2274](BG2274-a-stopped-drive-step-says-how-to-resume.md) | A stopped drive step says how to resume in prose, and a brief that could not be cut is said to be not written | Open | Low | 2026-12-28 | 2026-12-28 |
 
 ## Archived Releases
 

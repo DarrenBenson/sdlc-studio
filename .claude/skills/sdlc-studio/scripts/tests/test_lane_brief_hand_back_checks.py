@@ -63,7 +63,14 @@ def _listed_surfaces(out: str) -> list[str]:
     found = re.findall(r"- surface: (.*?); ruling: ", out)
     if len(found) != 1:
         raise AssertionError(f"expected one surface list, found {found}:\n{out}")
-    return found[0].split("; ")
+    listed = found[0].split("; ")
+    # the fragments and pages are project text: the list points at the block that gives them
+    if listed[-1] == "each changelog fragment and page in the block below, by its path":
+        listed = listed[:-1]
+        for label in ("Changelog fragments", "Pages"):
+            listed += [p for ln in out.splitlines() if ln.startswith(f"{label}: ")
+                       for p in ln.removeprefix(f"{label}: ").split(", ")]
+    return list(dict.fromkeys(listed))      # two blocks of the brief give the fragments
 
 
 class LaneBriefHandBackChecksTests(unittest.TestCase):
@@ -91,7 +98,8 @@ class LaneBriefHandBackChecksTests(unittest.TestCase):
         the listed surfaces retyped rather than read from `critic.claim_surfaces`."""
         with_fragment, dir_only = _brief(self.root, "US0102"), _brief(self.root, "US0101")
         rules_a, rules_b = self._rules(with_fragment), self._rules(dir_only)
-        self.assertIn("changelog.d/US0102.md is required", rules_a)
+        self.assertIn("a claim from each changelog fragment in the block below is required", rules_a)
+        self.assertIn("\nChangelog fragments: changelog.d/US0102.md\n", with_fragment)
         self.assertNotIn("is not a surface", rules_a)
         self.assertIn("is not a surface", rules_b)
         self.assertIn("`CHANGELOG`", rules_b)
@@ -103,7 +111,8 @@ class LaneBriefHandBackChecksTests(unittest.TestCase):
             unit = self.root / "sdlc-studio" / "stories" / f"{uid}-x.md"
             affects = sdlc_md.affects_files(unit.read_text(encoding="utf-8"))
             required, optional = critic.claim_surfaces(affects)
-            self.assertEqual([*required, *optional], _listed_surfaces(out))
+            # the surfaces the list names come first, then what the block gives for the rest
+            self.assertCountEqual([*required, *optional], _listed_surfaces(out))
             self.assertNotIn("src/app.py", _listed_surfaces(out))
         self.assertIn("changelog.d/US0102.md", _listed_surfaces(with_fragment))
         self.assertNotIn("changelog.d/", _listed_surfaces(dir_only))

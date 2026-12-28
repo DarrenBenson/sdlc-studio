@@ -557,17 +557,17 @@ def digest(root: Path | str, key: str, affects=(), *, today: str | None = None) 
 
 
 def _named(root: Path | str, key: str) -> str:
-    """`key` as a brief prints it: a seat's role, or, in a project that holds outside text, a word
-    standing for a user persona's key, which is project text its caller gives in a fence."""
+    """`key` as a brief prints it: a seat's role, or a word standing for a user persona's key,
+    which is project text its caller gives in a fence."""
     if key in persona_resolve.seat_roster(root):
         return trusted(key, "seat")
-    return say("PERSONA") if outside_text.held(root) else key
+    return say("PERSONA")
 
 
 def _naming(root: Path | str, key: str) -> list[str]:
     """The fenced line that says which key `_named` stands for, or nothing."""
     return ([outside_text.fence(f"PERSONA: {key}"), ""]
-            if outside_text.held(root) and key not in persona_resolve.seat_roster(root) else [])
+            if key not in persona_resolve.seat_roster(root) else [])
 
 
 def render(d: dict, render_name: str) -> list[str]:
@@ -633,9 +633,8 @@ def render(d: dict, render_name: str) -> list[str]:
 
 @outside_text.one_way_out()
 def brief_block(root: Path | str, key: str, render_name: str, affects=()) -> str:
-    """The learnings block a brief or a framing appends for `key`: in a project that holds text
-    from outside it, everything under the heading is in a fence, since a learning quotes the
-    findings it answers."""
+    """The learnings block a brief or a framing appends for `key`: everything under the heading is
+    in a fence, since a learning quotes the findings it answers."""
     head, *rest = render({**digest(root, key, affects), "persona": _named(root, key)},
                          render_name)
     return "\n".join([head, outside_text.mark(root, "\n".join(rest))])
@@ -868,12 +867,10 @@ def learn_brief(root: Path | str, key: str, retro_id: str) -> str:
                  "review ledger by `retro.py seats`, not from your own account. Write, in your own "
                  "words, what you will do differently, and cite by key the adverse items it answers.",
                  key=shown, rid=rid),
-             "", *([say(outside_text.RULE), "", *_naming(root, key)]
-                   if outside_text.held(root) else []),
+             "", say(outside_text.RULE), "", *_naming(root, key),
              say("--- RECORD: {key} in {rid} (`retro.py seats --id {rid} --format json`, this seat "
                  "only) ---", key=shown, rid=rid),
-             outside_text.fence(kept) if outside_text.held(root) else say("```json\n{kept}\n```",
-                                                                          kept=kept), "",
+             outside_text.fence(kept), "",
              say("Adverse items (cite each by its key; another seat approves the learning against "
                  "them):")]
     lines.append(outside_text.mark(root, adverse) or
@@ -1081,18 +1078,15 @@ def approve_brief(root: Path | str, entry_id: str, seat: str) -> str:
              say("You are the {seat} seat. Approve or reject {subject}'s learning against the "
                  "record it answers and the card it must not drift from; a seat never approves "
                  "its own learning.", seat=trusted(seat, "seat"), subject=subject), "",
-             *([say(outside_text.RULE), "", *_naming(root, persona), say("--- THE LEARNING, VERBATIM ---"),
-                outside_text.fence(f"{entry['title']}\n\n{prose_of(entry)}"), ""]
-               if outside_text.held(root) else
-               [say("--- THE LEARNING, VERBATIM: {title} ---", title=entry['title']), prose_of(entry), ""]),
+             say(outside_text.RULE), "", *_naming(root, persona), say("--- THE LEARNING, VERBATIM ---"),
+             outside_text.fence(f"{entry['title']}\n\n{prose_of(entry)}"), "",
              say("--- {upper}'S ADVERSE ITEMS ({retro_id}, from `retro.py seats`) ---",
-                 upper=trusted(persona.upper(), "seat") if is_seat else subject
-                 if outside_text.held(root) else persona.upper(), retro_id=retro_id)]
+                 upper=trusted(persona.upper(), "seat") if is_seat else subject,
+                 retro_id=retro_id)]
     lines.append(outside_text.mark(root, "\n".join(f"  [{i['key']}] {i['text']}" for i in items))
                  or say("  none: the record lists no adverse item"))
     lines += ["", say("--- {upper}'S CARD: Non-Negotiables and Authority ---",
-                      upper=trusted(persona.upper(), "seat") if is_seat else subject
-                 if outside_text.held(root) else persona.upper())]
+                      upper=trusted(persona.upper(), "seat") if is_seat else subject)]
     for name in GUARDED_SECTIONS:
         said = _card_section(text, name)
         lines += [(trusted(said, "charter") if is_seat else outside_text.mark(root, said)) if said
@@ -1161,7 +1155,7 @@ def cmd_learn_brief(args: argparse.Namespace) -> int:
     try:
         print(learn_brief(args.root, args.persona, args.retro))
     except (MemoryRefusal, StoreError) as exc:
-        print(outside_text.refusal(args.root, "error", exc), file=sys.stderr)
+        print(outside_text.refusal("error", exc), file=sys.stderr)
         return 2
     return 0
 
@@ -1186,7 +1180,7 @@ def cmd_approve_brief(args: argparse.Namespace) -> int:
     try:
         print(approve_brief(args.root, args.id, args.seat))
     except (MemoryRefusal, StoreError) as exc:
-        print(outside_text.refusal(args.root, "error", exc), file=sys.stderr)
+        print(outside_text.refusal("error", exc), file=sys.stderr)
         return 2
     return 0
 

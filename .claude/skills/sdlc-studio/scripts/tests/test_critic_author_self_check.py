@@ -74,6 +74,12 @@ def _line(section: str, prefix: str) -> str:
     return found[0]
 
 
+def _given(section: str, label: str) -> str:
+    """What the section's fenced block gives after `label:`, or "" where it gives no such line."""
+    return next((ln.removeprefix(f"{label}: ") for ln in section.splitlines()
+                 if ln.startswith(f"{label}: ")), "")
+
+
 class AuthorStepsTests(unittest.TestCase):
 
     def test_the_steps_go_to_stderr_and_the_brief_is_unchanged(self) -> None:
@@ -145,11 +151,12 @@ class AuthorStepsTests(unittest.TestCase):
             root = Path(d)
             _project(root, "BG0900", "src/widget.py, tests/test_widget.py, changelog.d/US0800.md")
             section = _section(_brief(root, "BG0900").stderr)
-            self.assertIn("changelog.d/US0800.md", section, "the declared fragment is not named")
+            self.assertEqual("changelog.d/US0800.md", _given(section, "Changelog fragments"),
+                             "the declared fragment is not named")
             self.assertNotIn("changelog.d/BG0900.md", section, "a fragment was invented from the id")
             listed = _line(section, "1. Claim inventory")
             self.assertIn("commit message", listed)
-            self.assertIn("changelog.d/US0800.md", listed)
+            self.assertIn("each changelog fragment in the block below", listed)
             for surface in critic.CLAIM_SURFACES:
                 with self.subTest(surface=surface):
                     self.assertIn(f"; {surface};", listed, "a prose surface is missing from step 1")
@@ -162,8 +169,8 @@ class AuthorStepsTests(unittest.TestCase):
             self.assertNotIn("commit message", scope)
             self.assertNotIn("changelog.d/US0800.md", scope)
             mutation = _line(section, "2. Mutation pass")
-            self.assertIn("tests/test_widget.py", mutation)
-            self.assertNotIn("src/widget.py", mutation,
+            self.assertIn("the test files in the block below", mutation)
+            self.assertEqual("tests/test_widget.py", _given(section, "Test files"),
                              "a source file was named as a mutation-pass target")
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
@@ -175,9 +182,10 @@ class AuthorStepsTests(unittest.TestCase):
             root = Path(d)
             _project(root, "US0106", "src/widget.py, tests/test_widget.py")
             section = _section(_brief(root, "US0106").stderr)
-            self.assertEqual("2. Mutation pass, over: tests/test_widget.py.",
+            self.assertEqual("2. Mutation pass, over: the test files in the block below.",
                              _line(section, "2. Mutation pass"),
                              "a unit declaring a test file and no fragment is given no target")
+            self.assertEqual("tests/test_widget.py", _given(section, "Test files"))
             self.assertEqual("The unit's Affects declares no changelog fragment.",
                              _line(section, "The unit's"),
                              "a unit declaring no fragment is told it declares one")
@@ -185,7 +193,8 @@ class AuthorStepsTests(unittest.TestCase):
             root = Path(d)
             _project(root, "US0107", "src/widget.py, changelog.d/US0107.md")
             section = _section(_brief(root, "US0107").stderr)
-            self.assertEqual("The unit's changelog fragments: changelog.d/US0107.md.",
+            self.assertEqual("changelog.d/US0107.md", _given(section, "Changelog fragments"))
+            self.assertEqual("The unit's changelog fragments: the fragments in the block below.",
                              _line(section, "The unit's"),
                              "a unit declaring a fragment and no test file is told it has none")
             self.assertIn("declares no test file", _line(section, "2. Mutation pass"),
@@ -253,10 +262,10 @@ class AuthorStepsTests(unittest.TestCase):
             _project(root, "US0801", "docs/evidence.md, docs/guide.mdx, changelog.d/US0801.md")
             r = _brief(root, "US0801")
             self.assertEqual(0, r.returncode, r.stderr)
-            listed = _line(_section(r.stderr), "1. Claim inventory")
-            for page in ("docs/evidence.md", "docs/guide.mdx"):
-                with self.subTest(page=page):
-                    self.assertIn(f"; {page}", listed)
+            section = _section(r.stderr)
+            self.assertIn("; each page in the block below",
+                          _line(section, "1. Claim inventory"))
+            self.assertEqual("docs/evidence.md, docs/guide.mdx", _given(section, "Pages"))
 
     def test_the_inventory_is_read_from_claim_surfaces(self) -> None:
         """BG1591 AC2: step 1 names exactly the surfaces `claim_surfaces` returns, each read as
@@ -270,8 +279,14 @@ class AuthorStepsTests(unittest.TestCase):
                  "US0805": "docs/a.md, changelog.d/US0805.md"}
 
         def listed(root: Path, unit: str) -> list[str]:
-            line = _line(critic.author_self_check(root, unit), "1. Claim inventory")
+            section = critic.author_self_check(root, unit)
+            line = _line(section, "1. Claim inventory")
             body = line.removeprefix("1. Claim inventory, over: ").removesuffix(".")
+            for words, label in (("each page in the block below", "Pages"),
+                                 ("each changelog fragment in the block below",
+                                  "Changelog fragments")):
+                if words in body:
+                    body = body.replace(words, _given(section, label).replace(", ", "; "))
             return [critic._surface_key(s) for s in body.split("; ")]
 
         with tempfile.TemporaryDirectory() as d:
@@ -303,8 +318,11 @@ class AuthorStepsTests(unittest.TestCase):
             r = _brief(root, "US0802")
             self.assertEqual(0, r.returncode, r.stderr)
             self.assertEqual("1. Claim inventory, over: the commit message; Resolutions; "
-                             "docstrings; comments; CHANGELOG; changelog.d/US0802.md.",
-                             _line(_section(r.stderr), "1. Claim inventory"))
+                             "docstrings; comments; CHANGELOG; each changelog fragment in the "
+                             "block below.", _line(_section(r.stderr), "1. Claim inventory"))
+            self.assertEqual("changelog.d/US0802.md",
+                             _given(_section(r.stderr), "Changelog fragments"))
+            self.assertEqual("", _given(_section(r.stderr), "Pages"))
             self.assertEqual("Rule each claim in the commit message and in each changelog "
                              "fragment the same way.", _line(_section(r.stderr), "Rule each"))
 

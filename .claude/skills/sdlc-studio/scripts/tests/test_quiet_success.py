@@ -28,6 +28,7 @@ REPO = SCRIPTS.parents[3]
 sys.path.insert(0, str(SCRIPTS / "tests"))
 import gitutil  # noqa: E402
 import loader  # noqa: E402
+import brief_text  # noqa: E402
 
 retro = loader.load_script("retro")
 
@@ -112,7 +113,9 @@ class QuietSuccessTests(unittest.TestCase):
             with self.subTest(script=script, verb=ok[0], path="success"):
                 rc, lines = self._run(script, *ok)
                 self.assertEqual(0, rc, lines)
-                self.assertTrue(1 <= len(lines) <= 2, f"{len(lines)} lines:\n" + "\n".join(lines))
+                # the two lines that open and close a fence round project text say nothing
+                said = brief_text.joined("\n".join(lines)).splitlines()
+                self.assertTrue(1 <= len(said) <= 2, f"{len(lines)} lines:\n" + "\n".join(lines))
             with self.subTest(script=script, verb=ok[0], path="refusal"):
                 rc, lines = self._run(script, *refused)
                 self.assertNotEqual(0, rc, lines)

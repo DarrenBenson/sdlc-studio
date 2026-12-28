@@ -1,0 +1,8 @@
+Path: /tmp/sdlc-review-d112a1011b/US1487/qa/closed_story.sh
+# run from the root of a checkout holding US1487: two open bugs that name their Done fixing story's test
+D=$(mktemp -d); mkdir -p $D/sdlc-studio/stories $D/sdlc-studio/bugs $D/src; touch $D/src/a.py $D/src/b.py
+mk() { printf "# $2: x\n\n> **Status:** $3\n> **Severity:** Medium\n> **Points:** 2\n> **Affects:** src/$4.py\n\n## Acceptance Criteria\n\n### AC1: a\n\n- **Verify:** pytest tests/test_a.py::T::one\n" > $D/sdlc-studio/$1/$2-x.md; }
+mk bugs BG0001 Open a; mk bugs BG0002 Open b
+for st in Ready Done; do mk stories US0001 $st a
+ for w in "BG0001 BG0002 US0001" "BG0001 BG0002"; do printf '%s\n' $w > $D/w
+  echo "== story $st, worklist: $w"; python3 .claude/skills/sdlc-studio/scripts/sprint.py plan --worklist $D/w --no-fetch --skip-personas --root $D | grep -A6 "test budget" | grep "tests:\|warning:\|total"; done; done; rm -rf $D

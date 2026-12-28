@@ -67,7 +67,11 @@ def _persona_pattern(root: Path) -> re.Pattern | None:
 def identities(text: str, root: Path) -> list[tuple[str, str]]:
     """The distinct identities `text` asks its reader to adopt, in order of appearance, each as
     `("seat", role)` or `("persona", name)`. A quoted line (first non-space character `>`) is
-    skipped."""
+    skipped. `You are PERSONA` is the persona the brief's `PERSONA:` line names: the name is
+    project text, so a brief gives it in a fence and calls it by that word."""
+    given = re.search(r"^PERSONA: (.+)$", text, re.M)
+    if given:
+        text = re.sub(r"You are PERSONA\b", lambda _m: f"You are {given[1]}", text)
     persona = _persona_pattern(root)
     patterns = [(rx, "seat") for rx in SEAT_PATTERNS]
     if persona is not None:
@@ -359,7 +363,8 @@ class OneIdentityBriefTests(unittest.TestCase):
 
     def test_a_merged_brief_reads_two_identities(self) -> None:
         lane = self._brief("lane brief")
-        qa_first = self._brief("critic brief --seat qa").splitlines()[1]
+        qa_first = next(ln for ln in self._brief("critic brief --seat qa").splitlines()
+                        if ln.startswith("You are the qa review seat"))
         self.assertIn("You are the qa review seat", qa_first)
         persona = "You are Abena Osei, the persona this unit serves."
         cases = (

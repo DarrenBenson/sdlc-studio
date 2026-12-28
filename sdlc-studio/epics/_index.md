@@ -6,11 +6,11 @@
 
 | Status | Count |
 | --- | --- |
-| Draft | 33 |
+| Draft | 31 |
 | Ready | 0 |
 | Approved | 0 |
-| In Progress | 6 |
-| Done | 326 |
+| In Progress | 7 |
+| Done | 327 |
 | Superseded | 58 |
 | **Total** | **423** |
 
@@ -118,8 +118,8 @@
 | [EP0419](EP0419-init-writes-the-sdlc-builder-and-sdlc-reviewer.md) | init writes the sdlc-builder and sdlc-reviewer agents in each harness's native format from one source | Done | 2 | -- | 2026-12-21 | 2026-12-21 |
 | [EP0420](EP0420-dated-evidence-runs-in-copilot-cli-and-codex.md) | Dated evidence runs in Copilot CLI and Codex replace Untested cells on docs/harnesses.md | Done | 4 | -- | 2026-12-21 | 2026-12-21 |
 | [EP0421](EP0421-v6-8-0-ship-the-small-change-path.md) | v6.8.0: ship the small-change path, the changed-only release gate, the outside-text fence and review model records to every project | Done | 1 | -- | 2026-12-23 | 2026-12-23 |
-| [EP0422](EP0422-a-story-s-tests-are-budgeted-before-they.md) | A story's tests are budgeted before they are written | Draft | 2 | -- | 2026-12-28 | 2026-12-28 |
-| [EP0423](EP0423-everything-a-command-prints-from-the-project-reaches.md) | Everything a command prints from the project reaches an agent marked as data | Draft | 4 | -- | 2026-12-28 | 2026-12-28 |
+| [EP0422](EP0422-a-story-s-tests-are-budgeted-before-they.md) | A story's tests are budgeted before they are written | Done | 2 | -- | 2026-12-28 | 2026-12-28 |
+| [EP0423](EP0423-everything-a-command-prints-from-the-project-reaches.md) | Everything a command prints from the project reaches an agent marked as data | In Progress | 4 | -- | 2026-12-28 | 2026-12-28 |
 
 ## Archived Releases
 

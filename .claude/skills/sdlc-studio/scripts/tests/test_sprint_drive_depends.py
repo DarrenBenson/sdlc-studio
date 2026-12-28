@@ -60,7 +60,7 @@ class DependsTests(_Fixture):
         rc, out, err = self.run_sprint("lane", "brief", "--units", B, C)
         self.assertEqual(2, rc, out + err)
         self.assertIn(f"Unit: {C}", out)
-        self.assertNotIn(f"Unit: {B} ", out)
+        self.assertNotIn(f"Unit: {B}\n", out)
 
         rc, out, err = self.run_sprint("lane", "run", "--units", B, "--harness", "claude")
         self.assertEqual(2, rc, out + err)
@@ -78,7 +78,7 @@ class DependsTests(_Fixture):
         self.status(D, "Done")
         rc, out, err = self.run_sprint("lane", "brief", "--units", B)
         self.assertEqual(0, rc, out + err)
-        self.assertIn(f"Unit: {B} ", out)
+        self.assertIn(f"Unit: {B}\n", out)
         rc, out, err = self.run_sprint("lane", "run", "--units", B, "--harness", "claude")
         self.assertNotIn("waits on", err, out)
 

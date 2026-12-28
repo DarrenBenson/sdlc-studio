@@ -236,11 +236,23 @@ class DriveStepAcceptResumeTests(stepped._StepFixture):  # noqa: SLF001
                               capture_output=True, text=True, check=False)
         return done.returncode, done.stdout, done.stderr
 
+    def _by_hand(self, step: str) -> None:
+        """The paperwork commit as the operator makes it from the printed step: what `git status`
+        lists under `sdlc-studio/`, less the other unit's, with the message the step gives."""
+        self.assertTrue(step.startswith(f"commit {A}'s paperwork by hand: "), step)
+        message = re.search(r'`git commit -m "([^"]+)" --`', step).group(1)
+        _rc, listed, _err = self._run("git status --porcelain --no-renames -uall -- sdlc-studio")
+        paths = [ln[3:] for ln in listed.splitlines() if B not in ln]
+        for part in (["git", "add", "--", *paths], ["git", "commit", "-m", message, "--", *paths]):
+            rc, out, err = self._run(shlex.join(part))
+            self.assertEqual(0, rc, out + err)
+
     def test_the_printed_resume_resumes_from_the_recorded_accept(self) -> None:
         resume = self._warned()
-        for part in resume.split(", then "):
-            rc, out, err = self._run(part)
-            self.assertEqual(0, rc, f"`{part}` failed:\n{out}{err}")
+        step, again = resume.split(", then ")
+        self._by_hand(step)
+        rc, out, err = self._run(again)
+        self.assertEqual(0, rc, f"`{again}` failed:\n{out}{err}")
         # the step took up the recorded accept: nothing recorded twice, the paperwork at HEAD,
         # and the step ended as an APPROVE's does, on the wave's next builder prompt
         self.assertEqual(1, len(self.rows(A)), self.rows(A))
@@ -249,7 +261,7 @@ class DriveStepAcceptResumeTests(stepped._StepFixture):  # noqa: SLF001
         self.assertEqual("done", self.lanes()[sdlc_md.norm_id(A)]["stage"])
         prompt = Path(self.last(out))
         self.assertTrue(prompt.is_file(), out)
-        self.assertIn(f"Unit: {B} ", prompt.read_text(encoding="utf-8"))
+        self.assertIn(f"Unit: {B}\n", prompt.read_text(encoding="utf-8"))
 
     def test_a_refused_accept_beside_a_warning_still_names_lane_accept(self) -> None:
         """Only an accept that exited 0 has recorded its verdict: one that refused, WARNING or
@@ -276,7 +288,7 @@ class DriveStepAcceptResumeTests(stepped._StepFixture):  # noqa: SLF001
     def test_a_rerun_before_the_paperwork_commit_holds_as_drive_does(self) -> None:
         resume = self._warned()
         command = resume.split(", then ")[0]
-        self.assertTrue(command.startswith("git add -- "), resume)
+        self.assertTrue(command.startswith(f"commit {A}'s paperwork by hand: "), resume)
         # the step alone, the warning unanswered: it holds, records nothing again
         rc, out, err = self.step("ra")
         self.assertEqual(1, rc, out + err)

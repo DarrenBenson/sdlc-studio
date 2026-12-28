@@ -198,14 +198,17 @@ class PersonaReviewBlockTests(unittest.TestCase):
             rc, out, err = _cli(root, "persona_review.py", "brief", "--card", QA, "--seat",
                                 "product", "--root", str(root))
             self.assertEqual(0, rc, err)
-            self.assertIn(f"reviews {QA} against the persona standard", out)
+            self.assertIn("reviews CARD, the path in the block below, against the persona standard",
+                          out)
+            self.assertIn(f"\nCARD: {QA}\n", out)
             # Briefing the held seat is refused with its own card's refusal, never a traceback.
             rc, out, err = _cli(root, "persona_review.py", "brief", "--card", QA, "--seat",
                                 "engineering", "--root", str(root))
             self.assertEqual(2, rc, err)
             self.assertNotIn("Traceback", err)
             self.assertEqual("", out.strip(), "a held reviewing seat frames no brief")
-            self.assertTrue(err.startswith("persona_review brief refused: "), err)
+            self.assertTrue(err.startswith("persona_review brief refused, for the reason in the "
+                                           "fenced block\n"), err)
             self.assertIn(f"{ENGINEERING} breaks the persona standard", err)
             self.assertIn("seat-demographic-fluff", err)
 

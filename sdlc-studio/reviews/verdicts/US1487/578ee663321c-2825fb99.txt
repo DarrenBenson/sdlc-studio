@@ -1,0 +1,11 @@
+UNIT: US1487
+BRIEF: 578ee663321c-2825fb99
+VERDICT: REJECT
+ISSUES: [new] AC2 is not met for two bugs that name their fixing story's test once that story is closed or is not in the batch: `_shared_warnings` drops a closed unit before it looks for a story in the group, so nothing marks the line as a story's and both bugs are named (lib/story_budget.py:359). Executed with `sprint.py plan` on BG0001, BG0002 and US0001 sharing one selector: no warning while US0001 is Ready, and `BG0001 AC1 and BG0002 AC1 run the same tests` once it is Done, or when the worklist holds the two bugs alone. The criterion excludes a bug that names its fixing story's test without asking for that story to be open. The tests cover only the open story in the batch;
+        [new] not blocking: two criteria that share a spec are warned of when one of them names a further file, as `e2e/a.spec.ts --grep @1` beside `e2e/a.spec.ts e2e/b.spec.ts --grep @2`, or beside `e2e/setup.ts e2e/a.spec.ts`: `_spec_warnings` compares whole sets, not whether the criteria have a spec in common. The text then says the story `has an end-to-end spec for each criterion`, which is also untrue of three criteria over two specs;
+        [gap] one spec written three ways, `a.spec.ts`, `e2e/a.spec.ts` and `web/e2e/a.spec.ts`, reads as two specs, since the fold to the fuller path takes one step;
+        [gap] the filter that keeps folders out of the spec list is unpinned: replacing it with `if True` in `_specs` survives, because the folder case in the test names one folder in two spellings;
+        [gap] a quoted selector has no length limit, so a line of 5000 characters is printed whole in the warning
+BLOCKING: [new] AC2 is not met for two bugs that name their fixing story's test once that story is closed or is not in the batch
+RULINGS: AC1's own shapes and AC3 hold by execution. This repository's 104 open units, budgeted as one batch, give no warning. On D0763: a selector or spec name holding quotes, a line break or a sentence in the tool's voice stays on one line inside its own escaped quotes, so it does not read as the tool's words. The wave warning beside it in `sprint plan` prints project paths bare, so the budget is stricter than its neighbour.
+REPRODUCTION: /tmp/sdlc-review-d112a1011b/US1487/qa/closed_story.sh

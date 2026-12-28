@@ -25,6 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gitutil  # noqa: E402 - confined git for the fixture repo
 import loader  # noqa: E402
+from lib.outside_text import AFFECTS  # noqa: E402 - loader puts the scripts on the path
 
 critic = loader.load_script("critic")
 run_state = sys.modules["lib.run_state"]
@@ -126,11 +127,12 @@ class CarriedReviewBaseTests(unittest.TestCase):
             if uid == UNIT:
                 run_state.add_to_batch(self.root, UNIT, "delivered again")
             text = critic.brief(self.root, uid, "qa", "light")
-            self.assertIn(f"--- UNIT DIFF (git diff {judged} HEAD -- src/a.py) ---", text, uid)
+            self.assertIn(f"--- UNIT DIFF (git diff {judged} HEAD -- {AFFECTS}) ---", text, uid)
+            self.assertIn("\nAffects, shell-quoted: src/a.py\n", text, uid)
             self.assertIn("+repaired = True", text, f"{uid}: the repair is not in the diff")
             self.assertNotIn("+b = 1", text, f"{uid}: the diff reaches past the judged commit")
             self.assertIn(f"Diff against the commit {UNIT}'s capping REJECT judged "
-                          f"(it was carried at the review cap): git diff {judged} -- src/a.py",
+                          f"(it was carried at the review cap): git diff {judged} -- {AFFECTS}",
                           text, uid)
         # an open run's record that cannot be read leaves the archived carry to answer
         (self.root / run_state.REL).write_text("{not json", encoding="utf-8")
@@ -188,7 +190,8 @@ class CarriedReviewBaseTests(unittest.TestCase):
         rc, out, err = _cli(self.root, "brief", "--unit", bug.lower(), "--seat", "qa",
                             "--tier", "light")
         self.assertEqual(0, rc, err)
-        self.assertIn(f"--- UNIT DIFF (git diff {judged} HEAD -- src/a.py) ---", out)
+        self.assertIn(f"--- UNIT DIFF (git diff {judged} HEAD -- {AFFECTS}) ---", out)
+        self.assertIn("\nAffects, shell-quoted: src/a.py\n", out)
         self.assertNotIn("Diff against the base commit of", out)
 
     def test_a_note_that_records_no_commit_carries_at_the_commit_checked_out(self) -> None:

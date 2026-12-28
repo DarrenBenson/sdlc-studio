@@ -33,8 +33,8 @@ Search the history for every origin field and let the reader judge each version,
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** A page read as outside text because its header gives two origins that disagree is found in the history too, once it was committed, wherever a commit added or took out one of the two
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests::test_two_origins_that_disagreed_are_found_once_cleared
-  - **Verified:** yes (2026-12-24)
+  - **Verify:** manual - retired by US1491: the history search and its kept answers were removed, and every brief of every project fences its text (US1488)
+  - **Verified:** manual (2026-12-28) - retired, superseded by US1491
 
 ## Revision History
 

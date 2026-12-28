@@ -437,30 +437,26 @@ def brief(root: Path | str, card: Path | str, seat: str) -> str:
                    seat_name=trusted(persona_resolve.seat_name(adopt, seat), "seat"),
                    seat=trusted(seat, "seat"))
     rel = _rel(str(path), root)
-    named = say("CARD, the path in the block below,") if outside_text.held(root) else rel
-    lines = [say("Persona review: the {seat} seat reviews {named} against the persona standard.",
-                 seat=trusted(seat, "seat"), named=named), "",
-             *([say(outside_text.RULE), ""] if outside_text.held(root) else []),
+    lines = [say("Persona review: the {seat} seat reviews CARD, the path in the block below, against "
+                 "the persona standard.", seat=trusted(seat, "seat")), "",
+             say(outside_text.RULE), "",
              say("Adopt the {seat} seat card, its review render: {rel}",
                  seat=trusted(seat, "seat"), rel=trusted(_rel(str(adopt), root), "seat")),
              say("The standard: {standard} - judge the card under each heading, answering the "
                  "questions each one asks that no rule can.", standard=trusted(STANDARD, "place")),
-             say("Card under review: {card}",
-                 card=say("CARD") if outside_text.held(root) else rel), "",
+             say("Card under review: CARD"), "",
              say("Its findings from `persona_review.py check`, the floor your judgement starts from:")]
     found = "\n".join(f"  {f['severity']:<8} {f['rule']} ({f['heading']}): {f['message']}"
                       for f in check(root, path, owed=True)) or "  none"
-    if fenced := outside_text.held(root):
-        # the card under review is what is judged, so its name and what is said of it are data
-        found = outside_text.fence(f"CARD: {shlex.quote(rel)}\n{found}")
-    lines.append(found)
+    # the card under review is what is judged, so its name and what is said of it are data
+    lines.append(outside_text.fence(f"CARD: {shlex.quote(rel)}\n{found}"))
     lines += ["", say("A PASS is refused while a finding that blocks stands; a FAIL names each rule "
                       "it failed with --rule. Record the verdict:"),
               say("  python3 {rel} record "
                   "--card {card} --outcome pass|fail --reviewer \"{reviewer}\" [--rule <rule> ...] "
                   "[--run-by \"<who ran the review>\"]",
                   rel=trusted(shlex.quote(_rel(str(Path(__file__).resolve()), root)), "place"),
-                  card=say("CARD") if fenced else shlex.quote(rel),
+                  card=say("CARD"),
                   reviewer=reviewer)]
     return "\n".join(lines)
 
@@ -710,7 +706,7 @@ def cmd_brief(args: argparse.Namespace) -> int:
     try:
         print(brief(args.root, args.card, args.seat))
     except (ValueError, persona_resolve.RenderError) as exc:
-        print(outside_text.refusal(args.root, "persona_review brief refused", exc),
+        print(outside_text.refusal("persona_review brief refused", exc),
               file=sys.stderr)
         return 2
     return 0

@@ -1,0 +1,6 @@
+UNIT: US1487
+BRIEF: d8583b344ab6-391de415
+VERDICT: APPROVE
+ISSUES: [gap] one direction of `_same_spec` is unpinned (lib/story_budget.py:346): dropping `or other.endswith("/" + one)` survives, because the tests always write the shorter spelling in the earlier criterion. The code is right in both directions
+BLOCKING: none
+RULINGS: Round 1 findings. `AC2 is not met for two bugs that name their fixing story's test` CLOSED: `sprint.py plan` is quiet with the story Ready or Done, listed or not, and with its line spelled three other ways. Bugs sharing a line no story holds are still named. `two criteria that share a spec are warned of when one of them names a further file` CLOSED, and the text now names the criteria. The three-spellings, folder filter and long selector gaps are CLOSED. The story search took 0.6s with 5000 stories, and a binary, unreadable, dangling or directory entry, or an unreadable story folder, breaks nothing. There the warning simply stays. Two criteria on `a` with a third alone on `b` is now quiet, which is a miss and not a false alarm. Of 14 mutants over both units 13 were killed, and the clone was byte-identical afterwards.

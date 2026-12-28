@@ -119,7 +119,7 @@ class ResumeCacheWarmTests(unittest.TestCase):
         self.assertIn("past the 2-minute cache lifetime", said[0])
         self.assertNotIn("Agent: resume", out)
         # the handover: the unit's brief, then the REJECT's finding quoted byte for byte
-        self.assertIn(f"Unit: {UNIT} ", out)
+        self.assertIn(f"Unit: {UNIT}\n", out)
         self.assertIn(f"[new] {FINDING}", out)
         self.assertEqual({"resumed": 0, "fresh": 1},
                          lanes.agent_counts(root, _live("lib.run_state").read(root)["run_id"]))
@@ -574,7 +574,7 @@ class ResumeCacheWarmTests(unittest.TestCase):
             done = _cli("sprint.py", root, "lane", "brief", "--units", UNIT, *extra)
             self.assertEqual(0, done.returncode, done.stdout + done.stderr)
             self.assertNotIn("Traceback", done.stderr)
-            self.assertIn(f"Unit: {UNIT} ", done.stdout)
+            self.assertIn(f"Unit: {UNIT}\n", done.stdout)
             self.assertEqual(1, len(self._lines(done.stdout)), done.stdout)
 
     def test_a_repair_brief_printed_in_a_later_run_counts_that_runs_start(self) -> None:

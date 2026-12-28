@@ -2499,8 +2499,8 @@ def file_history_section(repo_root: Path | str, unit_id: str, affects: list[str]
     findings their reviews recorded, or one `none recorded` line. With no verdict ledger there is
     no review record to read, so it reads `none recorded` without walking the corpus.
 
-    In a project that holds text from outside it, every row is printed in one fence under the
-    section's opening line (`outside_text`), whichever unit it is of."""
+    Every row is printed in one fence under the section's opening line (`outside_text`), whichever
+    unit it is of."""
     with sdlc_md.corpus_cache():
         return _file_history_section(Path(repo_root), unit_id, affects, corpus)
 
@@ -2526,8 +2526,7 @@ def _file_history_section(root: Path, unit_id: str, affects: list[str],
                      f"{', '.join(u['shared'])}")
         lines += found
     body = "\n".join(lines)
-    shown = outside_text.fence(body, sources) if outside_text.held(root) else body
-    return f"{say(_HISTORY_LEAD)}\n{shown}\n"
+    return f"{say(_HISTORY_LEAD)}\n{outside_text.fence(body, sources)}\n"
 
 
 #: The section as rendered: one of its two exact heading lines, its entry lines, then a blank

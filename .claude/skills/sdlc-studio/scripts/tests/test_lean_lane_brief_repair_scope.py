@@ -195,9 +195,14 @@ class LaneBriefRepairScopeTests(unittest.TestCase):
         self.assertEqual(0, rc, out + err)
         heading = next((ln for ln in out.splitlines() if ln.startswith("The landing's refusal")),
                        "")
-        self.assertIn("sdlc-studio/.local/lane/landed/lane-us0101/commit.log", heading, out)
-        self.assertIn(heading + "\n----- begin commit.log -----\n" + output
-                      + "----- end commit.log -----", out, "the refusal is not byte for byte")
+        self.assertIn("from its log:", heading, out)
+        # the log's path and its output are project text, in one fence between the two markers
+        quoted = out.split(heading + "\n----- begin commit.log -----\n", 1)[1]
+        quoted = quoted.split("----- end commit.log -----", 1)[0]
+        self.assertTrue(quoted.startswith("```external-text "), quoted)
+        self.assertTrue(quoted.endswith(
+            "\nLog: sdlc-studio/.local/lane/landed/lane-us0101/commit.log\n" + output + "```\n"),
+            f"the refusal is not byte for byte:\n{quoted}")
         self.assertTrue(any("repair answering a REJECT carries only the blocking findings" in r
                             for r in _obligations(out)), out)
         # The control: a later landing that committed answers the refusal.
@@ -221,10 +226,14 @@ class LaneBriefRepairScopeTests(unittest.TestCase):
         blocking = REJECT.split("BLOCKING: ", 1)[1].rstrip("\n")
         rel = f"sdlc-studio/reviews/verdicts/{UNIT}/{UNIT}-r1.txt"
         head = next((ln for ln in out.splitlines() if ln.startswith("The REJECT this repair")), "")
-        self.assertIn(f"verbatim from {rel}", head, out)
-        self.assertIn(f"{head}\nISSUES:\n{issues}\nBLOCKING", out, "ISSUES not byte for byte")
+        self.assertIn("verbatim from the record the block names", head, out)
+        self.assertRegex(out, re.escape(f"{head}\nISSUES:\n") + r"```external-text [^\n]*\n"
+                         + re.escape(f"Source: {rel}\n{issues}\n```\nBLOCKING"),
+                         "ISSUES not byte for byte")
         section = out.split("\nBLOCKING (every finding here blocks the unit", 1)[1]
-        section = section.split("\n", 1)[1].split("\n\n", 1)[0]
+        lines = section.split("\n\n", 1)[0].split("\n")[1:]
+        self.assertTrue(lines[0].startswith("```external-text ") and lines[-1] == "```", lines)
+        section = "\n".join(lines[1:-1])
         self.assertEqual(blocking, section, "the BLOCKING findings are not byte for byte")
         for finding in ("[new] the gate lets a red unit through (lanes.py:41)",
                         "[regression] the brief drops the unit's Affects when it is empty"):

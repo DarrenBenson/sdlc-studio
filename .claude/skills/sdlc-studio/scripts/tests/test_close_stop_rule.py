@@ -434,7 +434,7 @@ def test_goal_review_brief_refuses_an_all_low_report() -> None:
                                ("no-such.txt", "no-such.txt")):
             got = _cli(root, "sprint.py", "goal-review", "brief", "--brief-worklist", source)
             t.assertEqual(2, got.returncode, got.stdout + got.stderr)
-            t.assertIn("goal-review brief refused: ", got.stderr)
+            t.assertIn("goal-review brief refused, for the reason in the fenced block", got.stderr)
             t.assertIn(reason, got.stderr)
             t.assertNotIn("Traceback", got.stderr)
         got = _cli(root, "sprint.py", "breakdown", "--worklist", "no-such.txt")

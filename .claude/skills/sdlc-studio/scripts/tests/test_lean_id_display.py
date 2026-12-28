@@ -165,7 +165,7 @@ class IdDisplayTests(unittest.TestCase):
             self.assertEqual(0, brief.returncode, brief.stdout + brief.stderr)
             header = next(ln for ln in brief.stdout.splitlines()
                           if ln.startswith("Unit under review:"))
-            self.assertIn(f"Unit under review: {UNIT} ", header)
+            self.assertIn(f"Unit under review: {UNIT}. ", header)
 
             prior = _w(root, "prior.txt", "VERDICT: REJECT\nISSUES: [new] it does not work\n"
                                           "BLOCKING: the failing case\n")

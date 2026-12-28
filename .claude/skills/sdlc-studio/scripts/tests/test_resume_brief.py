@@ -96,6 +96,12 @@ class Tree:
         if stale:
             os.utime(path, (BEFORE_STARTED, BEFORE_STARTED))
         self.briefs[uid] = text
+        # `critic.py brief` notes each brief it cuts as fenced; a saved brief with no such note
+        # is one an earlier version wrote, which is handed to nobody
+        note = {"unit": sdlc_md.norm_id(uid), "seat": "qa",
+                "fp": critic.saved_brief_fingerprint(text), "fenced": True}
+        with (self.local / "briefs.jsonl").open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(note) + "\n")
         return rel
 
     def verdict(self, uid: str, verdict: str) -> None:

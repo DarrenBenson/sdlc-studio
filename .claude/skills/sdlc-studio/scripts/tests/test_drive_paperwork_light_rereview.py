@@ -231,7 +231,8 @@ class DerivedCloseTests(unittest.TestCase):
         with unittest.mock.patch.object(module, "transition", refusing), \
                 contextlib.redirect_stdout(io.StringIO()):
             said = drive._paperwork_step(self.root, "US0001")  # noqa: SLF001
-        self.assertIn("CR0001 left open: CR0001 -> Complete blocked: the gate says no", said)
+        self.assertRegex(said, r"CR0001 left open:\n```external-text [^\n]*\n"
+                               r"CR0001 -> Complete blocked: the gate says no\n```")
         self.assertEqual(("Done", "In Progress"),
                          (self._status("EP0001"), self._status("CR0001")))
 
@@ -244,7 +245,8 @@ class DerivedCloseTests(unittest.TestCase):
                                         return_value={"batch": ["US0002", "US0003"]}), \
                 contextlib.redirect_stdout(io.StringIO()):
             said = drive._paperwork_step(self.root, "US0002")  # noqa: SLF001
-        self.assertIn("EP0002 left open: it derives from unstaged edits", said)
+        self.assertRegex(said, r"EP0002 left open:\n```external-text [^\n]*\n"
+                               r"it derives from unstaged edits")
         self.assertEqual("In Progress", self._status("EP0002"))
 
 

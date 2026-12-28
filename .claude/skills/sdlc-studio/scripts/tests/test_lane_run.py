@@ -479,7 +479,7 @@ class LaneRunTests(_LaneCase):
             rc, out = self._run("codex", "--worktree", str(wt))
         self.assertEqual(0, rc, out)
         self.assertEqual(["src/lane notes.py", "src/plain.py"], sorted(self._record()["staged"]))
-        self.assertIn("staged: src/lane notes.py, src/plain.py", out)
+        self.assertIn('staged: "src/lane notes.py, src/plain.py"', out)
         quiet = self._worktree("wt-none")
         rc, out = self._run("codex", "--worktree", str(quiet))
         self.assertEqual(0, rc, out)
@@ -795,11 +795,13 @@ class LaneRunTests(_LaneCase):
     def _briefed(self, *extra: str) -> tuple[int, str, str, list[str]]:
         """A claude lane run of the unit: its exit, output, the one brief argument the CLI was
         handed, and every text `lane_brief_text` rendered for it."""
-        seen: list[str] = []
+        asked: list[dict] = []
         real = sprint.lane_brief_text
         with unittest.mock.patch.object(sprint, "lane_brief_text",
-                                        lambda b: seen.append(real(b)) or seen[-1]):
+                                        lambda b: asked.append(b) or real(b)):
             rc, out = self._run("claude", *extra)
+        # rendered here, on its own, each is as `lane brief` would print it
+        seen = [real(b) for b in asked]
         if rc:
             return rc, out, "", seen
         [brief] = [a for a in self._called("claude")["argv"] if f"Unit: {UNIT}" in a]
@@ -842,11 +844,12 @@ class LaneRunTests(_LaneCase):
         worktree rather than the kept one; the kept worktree left unrecreated."""
         wt, sha = self._landed_and_removed()
         self._reject()
-        rendered = []
+        asked = []
         real = sprint.lane_repair_text
         with unittest.mock.patch.object(sprint, "lane_repair_text",
-                                        lambda *a: rendered.append(real(*a)) or rendered[-1]):
+                                        lambda *a: asked.append(a) or real(*a)):
             rc, out, brief, seen = self._briefed()
+        rendered = [real(*a) for a in asked]
         self.assertEqual(0, rc, out)
         self.assertEqual(1, len(rendered), out)
         self.assertIn(rendered[0], brief)

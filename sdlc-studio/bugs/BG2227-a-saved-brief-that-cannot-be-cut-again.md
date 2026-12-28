@@ -1,6 +1,7 @@
 # BG2227: A saved brief that cannot be cut again is kept when the batch spells its unit id another way
 
-> **Status:** Open
+> **Status:** Superseded
+> **Superseded-by:** US1491
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_second_seat.py, changelog.d/BG2227.md
@@ -42,3 +43,4 @@ Delete the files that `saved_briefs` found, not one named from the raw id.
 | 2026-12-25 | sdlc-studio | Filed |
 | 2026-12-26 | Claude (v6.9 run 1) | Groomed for the run: criteria given their tests, and the files it touches named |
 | 2026-12-26 | Claude (v6.9 run 1) | Taken out of run 1. D0763 has every brief mark all project text in every project, which should make this unnecessary, since the code it mends serves only a mark that is conditional. To be confirmed and closed in v6.9 run 3 |
+| 2026-12-28 | Claude (v6.9 run 3) | Superseded by US1491 (D0763): its own steps no longer reproduce it. The named test was not written, as the code it would test is gone |

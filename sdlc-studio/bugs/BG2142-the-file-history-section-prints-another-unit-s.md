@@ -45,14 +45,14 @@ Decide by source, never by comparing words. A project holds outside text once an
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_changing_the_projects_words_changes_nothing_outside_a_fence
   - **Verified:** yes (2026-12-23)
 - [ ] **AC5** A stamp that only the git history holds still counts
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_stamp_in_the_history_alone_still_counts
-  - **Verified:** yes (2026-12-23)
+  - **Verify:** manual - retired by US1491: the history search and its kept answers were removed, and every brief of every project fences its text (US1488)
+  - **Verified:** manual (2026-12-28) - retired, superseded by US1491
 - [ ] **AC6** A history git cannot search is read as holding outside text
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::SourceRuleTests::test_a_history_git_cannot_search_is_read_as_holding_outside_text
-  - **Verified:** yes (2026-12-23)
+  - **Verify:** manual - retired by US1491: the history search and its kept answers were removed, and every brief of every project fences its text (US1488)
+  - **Verified:** manual (2026-12-28) - retired, superseded by US1491
 - [ ] **AC7 (invariant)** A project counts as holding outside text unless git's history shows that it never held a stamped artefact: a repository git will not open, a file it calls binary or cannot read, a stamp only a merge holds, a history that is not whole, a workspace that moved from where it held one or is reached through a link, and a stamp once seen on disk, committed or not, all read as yes
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::HistoryTests
-  - **Verified:** yes (2026-12-23)
+  - **Verify:** manual - retired by US1491: the history search and its kept answers were removed, and every brief of every project fences its text (US1488)
+  - **Verified:** manual (2026-12-28) - retired, superseded by US1491
 - [ ] **AC8 (invariant)** A brief has one way out: a line stands outside a fence only when the tool's own code marked all of it, so a section that marks nothing is printed as data, whatever line break or mark its text holds
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::OneWayOutTests .claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::ComposerSourceTests
   - **Verified:** yes (2026-12-23)

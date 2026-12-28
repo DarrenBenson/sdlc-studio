@@ -232,16 +232,17 @@ class SpecsNameTheReleaseTests(unittest.TestCase):
                 self.assertIn("BG2156", section(specs[spec], history))
 
     def test_the_specs_state_the_limits_as_they_are(self) -> None:
-        """AC3. Mutants: the threat row leaves out that the rule goes by source, that the history
-        counts, or that text with no stamp is not known as outside text; the PRD says `tag-check` accepts a changed-only green, or
-        that `--release` always runs every criterion."""
+        """AC3. Mutants: the threat row leaves out that every brief fences the project's text,
+        that no history is searched, or that the stamp is self-declared; the PRD says `tag-check`
+        accepts a changed-only green, or that `--release` always runs every criterion."""
         trd = (REPO / "sdlc-studio" / "trd.md").read_text(encoding="utf-8")
         row = next(ln for ln in trd.splitlines() if ln.startswith("| Instructions carried in outside"))
-        for phrase in ("Its control goes by source", "or in its git history",
-                       "No words are compared, so a reworded copy is fenced as a copied one is",
+        for phrase in ("Every brief of every project prints", "no history is searched",
+                       "a reworded copy is fenced as a copied one is",
                        "the stamp is self-declared"):
             self.assertIn(phrase, row)
         self.assertNotIn("not fenced", row)
+        self.assertNotIn("git history", row)
         prd = (REPO / "sdlc-studio" / "prd.md").read_text(encoding="utf-8")
         self.assertRegex(prd, r"tag-check` refuses a changed-only green")
         self.assertNotIn("EXECUTES every story's", prd)

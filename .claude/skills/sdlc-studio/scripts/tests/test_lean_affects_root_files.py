@@ -73,7 +73,9 @@ class AffectsRootFilesTests(unittest.TestCase):
         self.assertEqual(0, proc.returncode, proc.stderr)
         lines = proc.stdout.splitlines()
         at = next(i for i, ln in enumerate(lines) if ln.startswith("Diff scope"))
-        self.assertEqual("astro.config.mjs, src/pages/index.astro", lines[at + 1])
+        self.assertEqual("(the declared Affects are in the fenced block with the acceptance "
+                         "criteria)", lines[at + 1])
+        self.assertIn("Affects, shell-quoted: astro.config.mjs src/pages/index.astro", lines)
 
 
 if __name__ == "__main__":

@@ -128,7 +128,8 @@ class LaneBriefLessonsTests(unittest.TestCase):
         sprint = _live("sprint")
         for uid in BATCH:
             dispatch = json.loads(_brief(self.root, uid, fmt="json"))
-            alone = sprint.lane_brief_text(dispatch["briefs"][0])
+            one = dispatch["briefs"][0]
+            alone = sprint.lane_brief_text({**one, **one["project_text"]})
             self.assertEqual(1, alone.count(HEADER), alone)
             self.assertEqual(8, sum(f"LC-{n:03d} class" in alone for n in range(1, 13)))
             self.assertNotIn("see the block printed with", alone)
@@ -191,7 +192,7 @@ class LaneBriefLessonsTests(unittest.TestCase):
         digest = lessons.phase_digest(self.root, "build")
         self.assertEqual(12, len(digest["lessons"]))
         dispatch = json.loads(_brief(self.root, "US0101", fmt="json"))
-        self.assertEqual(12, len(dispatch["lessons"]["lessons"]))
+        self.assertEqual(12, len(dispatch["project_text"]["lessons"]["lessons"]))
 
     def test_an_unreadable_store_is_still_reported(self) -> None:
         """MUTANT: narrow an errored digest - the refusal text is lost."""

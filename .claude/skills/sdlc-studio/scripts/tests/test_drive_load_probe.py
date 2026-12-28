@@ -178,7 +178,7 @@ class DriveWaitResumeTests(stepfx._StepFixture):  # noqa: SLF001
         self.assertNotIn("waiting:", out)
         prompt = Path(self.last(out))
         self.assertTrue(prompt.is_file(), out + err)
-        self.assertIn(f"Unit: {stepfx.C} ", prompt.read_text(encoding="utf-8"))
+        self.assertIn(f"Unit: {stepfx.C}\n", prompt.read_text(encoding="utf-8"))
 
     def test_a_quiet_load_starts_the_agent_at_the_first_run(self) -> None:
         """Positive control: with no hold the first run prints the prompt, so the re-run test
@@ -186,7 +186,7 @@ class DriveWaitResumeTests(stepfx._StepFixture):  # noqa: SLF001
         self.accepted_and_waiting()
         rc, out, err = self.step_under(1.0)
         self.assertEqual(0, rc, out + err)
-        self.assertIn(f"Unit: {stepfx.C} ", Path(self.last(out)).read_text(encoding="utf-8"))
+        self.assertIn(f"Unit: {stepfx.C}\n", Path(self.last(out)).read_text(encoding="utf-8"))
 
     def test_the_probe_leaves_out_the_pids_a_caller_names(self) -> None:
         """A caller inside a test run passes `exclude`, so a sibling run of its own is not

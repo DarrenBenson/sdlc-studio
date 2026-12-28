@@ -112,6 +112,32 @@ story is `standard` and one line says so, and an entry naming an unknown class i
 one line and read as `standard`. See
 [reference-config.md#risk-map](../reference-config.md#risk-map).
 
+## The test budget it prints
+
+`apply`, `add` and `sprint plan` print one line a unit and a total: its tests by tier (one a
+`Verify:` line) and its predicted check cost. `refine` lists the request's open stories and the
+ones it mints; a story with no authored `Verify:` line reads `not yet budgeted`, as a freshly
+minted one does. `--format json` carries the same figures as `test_budget`.
+
+The tier comes from the line alone, its runner and the paths it names: Playwright and Cypress are
+end-to-end, a folder or name saying `e2e` or `integration` says so, `http` is integration, and a
+line the reader cannot place is `other`.
+
+A criterion's cost is its own recorded run time (`suite-durations.json` for a pytest selector,
+or the `run_ms` `verify_ac run` keeps in `verify-report.json` for each line it ran and judged),
+else the median of the recorded times in its tier, marked as an estimate. With neither it is
+counted as not priced. An estimate is a median for one test, so a line that runs a whole file or
+class reads low. A run `verify_ac` saw skip some of its tests gives no time, but
+`suite-durations.json` keeps a skipped test at zero, so a line priced from it can read low. A time
+from that file or from a pytest batch is test time and leaves out the runner's start-up; a line run
+on its own is timed with it. A line a vitest or jest batch answered has no time. A `manual` line
+has no cost.
+
+Two warnings follow. One is for an open story where two or more criteria each select an
+end-to-end spec that no other criterion of it selects. The other is for open criteria of the listed
+units that run the same tests. A bug that runs a story's test is not warned of, whether or not that
+story is open or listed. All of it is advice: nothing is refused for it.
+
 ## The grooming cost, stated plainly
 
 A refined story arrives **ungroomed**: its acceptance criteria are a marker, not content. That

@@ -97,12 +97,13 @@ class SelfCheckRefusalTests(unittest.TestCase):
         self.assertNotIn("brief fingerprint:", r.stderr, "a refused brief printed a fingerprint")
         self.assertIsNone(critic.noted_brief(root, "US0101"),
                           "a refused brief still noted its fingerprint")
-        refusal = r.stderr[r.stderr.find("brief refused:"):]
-        self.assertTrue(refusal.startswith("brief refused:"), r.stderr)
+        lead = "brief refused, for the reason in the fenced block"
+        refusal = r.stderr[r.stderr.find(lead):]
+        self.assertTrue(refusal.startswith(lead), r.stderr)
         for name in (RECORD, "review.author_self_check: block", *names):
             self.assertIn(name, refusal, "the refusal does not name what to do")
         self.assertIn(HEADING, r.stderr, "the steps to record were withheld on a refusal")
-        self.assertLess(r.stderr.find(HEADING), r.stderr.find("brief refused:"),
+        self.assertLess(r.stderr.find(HEADING), r.stderr.find(lead),
                         "the steps come after the refusal rather than before it")
 
     def _admitted(self, root: Path, r: subprocess.CompletedProcess) -> str:

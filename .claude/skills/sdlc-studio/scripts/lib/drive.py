@@ -83,7 +83,6 @@ import contextlib
 import json
 import os
 import re
-import shlex
 import shutil
 import subprocess
 import sys
@@ -197,17 +196,15 @@ def decision_record(unit: str, step: str, stop: str, status=None, output: str = 
     head = [f"DRIVE STOPPED: {unit} at {step}, {stop}"]
     if status is not None:
         head.append(f"  exit status: {status}")
-    held = outside_text.quoting()
     said = [_clip(f"  {line}") for line in list(quote)[:QUOTED]]
     head += outside_text.block("\n".join(said)).split("\n") if said else []
     foot = ([f"  whole output: {kept}"] if kept else []) + ([f"  resume: {resume}"]
                                                            if resume else [])
-    room = min(TAIL, RECORD_LINES - len(head) - len(foot) - (3 if held else 1))
+    room = min(TAIL, RECORD_LINES - len(head) - len(foot) - 3)     # 3: the heading and the fence
     lines = [ln for ln in (output or "").strip().splitlines() if ln.strip()]
     tail = lines[-room:] if room > 0 and lines else []
-    body = ["  last lines of its output:"] + (
-        outside_text.block("\n".join(map(_clip, tail))).split("\n") if held else
-        [_clip(f"    | {ln}") for ln in tail]) if tail else []
+    body = ["  last lines of its output:",
+            *outside_text.block("\n".join(map(_clip, tail))).split("\n")] if tail else []
     return "\n".join((head + body + foot)[:RECORD_LINES])
 
 
@@ -365,18 +362,15 @@ def _verdict_file(text: str) -> Path | None:
 
 
 def _landed_brief(root: Path, unit: str) -> str:
-    """The review brief `unit`'s landing saved, cut again first when it was written before the
-    project held outside text (`lanes.refence`); "" when there is none."""
+    """The review brief `unit`'s landing saved, cut again first when an earlier version wrote it
+    without fences (`lanes.refence`); "" when there is none."""
     lanes.refence(root, [unit])
-    try:
-        return (root / lanes.BRIEFS / f"{unit}-qa.txt").read_text(encoding="utf-8")
-    except OSError:
-        return ""
+    return lanes.qa_brief(root, unit)
 
 
 def recut_prompt(root: Path, unit: str) -> bool:
     """Put a brief cut again in place of the review prompt drive holds out for `unit`, when that
-    was written before the project held outside text and is not answered, and have drive's record
+    was written without fences by an earlier version and is not answered, and have drive's record
     name the new one's verdict file; whether it was. A first round's prompt is the landing's
     brief; a later one's is its own, whose opening line, drive's own words, stays. A prompt that
     cannot be cut again is taken away."""
@@ -396,7 +390,7 @@ def recut_prompt(root: Path, unit: str) -> bool:
                          "--rejoinder", "--tier", _rejoinder_tier(root, unit))
         new = f"{head}\n\n{cut.stdout}" if not cut.returncode and cut.stdout.strip() else ""
     else:
-        new = sdlc_md.read_text_safe(root / lanes.BRIEFS / f"{unit}-qa.txt") or ""
+        new = lanes.qa_brief(root, unit)
     if new and lanes.fenced_brief(root, unit, new.partition("\n\n")[2] if later else new):
         _prompt(root, path.name, new)
         entry["verdict"] = str(_verdict_file(new) or "") or None
@@ -439,14 +433,13 @@ def _derived_closes(root: Path, unit: str) -> str:
     closed, left = reconcile.close_derived(root, held, root, after=unit)
     said = [f"{aid} {frm} -> {to}" for aid, frm, to in closed]
     for aid, why in left:
-        said.append(f"{aid} left open" + (f":\n{outside_text.block(why)}\n"
-                                          if outside_text.quoting() else f": {why}"))
+        said.append(f"{aid} left open:\n{outside_text.block(why)}\n")
     return "; ".join(said)
 
 
 def _paperwork_paths(root: Path, unit: str) -> tuple[list[str], list[str]]:
     """The paths `paperwork` commits for `unit`, and those of them git does not track yet. The
-    read takes no optional lock: a resume a walk names outside the root lock reads it too."""
+    read takes no optional lock, so it never holds the index against another walk's commit."""
     status = lanes._git(root, "--no-optional-locks", "status", "--porcelain", "-z",  # noqa: SLF001
                         "--untracked-files=all", "--", "sdlc-studio").stdout.split("\0")
     paths, new, skip = [], set(), False
@@ -471,15 +464,11 @@ def _paperwork_message(root: Path, unit: str) -> str:
 
 
 def paperwork_command(root: Path, unit: str) -> str:
-    """The shell command that makes `unit`'s paperwork commit by hand, of only its paths."""
-    if outside_text.quoting():
-        # a file's name is project text, so the files are told by where they are
-        return (f"commit {unit}'s paperwork by hand: the changes `git status --short -uall -- "
-                f"sdlc-studio` lists, less another unit's artefact and verdicts, each named to "
-                f"`git add --` and to `git commit -m \"{_paperwork_message(root, unit)}\" --`")
-    paths = shlex.join(_paperwork_paths(root, unit)[0])
-    return (f"git add -- {paths} && git commit -m \"{_paperwork_message(root, unit)}\" "
-            f"-- {paths}")
+    """How to make `unit`'s paperwork commit by hand, of only its paths."""
+    # a file's name is project text, so the files are told by where they are
+    return (f"commit {unit}'s paperwork by hand: the changes `git status --short -uall -- "
+            f"sdlc-studio` lists, less another unit's artefact and verdicts, each named to "
+            f"`git add --` and to `git commit -m \"{_paperwork_message(root, unit)}\" --`")
 
 
 def paperwork(root: Path, unit: str) -> tuple[subprocess.CompletedProcess | None, list[str]]:
@@ -856,7 +845,6 @@ def wave_end_record(index: int, total: int, states: dict[str, str], harness: str
     return "\n".join(lines)
 
 
-@outside_text.printing
 def walk(root: Path | str, harness: str, model: str | None = None,
          timeout: int | None = None) -> int:
     """Drive the open run's current wave from build to paperwork; the exit status."""
@@ -1071,7 +1059,7 @@ def _after_builder(root: Path, agent: str, wt: Path, state: dict, record: dict) 
                                    reject_reviewer=standing.get("reviewer"),
                                    reject_date=standing.get("date"))
                 note = lanes.resume_line(cache, f"reviewer agent {reviewer}")
-                head = outside_text.beside(root, lambda: say(
+                head = outside_text.beside(lambda: say(
                     "For a fresh reviewer of round {rnd} of {unit}: {note}. Its verdict answers "
                     "reviewer {reviewer}'s REJECT, quoted below.", rnd=rnd, unit=unit,
                     note=trusted(note, "text"), reviewer=trusted(reviewer, "given")))
@@ -1083,7 +1071,7 @@ def _after_builder(root: Path, agent: str, wt: Path, state: dict, record: dict) 
             else:
                 lanes.record_agent(root, unit, "reviewer", "resume", round=rnd,
                                    state=cache["state"])
-                head = outside_text.beside(root, lambda: say(
+                head = outside_text.beside(lambda: say(
                     "For reviewer agent {reviewer}, resumed for round {rnd} of {unit}: this "
                     "re-review answers that reviewer's own REJECT, so resume agent {reviewer} "
                     "with it rather than spawning a fresh reviewer.", rnd=rnd, unit=unit,
@@ -1182,8 +1170,8 @@ def _resolve_reviewer(root: Path, agent: str, unit: str | None, record: dict,
         raise _Refused(f"agent {agent} is {entry['unit']}'s builder, and a builder does not "
                        f"review its own unit, so nothing was recorded")
     if not entry.get("verdict"):
-        raise _Refused(f"{entry['unit']}'s review brief was saved before this project held outside "
-                       f"text and could not be cut again, so there is no brief to answer and "
+        raise _Refused(f"{entry['unit']}'s review brief has no fences, as an earlier version wrote "
+                       f"it, and could not be cut again, so there is no brief to answer and "
                        f"nothing was recorded: put right what `critic.py brief --unit "
                        f"{entry['unit']} --seat qa` refuses, then run `sprint.py handoff`, which "
                        f"cuts it again")
@@ -1267,7 +1255,7 @@ def _after_reviewer(root: Path, agent: str, unit: str | None, state: dict,
         lines = [ln.strip() for ln in outside_text.unfenced(done.stdout) if ln.strip()]
         out = [f"{unit} accept: {'; '.join(lines)}"[:WIDTH]]
         gaps = [ln.strip() for ln in done.stdout.splitlines() if ln.strip().startswith("[gap]")]
-        if outside_text.quoting() and gaps:     # the line above leaves out what stood in a fence
+        if gaps:     # the line above leaves out what stood in a fence
             out.append(f"{unit}'s [gap] findings:\n" + outside_text.block("\n".join(gaps)))
         out.append(f"{unit} paperwork: {_paperwork_step(root, unit)}")
         return out + _next_prompt(root, unit, state, record, cannot_restart, agent)
@@ -1553,7 +1541,6 @@ def _next_prompt(root: Path, unit: str, state: dict, record: dict,
     return said + [f"{nxt}: the next unit's builder prompt:", str(path)]
 
 
-@outside_text.printing
 def step(root: Path | str, after: str, unit: str | None = None,
          cannot_restart: str | None = None, timeout: int | None = None) -> int:
     """Handle one agent's hand-back as one command; the exit status, the last line printed the

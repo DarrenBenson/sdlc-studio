@@ -4164,7 +4164,8 @@ class BriefRefusesMissingPracticeTests(unittest.TestCase):
         self.assertEqual(rc, 2, f"{label}: {err}")
         self.assertEqual(out, "", f"{label}: a refused brief reached stdout")
         self.assertNotIn("brief fingerprint:", err, f"{label}: a refused brief printed a footer")
-        self.assertTrue(err.startswith("brief refused: "), f"{label}: {err}")
+        self.assertTrue(err.startswith("brief refused, for the reason in the fenced block\n"
+                                       "```external-text "), f"{label}: {err}")
 
     def _without_isolation(self, mod) -> str:
         return self._without(mod, "When a mutant SURVIVES", "isolation re-test of a survivor")
@@ -4237,7 +4238,7 @@ class BriefRefusesMissingPracticeTests(unittest.TestCase):
                     rc, out, err = self._run(mod, root, *argv)
                     self.assertEqual(0, rc, f"{' '.join(argv)}: {err}")
                     self.assertTrue(out.splitlines()[0].startswith("Sprint goal: "), argv)
-                    self.assertTrue(out.splitlines()[1].startswith("You are the qa review seat."), argv)
+                    self.assertIn("\nYou are the qa review seat.", out, argv)
 
     def test_a_brief_missing_a_surface_is_refused_by_the_cli(self) -> None:
         """MUTANTS: print the claim-pass refusal as a NOTE and return 0; name all four surfaces
@@ -4866,7 +4867,8 @@ class NonPytestSelfCheckTests(unittest.TestCase):
         self.assertNotIn("--mutants-from", section)
         self.assertNotIn("The test files that are not", section)
         step = section[section.index("2. Mutation pass"):section.index("3. Hand both in")]
-        self.assertIn("2. Mutation pass, over: tests/widget.test.ts, tests/form.spec.js.", step)
+        self.assertIn("2. Mutation pass, over: the test files in the block below.", step)
+        self.assertIn("\nTest files: tests/widget.test.ts, tests/form.spec.js\n", section)
         self.assertEqual(
             ["   The mutation runner runs each mutant's test with pytest, and none of these "
              "test files is a `.py` file whose name holds no other dot, the shape pytest "
@@ -4901,7 +4903,9 @@ class NonPytestSelfCheckTests(unittest.TestCase):
                 self.assertNotIn("pytest selector", section)
                 self.assertNotIn("mutation.py run", section)
                 self.assertNotIn("EDITS.json", section)
-                self.assertIn(f"2. Mutation pass, over: {self.BY_HAND[uid]}.", section)
+                self.assertIn("2. Mutation pass, over: the test files in the block below.",
+                              section)
+                self.assertIn(f"\nTest files: {self.BY_HAND[uid]}\n", section)
                 self.assertIn("so run each mutant by hand with the project's own test runner",
                               section)
                 self.assertIn(f"List each in {uid}-mutants.json as", section)
@@ -4925,8 +4929,10 @@ class NonPytestSelfCheckTests(unittest.TestCase):
                               f"pass above, run by hand, each as {{mutant, test, result, "
                               f"answer}}, which `sprint lane land` records through --mutants\n",
                               hand_in)
-                self.assertIn(f"; each mutant's test: one of the unit's Affects test files, by "
-                              f"its path or as `path::name`, {tests}\n", hand_in)
+                self.assertIn("; each mutant's test: one of the unit's Affects test files, by "
+                              "its path or as `path::name`, the test files in the block "
+                              "below\n", hand_in)
+                self.assertIn(f"\nTest files: {tests}\n", self._brief(uid))
         for uid, tests in (("US0102", "tests/test_widget.py, tests/widget_test.py"),
                            ("US0108", "tests/v1.2/test_widget.py"),
                            ("US0109", ".claude/skills/x/scripts/tests/test_widget.py"),
@@ -4944,8 +4950,10 @@ class NonPytestSelfCheckTests(unittest.TestCase):
                               f"--mutants,", hand_in)
                 self.assertNotIn("run by hand, each as", hand_in)
                 if tests:
-                    self.assertIn(f"; each mutant's test: a `path::name` in one of the unit's "
-                                  f"Affects test files, {tests}\n", hand_in)
+                    self.assertIn("; each mutant's test: a `path::name` in one of the unit's "
+                                  "Affects test files, the test files in the block below\n",
+                                  hand_in)
+                    self.assertIn(f"\nTest files: {tests}\n", self._brief(uid))
 
     def test_a_pytest_unit_keeps_the_runner_and_its_selector(self) -> None:
         """Positive control. MUTANTS: reading only a `test_*.py` name as one the runner can run
@@ -4977,9 +4985,12 @@ class NonPytestSelfCheckTests(unittest.TestCase):
         named = [ln for ln in section.splitlines() if "The test files that are not" in ln]
         self.assertEqual(["   The test files that are not a `.py` file whose name holds no "
                           "other dot, the shape pytest imports as a test module by default: "
-                          "tests/widget.test.ts, tests/widget.spec.py. A mutant that only a "
+                          "the files so named in the block below. A mutant that only a "
                           "test there can catch goes in US0103-mutants.json, run by hand as "
-                          "step 3 says."], named)
+                          "step 3 says."], named[:1])
+        self.assertIn("\nTest files that are not a `.py` file whose name holds no other dot, "
+                      "the shape pytest imports as a test module by default: "
+                      "tests/widget.test.ts, tests/widget.spec.py\n", section)
         self.assertIn("A mutant the runner cannot run goes in US0103-mutants.json", section)
 
 
@@ -5394,8 +5405,11 @@ class SprintGoalLineUnitTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             text = critic.blast_section(d, "US0001")
             self.assertTrue(text.startswith("Blast radius\n"))
-            self.assertEqual(2, len(text.splitlines()))
-            self.assertIn("repo_map.py build", text)
+            lines = text.splitlines()
+            self.assertEqual(4, len(lines))
+            self.assertTrue(lines[1].startswith("```external-text "), text)
+            self.assertIn("repo_map.py build", lines[2])
+            self.assertEqual("```", lines[3])
 
 
 class ReviewBaseForDroppedUnitTests(unittest.TestCase):

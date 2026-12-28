@@ -22,6 +22,8 @@ from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SCRIPTS))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import brief_text  # noqa: E402
 import backlog_triage  # noqa: E402
 import critic  # noqa: E402
 import sprint  # noqa: E402
@@ -90,9 +92,9 @@ def _review_brief(root: Path, unit: str) -> str:
 def _section(brief: str, unit: str | None = None) -> list[str]:
     """The history section's rendered lines: the heading line and the entry lines under it. With
     `unit`, the section of that unit's brief within a multi-unit lane dispatch."""
-    lines = brief.splitlines()
+    lines = brief_text.joined(brief).splitlines()  # the rows are fenced as data
     if unit is not None:
-        start = next(i for i, ln in enumerate(lines) if ln.startswith(f"Unit: {unit} "))
+        start = next(i for i, ln in enumerate(lines) if ln == f"Unit: {unit}")
         end = next((i for i, ln in enumerate(lines) if i > start and ln.startswith("Unit: ")),
                    len(lines))
         lines = lines[start:end]

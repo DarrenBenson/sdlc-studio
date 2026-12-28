@@ -18,7 +18,6 @@ import os
 import re
 import subprocess
 import sys
-import threading
 import time
 import unittest
 import unittest.mock
@@ -26,6 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_sprint_drive as walk
+import test_sprint_drive_step_guards as guards
 from lib import drive, lanes
 
 A, B, C = walk.A, walk.B, walk.C
@@ -173,69 +173,21 @@ class SprintDriveWaveTests(walk._DriveFixture):  # noqa: SLF001
         self.assertTrue([s for s in subjects if s.startswith(f"docs({A})")], subjects)
 
     def test_a_root_read_beside_a_paperwork_commit_holds_no_index_lock(self) -> None:
-        """B's green accept warns, so B's walk reads the root's status for the resume it names,
-        outside the root lock, while A walks on to its paperwork commit. A read that took the
-        index's lock is made to hold it until A's walk ends, as one under load can; a read that
-        took none holds nothing, and A's commit must land."""
+        """The read of the root's status that chooses a paperwork commit's paths takes no
+        optional lock, so it never holds the index against another walk's commit. The control is
+        the same read with the lock allowed: it rewrites the index."""
         case = self._case(_Pair, "run")
-        warning = "WARNING the verdict was taken against an earlier Affects scope"
-        lock = case.root / ".git" / "index.lock"
-        read, ended, seen = threading.Event(), threading.Event(), []
-        real_git, real_review, real_walk = lanes._git, drive._review, drive._walk  # noqa: SLF001
+        real = lanes._git  # noqa: SLF001
 
-        def warn(real, root, script, *args, **kw):
-            done = real(root, script, *args, **kw)
-            if args[:2] == ("lane", "accept") and B in args and done.returncode == 0:
-                done = subprocess.CompletedProcess(done.args, 0, done.stdout,
-                                                   done.stderr + warning + "\n")
-            return done
+        def locking(cwd, *args, **kw):
+            return real(cwd, *(a for a in args if a != "--no-optional-locks"), **kw)
 
-        def git(cwd, *args, **kw):
-            if (threading.current_thread().name != f"drive-{B}" or "status" not in args
-                    or read.is_set()):
-                return real_git(cwd, *args, **kw)
-            said, locked = _rewrites_index(case.root, lambda: real_git(cwd, *args, **kw))
-            seen.append(locked)
-            held = False
-            if locked:
-                os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
-                held = True
-            read.set()
-            try:
-                ended.wait(WAIT)
-            finally:
-                if held:
-                    lock.unlink()
-            return said
+        def read():
+            return drive._paperwork_paths(case.root, A)  # noqa: SLF001
 
-        def review(w, unit, ctx):
-            if unit == A:  # A's review waits for B's read, so A commits while B reads
-                read.wait(WAIT)
-            return real_review(w, unit, ctx)
-
-        def walked(w, unit):
-            try:
-                real_walk(w, unit)
-            finally:
-                if unit == A:
-                    ended.set()
-
-        with unittest.mock.patch.object(lanes, "_git", git), \
-                unittest.mock.patch.object(drive, "_review", review), \
-                unittest.mock.patch.object(drive, "_walk", walked):
-            rc, out, err = case.drive(wrap=warn)
-        self.assertIn(f"{A} paperwork: committed", out, out + err)
-        self.assertEqual([False], seen, "B's root read took the index lock")
-        self.assertNotEqual(0, rc, out + err)
-        self.assertIn(f"DRIVE STOPPED: {B} at accept, {drive.WARNED}", out)
-        self.assertEqual("Done", case.status_at(A))
-        self.assertFalse(lock.exists())
-        # the control: the same read with git's optional locks on rewrites the index
-        env = {k: v for k, v in case.env.items() if k != "GIT_OPTIONAL_LOCKS"}
-        _, locked = _rewrites_index(case.root, lambda: subprocess.run(
-            ["git", "status", "--porcelain", "--", "sdlc-studio"], cwd=case.root, env=env,
-            check=True, capture_output=True))
-        self.assertTrue(locked, "the probe cannot see a read that takes the index lock")
+        with unittest.mock.patch.object(lanes, "_git", locking):
+            self.assertTrue(_rewrites_index(case.root, read)[1], "control: a locking read")
+        self.assertFalse(_rewrites_index(case.root, read)[1], "the read took the index lock")
 
     def test_the_build_and_review_sessions_read_the_root_without_its_index_lock(self) -> None:
         stub = self.base / "bin" / "claude-stub"
@@ -290,8 +242,7 @@ class SprintDriveWaveTests(walk._DriveFixture):  # noqa: SLF001
         command = resume.split(", then ")[0]
         walk._write(self.root, "src/c.py", "C = 9\n")  # noqa: SLF001
         walk.gitutil.git(["add", "--", "src/c.py"], self.root)
-        subprocess.run(command, shell=True, cwd=self.root, env=self.env, check=True,
-                       capture_output=True)
+        guards.paperwork_by_hand(self, command, A, (B,))
         self.assertEqual("Done", self.status_at(A))
         self.assertEqual([], [ln for ln in self.dirty() if A in ln])
         self.assertNotIn("src/c.py", walk._git(  # noqa: SLF001
@@ -319,7 +270,7 @@ class SprintDriveWaveTests(walk._DriveFixture):  # noqa: SLF001
         self.assertNotEqual(0, rc, out + err)
         text = "\n".join(case.record_of(out))
         self.assertIn(f"DRIVE STOPPED: {B} at land, {drive.CONFLICT}", text)
-        self.assertIn("conflicting files: src/shared.py", text)
+        self.assertIn('conflicting files: "src/shared.py"', text)
         self.assertLessEqual(len(case.record_of(out)), drive.RECORD_LINES + 2)
         # the first landing stands, and the root's branch is as that landing left it: the
         # first unit is held before its accept, or, accepted already, has its paperwork

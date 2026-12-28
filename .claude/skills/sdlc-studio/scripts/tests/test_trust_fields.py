@@ -156,7 +156,8 @@ class StampTests(unittest.TestCase):
                 return out
         for title in TITLES:
             self.assertEqual(bare(title, "external"), [False, False], title)
-        self.assertEqual(bare("Export", ""), [True, True], "control: the project's own story")
+        # an unstamped story is the project's text, fenced the same way
+        self.assertEqual(bare("Export", ""), [False, False])
 
     def test_the_stamp_is_read_in_any_case(self) -> None:
         """MUTANT: the look for the field's name, which passes most pages at once, reads one case."""

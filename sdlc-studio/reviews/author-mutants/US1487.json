@@ -1,0 +1,160 @@
+{
+  "unit": "US1487",
+  "digest": "9e8ca71f04cd56d2 at 675dda07c78a",
+  "report": "sdlc-studio/.local/lane/US1487-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "one spec shared by tag is warned of",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "if not any(_same_spec(x, y)",
+      "new": "if not any(False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::EndToEndPerCriterionTests::test_a_spec_for_each_criterion_is_warned_of",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "two spellings of a spec are two specs",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "return one == other or one.endswith(\"/\" + other) or other.endswith(\"/\" + one)",
+      "new": "return one == other",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::EndToEndPerCriterionTests::test_a_spec_for_each_criterion_is_warned_of",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "closed stories are warned of for specs",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "if unit[\"kind\"] != \"story\" or not unit[\"open\"]:",
+      "new": "if unit[\"kind\"] != \"story\":",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::EndToEndPerCriterionTests::test_a_spec_for_each_criterion_is_warned_of",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "warnings quote the selector bare",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "{_quoted(found['verify'])}",
+      "new": "{found['verify']}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::AdviceTests::test_project_text_is_quoted_within_the_tools_own_sentences",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a closed unit is warned of",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "if not unit[\"open\"] or unit[\"kind\"] not in",
+      "new": "if unit[\"kind\"] not in",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::SharedSelectorTests::test_two_open_criteria_with_one_selector_are_warned_of",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a manual line is warned of",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "                if verify_ac._is_manual(line):\n                    continue\n                group",
+      "new": "                group",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::SharedSelectorTests::test_two_open_criteria_with_one_selector_are_warned_of",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a bug naming its fix is warned of",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "if not story or kind == \"story\" or ids.count(uid) > 1]",
+      "new": "if True]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::SharedSelectorTests::test_two_open_criteria_with_one_selector_are_warned_of",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "spellings are not normalised",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "    run = read_line(verifier)\n    if run is None:\n        return verify_ac.dup_group_key(verifier)",
+      "new": "    run = None\n    if run is None:\n        return verify_ac.dup_group_key(verifier)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::SharedSelectorTests::test_two_open_criteria_with_one_selector_are_warned_of",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "options are ignored in the key",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "return json.dumps([run[\"runner\"], sorted(run[\"env\"]), run[\"paths\"], options])",
+      "new": "return json.dumps([run[\"runner\"], sorted(run[\"env\"]), run[\"paths\"]])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::SharedSelectorTests::test_two_open_criteria_with_one_selector_are_warned_of",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no warnings reach the data",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "\"warnings\": _spec_warnings(read) + _shared_warnings(root, read)",
+      "new": "\"warnings\": []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::AdviceTests::test_the_warnings_refuse_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a fault escapes the budget",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "    except Exception as exc:  # noqa: BLE001 - advice never breaks the command that asks for it\n        return {\"error\": type(exc).__name__}\n\n\ndef request_units",
+      "new": "    except ValueError as exc:\n        return {\"error\": type(exc).__name__}\n\n\ndef request_units",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::AdviceTests::test_a_budget_that_cannot_be_computed_breaks_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "closed or unlisted stories are not searched",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "            story = key in held\n",
+      "new": "            pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::SharedSelectorTests::test_a_bug_running_a_storys_test_is_quiet_whatever_that_story_is",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the stories are read for a single bug",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "if not story and len(set(ids)) > 1:",
+      "new": "if not story:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::SharedSelectorTests::test_a_bug_running_a_storys_test_is_quiet_whatever_that_story_is",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the stories are read once a group",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "held = _story_keys(root) if held is None else held",
+      "new": "held = _story_keys(root)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::SharedSelectorTests::test_a_bug_running_a_storys_test_is_quiet_whatever_that_story_is",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any shared spec is still a spec each",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "if len(alone) > 1:",
+      "new": "if len(per) > 1 and len(alone) > 0:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::EndToEndPerCriterionTests::test_a_spec_for_each_criterion_is_warned_of",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a folder counts as a spec",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "if _CODE_FILE.search(path) or (run[\"runner\"] == \"go\" and \"/\" in path):",
+      "new": "if True:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::EndToEndPerCriterionTests::test_a_spec_for_each_criterion_is_warned_of",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a long selector is printed whole",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_budget.py",
+      "old": "if len(text) <= _QUOTE_LIMIT:",
+      "new": "if True:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_budget.py::SharedSelectorTests::test_a_very_long_selector_is_cut",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

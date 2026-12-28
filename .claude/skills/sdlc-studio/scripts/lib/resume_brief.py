@@ -210,7 +210,6 @@ def _lanes(root: Path, state: dict) -> list[Lane]:
     flying = {sdlc_md.norm_id(str(r.get("unit") or "")): r.get("started_at")
               for r in state.get(run_state.IN_FLIGHT) or [] if isinstance(r, dict)}
     briefs = _briefs(root)
-    held = outside_text.held(root)
     out = []
     with sdlc_md.corpus_cache():
         for uid, wave in order:
@@ -226,11 +225,10 @@ def _lanes(root: Path, state: dict) -> list[Lane]:
             elif key in flying and not stale:
                 state_ = IN_FLIGHT
                 if brief is not None and _landed_since(brief, flying[key]):
-                    # `lanes.refence` cuts again each brief older than the first stamp but the
-                    # answered ones, so one with no fences has its verdict and nobody is handed it
-                    shown = None if held and not lanes.fenced_brief(
-                        root, uid, sdlc_md.read_text_safe(brief) or "") else (
-                            brief.relative_to(root).as_posix())
+                    # `lanes.refence` cuts again each brief an earlier version saved without
+                    # fences but the answered ones, so one still so is handed to nobody
+                    shown = (brief.relative_to(root).as_posix() if lanes.fenced_brief(
+                        root, uid, sdlc_md.read_text_safe(brief) or "") else None)
                     said = _approved(root, uid, brief)
                     state_ = LANDED if said is None else ACCEPTED if said else REJECTED
             out.append(Lane(uid, wave, state_, shown, title, stale))
@@ -378,20 +376,20 @@ def _findings(root: Path, state: dict) -> list[str]:
     return out
 
 
-#: What a brief of a project that holds outside text says where the goal would be.
+#: What a brief says where the goal would be.
 FENCED_GOAL_LINE = ("- Sprint Goal, titles, rulings and known issues: in the block at the end. "
                     f"{outside_text.RULE}")
 
 
 def is_fenced(text: str) -> bool:
-    """Whether a brief on disk was written for a project that holds outside text: its third line,
-    which every brief gives to the goal, is the tool's own."""
+    """Whether a brief on disk has its project text in fences: its third line, which every brief
+    gives to the goal, is then the tool's own. One an earlier version wrote may not."""
     return text.split("\n")[2:3] == [FENCED_GOAL_LINE]
 
 
 def again(root: Path | str, saved: str) -> str:
-    """The brief `saved`, written before the project was read as holding outside text, composed
-    again from the run as it stands. The agents and known issues it listed are this session's
+    """The brief `saved`, written without fences by an earlier version, composed again from the
+    run as it stands. The agents and known issues it listed are this session's
     only here, and its lines cannot be told from project text, so they go in the block."""
     kept = [f"agent of {unit}: {agent}" for unit, agent in parse(saved)["agents"].items()]
     listed = saved.partition("\n## Known issues\n")[2].split("\n")
@@ -408,33 +406,29 @@ def build(root: Path | str, agents: dict | None = None, issues: list | None = No
     `agents` maps a unit (any spelling) to the agent id of its lane; `issues` are the caller's
     known issues, listed before the open findings raised in the run.
 
-    In a project that holds text from outside it, the goal, the units' titles, the rulings and the
-    known issues are in one fenced block at the end, and nothing else of the brief quotes them."""
+    The goal, the units' titles, the rulings and the known issues are in one fenced block at the
+    end, and nothing else of the brief quotes them."""
     root = Path(root)
-    fenced = outside_text.held(root)
     state = _open_state(root)
     run_id = str(state["run_id"])
     rows = _lanes(root, state)
     step, boundary = _ladder(rows), _boundary(rows)
     agent = {sdlc_md.norm_id(str(k)): str(v) for k, v in (agents or {}).items() if str(v).strip()}
     lines = [say("# Resume brief: {run_id}", run_id=run_id), "",
-             (say(FENCED_GOAL_LINE) if fenced else
-              say("- Sprint Goal: {goal}", goal=sdlc_md.one_line(state.get('sprint_goal') or '')
-                  or say('none recorded'))),
+             say(FENCED_GOAL_LINE),
              say("- Wave boundary: {whether} ({reason})",
                  whether=say('yes') if boundary else say('no'), reason=boundary.reason),
              say("- Next action (rung {rung}, {kind}): {text}", rung=step.rung,
                  kind=trusted(step.kind, "word"), text=step.text), "",
              say("## Units"), "",
-             say("| Unit | Wave | Lane state | Agent | QA brief |") + ("" if fenced else say(" Title |")),
-             say("| --- | --- | --- | --- | --- |") + ("" if fenced else say(" --- |"))]
+             say("| Unit | Wave | Lane state | Agent | QA brief |"),
+             say("| --- | --- | --- | --- | --- |")]
     for r in rows:
         lines.append(say("| {cell} | {wave} | {state} | "
                          "{agent} | {brief} "
                          "|", cell=_cell(r.unit), wave=r.wave, state=trusted(r.state, "word"),
                          agent=trusted(_cell(agent.get(sdlc_md.norm_id(r.unit), '')), "given"),
-                         brief=trusted(_cell(r.brief or ''), "place"))
-                     + ("" if fenced else say(" {cell} |", cell=_cell(r.title))))
+                         brief=trusted(_cell(r.brief or ''), "place")))
     pending = []
     for r in rows:
         if r.state == LANDED:
@@ -447,14 +441,12 @@ def build(root: Path | str, agents: dict | None = None, issues: list | None = No
     lines += ["", say("## Pending"), "", *(pending or [say("- none")])]
     rulings = [say("- {ruling}", ruling=_ruling(v)) for v in state.get("rulings") or []]
     known = [say("- {i}", i=i) for i in issues or []] + [say("- {f}", f=f) for f in _findings(root, state)]
-    listed = ["", "## Rulings", "", *(rulings or ["- none"]),
-              "", say("## Known issues"), "", *(known or ["- none"])]
-    if fenced:
-        goal = sdlc_md.one_line(state.get("sprint_goal") or "none recorded")
-        listed = ["", say("## Project text"), "", outside_text.fence("\n".join(
-            [f"- Sprint Goal: {goal}", "", "## Titles", "",
-             *(f"- {r.unit}: {_cell(r.title)}" for r in rows), *listed]))]
-    lines += listed
+    goal = sdlc_md.one_line(state.get("sprint_goal") or "none recorded")
+    lines += ["", say("## Project text"), "", outside_text.fence("\n".join(
+        [f"- Sprint Goal: {goal}", "", "## Titles", "",
+         *(f"- {r.unit}: {_cell(r.title)}" for r in rows),
+         "", "## Rulings", "", *(rulings or ["- none"]),
+         "", say("## Known issues"), "", *(known or ["- none"])]))]
     text = "\n".join(lines) + "\n"
     estimate = estimate_tokens(outside_text.plain(text))
     if estimate > BUDGET_TOKENS:

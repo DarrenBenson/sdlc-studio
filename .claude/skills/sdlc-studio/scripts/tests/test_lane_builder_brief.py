@@ -87,6 +87,15 @@ def _brief(root: Path, uid: str) -> str:
     return out.getvalue()
 
 
+def _goal_line(text: str) -> str:
+    """The goal line of a brief: its first line says it is in the block below, the rule follows,
+    then the fence that holds it."""
+    lines = text.splitlines()
+    assert lines[0] == "Sprint goal: in the fenced block below.", lines[0]
+    assert lines[2].startswith("```external-text ") and lines[4] == "```", lines[2:5]
+    return lines[3]
+
+
 def _unit_text(root: Path, uid: str) -> str:
     return (root / "sdlc-studio" / "stories" / f"{uid}-x.md").read_text(encoding="utf-8")
 
@@ -94,7 +103,7 @@ def _unit_text(root: Path, uid: str) -> str:
 def _listed_affects(out: str) -> list[str]:
     """The paths under the brief's one Affects heading, one per indented line."""
     lines = out.splitlines()
-    heads = [i for i, ln in enumerate(lines) if ln.startswith("Affects (")]
+    heads = [i for i, ln in enumerate(lines) if re.fullmatch(r"Affects \(\d+\):", ln)]
     if len(heads) != 1:
         raise AssertionError(f"expected one Affects heading, found {len(heads)}:\n{out}")
     listed = []
@@ -154,12 +163,15 @@ class BuilderBriefTests(_Isolated):
                          declared, "premise: the note is stripped by the shared parser")
         self.assertEqual(declared, _listed_affects(out))
         lines = out.splitlines()
-        adds = [i for i, ln in enumerate(lines) if ln.strip().startswith("git add")]
-        self.assertEqual(1, len(adds), f"expected one staging command:\n{out}")
-        self.assertEqual(["git", "add", "--", *declared], shlex.split(lines[adds[0]]))
-        self.assertIn("US0102", lines[adds[0] - 1], "the commit step names the unit")
-        self.assertIn("commit subject", lines[adds[0] - 1])
-        self.assertNotIn("US0101", lines[adds[0] - 1])
+        # the paths are project text, in the fence, so no command is printed for them
+        self.assertEqual([], [ln for ln in lines if ln.strip().startswith("git add")], out)
+        adds = [i for i, ln in enumerate(lines) if "writing `git add --` yourself" in ln]
+        self.assertEqual(1, len(adds), f"expected one staging step:\n{out}")
+        [paths] = [ln for ln in lines if ln.startswith("Paths to stage, shell-quoted: ")]
+        self.assertEqual(declared, shlex.split(paths.removeprefix("Paths to stage, shell-quoted: ")))
+        self.assertIn("US0102", lines[adds[0]], "the commit step names the unit")
+        self.assertIn("commit subject", lines[adds[0]])
+        self.assertNotIn("US0101", lines[adds[0]])
         for sweep in ("git add -A", "git add .", "git commit -a", "git add --all"):
             self.assertNotIn(sweep, out)
 
@@ -259,8 +271,8 @@ class BuilderBriefTests(_Isolated):
                               "--root", str(root)])
         self.assertEqual(0, rc, err.getvalue())
         printed = json.loads(out.getvalue())
-        self.assertEqual([], printed["seams"])
-        self.assertEqual([[]], [b["seams"] for b in printed["briefs"]])
+        self.assertEqual([], printed["project_text"]["seams"])
+        self.assertEqual([[]], [b["project_text"]["seams"] for b in printed["briefs"]])
         self.assertNotIn("Seam with", _brief(root, uid))
 
     def test_the_brief_lists_the_surfaces_rulings_and_results_the_record_accepts(self) -> None:
@@ -281,7 +293,13 @@ class BuilderBriefTests(_Isolated):
         required, optional = live.claim_surfaces(sdlc_md.affects_files(_unit_text(root, "US0102")))
         self.assertEqual(["commit message", "changelog.d/US0102.md"], required, "premise")
         self.assertEqual([*live.CLAIM_SURFACES, "docs/guide.md"], optional, "premise")
-        self.assertIn("surface: " + "; ".join([*required, *optional]) + ";", line)
+        # the fragment and the page are project text: the line points at the block that gives them
+        named = [required[0], *live.CLAIM_SURFACES,
+                 "each changelog fragment and page in the block below, by its path"]
+        self.assertIn("surface: " + "; ".join(named) + ";", line)
+        out = _brief(root, "US0102")
+        self.assertIn("\nChangelog fragments: changelog.d/US0102.md\n", out)
+        self.assertIn("\nPages: docs/guide.md\n", out)
         self.assertIn("ruling: TRUE, FALSE, UNVERIFIABLE,", line)
         self.assertIn("result: killed, survived", line)
         self.assertNotIn("src/app.py", line)
@@ -304,10 +322,12 @@ class BuilderBriefTests(_Isolated):
             self.assertEqual(1, len(lines), out)
             return lines[0]
 
-        line = hand_in(_brief(root, "US0102"))
+        out = _brief(root, "US0102")
+        line = hand_in(out)
         self.assertIn("ruling: TRUE, FALSE, UNVERIFIABLE, bare, the evidence in the claim", line)
         self.assertIn("each mutant's test: a `path::name` in one of the unit's Affects test "
-                      "files, tests/test_app.py, tests/test_more.py", line)
+                      "files, the test files in the block below", line)
+        self.assertIn("\nTest files: tests/test_app.py, tests/test_more.py\n", out)
         self.assertNotIn("src/app.py", line)
         # a unit whose Affects declares no test file is given no test-file rule
         line = hand_in(_brief(root, "US0101"))
@@ -348,9 +368,11 @@ class BuilderBriefTests(_Isolated):
         self.assertNotIn("AC2", out)                     # the stale copy is what was briefed
         warned = [ln for ln in err if ln.startswith("WARNING") and "--ff-only" in ln]
         self.assertEqual(1, len(warned), err)
+        # the branch's name is project text, so the warning gives the commit
+        tip = self._short(root, "main")
         self.assertIn(f"this worktree's HEAD {self._short(wt, 'HEAD')} is not a descendant of "
-                      f"main at {self._short(root, 'main')}", warned[0])
-        self.assertIn("`git merge --ff-only main`", warned[0])
+                      f"{tip}, the main worktree's tip", warned[0])
+        self.assertIn(f"`git merge --ff-only {tip}`", warned[0])
         self.assertNotEqual(self._short(wt, "HEAD"), self._short(root, "main"), "premise")
         # the fast-forward it names brings the unit up to date, and the warning goes
         gitutil.git(["merge", "--ff-only", "-q", "main"], wt)
@@ -453,12 +475,12 @@ class BuilderBriefTests(_Isolated):
                          encoding="utf-8")
         gitutil.git(["commit", "-q", "-am", "groom US0102"], root)
         tip = self._short(root, "trunk")
-        step = "`git merge --ff-only trunk`"
+        step = f"`git merge --ff-only {tip}`"
         for where in (root, harness):                   # printed by the orchestrator or here
             out, _err = self._brief_in(where)
             base = [ln for ln in out.splitlines() if ln.startswith("Base: ")]
             self.assertEqual(1, len(base), out)
-            self.assertIn(f"build on trunk at {tip}", base[0])
+            self.assertIn(f"build on commit {tip}, the main worktree's tip", base[0])
             self.assertIn(step, base[0])
             self.assertLess(out.index("Base: "), out.index("Obligations on this lane:"))
         # the step it names puts the harness worktree on the base
@@ -527,11 +549,12 @@ class BuilderBriefTests(_Isolated):
                 self._goal(root, goal)
                 for name, text in (("lane", _brief(root, "US0102")),
                                    ("review", _review_brief(root, "US0102"))):
-                    first = text.splitlines()[0]
-                    self.assertEqual(want, first, f"{name} brief's first line")
+                    first = _goal_line(text)
+                    self.assertEqual(want, first, f"{name} brief's goal line")
                     self.assertLessEqual(len(first), len("Sprint goal: ") + 200)
-                    self.assertEqual(1, sum(ln.startswith("Sprint goal:")
-                                            for ln in text.splitlines()), name)
+                    self.assertEqual(["Sprint goal: in the fenced block below.", want],
+                                     [ln for ln in text.splitlines()
+                                      if ln.startswith("Sprint goal:")], name)
 
     def test_the_goal_and_note_fit_the_brief_byte_ceiling(self) -> None:
         """AC3. MUTANTS: the goal cut at 400 characters; the note's own 300-token cap lifted so
@@ -569,9 +592,9 @@ class GoalLineTests(_Isolated):
         for name, make in (("lane", lambda: _brief(root, "US0102")),
                            ("review", lambda: _review_brief(root, "US0102"))):
             self._goal(root, whole)
-            self.assertEqual("Sprint goal: " + whole, make().splitlines()[0], name)
+            self.assertEqual("Sprint goal: " + whole, _goal_line(make()), name)
             self._goal(root, over)
-            cut = make().splitlines()[0][len("Sprint goal: "):]
+            cut = _goal_line(make())[len("Sprint goal: "):]
             self.assertEqual(200, len(cut), name)
             self.assertEqual(over[:197] + "...", cut, name)
 
@@ -755,7 +778,8 @@ class CorrectedClaimTests(unittest.TestCase):
             outside = " - outside this unit's Affects"
             for brief in self._briefs(root):
                 block = brief[brief.index("Corrected claim"):].split("\n")
-                listed = [ln.strip() for ln in block[2:5]]
+                self.assertTrue(block[1].startswith("```external-text "), block[1])
+                listed = [ln.strip() for ln in block[3:6]]
                 self.assertEqual([f"README.md:1{outside}", f"docs/guide.md:5{outside}",
                                   "docs/notes.md:3"], listed)
                 self.assertNotIn("docs/apart.md", brief)

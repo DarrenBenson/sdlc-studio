@@ -179,8 +179,9 @@ class SolutionReviewBriefTests(unittest.TestCase):
         self.assertIn("in a scratch copy only", out)
         self.assertIn("You will not review this unit's code", out)
         reviewer = shlex.quote(critic.seat_signature(self.root, "engineering"))
-        tail = (f"--note {shlex.quote(str(self.note.resolve()))} --reviewer {reviewer} "
-                f"--author {reviewer}")
+        # the note's path is project text, so the block names it and the commands say NOTE
+        self.assertIn(f"\nNOTE: {shlex.quote(str(self.note.resolve()))}\n", out)
+        tail = f"--note NOTE --reviewer {reviewer} --author {reviewer}"
         self.assertIn(f"critic.py approach record --unit US0101 --verdict go {tail}", out)
         self.assertIn("critic.py approach record --unit US0101 --verdict changes --changes "
                       f"REVIEW.md {tail}", out)
@@ -286,8 +287,7 @@ class SolutionReviewBriefTests(unittest.TestCase):
         self.assertIn("will refuse a verdict on US0101", unnamed.stderr)
         self.assertIn("self-review", unnamed.stdout)
         self.assertIn("no lane recorded the seat that built US0101", unnamed.stdout)
-        self.assertIn("Affects (the files the plan may change):\nsrc/a.py\ntests/test_a.py\n",
-                      unnamed.stdout)
+        self.assertIn("\nAffects: src/a.py, tests/test_a.py\n", unnamed.stdout)
         self.assertIn("\nAbout 20 tool calls.\n", unnamed.stdout)
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             rc = critic.main(["--root", str(self.root), "approach", "brief", "--unit", "US0101",

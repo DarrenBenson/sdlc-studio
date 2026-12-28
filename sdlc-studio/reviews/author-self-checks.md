@@ -1807,3 +1807,9 @@
 | BG2264 | builder-verify (engineering) | 2026-12-28 | TRUE 12, FALSE 0, UNVERIFIABLE 2 | killed 14, survived 0 | da658e2ba36109f0 at 19f01d274ecd |
 | BG2254 | builder-low (engineering) | 2026-12-28 | TRUE 9, FALSE 0, UNVERIFIABLE 0 | killed 20, survived 0 | f72502bb0284da75 at 19f01d274ecd |
 | BG2263 | builder-lanes (engineering) | 2026-12-28 | TRUE 11, FALSE 0, UNVERIFIABLE 0 | killed 17, survived 0 | 21cdbe239b50804b at 19f01d274ecd |
+| US1488 | builder-fence (engineering) | 2026-12-28 | TRUE 15, FALSE 0, UNVERIFIABLE 2 | killed 5, survived 0 | ac9a12cadbcfd75e at 675dda07c78a |
+| US1491 | builder-fence (engineering) | 2026-12-28 | TRUE 12, FALSE 0, UNVERIFIABLE 0 | killed 8, survived 0 | 6392e9a0fb6d6f41 at 675dda07c78a |
+| US1486 | builder-budget (engineering) | 2026-12-28 | TRUE 15, FALSE 0, UNVERIFIABLE 0 | killed 23, survived 0 | 66ddc92390f7a216 at 675dda07c78a |
+| US1487 | builder-budget (engineering) | 2026-12-28 | TRUE 6, FALSE 0, UNVERIFIABLE 0 | killed 11, survived 0 | ae48abe1be902804 at 675dda07c78a |
+| US1486 | builder-budget (engineering) | 2026-12-28 | TRUE 16, FALSE 0, UNVERIFIABLE 0 | killed 29, survived 0 | 62ae483a94eebd51 at 675dda07c78a |
+| US1487 | builder-budget (engineering) | 2026-12-28 | TRUE 6, FALSE 0, UNVERIFIABLE 0 | killed 17, survived 0 | 9e8ca71f04cd56d2 at 675dda07c78a |

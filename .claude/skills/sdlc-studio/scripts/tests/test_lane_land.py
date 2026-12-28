@@ -90,8 +90,9 @@ def _git(cwd: Path, *args: str) -> str:
 
 
 def _leftovers(stderr: str) -> str:
-    """The leftovers a land's refusal names, exactly as it lists them; empty where none is."""
-    hit = re.search(r"no commit of the lane carries: (.*?)\. Nothing was committed", stderr)
+    """The leftovers a land's refusal names, exactly as it lists them inside the one pair of
+    quotes it puts round them, file names being project text; empty where none is."""
+    hit = re.search(r'no commit of the lane carries: "(.*?)"\. Nothing was committed', stderr)
     return hit.group(1) if hit else ""
 
 
@@ -317,7 +318,7 @@ sys.exit(bad)
         out = r.stdout + r.stderr
         self.assertEqual(0, r.returncode, out)
         self.assertIn(f"WARNING markdownlint was not found, so the staged markdown in {self.wt} "
-                      f"was not linted before the commit: {fragment}", out)
+                      f'was not linted before the commit: "{fragment}"', out)
         self.assertEqual(2, len(lint_log.read_text(encoding="utf-8").splitlines()))
 
     def test_a_rebase_conflict_is_aborted_and_named(self) -> None:
@@ -330,7 +331,7 @@ sys.exit(bad)
         r = self._land(A)
         out = r.stdout + r.stderr
         self.assertNotEqual(0, r.returncode, out)
-        self.assertIn("Conflicting files: src/a.py.", out)
+        self.assertIn('Conflicting files: "src/a.py".', out)
         self.assertNotIn("rebase --continue", out, "git's hint to continue an aborted rebase")
         self.assertEqual(moved, _git(self.root, "rev-parse", "HEAD"))
         self.assertEqual("A = 3\n", (self.root / "src/a.py").read_text(encoding="utf-8"))
@@ -806,8 +807,9 @@ sys.exit(bad)
             code = sprint.main(["lane", "land", "--worktree", str(self.wt), "--units", A,
                                 "--root", str(self.root)])
         self.assertEqual(1, code, out.getvalue() + err.getvalue())
-        self.assertIn(f"{A}: self-check recorded; QA brief REFUSED - brief refused: stubbed",
-                      err.getvalue())
+        self.assertRegex(err.getvalue(),
+                         rf"{A}: self-check recorded; QA brief REFUSED:\n```external-text "
+                         rf"[^\n]*\nbrief refused: stubbed\n```")
         self.assertEqual([A], [row["unit"] for row in critic.read_self_checks(self.root)])
         self.assertFalse((self.root / f"sdlc-studio/.local/briefs/{A}-qa.txt").exists())
 
@@ -1057,7 +1059,11 @@ sys.exit(bad)
         self.assertEqual(0, landed.returncode, landed.stdout + landed.stderr)
         text = (self.root / f"sdlc-studio/.local/briefs/{A}-qa.txt").read_text(encoding="utf-8")
         first = text.splitlines()[0]
-        self.assertTrue(first.startswith(f"RESUME REVIEWER: {self.REJECTING}"), first)
+        # the ledger's cell is project text: the line says where the reviewer is named, never who
+        self.assertTrue(first.startswith(
+            f"RESUME REVIEWER: the reviewer whose REJECT stands on {A} (`critic.py show --unit "
+            f"{A}` names them)"), first)
+        self.assertNotIn(self.REJECTING, first)
         self.assertIn("rather than spawning a new reviewer", first)
         self.assertEqual(1, text.count("RESUME REVIEWER:"))
         verdict = self.root / "verdict-two.txt"
@@ -1075,14 +1081,15 @@ sys.exit(bad)
         self.assertIn(f"sdlc-studio/.local/briefs/{A}-qa.txt", lines[at])
         brief = (self.root / f"sdlc-studio/.local/briefs/{A}-qa.txt").read_text(encoding="utf-8")
         self.assertEqual(brief.splitlines()[0], lines[at + 1].strip())
-        self.assertIn(self.REJECTING, lines[at + 1])
+        self.assertIn(f"`critic.py show --unit {A}` names them", lines[at + 1])
+        self.assertNotIn(self.REJECTING, lines[at + 1])
 
     def test_the_reviewer_line_is_named_only_for_a_reject_still_standing(self) -> None:
         """BG1641: once the same reviewer's APPROVE answers the REJECT no reviewer is named, and
         a ledger that cannot be read or a row naming no reviewer names none."""
         self._rejected_and_repaired()
-        self.assertTrue(lanes._reviewer_line(self.root, A).startswith(  # noqa: SLF001
-            f"RESUME REVIEWER: {self.REJECTING} "))
+        named = f"RESUME REVIEWER: the reviewer whose REJECT stands on {A} "
+        self.assertTrue(lanes._reviewer_line(self.root, A).startswith(named))  # noqa: SLF001
         verdict = self.root / "verdict-two.txt"
         _write(self.root, verdict.name, "VERDICT: APPROVE\nISSUES: none\nBLOCKING: none\n")
         self._sprint("lane", "accept", "--unit", A, "--verdict", str(verdict),
@@ -1094,7 +1101,7 @@ sys.exit(bad)
         with unittest.mock.patch.object(live, "verdict_for", lambda *a: stands):
             self.assertIsNone(lanes._reviewer_line(self.root, A))  # noqa: SLF001
             stands["reviewer"] = "someone"
-            self.assertIn("RESUME REVIEWER: someone ", lanes._reviewer_line(self.root, A))  # noqa: SLF001
+            self.assertIn(named, lanes._reviewer_line(self.root, A))  # noqa: SLF001
         for error in (OSError("no ledger"), ValueError("bad ledger")):
             with unittest.mock.patch.object(live, "verdict_for", side_effect=error):
                 self.assertIsNone(lanes._reviewer_line(self.root, A))  # noqa: SLF001
@@ -1131,7 +1138,7 @@ sys.exit(bad)
         # each briefing names its own verdict file; what else it holds is `critic.py brief`'s
         self.assertEqual(critic.strip_verdict_file(made.stdout), critic.strip_verdict_file(saved))
         self.assertTrue(saved.startswith("Sprint goal: "), saved[:60])
-        self.assertTrue(saved.splitlines()[1].startswith("You are the qa review seat."), saved[:90])
+        self.assertIn("\nYou are the qa review seat.", saved)
 
     def _handed(self) -> dict[str, bytes]:
         return {p.name: p.read_bytes() for p in (self.wt / LANE).iterdir() if p.is_file()}
@@ -1321,7 +1328,8 @@ sys.exit(bad)
         self.assertEqual(0, r.returncode, r.stdout + r.stderr)
         self.assertIn(f"Unit: {A}", r.stdout)
         self.assertIn(f"recreated the worktree {self.wt} on {BRANCH} at {landed[:12]}", r.stdout)
-        self.assertIn(f"\n\nrecreated the worktree {self.wt}", r.stdout,
+        self.assertRegex(r.stdout, r"\n\nThe unit's kept worktree, in the fenced block:\n"
+                                   r"```external-text [^\n]*\nrecreated the worktree ",
                       "the line is not set apart from the repair's BLOCKING findings")
         self.assertTrue(self.wt.is_dir(), "no worktree at the path the unit was built in")
         self.assertEqual(landed, _git(self.wt, "rev-parse", "HEAD"))

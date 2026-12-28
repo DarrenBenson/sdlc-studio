@@ -82,7 +82,8 @@ class GoalReviewPersonaBlockTests(unittest.TestCase):
         # The FAIL refuses the goal that traces to Maya, with no brief printed.
         self.assertEqual(2, rc, out)
         self.assertEqual("", out)
-        self.assertTrue(err.startswith("goal-review brief refused: "), err)
+        self.assertTrue(err.startswith("goal-review brief refused, for the reason in the fenced block\n"
+                                       "```external-text "), err)
         self.assertIn(_MAYA, err)
         self.assertIn("persona-evidence, persona-goal-scope", err)
         self.assertIn("FAIL by Rowan Hart (qa)", err)

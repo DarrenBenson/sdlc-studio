@@ -106,12 +106,15 @@ class LaneBriefBudgetTests(unittest.TestCase):
         self.assertNotIn("US0101-claims.json", out)
         self.assertNotIn("US0101-mutants.json", out)
         lines = out.splitlines()
-        adds = [i for i, ln in enumerate(lines) if ln.strip().startswith("git add")]
+        # the paths are project text, in the fence, so no command is printed for them
+        self.assertEqual([], [ln for ln in lines if ln.strip().startswith("git add")], out)
+        adds = [i for i, ln in enumerate(lines) if "writing `git add --` yourself" in ln]
         self.assertEqual(1, len(adds), out)
-        self.assertEqual(["git", "add", "--", *sdlc_md.affects_files(
-            f"> **Affects:** {AFFECTS['US0102']}\n")], shlex.split(lines[adds[0]]))
+        [paths] = [ln for ln in lines if ln.startswith("Paths to stage, shell-quoted: ")]
+        self.assertEqual(sdlc_md.affects_files(f"> **Affects:** {AFFECTS['US0102']}\n"),
+                         shlex.split(paths.removeprefix("Paths to stage, shell-quoted: ")))
         # Both the stage step and the stop name lane land as what commits.
-        self.assertIn("sprint lane land", lines[adds[0] - 1])
+        self.assertIn("sprint lane land", lines[adds[0]])
         stops = [ln for ln in lines if re.search(r"(?i)do not commit", ln)]
         self.assertEqual(1, len(stops), out)
         self.assertIn("sprint lane land", stops[0])
@@ -126,7 +129,7 @@ class LaneBriefBudgetTests(unittest.TestCase):
         for ln in kept:
             at = out.index(ln, at) + len(ln)
         dispatch = json.loads(_brief(self.root, "US0102", "--format", "json"))
-        self.assertNotIn("self-check record", dispatch["briefs"][0]["self_check"])
+        self.assertNotIn("self-check record", dispatch["briefs"][0]["project_text"]["self_check"])
 
     def test_the_budget_scales_with_points_and_names_the_hand_off(self) -> None:
         """AC2. MUTANTS: a budget figure hard-coded rather than read from the per-point
@@ -191,7 +194,7 @@ class LaneBriefBudgetTests(unittest.TestCase):
             rc = _live("sprint").main(["lane", "brief", "--units", *units,
                                        "--root", str(self.root)])
         self.assertEqual(0, rc, err.getvalue())
-        return re.findall(r"^Unit: (\S+) \(", out.getvalue(), flags=re.M)
+        return re.findall(r"^Unit: (\S+)$", out.getvalue(), flags=re.M)
 
     def test_a_comma_separated_units_list_briefs_each_unit(self) -> None:
         """BG1595 AC1. MUTANT: the comma list kept as one id, refused as

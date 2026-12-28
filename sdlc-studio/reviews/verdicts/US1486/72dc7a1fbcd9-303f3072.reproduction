@@ -1,0 +1,14 @@
+Path: /tmp/sdlc-review-d112a1011b/US1486/qa/gate_skip.py
+"""a gate-lane record of a skipped test prices a plain pytest line as recorded"""
+import sys,json,subprocess
+R='.claude/skills/sdlc-studio/scripts'; sys.path[:0]=[R,R+'/tests']
+import test_test_budget as T, unittest
+from lib import story_budget as b
+class P(T._Project):
+    def runTest(self):
+        T._write(self.root/'tests/test_a.py',"import time,pytest\ndef test_run():\n    time.sleep(0.3)\ndef test_left():\n    pytest.skip('x')\n")
+        T._write(self.root/'tests/test_s.py',"import pytest\ndef test_left():\n    pytest.skip('x')\n")
+        o=subprocess.run([sys.executable,'-m','pytest','-q','-p','no:cacheprovider','--durations=0','--durations-min=0','tests'],cwd=self.root,capture_output=True,text=True).stdout
+        T.gate.record_durations(str(self.root),[o]); print(json.loads((self.root/b.DURATIONS_REL).read_text())['tests'])
+        d=b.budget(self.root,[T._unit(self.root,'US0001',['pytest tests/test_a.py','pytest tests/test_s.py'])]); print(d['units'][0]['criteria']); print(b.render(d).splitlines()[1])
+unittest.TextTestRunner().run(P())

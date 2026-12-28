@@ -29,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gitutil  # noqa: E402 - confined git for the fixture repo
 import loader  # noqa: E402
+from lib.outside_text import AFFECTS  # noqa: E402 - loader puts the scripts on the path
 
 critic = loader.load_script("critic")
 SCRIPTS = loader.SCRIPTS_DIR
@@ -208,7 +209,8 @@ class UndeclaredChangeTests(unittest.TestCase):
         with unittest.mock.patch.object(critic, "_git", broken):
             text = critic.brief(root, "US0001", "qa", "light")
         self.assertIn(f"{BLOCK}: not checked - git could not list the unit's commits "
-                      f"(fatal: bad object)", text)
+                      f"(its error is in the fenced block)\n```external-text ", text)
+        self.assertIn("\nfatal: bad object\n```", text)
 
     def test_diff_scope_stays_bounded(self) -> None:
         """AC3. Mutants: the undeclared files added to the diff's pathspec, its heading, or the
@@ -218,8 +220,9 @@ class UndeclaredChangeTests(unittest.TestCase):
         self._unit_commits()
         proc = _brief(root)
         self.assertEqual(0, proc.returncode, proc.stderr)
-        self.assertIn(f"--- UNIT DIFF (git diff {base} HEAD -- src/a.py) ---", proc.stdout)
-        self.assertIn(f"Diff against the base commit of RUN-A: git diff {base} -- src/a.py\n",
+        self.assertIn(f"--- UNIT DIFF (git diff {base} HEAD -- {AFFECTS}) ---", proc.stdout)
+        self.assertIn("\nAffects, shell-quoted: src/a.py\n", proc.stdout)
+        self.assertIn(f"Diff against the base commit of RUN-A: git diff {base} -- {AFFECTS}\n",
                       proc.stdout)
         self.assertIn("+a = 2", proc.stdout)
         for line in ("+d = 1", "+t = 1", "+r = 1"):

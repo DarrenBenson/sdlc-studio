@@ -100,10 +100,11 @@ class CriticReplaySelectorTests(unittest.TestCase):
                 _project(root, verify)
                 text = critic.author_self_check(root, "US0101")
                 line = next(ln for ln in text.splitlines() if "Verify selectors" in ln)
-                named = line.split("Verify selectors: ", 1)[1]
-                self.assertEqual("tests/test_widget.py", named.split(" (", 1)[0], line)
-                self.assertIn(f"tests/test_widget.py ({expr} filters by expression and names no "
-                              f"test: give each mutant the node id of a test it selects)", line)
+                self.assertIn("the selectors in the block below (the expressions in the block "
+                              "below filter by expression and name no test: give each mutant the "
+                              "node id of a test it selects)", line)
+                self.assertIn(f"\nVerify selectors: tests/test_widget.py\n"
+                              f"Verify expressions: {expr}\n", text)
 
     def test_node_ids_and_options_with_values_are_read_as_pytest_reads_them(self) -> None:
         """Node ids and a bare directory are named as written; a plain option and the value of
@@ -229,10 +230,9 @@ class CriticReplaySelectorTests(unittest.TestCase):
                 _project(root, verify)
                 r = _cli(root, "brief", "--unit", "US0101", "--seat", "qa")
                 self.assertEqual(0, r.returncode, r.stderr)
-                said = " ".join(r.stderr.split())
-                self.assertIn("Verify selectors: tests/test_widget.py (-k 'add or sign' filters "
-                              "by expression", said)
-                self.assertNotIn("tests/test_widget.py; ", said, "a second selector was named")
+                self.assertIn("\nVerify selectors: tests/test_widget.py\n"
+                              "Verify expressions: -k 'add or sign'\n", r.stderr,
+                              "a second selector was named, or the expression left out")
 
 
 class CriticKeptListWriteTests(unittest.TestCase):
@@ -325,7 +325,7 @@ class CriticKeptListWriteTests(unittest.TestCase):
                     self.assertIn("malformed", str(caught.exception))
                     r = _cli(root, "brief", "--unit", "US0101", "--seat", "qa")
                     self.assertEqual(2, r.returncode, r.stderr)
-                    self.assertIn("brief refused:", r.stderr)
+                    self.assertIn("brief refused, for the reason in the fenced block", r.stderr)
                     self.assertIn("malformed", r.stderr)
                     self.assertNotIn("Traceback", r.stderr)
                     self.assertEqual("", r.stdout)
@@ -347,7 +347,7 @@ class CriticKeptListWriteTests(unittest.TestCase):
             self.assertIn(f"the kept mutant list {path} is malformed", str(caught.exception))
             r = _cli(root, "brief", "--unit", "US0101", "--seat", "qa")
             self.assertEqual(2, r.returncode, r.stderr)
-            self.assertIn("brief refused:", r.stderr)
+            self.assertIn("brief refused, for the reason in the fenced block", r.stderr)
             self.assertNotIn("Traceback", r.stderr)
 
     def test_an_absent_or_stale_kept_list_still_reads_as_none(self) -> None:

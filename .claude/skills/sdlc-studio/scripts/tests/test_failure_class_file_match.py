@@ -91,7 +91,7 @@ def _block(brief: str) -> str:
     """The lessons block of a printed brief: its header through its last indented line."""
     lines = brief.splitlines()
     start = next(i for i, ln in enumerate(lines)
-                 if re.match(r"Lessons for (build|review)\b", ln))
+                 if re.match(r"Lessons for (build|review) \(", ln))
     end = start + 1
     while end < len(lines) and lines[end].startswith("  "):
         end += 1
