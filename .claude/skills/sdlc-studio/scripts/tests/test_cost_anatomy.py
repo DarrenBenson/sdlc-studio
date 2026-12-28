@@ -906,6 +906,46 @@ class HandedOverRunTests(sessions._Store):
         self.assertNotIn("gone and left out", figure)
 
 
+class ForkedSessionTests(sessions._Store):
+    """BG2254: the cost view counts a copied call once and says how many it left out."""
+
+    def test_the_coverage_line_counts_the_copies(self) -> None:
+        """MUTANTS: the copies left out in silence; a copy from before the run, or a synthetic
+        record, counted; a line printed where nothing was copied; the copy left as a
+        difference."""
+        self.handed_over()
+        parent = self.own / f"{sessions.SESSION_A}.jsonl"
+        self.says(sessions.SESSION_A, "msg_synthetic", meter._usage(0, 0, 0, 0, 0))
+        self.assertNotIn("copied", self.cost())
+        self.running(sessions.SESSION_A)
+        self.stamp()
+        (self.own / f"{sessions.SESSION_C}.jsonl").write_bytes(parent.read_bytes())
+        self.running(sessions.SESSION_C)
+        self.says(sessions.SESSION_C, "msg_third", sessions.THIRD)
+        self.stamp()
+        self.assertIn("1 copied call(s) left out", self.cost())
+        got = self.anatomy()
+        self.assertEqual(1, got["copies_left_out"])
+        ran = meter._sum(sessions.FIRST, sessions.SECOND, sessions.THIRD)
+        self.assertEqual(ran, got["total"]["components"])
+        self.assertNotIn("difference", [r["role"] for r in got["roles"]])
+        self.assertNotIn("copied", self.cost("--session"))
+
+    def test_another_harness_is_a_row_of_its_own_and_not_a_difference(self) -> None:
+        self.handed_over()
+        state = self.ws.state()
+        for tokens, at in ((100, "open"), (150, "report")):
+            parts = dict.fromkeys(self.rs.TOKEN_COMPONENTS, 0) | {"input": tokens}
+            state[self.rs.TOKEN_STAMPS].append(
+                {"harness": "codex", "source": "rollout-1", "kind": at, "tokens": tokens,
+                 "priced": tokens, "components": parts, "meter": self.rs.METER_BASIS,
+                 "at": self.ws.state()["started_at"]})
+        self.rs.write(self.ws.root, state)
+        rows = {r["role"]: r["components"] for r in self.anatomy()["roles"]}
+        self.assertEqual(50, rows["harness codex"]["input"])
+        self.assertNotIn("difference", rows)
+
+
 class ReconciledRunTests(sessions._Store):
     """US1390: the anatomy's rows sum to the run's total, whatever became of each session."""
 
@@ -971,18 +1011,6 @@ class ReconciledRunTests(sessions._Store):
         self.assertEqual(meter._parts(sessions.FIRST), rows[f"gone {first}"])
         self.assertEqual(meter._parts(sessions.SECOND), rows["carried forward"])
         self.assertNotIn("difference", rows)
-
-    def test_a_copied_session_is_its_own_difference(self) -> None:
-        """MUTANT: what the total holds twice booked to a role, or left unsaid."""
-        self.handed_over()
-        copy = self.own / f"{sessions.SESSION_C}.jsonl"
-        copy.write_bytes((self.own / f"{sessions.SESSION_A}.jsonl").read_bytes())
-        self.running(sessions.SESSION_C)
-        self.says(sessions.SESSION_C, "msg_third", sessions.THIRD)
-        self.stamp()
-        got = self.agree()
-        self.assertEqual(meter._parts(sessions.FIRST), self.rows(got)["difference"])
-        self.assertIn("difference: what the run's total holds", self.cost())
 
     def test_records_in_no_stamped_span_are_a_difference_below_nothing(self) -> None:
         """MUTANT: only a positive difference given a row."""

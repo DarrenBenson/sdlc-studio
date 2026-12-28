@@ -1533,6 +1533,24 @@ def _worktrees(root_top: Path) -> set[tuple[str, str]]:
     return out
 
 
+def linked_worktree(root: Path | str, named: str) -> Path:
+    """The linked worktree of the root's repository whose top directory is `named`, for a
+    `lane return --worktree`. Anything else is a LandError of exit 2: a path git does not list
+    as a linked worktree (the main one, or a directory inside one), the root checkout itself, a
+    listed directory that is gone, or one now holding another repository or none."""
+    root_top = _top(Path(root), "the root")
+    listed = _git(root_top, "worktree", "list", "--porcelain").stdout.splitlines()
+    trees = [Path(line.removeprefix("worktree ")).resolve()
+             for line in listed if line.startswith("worktree ")]
+    path = Path(named).resolve()
+    if not (named.strip() and path in trees[1:] and path != root_top and path.is_dir()
+            and _top(path, "the worktree") == path
+            and _common_dir(path) == _common_dir(root_top)):
+        raise LandError(f"--worktree {named!r} is not a linked worktree of {root_top} (see `git "
+                        f"worktree list`), so nothing was run or recorded", 2)
+    return path
+
+
 def _newest_land_record(root_top: Path, unit: str) -> tuple[dict | None, list[str]]:
     """The newest land record naming `unit`, or None where none does, and the names of the
     records that cannot be read and are as new as it or newer (any at all where none names the
@@ -2408,6 +2426,60 @@ def recorded_verdict(root: Path | str, unit: str, verdict: Path, reviewer: str) 
               == critic._finding_keys(issues)):  # noqa: SLF001
             return row
     return None
+
+
+def _cell_findings(cell: str) -> tuple[list[str], list[str]]:
+    """A ledger ISSUES cell's findings, and those of them marked `BLOCKING:`, as the ledger
+    reads them back."""
+    import critic  # noqa: PLC0415 - sibling; it owns the ledger
+    items = critic.split_items(critic._unescape_outside_spans(cell))  # noqa: SLF001
+    marked = [key for item in items if critic._BLOCKING_MARK.match(item)  # noqa: SLF001
+              for key in critic._finding_keys(item)]  # noqa: SLF001
+    return critic._finding_keys(cell), marked  # noqa: SLF001
+
+
+def blocking_in(row: dict) -> list[str]:
+    """The findings a ledger row marks `BLOCKING:`, each as the row holds it."""
+    import critic  # noqa: PLC0415 - sibling
+    return [item.strip() for item in critic.split_items(row.get("issues") or "")
+            if critic._BLOCKING_MARK.match(item)]  # noqa: SLF001
+
+
+def recorded_reject(root: Path | str, unit: str, verdict: Path | None, rnd: int) -> dict | None:
+    """The REJECT the ledger already holds for round `rnd` of `unit`'s delivery, its latest, that
+    stands for the reviewer's `verdict` file, or None.
+
+    With a file: a row, whoever recorded it, whose findings and blocking findings are those of
+    the cell `critic.py record` would write from the file, made by the ledger's own writer. So a
+    finding the file holds and the row does not is never taken as recorded. With no file: the
+    REJECT of the qa seat, the seat a drive review awaits, where it is that seat's latest row."""
+    import critic  # noqa: PLC0415 - sibling; it owns the ledger
+    from lib import run_state  # noqa: PLC0415 - the run's review base
+    state = run_state.read(root) or {}
+    # Counted from the run's REVIEW_BASE, as drive counted when it issued the review, whether or
+    # not a carry has since taken the unit out of the batch: outside the batch the ledger counts
+    # earlier runs' rows too. With no base this run has reviewed nothing, so no row is its own.
+    if critic._review_base(state, sdlc_md.norm_id(unit)) is None:  # noqa: SLF001
+        return None
+    rows = critic.delivery_rounds(root, unit, state)
+    if critic.rounds_spent(rows) != rnd:
+        return None
+    here = [r for r in rows if r["round"] == rnd
+            and str(r.get("verdict") or "").upper() == critic.REJECT]
+    if verdict is None:
+        latest = next((r for r in reversed(rows)
+                       if critic.verdict_seat(root, r.get("reviewer") or "") == "qa"), None)
+        return latest if latest in here else None
+    try:
+        said, issues = critic.parse_verdict_block(Path(verdict).read_text(encoding="utf-8"))
+        cell = critic._clean(critic._code_urls(issues))  # noqa: SLF001
+    except (OSError, ValueError):
+        return None
+    if said != critic.REJECT:
+        return None
+    want = _cell_findings(cell)
+    return next((r for r in reversed(here)
+                 if _cell_findings(r.get("issues") or "") == want), None)
 
 
 def _resumable(root: Path, unit: str, verdict: Path, reviewer: str, fp: str,

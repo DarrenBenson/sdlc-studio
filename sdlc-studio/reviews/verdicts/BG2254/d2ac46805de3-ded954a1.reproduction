@@ -1,0 +1,28 @@
+Path: /tmp/sdlc-review-d112a1011b/BG2254/qa/edge.py
+"""usage: edge.py <checkout>: transcripts gone or truncated between stamps, and the cost view."""
+import sys
+src=open('/tmp/sdlc-review-d112a1011b/BG2254/qa/probe.py').read(); exec(src[:src.index("@case\ndef one(p)")])
+def view(p,n):
+    an=p.anatomy();print('   view',n,'total',M._tokens({c:an['total']['components'][c] for c in F_}),'copies',an['copies_left_out'],{r['role']:M._tokens(r['components']) for r in an['roles'] if any(r['components'].values())})
+F_=M._parts(F)
+def cut(p,s,drop):
+    f=p.own/f'{s}.jsonl';f.write_text(''.join(l+'\n' for l in f.read_text().splitlines() if f'"{drop}"' not in l));time.sleep(.02)
+@case
+def gone_after(p):
+    p.handed_over();p.cp(A,C);p.says(C,'3',TH);p.stamp();view(p,'before');(p.own/f'{A}.jsonl').unlink();p.stamp();p.show('parent gone after a stamp saw the copy',F,SE,TH);view(p,'parent gone')
+@case
+def late_gone(p):
+    p.handed_over();time.sleep(.02);p.says(A,'late',ST);p.cp(A,C);p.stamp();p.running(A);p.stamp();p.show('fork stamps before parent',F,SE,ST);view(p,'fork first')
+    (p.own/f'{C}.jsonl').unlink();p.says(A,'x',TH);p.stamp();p.show('then fork gone',F,SE,ST,TH);view(p,'fork gone')
+@case
+def chain_trunc(p):
+    p.handed_over();p.cp(A,C);p.says(C,'3',TH);p.stamp();p.cp(C,D);p.says(D,'4',ST);p.stamp();cut(p,C,'3');p.says(D,'5',TH);p.stamp();p.show('chain, middle truncated',F,SE,TH,ST,TH);view(p,'chain')
+    cut(p,D,'msg_first');p.stamp();p.show('chain, last truncated of a copy',F,SE,TH,ST,TH)
+@case
+def lost_then_more(p):  # an old copy lost by the parent, then a new copy arrives through a second fork-back
+    p.handed_over();p.cp(A,C);p.stamp();cut(p,A,'msg_first');p.running(A);p.says(A,'n',ST);p.stamp()
+    with (p.own/f'{C}.jsonl').open('a') as fh: fh.write(''.join(l+'\n' for l in (p.own/f'{A}.jsonl').read_text().splitlines() if '"n"' in l))
+    p.running(C);p.stamp();p.show('copy lost by parent, then another copied',F,SE,ST)
+@case
+def twomodels(p):
+    p.handed_over();p.cp(A,C);p.stamp();t=p.total();print('by_model',{m:sum(v.values()) for m,v in t['by_model'].items()},'harness',{h:sum(sum(x.values()) for x in v.values()) for h,v in t['by_harness'].items()} if 'by_harness' in t else '', sum(t['components'].values()))

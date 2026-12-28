@@ -1128,6 +1128,14 @@ def _briefed(root: Path, agent: str, verdict) -> str | None:
     return f"agent {agent}'s transcript {path} does not name the verdict file {verdict}"
 
 
+def _by_hand(root: Path, entry: dict) -> dict | None:
+    """The REJECT already recorded by hand that answers the review `entry` awaits, or None
+    (`lanes.recorded_reject`), read against its verdict file where one is written."""
+    path = entry.get("verdict")
+    return lanes.recorded_reject(root, entry["unit"],
+                                 Path(path) if _written(path) else None, entry.get("round"))
+
+
 def _resolve_reviewer(root: Path, agent: str, unit: str | None, record: dict,
                       batch: set[str]) -> str:
     """The key of the unit whose verdict `agent` hands back. A unit whose accept stopped on a
@@ -1155,6 +1163,12 @@ def _resolve_reviewer(root: Path, agent: str, unit: str | None, record: dict,
             return mine[0]
         ready = [k for k, e in waiting.items() if not e.get("reviewer")
                  and k in batch and _written(e.get("verdict"))]
+        if not ready:
+            # A REJECT recorded by hand readies a unit only where no written verdict does, and
+            # only for the agent whose brief named its verdict file. Its file may be unwritten,
+            # and a carry at the cap has dropped its unit from the batch.
+            ready = [k for k, e in waiting.items() if not e.get("reviewer")
+                     and _by_hand(root, e) and not _briefed(root, agent, e.get("verdict"))]
         if not ready:
             raise _Refused(f"the open run has no lane for agent {agent}: no worktree is named "
                            f"agent-{agent}, and no unit awaits a verdict from it, so nothing was "
@@ -1220,6 +1234,11 @@ def _after_reviewer(root: Path, agent: str, unit: str | None, state: dict,
     if entry.get("stage") == REPAIR_OWED:
         # the REJECT is recorded: no second accept, only the repair's hand-out
         return _repair_prompt(root, key, record, agent)
+    if row := _by_hand(root, entry):
+        # recorded by hand already: no accept, which would refuse it or record it twice
+        return _after_reject(root, key, record, agent,
+                             f"{unit}: REJECT recorded already, round {row['round']}, so "
+                             f"nothing is recorded again", lanes.blocking_in(row))
     if not _written(verdict):
         raise _Refused(f"agent {agent} has written no verdict to {verdict}, so nothing was "
                        f"recorded")
@@ -1267,7 +1286,8 @@ def _after_reject(root: Path, key: str, record: dict, agent: str, said: str,
     unit = entry["unit"]
     entry["reviewer"] = agent
     # the round the REJECT took, which a second seat shares with an APPROVE held for it
-    rounds = critic.rounds_spent(critic.delivery_rounds(root, unit))
+    # counted from the run's base, so a carry that has dropped the unit reads no earlier run's rows
+    rounds = critic.rounds_spent(critic.delivery_rounds(root, unit, run_state.read(root)))
     cap = critic.review_ceiling(root)
     found = [said, *blocking]
     if rounds >= cap:

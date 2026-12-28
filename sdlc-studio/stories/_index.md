@@ -1,6 +1,6 @@
 # Story Index
 
-**Last Updated:** 2026-12-23
+**Last Updated:** 2026-12-28
 
 ## Summary
 
@@ -8,16 +8,16 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 80 |
-| Ready | 2 |
+| Ready | 6 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
 | Done | 1147 |
 | Won't Implement | 156 |
 | Deferred | 0 |
-| Superseded | 100 |
+| Superseded | 102 |
 | Blocked | 0 |
-| **Total** | **1485** |
+| **Total** | **1491** |
 
 ## All Stories
 
@@ -166,14 +166,14 @@
 | [US1376](US1376-drive-step-and-lane-brief-never-offer-a.md) | drive step and lane brief never offer a unit whose Depends on are open, a unit added by batch add included | Done | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1377](US1377-a-shipped-command-clears-an-in-flight-lane.md) | A shipped command clears an in-flight lane marker whose agent never spawned or whose unit is terminal, and resume names it stale | Done | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1378](US1378-drive-step-takes-a-verifier-timeout-and-a.md) | drive step takes a verifier timeout, and a lane accept whose verdict is recorded but whose transition did not run resumes | Done | EP0390 | 2026-12-06 | 2026-12-06 |
-| [US1379](US1379-after-lane-accept-records-a-reject-drive-step.md) | After lane accept records a REJECT, drive step prints the repair brief rather than refusing the unit as recorded | Ready | EP0390 | 2026-12-06 | 2026-12-06 |
+| [US1379](US1379-after-lane-accept-records-a-reject-drive-step.md) | After lane accept records a REJECT, drive step prints the repair brief rather than refusing the unit as recorded | Superseded | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1380](US1380-a-unit-carried-at-the-review-cap-keeps.md) | A unit carried at the review cap keeps its round count when batch add re-adds it, so a further round needs a ruling | Done | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1381](US1381-lane-land-s-commit-timeout-is-a-setting.md) | lane land's commit timeout is a setting that scales with the modules the commit selects | Done | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1382](US1382-a-commit-that-files-a-bug-story-cr.md) | A commit that files a bug, story, CR or RFC selects the shell-hazard corpus scan | Done | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1383](US1383-drive-s-paperwork-commit-carries-the-derived-close.md) | Drive's paperwork commit carries the derived close of the story's epic and request, and reconcile settle settles a request-derivable close | Done | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1384](US1384-an-all-manual-unit-reaches-done-through-drive.md) | An all-manual unit reaches Done through drive step, its Verified markers written from the recorded verdict | Done | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1385](US1385-a-repair-agent-spawned-fresh-into-a-recreated.md) | A repair agent spawned fresh into a recreated worktree is priced under its own agent id | Done | EP0390 | 2026-12-06 | 2026-12-06 |
-| [US1386](US1386-lane-return-judges-a-staged-only-lane-inside.md) | lane return judges a staged-only lane inside its worktree, so the lane's new tests are present | Ready | EP0390 | 2026-12-06 | 2026-12-06 |
+| [US1386](US1386-lane-return-judges-a-staged-only-lane-inside.md) | lane return judges a staged-only lane inside its worktree, so the lane's new tests are present | Superseded | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1387](US1387-drive-step-lists-no-unit-of-an-earlier.md) | drive step lists no unit of an earlier closed run as awaiting a verdict | Done | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1388](US1388-the-review-brief-s-verdict-contract-shows-a.md) | The review brief's verdict contract shows a BLOCKING item with its tag first, by example | Done | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1389](US1389-file-finding-py-s-shell-hazard-check-reads.md) | `file_finding.py`'s shell-hazard check reads the acs and options fields | Done | EP0390 | 2026-12-06 | 2026-12-06 |
@@ -273,6 +273,12 @@
 | [US1483](US1483-review-reviewer-family-and-review-cross-family-share.md) | `review.reviewer_family` and `review.cross_family` share one family table and the stricter setting holds when both are set | Done | EP0341 | 2026-12-21 | 2026-12-21 |
 | [US1484](US1484-the-release-verify-lane-s-after-figures-are.md) | The release verify lane's after figures are taken from the v6.8 cut's release gate | Done | EP0417 | 2026-12-22 | 2026-12-22 |
 | [US1485](US1485-cut-v6-8-0.md) | Cut v6.8.0 | Done | EP0421 | 2026-12-23 | 2026-12-23 |
+| [US1486](US1486-refine-and-sprint-plan-print-each-story-s.md) | Refine and sprint plan print each story's test budget by tier and its predicted check cost | Ready | EP0422 | 2026-12-28 | 2026-12-28 |
+| [US1487](US1487-refine-and-sprint-plan-warn-on-one-end.md) | Refine and sprint plan warn on one end-to-end test per criterion and on open criteria sharing a selector | Ready | EP0422 | 2026-12-28 | 2026-12-28 |
+| [US1488](US1488-every-brief-marks-project-text-as-data-in.md) | Every brief marks project text as data in every project, stamped or not | Ready | EP0423 | 2026-12-28 | 2026-12-28 |
+| [US1489](US1489-every-command-prints-through-one-gateway-that-marks.md) | Every command prints through one gateway that marks what it was not told is the tool's own | Ready | EP0423 | 2026-12-28 | 2026-12-28 |
+| [US1490](US1490-the-sprint-commands-own-next-steps-and-verdicts.md) | The sprint commands' own next steps and verdicts stand outside the fence | Ready | EP0423 | 2026-12-28 | 2026-12-28 |
+| [US1491](US1491-no-brief-depends-on-a-search-of-the.md) | No brief depends on a search of the history for a stamp | Ready | EP0423 | 2026-12-28 | 2026-12-28 |
 
 ## Archived Releases
 

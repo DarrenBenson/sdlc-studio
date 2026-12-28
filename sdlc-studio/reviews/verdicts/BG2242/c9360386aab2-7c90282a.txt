@@ -1,0 +1,6 @@
+UNIT: BG2242
+BRIEF: c9360386aab2-7c90282a
+VERDICT: APPROVE
+ISSUES: [gap] the unit's Affects names the folder `changelog.d/` rather than `changelog.d/BG2242.md`, so `verify_ac.py revert-check --unit BG2242` refuses and measures nothing (sdlc-studio/bugs/BG2242-an-epic-with-a-settled-story-and-a.md:6) [LC-033]
+BLOCKING: none
+RULINGS: AC1 holds. Shipped `close_owed.py detect` on fixtures, base against head: the bug's shape and a shared child that is an empty loop now list every epic above (base cleared them), while settled loops, childless, shared and nested controls answer as at base. 5559 judged epics over random graphs agree with an independently written oracle, 0 differences. This repository's detect output is byte-identical at base and head. By hand, base close_owed.py turns two new tests red, and five mutants of the new walk are all killed. Changelog and docstring claims TRUE. Remark: a story beside a loop of baseline-grandfathered epics is now owed until a retro names that epic itself, which follows the criterion and the stated rule.

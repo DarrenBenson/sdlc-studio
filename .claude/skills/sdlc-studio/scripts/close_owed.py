@@ -615,16 +615,21 @@ def _children_owe_nothing(root: Path, epic: str, known: set[str], delivered: set
     it (which delivers nothing), or it is delivered and then either a retro covers it, the
     baseline forgives it (`accounted`) or the small-change path accounts for it. A delivered
     child epic that has children of its own is judged by those instead. An open child leaves
-    the epic owed, whatever once accounted for it. A link back to an epic already being judged
-    is passed over and settles nothing, so an epic with no child to judge, childless or in a
-    loop of epics holding nothing else, answers False: it has nothing to inherit from."""
-    seen: set[str] = set()
-    judged = False
+    the epic owed, whatever once accounted for it.
 
-    def clear(parent: str) -> bool:
-        nonlocal judged
-        seen.add(sdlc_md.norm_id(parent))
-        for child in _breakdown_child_ids(root, parent, known)[0] - seen:
+    Each child epic is judged on its own, so a settled sibling says nothing for it: `epic` and
+    every epic walked under it must reach, down its own child links, at least one child judged
+    on itself. A childless epic, or a loop of epics holding nothing else, reaches none and has
+    nothing to inherit from. A loop with such a child inside or below it inherits from that."""
+    links: dict[str, set[str]] = {}   # each epic walked -> the child epics walked from it
+    judged: set[str] = set()          # epics with a settled child judged on itself
+    pending = [sdlc_md.norm_id(epic)]
+    while pending:
+        parent = pending.pop()
+        if parent in links:
+            continue
+        links[parent] = set()
+        for child in _breakdown_child_ids(root, parent, known)[0]:
             found = sdlc_md.find_by_id(root, child)
             if not found:
                 return False
@@ -636,15 +641,17 @@ def _children_owe_nothing(root: Path, epic: str, known: set[str], delivered: set
                 if child not in delivered:
                     return False
                 if found[1] == "epic" and _breakdown_child_ids(root, child, known)[0]:
-                    if not clear(child):
-                        return False
+                    links[parent].add(child)
+                    pending.append(child)
                     continue
                 if child not in accounted and not _small_change_accounted(root, child):
                     return False
-            judged = True
-        return True
-
-    return clear(epic) and judged
+            judged.add(parent)
+    while True:  # an epic reaches a judged child where one of its child epics does
+        more = {e for e, subs in links.items() if e not in judged and subs & judged}
+        if not more:
+            return set(links) <= judged
+        judged |= more
 
 
 def _owed(root: Path) -> dict:

@@ -64,8 +64,10 @@ reading, before anything looked, cannot be seen.
 
 The anatomy's rows sum to the run's total while a run is open and its stamps measure some spend:
 `carried forward` holds what transcripts have lost, `gone <session>` what the stamps recorded of a
-session with no transcript, and `difference` the rest, such as a message two sessions both hold,
-which the total counts twice. The report's table of spend by role is read before the close's own
+session with no transcript, and `difference` the rest. A call two sessions both hold, as a fork's
+transcript repeats its parent's, is counted once in both; each session's own stamps record the
+copies it counts, so a later stamp changes no total read over earlier ones. It is counted twice where no
+stamp since the fork could read the parent. The report's table of spend by role is read before the close's own
 reading, so it does not hold what is written between the two.
 
 ## What the close gate checks

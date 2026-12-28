@@ -1,0 +1,43 @@
+{
+  "unit": "BG2242",
+  "digest": "b4aef4e90caf71ac at 19f01d274ecd",
+  "report": "sdlc-studio/.local/lane/BG2242-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "one judged child anywhere clears the walk",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "return set(links) <= judged",
+      "new": "return bool(judged)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::LoopedEpicTests::test_a_settled_story_does_not_clear_a_looped_child",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "only the asked epic need reach a judged child",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "return set(links) <= judged",
+      "new": "return sdlc_md.norm_id(epic) in judged",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::LoopedEpicTests::test_a_loop_two_levels_down_is_owed_by_every_epic_above_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a judged child epic says nothing for its parent",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "if e not in judged and subs & judged}",
+      "new": "if e not in judged and False}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::LoopedEpicTests::test_a_link_back_up_to_a_settled_epic_still_clears",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a child epic link is not recorded",
+      "file": ".claude/skills/sdlc-studio/scripts/close_owed.py",
+      "old": "links[parent].add(child)",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::LoopedEpicTests::test_a_link_back_up_to_a_settled_epic_still_clears",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

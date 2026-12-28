@@ -32,7 +32,7 @@ import sys
 import tempfile
 import time
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -41,6 +41,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gitutil  # noqa: E402
 import test_meter_reads_true as meter  # noqa: E402 - the harness transcript fixture, shared
+import test_session_meter_identity as sessions  # noqa: E402 - a run's sessions under a fixture HOME
 from lib import run_state, token_meters  # noqa: E402
 
 #: The process environment with no harness named or signalled, for the whole module: every
@@ -2023,6 +2024,209 @@ class UnmeasuredCloseWarningSentenceTests(unittest.TestCase):
             said = self._said()
         self.assertEqual(said, "warning: no closing token reading could be taken (the meter could "
                                "not be read: KeyError), so this run's cost reads NOT MEASURED.")
+
+
+class ForkedSessionTests(sessions._Store):
+    """BG2254: a forked session's transcript repeats its parent's messages, ids and all. The
+    run's total counts each of those calls once."""
+
+    A, C = sessions.SESSION_A, sessions.SESSION_C
+
+    def fork(self) -> None:
+        (self.own / f"{self.C}.jsonl").write_bytes((self.own / f"{self.A}.jsonl").read_bytes())
+        self.running(self.C)
+
+    def assertCounted(self, *usages: dict) -> None:
+        total = self.total()
+        ran = meter._sum(*usages)
+        self.assertEqual(ran, total["components"])
+        self.assertEqual(meter._tokens(ran), total["tokens"])
+        self.assertEqual(meter._priced(ran), total["priced"])
+        self.assertEqual(ran, {c: sum(m[c] for m in total["by_model"].values()) for c in ran})
+        self.assertEqual(meter._tokens(ran), sum(x["tokens"] for x in total["shares"]))
+
+    def test_a_copied_call_is_counted_once_in_the_runs_total(self) -> None:
+        """MUTANTS: each session's delta summed as stamped; a call copied from before the run,
+        or one the parent's readings have not reached, taken off the fork; the parent's later
+        reading of it left counted twice."""
+        first, second, third = sessions.FIRST, sessions.SECOND, sessions.THIRD
+        self.handed_over()                       # A: msg_first; B: msg_second
+        time.sleep(0.02)
+        self.says(self.A, "msg_late", sessions.STRANGER)    # after A's last reading
+        self.fork()                              # C holds msg_before, msg_first and msg_late
+        self.says(self.C, "msg_third", third)
+        self.stamp()
+        self.assertCounted(first, second, third, sessions.STRANGER)
+        self.stamp()
+        self.assertCounted(first, second, third, sessions.STRANGER)
+        self.running(self.A)                     # A now reads msg_late too
+        self.stamp()
+        self.assertCounted(first, second, third, sessions.STRANGER)
+        closing = self.rs.session_tokens(self.ws.root)
+        self.assertEqual(self.total()["tokens"],
+                         self.rs.total_closing_on(self.ws.state(), closing)["tokens"])
+
+    def test_a_copy_stays_left_out_when_the_parent_loses_its_record(self) -> None:
+        self.handed_over()
+        self.says(self.A, "msg_tail", sessions.BEFORE)
+        self.running(self.A)
+        self.stamp()
+        self.fork()
+        self.says(self.C, "msg_third", sessions.THIRD)
+        self.stamp()
+        path = self.own / f"{self.A}.jsonl"
+        kept = [ln for ln in path.read_text(encoding="utf-8").splitlines()
+                if '"msg_first"' not in ln]
+        path.write_text("".join(f"{ln}\n" for ln in kept), encoding="utf-8")
+        self.running(self.C)
+        self.says(self.C, "msg_more", sessions.STRANGER)
+        self.stamp()
+        self.assertCounted(sessions.FIRST, sessions.SECOND, sessions.THIRD, sessions.STRANGER,
+                           sessions.BEFORE)
+        path.unlink()
+        self.stamp()
+        self.assertCounted(sessions.FIRST, sessions.SECOND, sessions.THIRD, sessions.STRANGER,
+                           sessions.BEFORE)
+
+    def reading(self) -> list:
+        """Every stamp, and the total over each prefix of them."""
+        stamps = [{k: v for k, v in s.items() if k != self.rs.READ_EXTENT}
+                  for s in self.ws.state()[self.rs.TOKEN_STAMPS]]
+        return [(s, self.rs.run_token_total({**self.ws.state(), self.rs.TOKEN_STAMPS:
+                                             stamps[:n + 1]})) for n, s in enumerate(stamps)]
+
+    def parent_stamps_after_the_fork(self) -> None:
+        before = self.reading()
+        self.running(self.A)
+        self.stamp("unit-start")
+        self.assertEqual(before, self.reading()[:len(before)])
+
+    def forked_after_late_work(self) -> None:
+        self.handed_over()
+        time.sleep(0.02)
+        self.says(self.A, "msg_late", sessions.STRANGER)
+        self.fork()
+
+    def test_a_later_stamp_leaves_a_filed_page_as_it_read(self) -> None:
+        report = meter._live("sprint_report")
+        self.forked_after_late_work()
+        self.says(self.C, "msg_third", sessions.THIRD)
+        self.stamp()
+        filed = report.file_report(self.ws.root, self.ws.page())
+        end = datetime.now(timezone.utc)
+        time.sleep(1.1)         # a stamp records whole seconds, and the window ends here
+        window = self.rs.run_token_total(report._metered(self.ws.state(), end))  # noqa: SLF001
+        self.parent_stamps_after_the_fork()
+        self.assertEqual(window, self.rs.run_token_total(
+            report._metered(self.ws.state(), end)))  # noqa: SLF001
+        self.assertTrue(report.revalidate(self.ws.root, filed)["valid"])
+
+    def test_a_later_stamp_leaves_a_units_priced_span_as_it_read(self) -> None:
+        sprint = meter._live("sprint")
+        self.forked_after_late_work()
+        opened = self.stamp("unit-start")
+        start = self.total()["tokens"]
+        self.says(self.C, "msg_third", sessions.THIRD)
+        self.stamp("unit-end")
+        unit = self.ws.state()["batch"][0]
+        self.rs.update(self.ws.root, unit_actuals={unit: {
+            "start_source": opened["source"], "start_tokens": start,
+            "tokens": self.total()["tokens"] - start, "open": False}})
+        priced = sprint._unit_priced_spans(self.ws.state())  # noqa: SLF001
+        self.assertIsNotNone(priced[unit])
+        self.parent_stamps_after_the_fork()
+        self.assertEqual(priced, sprint._unit_priced_spans(self.ws.state()))  # noqa: SLF001
+
+    def test_the_reports_rows_by_model_add_up_over_a_fork_on_another_model(self) -> None:
+        """MUTANT: a session's copies recorded on another session's reading, which a total over
+        one model's stamps does not hold."""
+        self.forked_after_late_work()
+        path = self.own / f"{self.C}.jsonl"
+        meter._Transcripts._append(path, [  # noqa: SLF001
+            ln.replace(meter.MODEL, "claude-sonnet-5-5") for ln in
+            meter._Transcripts._records("msg_third", sessions.THIRD,  # noqa: SLF001
+                                        datetime.now(timezone.utc), "/elsewhere")])
+        time.sleep(0.02)
+        self.stamp()
+        self.parent_stamps_after_the_fork()      # the parent now counts msg_late too
+        cost = self.section("cost")
+        rows = {r["model_name"]["value"]: r["model_tokens"]["value"] for r in cost["rows"]}
+        self.assertGreater(len(rows), 1, "premise: the report totals the sessions apart")
+        self.assertEqual(cost["figures"]["tokens_total"]["value"], sum(rows.values()), rows)
+        self.assertCounted(sessions.FIRST, sessions.SECOND, sessions.THIRD, sessions.STRANGER)
+
+    def test_copies_that_arrive_later_are_taken_off_too(self) -> None:
+        self.handed_over()
+        self.says(self.A, "msg_big", sessions.STRANGER)
+        self.running(self.A)
+        self.stamp()
+        self.fork()
+        path = self.own / f"{self.C}.jsonl"
+        parent = path.read_text(encoding="utf-8").splitlines()
+        path.write_text("".join(f"{ln}\n" for ln in parent if '"msg_big"' not in ln),
+                        encoding="utf-8")
+        self.says(self.C, "msg_third", sessions.THIRD)
+        self.stamp()                              # one copy so far
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write("".join(f"{ln}\n" for ln in parent if '"msg_big"' in ln))
+        self.stamp()
+        self.assertCounted(sessions.FIRST, sessions.SECOND, sessions.THIRD, sessions.STRANGER)
+
+    def test_the_legacy_baseline_does_not_say_how_far_the_parent_was_read(self) -> None:
+        """It records a whole second, whose end is past work the parent's readings never saw."""
+        self.forked_after_late_work()
+        state = self.ws.state()
+        self.assertIn(self.rs.TOKEN_BASELINE, state, "premise: the run holds one")
+        state[self.rs.TOKEN_BASELINE]["at"] = datetime.now(timezone.utc).strftime(
+            "%Y-%m-%dT%H:%M:%SZ")
+        self.rs.write(self.ws.root, state)
+        time.sleep(1.1)                           # the fork is read in a later second
+        self.stamp()
+        self.assertCounted(sessions.FIRST, sessions.SECOND, sessions.STRANGER)
+
+    def test_a_run_with_no_fork_records_no_copy(self) -> None:
+        self.handed_over()
+        self.parent_stamps_after_the_fork()
+        self.assertFalse([s for s, _ in self.reading() if self.rs.SESSIONS_COPIED in s])
+
+    def test_a_copy_larger_than_its_original_is_counted_at_the_larger(self) -> None:
+        self.handed_over()
+        self.fork()
+        path = self.own / f"{self.C}.jsonl"
+        kept = [ln for ln in path.read_text(encoding="utf-8").splitlines()
+                if '"msg_first"' not in ln]
+        path.write_text("".join(f"{ln}\n" for ln in kept), encoding="utf-8")
+        self.says(self.C, "msg_first", sessions.THIRD)
+        self.stamp()
+        self.assertCounted(sessions.THIRD, sessions.SECOND)
+
+    def test_a_parent_the_total_takes_nothing_from_holds_no_copy(self) -> None:
+        self.handed_over()
+        state = self.ws.state()
+        state[self.rs.TOKEN_STAMPS] = [s for s in state[self.rs.TOKEN_STAMPS]
+                                       if s["kind"] == "handoff"
+                                       or Path(s["source"]).stem != self.A]
+        state.pop(self.rs.TOKEN_BASELINE, None)
+        self.rs.write(self.ws.root, state)
+        self.fork()
+        self.says(self.C, "msg_third", sessions.THIRD)
+        self.stamp()
+        self.assertIn(self.A, " ".join(self.total()["uncovered"]), "premise: A covers no span")
+        self.assertEqual(meter._sum(sessions.FIRST, sessions.SECOND, sessions.THIRD),
+                         self.total()["components"])
+
+    def test_calls_with_no_id_are_not_merged(self) -> None:
+        # the harness writes three records a message, and with no id each counts by itself
+        self.handed_over()
+        self.says(self.A, None, sessions.STRANGER)
+        self.running(self.A)
+        self.stamp()
+        self.fork()
+        self.says(self.C, "msg_third", sessions.THIRD)
+        self.stamp()
+        self.assertCounted(sessions.FIRST, sessions.SECOND, sessions.THIRD,
+                           *[sessions.STRANGER] * 6)
+        self.assertNotIn("difference", [r["role"] for r in self.anatomy()["roles"]])
 
 
 if __name__ == "__main__":

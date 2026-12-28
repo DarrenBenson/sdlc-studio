@@ -10,6 +10,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import sys
 import unittest
 import unittest.mock
@@ -146,6 +147,68 @@ WORKER = {
     "a fixture that counts a failure": FIXTURE % "request.session.testsfailed += 1",
     "a cleanup that raises": FIXTURE % "request.config.add_cleanup(lambda: 1 / 0)",
 }
+#: A worker that marks its session failed or stopped and still ends with exit 0, as pytest-xdist
+#: 3.5 and older leave it. A later pytest-xdist sends both marks to the controller, which fails
+#: the run itself, so the hook drops them there. Checked by hand against pytest 7.4.4 and 8.3.5 on
+#: pytest-xdist 3.5.0, whose controller reads neither: the batch passed these before the record
+#: read them. A session fixture, since a later worker stops at the mark with tests still queued.
+OLD_WORKER = """
+import pytest
+
+@pytest.fixture(autouse=True, scope="session")
+def leak(request):
+    yield
+    request.session.%s = "left open"
+
+def pytest_testnodedown(node):
+    node.workeroutput["shouldfail"] = node.workeroutput["shouldstop"] = False
+"""
+#: A `pytest_cmdline_main` wrapper that returns 1 for what the tests of its own process did.
+MAIN = SAW + """import pytest
+
+@pytest.hookimpl(hookwrapper=True%s)
+def pytest_cmdline_main(config):
+    outcome = yield
+    if SEEN:
+        outcome.force_result(1)
+"""
+OWN_SESSION = {
+    "shouldfail on an old worker": OLD_WORKER % "shouldfail",
+    "shouldstop on an old worker": OLD_WORKER % "shouldstop",
+    "a wrapper of pytest_cmdline_main": MAIN % "",
+    "the same, asked to run first": MAIN % ", tryfirst=True",
+}
+#: Fails a worker for what `test_one` did, in a way its controller's exit code does not show.
+LEAK = WORKER["a cleanup that raises"]
+SUMMARY = "\ndef pytest_terminal_summary(terminalreporter):\n    pass\n"
+MARKED = "import pytest\npytestmark = pytest.mark.serial_only\n"
+NO_WORKERS_FOR_A_NODE = """
+def pytest_xdist_auto_num_workers(config):
+    return 0 if any("::" in a for a in config.args) else 2
+"""
+ASKS_FOR_TWO = """
+import pytest
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_cmdline_main(config):
+    # a worker that asked too would start workers of its own, and theirs theirs, without end
+    if not hasattr(config, "workerinput"):
+        config.option.numprocesses = 2
+"""
+#: Layouts whose processes are not what the batch asked for: `(addopts, PYTEST_ADDOPTS, more of
+#: the conftest, head of the test file, whether the last phase ran more than one process)`.
+LAYOUTS = {
+    "as the batch asks": ("", "", "", "", True),
+    "-n in addopts, a serial phase": ("-n 2", "", SUMMARY, "", True),
+    "-n in addopts, a serial_only phase": ("-n 2", "", "", MARKED, True),
+    "-n in PYTEST_ADDOPTS": ("", "-n 2", SUMMARY, "", True),
+    "workers by --tx with no -n": ("--dist load --tx 2*popen", "", SUMMARY, "", True),
+    "--dist with -n0": ("--dist load -n0", "", SUMMARY, "", False),
+    "a conftest that sets numprocesses": ("", "", ASKS_FOR_TWO + SUMMARY, "", True),
+    "no workers for a node, two for a file": ("-n auto", "", NO_WORKERS_FOR_A_NODE + SUMMARY,
+                                              "", True),
+    "the same, serial_only": ("-n auto", "", NO_WORKERS_FOR_A_NODE, MARKED, True),
+}
 NODES = ["tests/test_a.py::test_one", "tests/test_a.py::test_two"]
 PYTEST = {
     "plain": {"tests/test_a.py": TESTS},
@@ -162,6 +225,13 @@ PYTEST = {
 
 
 class SharedRunExitTests(_Fixture):
+
+    def setUp(self) -> None:
+        super().setUp()
+        # two workers show a worker's case; `-n auto` alone starts one a core, in every batch here
+        capped = unittest.mock.patch.dict(os.environ, {"PYTEST_XDIST_AUTO_NUM_WORKERS": "2"})
+        capped.start()
+        self.addCleanup(capped.stop)
 
     def vitest(self, spec: dict) -> tuple[Path, dict]:
         """The project, and `{line: the batch's answer}`."""
@@ -185,10 +255,11 @@ class SharedRunExitTests(_Fixture):
         asserts = verify_ac.jest_batch_cache(root, 30)
         return root, {ln: verify_ac.resolve_jest_from_cache(ln, asserts) for ln in JEST_LINES}
 
-    def pytest(self, files: dict) -> tuple[Path, dict, verify_ac.PytestBatch]:
+    def pytest(self, files: dict,
+               given: str = "") -> tuple[Path, dict, verify_ac.PytestBatch]:
         root = self.project({"pytest.ini": "[pytest]\n", **files}, {})
         stub = root / "bin" / "pytest"
-        stub.write_text(f'#!/bin/sh\nexec "{sys.executable}" -m pytest "$@"\n', encoding="utf-8")
+        stub.write_text(f'#!/bin/sh\nexec "{sys.executable}" -m pytest {given} "$@"\n', encoding="utf-8")
         stub.chmod(0o755)
         cache = verify_ac.pytest_batch_cache(root, 60, NODES, batch_timeout=120)
         collected = verify_ac.pytest_batch_collected(cache)
@@ -335,6 +406,127 @@ class SharedRunExitTests(_Fixture):
         # a failed test beside it leaves the batch's greens to the repeat, not to nothing
         answers = self.pytest(PYTEST["a failure beside"])[1]
         self.assertEqual(len(self.green(answers)), 2)
+
+    def test_a_worker_that_would_fail_alone_proves_no_green(self) -> None:
+        for why, conftest in OWN_SESSION.items():
+            files = {"tests/test_a.py": TESTS, "conftest.py": conftest}
+            root, answers, cache = self.pytest(files)
+            self.assertFalse(verify_ac.run_verifier(f"pytest {NODES[0]}", 60, root).ok,
+                             f"{why}: the case is red alone")
+            self.assertEqual(cache.phases, ("parallel",), f"{why}: the case is a worker's")
+            self.assertEqual(self.green(answers), [], why)
+        for why in WORKER:
+            self.assertEqual(self.green(self.pytest(PYTEST[why])[1]), [], why)
+        root, answers, cache = self.pytest(PYTEST["plain"])
+        self.assertEqual((cache.phases, len(self.green(answers))), (("parallel",), 2),
+                         "positive control: an ordinary project keeps its batch")
+
+    def counted(self, files: dict) -> tuple[Path, dict, verify_ac.PytestBatch, int]:
+        """`pytest`, and the processes the last phase recorded."""
+        counts, real = [], verify_ac._run_said
+
+        def spy(tmp: Path):
+            said = real(tmp)
+            counts.append(len(list(said)))
+            return said
+        with unittest.mock.patch.object(verify_ac, "_run_said", spy), \
+                unittest.mock.patch.dict(os.environ):
+            return (*self.pytest(files), counts[-1])
+
+    def test_the_records_decide_how_a_phase_is_judged_not_its_name(self) -> None:
+        for why, (addopts, env, more, head, several) in LAYOUTS.items():
+            ini = f"[pytest]\naddopts = {addopts}\nmarkers = serial_only\n"
+            for leak in ("", LEAK):
+                files = {"pytest.ini": ini, "tests/test_a.py": head + TESTS,
+                         "conftest.py": leak + more}
+                with unittest.mock.patch.dict(os.environ, {"PYTEST_ADDOPTS": env}):
+                    root, answers, cache, last = self.counted(files)
+                    alone = verify_ac.run_verifier(f"pytest {NODES[0]}", 60, root).ok
+                if not leak:
+                    self.assertEqual((last > 1, len(self.green(answers))), (several, 2),
+                                     f"{why}: {last} processes, ordinary, {cache.reason}")
+                else:
+                    # a process of the run did not end with 0, whatever its exit code said
+                    self.assertEqual(self.green(answers), [], f"{why}: {cache.phases}")
+                    if NO_WORKERS_FOR_A_NODE in more:
+                        self.assertFalse(alone, f"{why}: the line alone is one process, and red")
+
+    def test_a_nested_run_or_a_crashed_worker_changes_no_answer(self) -> None:
+        nested = ("import subprocess, sys\n\ndef test_one():\n    pass\n\n"
+                  "def test_two(tmp_path):\n"
+                  "    (tmp_path / 'test_in.py').write_text('def test_in(): pass')\n"
+                  "    subprocess.run([sys.executable, '-m', 'pytest', '-n', '2', str(tmp_path)],"
+                  " check=True)\n")
+        _, answers, cache = self.pytest({"tests/test_a.py": nested})
+        self.assertEqual(len(self.green(answers)), 2, cache.reason)
+        # xdist replaces the worker; its record stays, and the run is red
+        crashes = TESTS + "\ndef test_three():\n    import os\n    os._exit(1)\n"
+        for conftest, greens in (("", 2), (LEAK, 0)):
+            _, answers, cache = self.pytest({"tests/test_a.py": crashes, "conftest.py": conftest})
+            self.assertFalse(cache["tests/test_a.py::test_three"])
+            self.assertEqual(len(self.green(answers)), greens, conftest)
+
+    def test_coverage_with_no_hook_of_its_own_gives_no_green(self) -> None:
+        asks = ("def pytest_addoption(parser):\n"
+                "    parser.addoption('--cov', action='append', dest='cov_source')\n")
+        files = {"tests/test_a.py": TESTS, "conftest.py": asks,
+                 "pytest.ini": "[pytest]\naddopts = --cov=x\n"}
+        for given, phases in (("", ("parallel",)), ("-p no:xdist", ("serial",))):
+            _, answers, cache = self.pytest(files, given)
+            self.assertEqual((cache.phases, self.green(answers)), (phases, []))
+
+    def test_an_earlier_phase_that_was_not_clean_is_not_forgotten(self) -> None:
+        second = ("\n@pytest.mark.serial_only\ndef test_held():\n    pass\n")
+        files = {"tests/test_a.py": "import pytest\n" + TESTS + second, "conftest.py": LEAK,
+                 "pytest.ini": "[pytest]\nmarkers = serial_only\n"}
+        _, answers, cache = self.pytest(files)
+        self.assertEqual((cache.phases, self.green(answers)), (("parallel", "serial_only"), []))
+
+    def test_a_serial_run_that_ends_its_process_still_answers(self) -> None:
+        ends = "import os\n\ndef pytest_unconfigure():\n    os._exit(0)\n"
+        files = {"tests/test_a.py": TESTS, "conftest.py": ends}
+        root, answers, cache = self.pytest(files, "-p no:xdist")
+        self.assertEqual((cache.phases, len(self.green(answers))), (("serial",), 2))
+        self.assertTrue(verify_ac.run_verifier(f"pytest {NODES[0]}", 60, root).ok)
+        # its exit code says nothing of coverage, which is still read before the process ends
+        covered = {**PYTEST["coverage"], "conftest.py": COVERAGE + ends}
+        self.assertEqual(self.green(self.pytest(covered, "-p no:xdist")[1]), [])
+        # with workers each process must record its own end, so these run alone
+        self.assertEqual(self.green(self.pytest(files)[1]), [])
+        # the serial_only phase after the workers has none either
+        marked = {**files, "pytest.ini": "[pytest]\nmarkers = serial_only\n",
+                  "tests/test_a.py": "import pytest\n\npytestmark = pytest.mark.serial_only\n"
+                                     + TESTS}
+        alone = ("import os\n\ndef pytest_unconfigure(config):\n"
+                 "    if not (hasattr(config, 'workerinput') or config.option.numprocesses):\n"
+                 "        os._exit(0)\n")
+        _, answers, cache = self.pytest({**marked, "conftest.py": alone})
+        self.assertEqual((cache.phases, len(self.green(answers))), (("parallel", "serial_only"), 2))
+
+    def test_the_repeats_workers_are_checked(self) -> None:
+        files = {"tests/test_a.py": FAILING, "tests/conftest.py": WORKER["a cleanup that raises"]}
+        root, answers, cache = self.pytest(files)
+        self.assertEqual(cache.phases, ("parallel",), "the case is a worker's")
+        self.assertEqual(self.green(answers), [])
+        self.assertEqual(len(self.green(self.pytest(PYTEST["a failure beside"])[1])), 2,
+                         "positive control: the repeat answers where its workers are clean")
+
+    def test_the_page_states_what_a_worker_records(self) -> None:
+        verify = " ".join((SKILL / "reference-verify.md").read_text(encoding="utf-8").split())
+        self.assertNotIn("whether it alone would have exited 0", verify)
+        self.assertNotIn("Each worker also records the exit its own session ended with", verify)
+        self.assertNotIn("under pytest-xdist 3.5 or older, is not seen", verify)
+        self.assertIn("A run that left one record was one process, and is judged by its exit code",
+                      verify)
+        self.assertIn("whether the batch asked for them or the project's `addopts` did", verify)
+        self.assertIn("each process records its session's exit status, `session.shouldfail`, "
+                      "`session.shouldstop` and what `pytest_cmdline_main` returned", verify)
+        self.assertIn("The batch does not look for a plugin that a test registers while it runs",
+                      verify)
+        self.assertIn("Nothing that fails a worker after pytest has returned there is seen: an "
+                      "`atexit` callback that exits non-zero, a crash as the interpreter shuts "
+                      "down, or a thread left running that makes the line alone time out", verify)
+        self.assertIn("fails a run for how many tests it ran, or for their order", verify)
 
     def test_a_vitest_answer_that_is_not_json_gives_no_shared_run(self) -> None:
         with unittest.mock.patch.object(verify_ac, "_runner_says", return_value="reporters=[x]"):

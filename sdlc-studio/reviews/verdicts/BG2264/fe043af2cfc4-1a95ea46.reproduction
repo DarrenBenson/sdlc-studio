@@ -1,0 +1,34 @@
+Path: /tmp/sdlc-review-d112a1011b/BG2264/qa/serial_workers.py
+"""BG2264: a "serial" batch phase that still has workers (`-n` in addopts) is allowed `ran`, so a failed worker is green.
+
+Usage: python serial_workers.py <skill scripts dir>, with pytest and pytest-xdist first on PATH.
+Expected: `run` and `run --batch` agree. Seen: `run` exits 1, `run --batch` exits 0 (at 19f01d274 both exit 1)."""
+import pathlib, subprocess, sys, tempfile
+CONF = '''import pytest
+
+@pytest.fixture(autouse=True)
+def _leaks(request):
+    yield
+    if request.node.name == "test_one":      # stands for a cleanup that fails after test_one
+        request.config.add_cleanup(lambda: 1 / 0)
+
+def pytest_xdist_auto_num_workers(config):   # no workers for one named test
+    return 0 if any("::" in a for a in config.args) else 2
+'''
+SUMMARY = "\ndef pytest_terminal_summary(terminalreporter):\n    terminalreporter.write_line('done')\n"
+T = "def test_one(): pass\ndef test_two(): pass\n"
+STORY = ("# US9001: s\n\n> **Status:** Ready\n\n## Acceptance Criteria\n\n"
+         "- [ ] **AC1** x\n  - **Verify:** pytest tests/test_a.py::test_one\n"
+         "- [ ] **AC2** x\n  - **Verify:** pytest tests/test_a.py::test_two\n")
+for why, conf, tests in (("serial phase", CONF + SUMMARY, T),
+                         ("serial_only phase", CONF, "import pytest\npytestmark = pytest.mark.serial_only\n" + T)):
+    with tempfile.TemporaryDirectory(dir=pathlib.Path(__file__).parent) as d:
+        root = pathlib.Path(d)
+        for rel, body in {"pytest.ini": "[pytest]\naddopts = -n auto\nmarkers = serial_only\n", "conftest.py": conf,
+                          "tests/test_a.py": tests, "sdlc-studio/stories/US9001-x.md": STORY}.items():
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_text(body)
+        for extra in ([], ["--batch"]):
+            r = subprocess.run([sys.executable, sys.argv[1] + "/verify_ac.py", "run", "--id", "US9001",
+                                "--root", str(root), "--dry-run", *extra], capture_output=True, text=True)
+            print(f"{why}: run {' '.join(extra)} exit {r.returncode}")

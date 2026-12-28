@@ -3323,11 +3323,12 @@ def pytest_collection_modifyitems(config, items):
 
 
 #: The plugin every phase loads with `-p`: it records, from each pytest process, whether
-#: pytest-cov was asked to collect, on the command line, in `addopts` or by a conftest, and whether
-#: that process alone would have exited 0: the exit code of a run across workers shows only the
-#: failed tests, not a worker whose session failed for something else, whatever it was. A process
-#: starts as failed, and is `clean` once its session's exit was 0 (or 5) and it closed without a
-#: raise, its last cleanup included.
+#: pytest-cov was asked to collect, on the command line, in `addopts` or by a conftest, and how the
+#: process ended. A process starts as `failed`, is `ran` once its session finished, and is `clean`
+#: only once `pytest_cmdline_main` returned 0 or 5 with a session whose exit status, `shouldfail`
+#: and `shouldstop` said nothing was wrong: the exit code of a run across workers does not show every
+#: way a worker's session failed, and pytest-xdist 3.5 does not pass either mark on. Its wrapper
+#: of that hook is registered after the first conftests are loaded, so it is outside theirs.
 _COVERAGE_PLUGIN = '''\
 """verify_ac.py's pytest batch: record whether a green may be taken from this run."""
 import os
@@ -3339,36 +3340,39 @@ import pytest
 FAILED = []
 
 
+def covering(config):
+    option = config.option
+    return bool(getattr(option, "cov_source", None)) and not getattr(option, "no_cov", False)
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_load_initial_conftests(early_config):
+    yield
+    early_config.pluginmanager.register(Outermost())
+
+
+class Outermost:
+    @pytest.hookimpl(hookwrapper=True, tryfirst=True)
+    def pytest_cmdline_main(self, config):
+        outcome = yield
+        # a raise from any hook or cleanup of the run arrives here
+        if covering(config):
+            record("coverage")
+        elif not outcome.excinfo and outcome.get_result() in (0, 5) and not FAILED:
+            record("clean")
+
+
 @pytest.hookimpl(tryfirst=True)
 def pytest_configure(config):
     record("failed")
-    # run last of all cleanups, being the first added; a pytest with no stack stops at a raise
-    stack = getattr(config, "_cleanup_stack", None)
-    if hasattr(stack, "push"):
-        stack.push(lambda kind, error, trace: closed(config, error))
-    else:
-        config.add_cleanup(lambda: closed(config, None))
 
 
 @pytest.hookimpl(trylast=True)
 def pytest_sessionfinish(session, exitstatus):
-    if exitstatus not in (0, 5):
+    if exitstatus not in (0, 5) or session.shouldfail or session.shouldstop:
         FAILED.append(exitstatus)
-
-
-@pytest.hookimpl(hookwrapper=True, tryfirst=True)
-def pytest_unconfigure(config):
-    outcome = yield
-    if outcome.excinfo:
-        FAILED.append(outcome.excinfo)
-
-
-def closed(config, error):
-    option = config.option
-    if getattr(option, "cov_source", None) and not getattr(option, "no_cov", False):
-        record("coverage")
-    elif error is None and not FAILED:
-        record("clean")
+    # said now too, for a lone process that ends before pytest returns
+    record("coverage" if covering(session.config) else "ran")
 
 
 def record(said):
@@ -3376,14 +3380,14 @@ def record(said):
 '''
 
 
-def _run_said(tmp: Path) -> tuple[bool, bool]:
-    """`(whether a process of the phases since the last call collected coverage, whether every
-    one would have exited 0 by itself)`; the records are cleared."""
+def _run_said(tmp: Path) -> list[str]:
+    """What each process of the phase since the last call recorded, one entry a process; the
+    records are cleared."""
     records = list((tmp / "coverage").iterdir())
     said = [sdlc_md.read_text_safe(f) for f in records]
     for record in records:
         record.unlink()
-    return "coverage" in said, bool(said) and set(said) == {"clean"}
+    return said
 
 
 def _phase_plugins(tmp: Path) -> dict[str, str]:
@@ -3480,8 +3484,9 @@ def pytest_batch_cache(repo_root: Path, timeout: float, targets: list[str] | Non
     whose recorded duration exceeds it reads as a timeout (`resolve_pytest_from_cache`), as its
     own spawn would.
 
-    A green is taken from the batch only when every phase exited 0 (or 5), each of its processes
-    would have too, and none collected coverage (`_COVERAGE_PLUGIN`). After a phase with failures, the phases run once more over the
+    A green is taken from the batch only when every phase exited 0 (or 5), none collected coverage
+    and every process of a phase recorded a clean end (`_COVERAGE_PLUGIN`); a phase that left one
+    record is one process, judged by its exit code, whatever the phase is called. After a phase with failures, the phases run once more over the
     files that loaded, deselecting every node that did not pass, and prove what passes there where
     they all exit 0. A node not proven is in `unproven`, and its line runs alone.
 
@@ -3509,12 +3514,13 @@ def pytest_batch_cache(repo_root: Path, timeout: float, targets: list[str] | Non
     xdist = _xdist_args(repo_root, scope[0], ceiling)
 
     def phases(tmp: Path, env: dict, over: list[str], extra: list[str],
-               ran: list[str]) -> str | tuple[dict[str, bool], dict[str, float], bool]:
+               ran: list[str]) -> str | tuple[dict, dict, bool, bool, bool]:
         """The phases over `over`: why they gave nothing, else `(nodes, durations, whether every
-        one exited 0 or 5)`."""
+        one exited 0 or 5, whether one collected coverage, whether their records allow a
+        green)`."""
         nodes: dict[str, bool] = {}
         durations: dict[str, float] = {}
-        green = True
+        green, covered, clean = True, False, True
         phase, phase_files = ("parallel" if xdist else "serial"), over
         while phase_files:
             ran.append(phase)
@@ -3533,12 +3539,18 @@ def pytest_batch_cache(repo_root: Path, timeout: float, targets: list[str] | Non
             if rc not in (0, 1, 5) or not report.is_file():
                 return f"the {phase} phase exited {rc} with no usable report" + _phase_error(sink)
             green = green and rc != 1
+            said = _run_said(tmp)
+            covered = covered or "coverage" in said
+            # the exit code speaks for a lone process, so reaching its session's end is enough;
+            # counted from the records, since `addopts` can give a phase workers of its own
+            allowed = {"clean", "ran"} if len(said) == 1 else {"clean"}
+            clean = clean and bool(said) and set(said) <= allowed
             for node, ok, seconds in _junit_cases(sdlc_md.read_text_safe(report) or "", over):
                 nodes[node] = nodes.get(node, True) and ok
                 durations[node] = max(durations.get(node, 0.0), seconds)
             phase, phase_files = "serial_only", (_held_files(tmp, repo_root, over)
                                                  if phase == "parallel" else [])
-        return nodes, durations, green
+        return nodes, durations, green, covered, clean
 
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
@@ -3549,10 +3561,9 @@ def pytest_batch_cache(repo_root: Path, timeout: float, targets: list[str] | Non
             first = phases(tmp, env, scope, [], ran)
         if isinstance(first, str):
             return batch(reason=first)
-        nodes, durations, green = first
+        nodes, durations, green, covered, clean = first
         if not nodes:
             return batch(reason="its report named none of the verifiers' tests")
-        covered, clean = _run_said(tmp)
         passed = {n for n, ok in nodes.items() if ok}
         proven = passed if green and clean else set()
         if not green and not covered and passed:
@@ -3561,7 +3572,7 @@ def pytest_batch_cache(repo_root: Path, timeout: float, targets: list[str] | Non
             loaded = [f for f in scope if f in pytest_batch_collected(nodes)]
             again = phases(tmp, env, loaded,
                            [f"--deselect={n}" for n, ok in nodes.items() if not ok], [])
-            if not isinstance(again, str) and again[2] and _run_said(tmp)[1]:
+            if not isinstance(again, str) and again[2] and again[4]:
                 proven = {n for n, ok in again[0].items() if ok}
     return batch(nodes, durations, unproven=passed - proven)
 

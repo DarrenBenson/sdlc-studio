@@ -1,6 +1,7 @@
 # US1386: lane return judges a staged-only lane inside its worktree, so the lane's new tests are present
 
-> **Status:** Ready
+> **Status:** Superseded
+> **Superseded-by:** BG2262
 > **Risk-class:** elevated
 > **Delivers:** CR0762
 > **Created:** 2026-12-06
@@ -32,3 +33,4 @@
 | --- | --- | --- |
 | 2026-12-06 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-12-27 | Claude (v6.9 run 2) | Groomed for v6.9 run 2 |
+| 2026-12-28 | Claude (v6.9 run 3) | Superseded by BG2262, which carries the round 3 findings and settles them with a simpler design |

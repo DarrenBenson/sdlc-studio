@@ -1,0 +1,44 @@
+Path: /tmp/sdlc-review-d112a1011b/BG2263/qa/repro_BG2263.py
+# Run: TESTS=<checkout>/.claude/skills/sdlc-studio/scripts/tests python3 repro_BG2263.py
+# Prints each case: 1 (earlier=False) is the control, already=True; 1 (earlier=True) is refused.
+# 2: rc 2 with the change, rc 0 at 19f01d274.
+import sys, os, subprocess, json, shutil, unittest
+T=os.environ["TESTS"]; sys.path.insert(0,T); sys.path.insert(0,os.path.dirname(T))
+import test_sprint_drive_step as S
+from pathlib import Path
+A,B,D=S.A,S.B,S.D
+F1="[new] the gate lets a red unit through"; F2="[new] the count is off by one"
+def block(i,b): return f"VERDICT: REJECT\nISSUES: {'; '.join(i)}\nBLOCKING: {'; '.join(b) or 'none'}\n"
+class Fx(S._StepFixture):
+    def rec(self,*how,ok=True):
+        d=subprocess.run([sys.executable,str(Path(T).parent/"critic.py"),"record","--unit",how[0],"--reviewer",how[1],"--author","agent-a1",*how[2:],"--root",str(self.root)],env=self.env,cwd=self.root,capture_output=True,text=True)
+        if d.returncode or not ok: print("   REC",d.returncode,d.stdout[-700:],d.stderr[-900:])
+        return d
+    def build(self,u=A,ag="a1"):
+        r=self.builder(ag,u,f"X = '{ag}'\n"); rc,o,e=self.step(ag); assert rc==0,o+e
+    def cap(self,n,extra=""):
+        S.walk._write(self.root,"sdlc-studio/.config.yaml",f"{extra}review:\n  author_self_check: block\n  max_rounds: {n}\n")
+        S.gitutil.git(["commit","-qam","chore: cap"],self.root)
+    def show(self,label,got,unit=A):
+        rc,o,e=got; print(f"\n## {label}: rc={rc} already={'recorded already' in o} rows={len(self.rows(unit))} stage={self.lanes()[unit]['stage']} round={self.lanes()[unit].get('round')}\n   out: {o[-600:]!r}\n   err: {e[-500:]!r}")
+    def offrun(self,*a):
+        p=self.root/"sdlc-studio/.local/run-state.json"; assert p.exists(), list((self.root/'sdlc-studio/.local').iterdir())
+        q=self.base/"rs"; shutil.move(p,q); self.rec(*a); 
+        if p.exists(): p.unlink()
+        shutil.move(q,p)
+class R(Fx):
+    def case(self,earlier):
+        if earlier:   # a REJECT an earlier run left in the ledger
+            self.offrun(A,"qa-old","--verdict","REJECT","--issues",f"BLOCKING: {F2}")
+            S.gitutil.git(["add","-A"],self.root); S.gitutil.git(["commit","-qm","x"],self.root)
+        self.repair_landed(); p=self.verdict(A,block([F2],[F2]),by="ra")
+        self.run_sprint("lane","accept","--unit",A,"--verdict",str(p),"--reviewer","qa-seat-US0101-ra")
+        self.show(f"1. round 2 at the cap by lane accept, earlier={earlier}",self.step("ra"))
+    def test_1a(self): self.case(False)
+    def test_1b(self): self.case(True)
+    def test_2(self):
+        self.cap(1); self.build(A,"a1"); self.build(B,"b1")
+        self.verdict(B,block([F1],[F1]),by="rb"); self.rec(B,"qa-by-hand","--verdict","REJECT","--issues",f"BLOCKING: {F1}")
+        self.verdict(A,S.APPROVE,by="ra")
+        self.show("2. B carried by hand, A approved; --after ra",self.step("ra"))
+if __name__=="__main__": unittest.main(verbosity=0)

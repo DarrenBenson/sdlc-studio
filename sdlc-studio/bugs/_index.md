@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 16 |
+| Open | 18 |
 | In Progress | 0 |
-| Fixed | 1760 |
+| Fixed | 1767 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 65 |
-| **Total** | **2263** |
+| **Total** | **2272** |
 
 ## All Bugs
 
@@ -494,7 +494,7 @@
 | [BG2239](BG2239-bg2233-did-not-converge-in-review-round-2.md) | BG2233 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-26 | 2026-12-26 |
 | [BG2240](BG2240-a-repair-briefed-by-hand-is-landed-by.md) | A repair briefed by hand is landed by drive step as round 1, and no reviewer is named to resume | Open | Low | 2026-12-26 | 2026-12-26 |
 | [BG2241](BG2241-bg2223-did-not-converge-in-review-round-2.md) | BG2223 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-26 | 2026-12-26 |
-| [BG2242](BG2242-an-epic-with-a-settled-story-and-a.md) | An epic with a settled story and a child epic in an unclosed loop is not listed as owed | Open | Low | 2026-12-26 | 2026-12-26 |
+| [BG2242](BG2242-an-epic-with-a-settled-story-and-a.md) | An epic with a settled story and a child epic in an unclosed loop is not listed as owed | Fixed | Low | 2026-12-26 | 2026-12-26 |
 | [BG2243](BG2243-bg2152-did-not-converge-in-review-round-2.md) | BG2152 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-26 | 2026-12-26 |
 | [BG2244](BG2244-one-seat-s-approval-puts-a-unit-carried.md) | One seat's approval puts a unit carried at the cap back in the run while another seat's rejection stands | Open | Low | 2026-12-26 | 2026-12-26 |
 | [BG2245](BG2245-bg2228-did-not-converge-in-review-round-2.md) | BG2228 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-26 | 2026-12-26 |
@@ -506,17 +506,26 @@
 | [BG2251](BG2251-us1384-did-not-converge-in-review-round-2.md) | US1384 did not converge in review: round 2 REJECT findings | Fixed | Medium | 2026-12-28 | 2026-12-28 |
 | [BG2252](BG2252-a-batched-test-run-passes-a-line-whose.md) | A batched test run passes a line whose own run fails on something other than a test | Superseded | Medium | 2026-12-28 | 2026-12-28 |
 | [BG2253](BG2253-lane-land-without-an-agent-id-leaves-a.md) | lane land without an agent id leaves a remade worktree's fresh agent out of the cost | Open | Low | 2026-12-28 | 2026-12-28 |
-| [BG2254](BG2254-the-cost-view-counts-a-copied-session-twice.md) | The cost view counts a copied session twice and calls another tool's spend a difference | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2254](BG2254-the-cost-view-counts-a-copied-session-twice.md) | The cost view counts a copied session twice and calls another tool's spend a difference | Fixed | Low | 2026-12-28 | 2026-12-28 |
 | [BG2255](BG2255-drive-s-wait-on-a-landing-leaves-out.md) | drive's wait on a landing leaves out the time the gate host may take | Open | Low | 2026-12-28 | 2026-12-28 |
 | [BG2256](BG2256-a-repair-moved-up-a-tier-can-be.md) | A repair moved up a tier can be built above the tier that reviews it | Open | Low | 2026-12-28 | 2026-12-28 |
-| [BG2257](BG2257-install-ps1-s-header-leaves-out-grok-build.md) | install.ps1's header leaves out Grok Build | Open | Low | 2026-12-28 | 2026-12-28 |
-| [BG2258](BG2258-a-lesson-class-glob-with-does-not-match.md) | A lesson class glob with \*\* does not match a file directly in its folder | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2257](BG2257-install-ps1-s-header-leaves-out-grok-build.md) | install.ps1's header leaves out Grok Build | Fixed | Low | 2026-12-28 | 2026-12-28 |
+| [BG2258](BG2258-a-lesson-class-glob-with-does-not-match.md) | A lesson class glob with \*\* does not match a file directly in its folder | Fixed | Low | 2026-12-28 | 2026-12-28 |
 | [BG2259](BG2259-us1386-did-not-converge-in-review-round-2.md) | US1386 did not converge in review: round 2 REJECT findings | Superseded | Medium | 2026-12-28 | 2026-12-28 |
 | [BG2260](BG2260-us1418-did-not-converge-in-review-round-2.md) | US1418 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-28 | 2026-12-28 |
 | [BG2261](BG2261-bg2252-did-not-converge-in-review-round-2.md) | BG2252 did not converge in review: round 2 REJECT findings | Superseded | Medium | 2026-12-28 | 2026-12-28 |
-| [BG2262](BG2262-us1386-did-not-converge-in-review-round-3.md) | US1386 did not converge in review: round 3 REJECT findings | Open | Medium | 2026-12-28 | 2026-12-28 |
-| [BG2263](BG2263-us1379-did-not-converge-in-review-round-3.md) | US1379 did not converge in review: round 3 REJECT findings | Open | Medium | 2026-12-28 | 2026-12-28 |
-| [BG2264](BG2264-bg2252-did-not-converge-in-review-round-3.md) | BG2252 did not converge in review: round 3 REJECT findings | Open | Medium | 2026-12-28 | 2026-12-28 |
+| [BG2262](BG2262-us1386-did-not-converge-in-review-round-3.md) | US1386 did not converge in review: round 3 REJECT findings | Fixed | Medium | 2026-12-28 | 2026-12-28 |
+| [BG2263](BG2263-us1379-did-not-converge-in-review-round-3.md) | US1379 did not converge in review: round 3 REJECT findings | Fixed | Medium | 2026-12-28 | 2026-12-28 |
+| [BG2264](BG2264-bg2252-did-not-converge-in-review-round-3.md) | BG2252 did not converge in review: round 3 REJECT findings | Fixed | Medium | 2026-12-28 | 2026-12-28 |
+| [BG2265](BG2265-a-look-in-a-named-worktree-misreads-three.md) | A look in a named worktree misreads three edges: a root copy with no criteria, where it ran, and a project in a subdirectory | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2266](BG2266-a-repair-brief-quotes-one-seat-s-rejection.md) | A repair brief quotes one seat's rejection where two seats rejected the same round | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2267](BG2267-lane-accept-cannot-resume-a-hand-copied-approval.md) | lane accept cannot resume a hand-copied approval whose finding holds a pipe or a bare URL | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2268](BG2268-a-hook-that-sets-exit-status-5-takes.md) | A hook that sets exit status 5 takes a green from a batched pytest run | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2269](BG2269-two-tests-of-the-pytest-batch-miss-a.md) | Two tests of the pytest batch miss a case: pytest-cov installed, and records counted by kind | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2270](BG2270-the-cost-view-counts-a-copied-call-twice.md) | The cost view counts a copied call twice in dollars once the parent's transcript is gone | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2271](BG2271-a-lesson-glob-with-nine-or-more-double.md) | A lesson glob with nine or more double stars takes seconds to refuse a path | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2272](BG2272-a-unit-carried-twice-stops-at-the-rejoinder.md) | A unit carried twice stops at the rejoinder when two of its rejections are unanswered | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2273](BG2273-drive-step-names-the-wrong-unit-or-none.md) | Drive step names the wrong unit or none when it cannot place a reviewer's hand-back | Open | Low | 2026-12-28 | 2026-12-28 |
 
 ## Archived Releases
 

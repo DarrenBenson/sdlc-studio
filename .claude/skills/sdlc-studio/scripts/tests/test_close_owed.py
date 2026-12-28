@@ -271,6 +271,65 @@ class EpicChildrenTests(CloseOwedBase):
         self.assertEqual(self._owed_ids(), [])
 
 
+class LoopedEpicTests(CloseOwedBase):
+    """Each child of an epic is judged on its own, whatever shape the epic links make
+    (BG2242)."""
+
+    _baseline = EpicChildrenTests._baseline
+    _owed_ids = EpicChildrenTests._owed_ids
+    _child_epic = EpicChildrenTests._child_epic
+
+    def _covered_story(self, sid: str, epic: str) -> None:
+        _story_in(self.root, sid, "Done", epic)
+        _retro(self.root, f"RETRO{sid[2:]}", sid)
+
+    def test_a_settled_story_does_not_clear_a_looped_child(self) -> None:
+        self._baseline()
+        _epic(self.root, "EP0001", "Done")
+        self._covered_story("US0001", "EP0001")
+        # EP0002 hangs under EP0001 by the breakdown; it and EP0003 name each other.
+        epic = self.root / "sdlc-studio" / "epics" / "EP0001-e.md"
+        epic.write_text(epic.read_text() + "\n## Story Breakdown\n\n- [ ] EP0002\n",
+                        encoding="utf-8")
+        self._child_epic("EP0002", "Done", "EP0003")
+        self._child_epic("EP0003", "Done", "EP0002")
+        self.assertEqual(self._owed_ids(), ["EP0001", "EP0002", "EP0003"])
+        self._covered_story("US0002", "EP0003")                  # the loop now settles
+        self.assertEqual(self._owed_ids(), [])
+
+    def test_a_loop_two_levels_down_is_owed_by_every_epic_above_it(self) -> None:
+        self._baseline()
+        _epic(self.root, "EP0001", "Done")
+        self._covered_story("US0001", "EP0001")
+        self._child_epic("EP0002", "Done", "EP0001")
+        self._covered_story("US0002", "EP0002")
+        self._child_epic("EP0003", "Done", "EP0002")
+        epic = self.root / "sdlc-studio" / "epics" / "EP0003-e.md"
+        epic.write_text(epic.read_text() + "\n## Story Breakdown\n\n- [ ] EP0004\n",
+                        encoding="utf-8")
+        self._child_epic("EP0004", "Done", "EP0005")
+        self._child_epic("EP0005", "Done", "EP0004")
+        self.assertEqual(self._owed_ids(),
+                         ["EP0001", "EP0002", "EP0003", "EP0004", "EP0005"])
+        self._covered_story("US0005", "EP0005")
+        self.assertEqual(self._owed_ids(), [])
+
+    def test_a_childless_child_epic_beside_a_settled_story_is_owed(self) -> None:
+        self._baseline()
+        _epic(self.root, "EP0001", "Done")
+        self._covered_story("US0001", "EP0001")
+        self._child_epic("EP0002", "Done", "EP0001")
+        self.assertEqual(self._owed_ids(), ["EP0001", "EP0002"])
+
+    def test_a_link_back_up_to_a_settled_epic_still_clears(self) -> None:
+        # EP0002's only child is its own parent, so it inherits from that parent's story.
+        self._baseline()
+        self._child_epic("EP0001", "Done", "EP0002")
+        self._child_epic("EP0002", "Done", "EP0001")
+        self._covered_story("US0001", "EP0001")
+        self.assertEqual(self._owed_ids(), [])
+
+
 class DeadBreakdownIdTests(CloseOwedBase):
     """BG0211: an epic owed a close that no close can give.
 

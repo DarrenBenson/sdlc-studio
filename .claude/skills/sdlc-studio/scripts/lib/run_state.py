@@ -1759,6 +1759,18 @@ def _aggregate(collected: dict, until=None) -> dict:
             "models": models, BY_MODEL: by_model}
 
 
+def copied_calls(ids, seen: set) -> set:
+    """The rule for a model call read on more than one transcript, as a forked session's repeats
+    its parent's: it is counted on the first transcript that holds its message id, and on every
+    later one it is a copy. Returns the copies among `ids`, one transcript's, and adds its ids to
+    `seen`. A record with no id is never a copy: nothing tells two of them apart. The cost view
+    and the run's total both read this."""
+    held = {i for i in ids if i is not None}
+    copies = held & seen
+    seen |= held
+    return copies
+
+
 def session_tokens(repo_root: Path | str, transcripts_dir: Path | str | None = None) -> dict:
     """The CURRENT session's token reading, from the store of the harness running it, and from
     that one store alone (`token_meters`, whose docstring gives the selection order).
@@ -2228,12 +2240,86 @@ def carry_forward(state: dict | None, reading: dict, path=None) -> dict:
 SESSIONS_CHECKED = "sessions_checked"
 
 
+#: On a Claude reading of a run: of what its OWN session counts up to then, the calls another
+#: session's reading counted first (`copied_calls`), as `{"tokens", "components", BY_MODEL}`.
+#: The run's total takes each session's newest off that session, so no reading ever changes and
+#: a total over any of the stamps, a window's or one model's, holds its sessions' own figures.
+SESSIONS_COPIED = "sessions_copied"
+
+
 def _last_check(stamps: list) -> list:
     return next((s[SESSIONS_CHECKED] for s in reversed(stamps)
                  if isinstance(s, dict) and isinstance(s.get(SESSIONS_CHECKED), list)), [])
 
 
-def _session_check(state: dict, source: str) -> dict:
+def _session_copies(state: dict, stamp: dict, reads: dict) -> dict | None:
+    """The `SESSIONS_COPIED` figure a new `stamp` carries for its own session, or None when no
+    call it counts was counted first elsewhere. A call was counted first by the session whose
+    reading ran past the call's time soonest. A session the total takes no span from counts
+    none. What the session's newest reading recorded stands where this one finds less: its
+    transcript, or the other's, has lost the other side of the copy. `reads` holds the
+    transcripts already parsed for this stamp."""
+    stamps = [s for s in state.get(TOKEN_STAMPS) or [] if isinstance(s, dict)]
+    started = sdlc_md.parse_iso8601(state.get("started_at") or "")
+    source = str(stamp.get("source") or "")
+    if started is None or harness_of(stamp) != CLAUDE or not source.endswith(".jsonl"):
+        return None
+    mine = session_key(source)
+    sources = {session_key(s["source"]): str(s["source"]) for s in [*stamps, stamp]
+               if str(s.get("source") or "").endswith(".jsonl") and harness_of(s) == CLAUDE}
+
+    def counted(key: str) -> tuple[list, dict]:
+        """The moments `key`'s readings ran to, and `{id: (usage, model, time)}` of its calls
+        inside the run that they count."""
+        rows, path = _session_rows(state, sources[key]), Path(sources[key])
+        # a window opening and the legacy baseline record no time their transcript was read
+        ran = [_reading_time(r) for r in rows if r.get("kind") not in (None, WINDOW_OPEN)]
+        if key == mine:
+            ran.append(sdlc_md.parse_iso8601(stamp.get(READ_AT) or stamp["at"]))
+        elif len(rows) < 2 or all(r.get("kind") in (None, OPEN_STAMP, WINDOW_OPEN)
+                                  for r in rows):
+            return [], {}
+        ran = [t for t in ran if t]
+        if not ran or not path.is_file():
+            return [], {}
+        try:
+            collected = reads.get(path) or _collect(path)
+        except _MeterError:
+            return [], {}
+        calls: dict = {}
+        for _side, msg_id, at, parts, model in collected["records"]:
+            moment = sdlc_md.parse_iso8601(at) if at else None
+            if msg_id is None or moment is None or not started < moment <= max(ran):
+                continue
+            was = calls.get(msg_id, (parts,))[0]
+            calls[msg_id] = ({c: max(was[c], parts[c]) for c in TOKEN_COMPONENTS}, model, moment)
+        return ran, calls
+
+    ran, own = counted(mine)
+    seen: set = set()
+    held: dict = {}  # id -> the most a session that counted it first counts of it
+    for key in sources.keys() - {mine} if own else ():
+        theirs, calls = counted(key)
+        first = [i for i, (_p, _m, at) in own.items() if i in calls
+                 and min(t for t in theirs if t >= calls[i][2]) < min(t for t in ran if t >= at)]
+        copied_calls(first, seen)
+        for i in first:
+            held[i] = {c: max(held.get(i, calls[i][0])[c], calls[i][0][c])
+                       for c in TOKEN_COMPONENTS}
+    twice = [("main", i, None, {c: min(own[i][0][c], held[i][c]) for c in TOKEN_COMPONENTS},
+              own[i][1]) for i in copied_calls(own, seen)]
+    try:
+        agg = _aggregate({"source": Path(source), "records": twice, "files": 0, "note": None})
+    except _NoUsage:
+        return None  # nothing copied that this reading can see; an earlier figure still speaks
+    prior = next((r[SESSIONS_COPIED] for r in reversed(_session_rows(state, source))
+                  if r.get(SESSIONS_COPIED)), None)
+    if prior and prior["tokens"] > agg["tokens"]:
+        return prior
+    return {"tokens": agg["tokens"], "components": agg["components"], BY_MODEL: agg[BY_MODEL]}
+
+
+def _session_check(state: dict, source: str, reads: dict) -> dict:
     """What the transcript of Claude session `source`, not the one being read, shows against
     `state`'s newest reading of it: `{}`, or the `SESSIONS_CHECKED` findings."""
     rows = _session_rows(state, source)
@@ -2257,7 +2343,7 @@ def _session_check(state: dict, source: str) -> dict:
             return _zero()
 
     try:
-        collected = _collect(path)
+        collected = reads[path] = _collect(path)
         whole, counted = read_to(None), read_to(until)
     except _MeterError:
         return {"unchecked": True}
@@ -2287,16 +2373,17 @@ def check_other_sessions(state: dict | None, stamp: dict) -> dict:
         return stamp
     prior = {session_key(e.get("source")): e
              for e in _last_check(state.get(TOKEN_STAMPS) or [])}
-    out = []
+    out, reads = [], {}
     for key, source in others.items():
-        found = _session_check(state, source)
+        found = _session_check(state, source, reads)
         if found.get("unchecked"):
             # what an earlier check read of it is still known
             found.update({k: v for k, v in prior.get(key, {}).items()
                           if k in ("short", "after")})
         if found:
             out.append({"source": source, **found})
-    return {**stamp, SESSIONS_CHECKED: out}
+    copied = _session_copies(state, stamp, reads)
+    return {**stamp, SESSIONS_CHECKED: out, **({SESSIONS_COPIED: copied} if copied else {})}
 
 
 def _stamp(repo_root: Path | str, kind: str, transcripts_dir: Path | str | None = None):
@@ -2641,20 +2728,21 @@ def _one_basis(source: str, rows: list[dict], failed: dict,
     return live + [redone[r.get("at")] for r in legacy], len(moments), None
 
 
-def _priced_delta(spans: list[list[dict]]) -> dict:
+def _priced_delta(spans: list[list[dict]], offs: list[dict] | None = None) -> dict:
     """The priced half of a run total: each component's delta and its price, summed over the
     covered sessions' `spans`, and whether every one closed on a reading holding its subagents.
 
     `priced` is None, never 0, with `priced_reason`, when a reading lacks its components: a
     stamp written before the meter priced them. It is formed from the stamped components, never
     from `tokens` times a constant. `BY_HARNESS` holds the same per-model split kept apart by
-    the harness that read each session (`harness_of` its first reading)."""
+    the harness that read each session (`harness_of` its first reading). `offs` holds, per
+    span, what it counts that another session counts too (`SESSIONS_COPIED`), taken off it."""
     comps = _zero()
     by_model: dict[str, dict] = {}
     by_harness: dict[str, dict] = {}
     totalled: set[str] = set()
     premium = None
-    for rows in spans:
+    for rows, off in zip(spans, offs or [{}] * len(spans)):
         if not all(isinstance(r.get("components"), dict) for r in rows):
             n = sum(1 for s in spans for r in s if not isinstance(r.get("components"), dict))
             return {"priced": None, "components": None, "includes_subagents": False,
@@ -2667,9 +2755,14 @@ def _priced_delta(spans: list[list[dict]]) -> dict:
         for c in TOKEN_COMPONENTS:
             vals = [int(r["components"].get(c) or 0) for r in rows]
             span[c] = max(0, max(vals) - min(vals))
-            comps[c] += span[c]
         one: dict[str, dict] = {}
         totalled |= _split_delta(rows, span, one)
+        span = {c: max(0, n - off.get("components", {}).get(c, 0)) for c, n in span.items()}
+        for c in TOKEN_COMPONENTS:
+            comps[c] += span[c]
+        for m, parts in off.get(BY_MODEL, {}).items():
+            if m in one:
+                one[m] = {c: max(0, one[m][c] - parts.get(c, 0)) for c in TOKEN_COMPONENTS}
         for kept in (by_model, by_harness.setdefault(harness_of(rows[0]), {})):
             for m, d in one.items():
                 got = kept.setdefault(m, _zero())
@@ -3005,6 +3098,7 @@ def run_token_total(state: dict, current: dict | None = None,
                  f"stamps, with the opening reading taken from the legacy {TOKEN_BASELINE} "
                  f"this run predates the open stamp")
         total, covered, uncovered, spans, rebased = 0, [], [], [], 0
+        offs: list[dict] = []
         shares, lossy = [], []
         checked = _last_check(every)
         short = {session_key(e.get("source")) for e in checked if e.get("short")}
@@ -3016,6 +3110,7 @@ def run_token_total(state: dict, current: dict | None = None,
                        if r.get("kind") in (OPEN_STAMP, TOKEN_BASELINE, WINDOW_OPEN)}
             # The counting bases are the Claude reader's: another harness's session is read as
             # its stamps stand.
+            off = next((r[SESSIONS_COPIED] for r in reversed(rows) if r.get(SESSIONS_COPIED)), {})
             rows, redone, why = _one_basis(src, rows, failed, rebase and harness == CLAUDE)
             src = src if harness == CLAUDE else f"{src} ({harness})"
             if why:
@@ -3032,18 +3127,21 @@ def run_token_total(state: dict, current: dict | None = None,
                 # silently: an unqualified total over a partially stamped run is a partial one.
                 uncovered.append(src)
                 continue
-            spent = max(0, max(r["tokens"] for r in rows) - min(r["tokens"] for r in rows))
+            offs.append(off)
+            spent = max(0, max(r["tokens"] for r in rows) - min(r["tokens"] for r in rows)
+                        - off.get("tokens", 0))
             total += spent
             covered.append(src)
             spans.append(rows)
             carried = any(r.get(RECORDS_LOST) for r in rows)
             if carried:
                 lossy.append(Path(src).name)
-            own = _priced_delta([rows])
+            own = _priced_delta([rows], [off])
             # the source as the record holds it, which `portable` projects as it does the rest
             shares.append({"session": src, "tokens": spent, "components": own["components"],
                            BY_MODEL: own[BY_MODEL],
-                           "lost": carried or session_key(src, harness) in short})
+                           "lost": carried or session_key(src, harness) in short,
+                           **({HARNESS: harness} if harness != CLAUDE else {})})
         if not covered:
             # NO session carries a closing reading, so no delta is measurable anywhere. `total` is
             # still at its 0 initialiser here, and returning it would publish a cost of zero and
@@ -3057,7 +3155,7 @@ def run_token_total(state: dict, current: dict | None = None,
                     "includes_subagents": False, "rebased": 0, "sessions": [],
                     "session_count": 0, "uncovered": sorted(uncovered), "shape": shape,
                     "model": model, "basis": TOKEN_TOTAL_BASIS, "reason": why}
-        priced, meters = _priced_delta(spans), _meters(spans)
+        priced, meters = _priced_delta(spans, offs), _meters(spans)
         # Another harness's reader says itself whether delegated agents' spend is in its
         # reading, and its stamps carry that answer: it is read from them, not from the priced
         # components, which a stamp carries only from a priced reading (`_priced_fields`).

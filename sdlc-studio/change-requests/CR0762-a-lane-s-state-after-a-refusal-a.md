@@ -1,6 +1,6 @@
 # CR-0762: A lane's state after a refusal, a cap or a stale brief is answered by a command, not a hand fix: run thirty's drive, accept and land frictions
 
-> **Status:** In Progress
+> **Status:** Complete
 > **Supersedes:** CR0770
 > **Decomposed-into:** EP0390, EP0401
 > **Priority:** High

@@ -1,6 +1,7 @@
 # US1379: After lane accept records a REJECT, drive step prints the repair brief rather than refusing the unit as recorded
 
-> **Status:** Ready
+> **Status:** Superseded
+> **Superseded-by:** BG2263
 > **Risk-class:** elevated
 > **Delivers:** CR0762
 > **Created:** 2026-12-06
@@ -32,3 +33,4 @@
 | --- | --- | --- |
 | 2026-12-06 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-12-27 | Claude (v6.9 run 2) | Groomed for v6.9 run 2. Sized down from 3: `drive step` already prints the repair brief for a REJECT it records itself |
+| 2026-12-28 | Claude (v6.9 run 3) | Superseded by BG2263, which carries the round 3 findings and settles them with a simpler design |

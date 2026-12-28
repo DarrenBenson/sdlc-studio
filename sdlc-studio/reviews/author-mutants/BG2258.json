@@ -1,0 +1,43 @@
+{
+  "unit": "BG2258",
+  "digest": "699b29a119ccf481 at 19f01d274ecd",
+  "report": "sdlc-studio/.local/lane/BG2258-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "plain fnmatch only",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "return fnmatch.fnmatchcase(path, pattern) or any(",
+      "new": "return fnmatch.fnmatchcase(path, pattern) or False and any(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_scoped_build_classes.py::GlobTests::test_a_double_star_matches_no_folder_too",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any ** may be left out",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "r\"(?<![^/])\\*\\*/\"",
+      "new": "r\"\\*\\*/\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_scoped_build_classes.py::GlobTests::test_only_a_whole_double_star_folder_may_be_left_out",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a single star may be left out",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "r\"(?<![^/])\\*\\*/\"",
+      "new": "r\"(?<![^/])\\*\\*?/\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_scoped_build_classes.py::GlobTests::test_only_a_whole_double_star_folder_may_be_left_out",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "only the first segment is left out",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "_glob_matches(path, pattern[:m.start()]",
+      "new": "fnmatch.fnmatchcase(path, pattern[:m.start()]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_scoped_build_classes.py::GlobTests::test_a_double_star_matches_no_folder_too",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

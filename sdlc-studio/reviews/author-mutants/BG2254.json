@@ -1,0 +1,187 @@
+{
+  "unit": "BG2254",
+  "digest": "f72502bb0284da75 at 19f01d274ecd",
+  "report": "sdlc-studio/.local/lane/BG2254-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "no call is ever a copy",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    copies = held & seen\n",
+      "new": "    copies = set()\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::ForkedSessionTests::test_a_copied_call_is_counted_once_in_the_runs_total",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a record with no id is merged",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    held = {i for i in ids if i is not None}\n",
+      "new": "    held = set(ids)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::ForkedSessionTests::test_calls_with_no_id_are_not_merged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the cost view leaves a copy in",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "if msg_id not in copies]",
+      "new": "if msg_id is None or msg_id]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::ForkedSessionTests::test_the_coverage_line_counts_the_copies",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a record with no usage is counted as a copy",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "if rec[1] in copies and any(rec[3].values())}))",
+      "new": "if rec[1] in copies}))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::ForkedSessionTests::test_the_coverage_line_counts_the_copies",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the coverage line is silent",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "    if got.get(\"copies_left_out\"):\n",
+      "new": "    if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::ForkedSessionTests::test_the_coverage_line_counts_the_copies",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the coverage line is printed with no copy",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "    if got.get(\"copies_left_out\"):\n",
+      "new": "    if True:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::ForkedSessionTests::test_the_coverage_line_counts_the_copies",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "another harness is left in the difference",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "        if harness:  # no transcript",
+      "new": "        if None:  # no transcript",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::ForkedSessionTests::test_another_harness_is_a_row_of_its_own_and_not_a_difference",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a share does not name its harness",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "if harness != CLAUDE else {})})",
+      "new": "if False else {})})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::ForkedSessionTests::test_another_harness_is_a_row_of_its_own_and_not_a_difference",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the token total keeps the copies",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "\n                        - off.get(\"tokens\", 0))",
+      "new": ")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::ForkedSessionTests::test_a_copied_call_is_counted_once_in_the_runs_total",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the components keep the copies",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "max(0, n - off.get(\"components\", {}).get(c, 0))",
+      "new": "n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::ForkedSessionTests::test_a_copied_call_is_counted_once_in_the_runs_total",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the model split keeps the copies",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "            if m in one:\n",
+      "new": "            if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::ForkedSessionTests::test_a_copied_call_is_counted_once_in_the_runs_total",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no lower bound on a session window",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "not started < moment <= max(ran):",
+      "new": "not moment <= max(ran):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::ForkedSessionTests::test_a_copied_call_is_counted_once_in_the_runs_total",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no upper bound on a session window",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "not started < moment <= max(ran):",
+      "new": "not started < moment:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::ForkedSessionTests::test_a_copied_call_is_counted_once_in_the_runs_total",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an opening or legacy reading says how far a session was read",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "if r.get(\"kind\") not in (None, WINDOW_OPEN)]",
+      "new": "]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::ForkedSessionTests::test_the_legacy_baseline_does_not_say_how_far_the_parent_was_read",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every shared call is counted first elsewhere",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "and min(t for t in theirs if t >= calls[i][2]) < min(t for t in ran if t >= at)]",
+      "new": "]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::ForkedSessionTests::test_a_copied_call_is_counted_once_in_the_runs_total",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no stamp carries the copies",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "**({SESSIONS_COPIED: copied} if copied else {})",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::ForkedSessionTests::test_a_copied_call_is_counted_once_in_the_runs_total",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the oldest reading speaks for a session",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "for r in reversed(rows) if r.get(SESSIONS_COPIED)",
+      "new": "for r in rows if r.get(SESSIONS_COPIED)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::ForkedSessionTests::test_copies_that_arrive_later_are_taken_off_too",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the copy taken off at the own figure",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "min(own[i][0][c], held[i][c])",
+      "new": "own[i][0][c]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::ForkedSessionTests::test_a_copy_larger_than_its_original_is_counted_at_the_larger",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the last figure read in place of the largest",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "if prior and prior[\"tokens\"] > agg[\"tokens\"]:",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::ForkedSessionTests::test_a_copy_stays_left_out_when_the_parent_loses_its_record",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a session the total takes nothing from counts calls",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "                                  for r in rows):\n            return [], {}\n",
+      "new": "                                  for r in rows):\n            pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::ForkedSessionTests::test_a_parent_the_total_takes_nothing_from_holds_no_copy",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

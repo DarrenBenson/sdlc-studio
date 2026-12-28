@@ -224,18 +224,19 @@ def _largest(readings: list[list]) -> dict:
 
 
 def _usage_of(path: Path, records: list, seen: set,
-              largest: dict) -> tuple[dict, list[int] | None, dict, dict]:
-    """`(components, contexts, booked, by_model)` of one transcript's `records`: its components once per
+              largest: dict) -> tuple[dict, list[int] | None, dict, dict, int]:
+    """`(components, contexts, booked, by_model, copies)` of one transcript's `records`: its components once per
     message at the message's largest usage over every transcript (`largest`, then `_aggregate`),
     each call's context in the order the calls first appear, None when a usage record carries no
     message id, and `{message id: components}` of the calls booked here. A message id already
     read on an earlier transcript stays booked there, at that largest usage, as the meter books
     it to the side it was first read on. `by_model` is the components split by the model each
-    message names (`run_state.BY_MODEL`), {} when the transcript adds nothing."""
+    message names (`run_state.BY_MODEL`), {} when the transcript adds nothing. `copies` counts
+    the calls an earlier transcript holds (`run_state.copied_calls`), a record with no usage
+    being no call."""
+    copies = run_state.copied_calls((rec[1] for rec in records), seen)
     kept = [(side, msg_id, at, parts if msg_id is None else largest[msg_id], model)
-            for side, msg_id, at, parts, model in records
-            if msg_id is None or msg_id not in seen]
-    seen.update(rec[1] for rec in kept if rec[1] is not None)
+            for side, msg_id, at, parts, model in records if msg_id not in copies]
     booked = {rec[1]: rec[3] for rec in kept if rec[1] is not None}
     calls: dict = {}
     for _side, msg_id, _at, parts, model in kept:
@@ -252,7 +253,8 @@ def _usage_of(path: Path, records: list, seen: set,
     comps = dict(agg["components"]) if agg else run_state._zero()
     per_call = all(rec[1] is not None for rec in kept)
     return (comps, ([_context(p) for p in calls.values()] if per_call else None), booked,
-            dict(agg[run_state.BY_MODEL]) if agg else {})
+            dict(agg[run_state.BY_MODEL]) if agg else {},
+            len({rec[1] for rec in records if rec[1] in copies and any(rec[3].values())}))
 
 
 def _cache_writes(every: list, booked: dict) -> dict | None:
@@ -647,7 +649,14 @@ def _reconcile(total: dict, rows: dict, read: dict, gone: list[str]) -> list[str
     for share in total.get("shares") or []:
         key = run_state.session_key(share["session"])
         name = Path(key).stem
-        if name in gone:
+        harness = share.get(run_state.HARNESS)
+        if harness:  # no transcript here is another harness's: its spend is named as its own
+            role = f"harness {harness}"
+            row = rows.setdefault(role, _unread_row(role, run_state._zero(), {}))  # noqa: SLF001
+            for c in run_state.TOKEN_COMPONENTS:
+                row["components"][c] += share["components"][c]
+            _add_models(row["by_model"], share[run_state.BY_MODEL])
+        elif name in gone:
             role = f"{GONE} {name}"
             rows[role] = _unread_row(role, dict(share["components"]),
                                      dict(share[run_state.BY_MODEL]))
@@ -743,6 +752,7 @@ def build(main: Path, subagents: list[Path], roles: dict[str, str],
     largest = _largest(readings)
     read: dict = {}  # per session, what its transcripts gave
     session = ""
+    copied = 0
     for (path, side), records, firsts, every, until in zip(sources, readings, starts, whole,
                                                            cuts):
         if side == "main":  # each session's transcript is followed by its subagents'
@@ -756,7 +766,8 @@ def build(main: Path, subagents: list[Path], roles: dict[str, str],
         if role == OTHER and side == "subagents":
             role = spawned_lane_role(path) or OTHER
         agent = ("session" if path == main else path.stem)
-        comps, contexts, booked, by_model = _usage_of(path, records, seen, largest)
+        comps, contexts, booked, by_model, copies = _usage_of(path, records, seen, largest)
+        copied += copies
         writes = _cache_writes(every, booked)
         if side == "subagents" and over is not None:
             if not firsts:  # no message id, or no call: neither flagged nor cleared
@@ -804,7 +815,7 @@ def build(main: Path, subagents: list[Path], roles: dict[str, str],
             "start_budget": budget, "over_start_budget": over,
             "start_not_available": unjudged if budget is not None else None, "window": window,
             "roles": finished, "total": _total(finished, total), "floor": held.get("floor"),
-            "recorded_sessions": recorded,
+            "recorded_sessions": recorded, "copies_left_out": copied,
             **_models_of(rows, table),
             **_orchestrator_budget(finished), "outputs": outputs[:TOP_OUTPUTS], "note": None}
 
@@ -1058,11 +1069,15 @@ def render(got: dict) -> str:
     if left:
         lines.append("  gone and left out, so their spend is not in this table: "
                      + ", ".join(left))
+    if got.get("copies_left_out"):
+        lines.append(f"  {got['copies_left_out']:,} copied call(s) left out: a call more than "
+                     f"one transcript holds is counted once")
     if any(r["role"] == DIFFERENCE for r in got["roles"]):
         lines.append(f"  {DIFFERENCE}: what the run's total holds less what the other rows do, "
-                     f"below 0 where they hold more: a message two sessions hold is twice in "
-                     f"the total and once in them, and records before a session's first reading "
-                     f"or in a session read once are in them alone. It names no model, so "
+                     f"below 0 where they hold more: a call copied from a session that could not "
+                     f"be read when the run was stamped is twice in the total, and records before "
+                     f"a session's first reading or in a session read once are in the rows "
+                     f"alone. It names no model, so "
                      f"dollars leave it out")
     if got.get("floor"):
         lines.append(f"  the run's cost is {got['floor']}")

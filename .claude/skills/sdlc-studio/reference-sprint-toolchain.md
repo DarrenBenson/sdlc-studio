@@ -73,6 +73,9 @@ restores them: edit and commit nothing until it returns.
 | Run the self-check's mutants | `mutation.py run --edits EDITS.json --scope <id> --report REPORT.json`, then `critic.py self-check record --unit <id> --author <you> --claims CLAIMS.json --mutants-from REPORT.json`, which keeps the whole list for the brief to replay | applying and restoring each chosen mutant by hand |
 | Change status | `transition.py set <id> <status>` | editing the Status line |
 
+`lane return` runs the criteria at the root and searches for no worktree. `--worktree <path>` runs
+them in that one linked worktree: a look before the landing, which records nothing.
+
 ## 4. Review a unit
 
 | Do | Command | Instead of |

@@ -29,8 +29,8 @@ Add the gate host's wait to the landing's when one is configured.
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** On every path listed under Reach, the defect this bug reports no longer occurs: Low: no work is lost and no check passes that should not.
-- [ ] **AC2** The wait drive allows a landing is never shorter than the commit limit plus the gate host's wait where a gate host is set
+- [ ] **AC1 (invariant)** The wait `drive` allows a landing is never shorter than the commit limit plus, where a gate host is set, the gate host's wait
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_drive.py::LandingWaitTests::test_the_wait_covers_the_gate_hosts_own
 
 ## Impact
 
@@ -41,3 +41,4 @@ Low: no work is lost and no check passes that should not.
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-28 | sdlc-studio | Filed |
+| 2026-12-28 | Claude (v6.9 run 3) | Groomed for the run |

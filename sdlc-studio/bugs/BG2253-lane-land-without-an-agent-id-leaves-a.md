@@ -29,8 +29,8 @@ Have lane land say which agent it could not name, and how to name it.
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** On every path listed under Reach, the defect this bug reports no longer occurs: Low: no work is lost and no check passes that should not.
-- [ ] **AC2** lane land without an agent id on a remade worktree prints that the agent's cost has no role and names the flag that gives it one
+- [ ] **AC1 (invariant)** `lane land` without an agent id, on a worktree a repair remade, says that the agent's cost has no role and names the flag that gives it one; with an agent id, or a worktree whose name gives it, it says nothing
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lanes.py::UnnamedRepairAgentTests::test_a_landing_with_no_agent_id_says_so
 
 ## Impact
 
@@ -41,3 +41,4 @@ Low: no work is lost and no check passes that should not.
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-28 | sdlc-studio | Filed |
+| 2026-12-28 | Claude (v6.9 run 3) | Groomed for the run |

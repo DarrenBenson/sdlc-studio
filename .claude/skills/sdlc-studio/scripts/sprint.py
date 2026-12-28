@@ -4733,19 +4733,30 @@ def _lane_why(verification: dict) -> str:
 
 def lane_return(repo_root: Path | str, unit_id: str, claimed: str = "fixed",
                 proof: dict | None = None, proof_gaps: dict | None = None,
-                timeout: int = 300, allow_shell: bool = True) -> dict:
+                timeout: int = 300, allow_shell: bool = True,
+                worktree: Path | None = None) -> dict:
     """What a lane returns for one unit: its own verification, and an outcome it cannot inflate.
 
     `claimed` is what the lane believes it achieved. The returned `outcome` is that claim only
     when every executable criterion passed; otherwise it is `blocked`, whatever the lane
     claimed. This is the whole point: a lane may be wrong about its work, and the criteria are
     the thing that is allowed to say so.
+
+    The criteria are those of the artefact at `repo_root`, run there, unless the caller names
+    `worktree`: then the artefact and the tests are that tree's. No worktree is ever looked for.
     """
-    verification = lane_verify(repo_root, unit_id, timeout=timeout, allow_shell=allow_shell)
+    if worktree is not None and (at_root := lane_contract(Path(repo_root), unit_id))["ok"]:
+        import verify_ac  # noqa: PLC0415 - sibling; the one trust boundary
+        # a worktree's copy of the artefact cannot unlock a shell the root's copy is refused
+        allow_shell = verify_ac.shell_allowed_for(at_root["text"], repo_root,
+                                                  allow_shell=allow_shell)
+    verification = lane_verify(worktree or repo_root, unit_id, timeout=timeout,
+                               allow_shell=allow_shell)
     why = _lane_why(verification)
     outcome = claimed if verification["ok"] else "blocked"
     return {"unit": verification["unit"], "claimed": claimed, "outcome": outcome,
             "verification": verification, "why": why,
+            "ran_in": str(worktree) if worktree else "the root",
             "proof": lane_proof(repo_root, verification["unit"], proof, proof_gaps)}
 
 
@@ -12974,9 +12985,21 @@ def cmd_lane(args: argparse.Namespace) -> int:
     except ValueError as exc:
         print(f"sprint lane return: {exc}", file=sys.stderr)
         return 2
+    worktree, named = None, getattr(args, "worktree", None)
+    if named is not None:
+        from lib import lanes  # noqa: PLC0415 - it reads git's worktrees
+        try:
+            if len(named) > 1:
+                raise lanes.LandError("name one --worktree; nothing was run or recorded", 2)
+            worktree = lanes.linked_worktree(root, named[0])
+        except lanes.LandError as exc:
+            print(f"sprint lane return: {exc}", file=sys.stderr)
+            return exc.code
     # A unit whose latest landing the commit hook refused has no landed delivery to return: its
     # criteria would pass on the worktree's uncommitted work, and the return would accept it.
-    if refused := [(uid, got) for uid in units if (got := _landing_refusal(root, uid))]:
+    # A look in a named worktree returns no delivery, so a refused landing does not stop it.
+    if worktree is None and (refused := [(uid, got) for uid in units
+                                         if (got := _landing_refusal(root, uid))]):
         for uid, got in refused:
             print(f"sprint lane return: {uid}'s latest landing ({got['landing']}) was refused by "
                   f"the commit hook ({got['log']}), so it has no landed delivery to return; "
@@ -12984,7 +13007,15 @@ def cmd_lane(args: argparse.Namespace) -> int:
                   file=sys.stderr)
         return 2
     results = [lane_return(root, uid, claimed=args.claimed, proof=proof, proof_gaps=gaps,
-                           timeout=args.timeout or _lane_verify_timeout()) for uid in units]
+                           timeout=args.timeout or _lane_verify_timeout(),
+                           worktree=worktree) for uid in units]
+    if worktree is not None:
+        # a look before the landing: reported, and nothing about the unit is recorded
+        if given := [f"--{flag}" for flag in ("agent", "tokens", "minutes", "model")
+                     if getattr(args, flag, None) is not None]:
+            print(f"WARNING {', '.join(given)} not recorded: a return from a worktree records "
+                  f"nothing - give them to the return at the root", file=sys.stderr)
+        return _report_lane_returns(args, root, results)
     from lib import lanes as _moved  # noqa: PLC0415 - whether the move has been made
     for res in results:
         # red after the unit was moved: this run is the record of it (US1416)
@@ -13023,6 +13054,17 @@ def cmd_lane(args: argparse.Namespace) -> int:
                 f"run and their result is reported below")
     _lane_agent_totals(root, args, results)
     _lane_run_totals(root, args, results)
+    rc = _report_lane_returns(args, root, results)
+    # a unit already at a terminal status is past its landing, so no worktree is offered for it
+    if any(r["outcome"] == "blocked" and not _moved.at_terminal(root, r["unit"])
+           for r in results):
+        print("to judge work that is not yet landed, name the worktree that holds it: "
+              "`sprint.py lane return --units <id> --worktree <path>`", file=sys.stderr)
+    return rc
+
+
+def _report_lane_returns(args: argparse.Namespace, root: Path, results: list[dict]) -> int:
+    """Print each return as `--format` asks; exit status 1 where any is blocked, else 0."""
     if getattr(args, "format", "text") == "json":
         print(json.dumps(results, indent=2))
     else:
@@ -13059,7 +13101,7 @@ def _print_lane_return(root: Path | str, res: dict) -> None:
     """One unit's `lane return`, in text. A BLOCKED return prints every line: each criterion's
     state with its output, each proof obligation and the reason, the whole case for the block.
     A return that is not blocked prints at most two lines: the outcome with each criterion's
-    state, then the recorded totals, costs, proof and reason joined on one line, so a caller
+    state and where they ran, then the recorded totals, costs, proof and reason joined on one line, so a caller
     needs no `tail` to read it. In a project that holds outside text all but the outcome and the
     states is in a fence: the criteria, their output and the evidence can quote anybody."""
     said: list[str] = []
@@ -13088,14 +13130,16 @@ def _print_lane_return(root: Path | str, res: dict) -> None:
     if not res["proof"]["available"] and res["proof"]["why"]:
         proof.append(f"proof obligations UNDERIVABLE: {res['proof']['why']}")
     head = f"{res['unit']}: {res['outcome']} (claimed {res['claimed']})"
+    ran = (f"ran at {res['ran_in']}" if res["ran_in"] == "the root" else
+           f"ran in {res['ran_in']}, a look before the landing: nothing recorded")
     if res["outcome"] != "blocked":
         print(head + " - " + (", ".join(f"{crit['ac']}: {crit['state']}" for crit in criteria)
-                              or "no criteria"))
+                              or "no criteria") + f"; {ran}")
         rest = said + proof + ([res["why"]] if res["why"] else [])
         if rest:
             print(outside_text.mark(root, "  " + "; ".join(rest)))
         return
-    print(head)
+    print(f"{head}, {ran}")
     lines = [f"  {line}" for line in said]
     for crit in criteria:
         lines.append(f"  {crit['ac']}: {crit['state']} (exit {crit['exit_code']}) <- "
@@ -17946,7 +17990,9 @@ def build_parser() -> argparse.ArgumentParser:
                          "hand-in files under sdlc-studio/.local/lane/; repeat it to land "
                          "several worktrees as one commit with a Refs: trailer per unit; (run) "
                          "the one worktree the session runs in (default: "
-                         "sdlc-studio/.local/worktrees/lane-<unit>, created from HEAD when absent)")
+                         "sdlc-studio/.local/worktrees/lane-<unit>, created from HEAD when absent); "
+                         "(return) one linked worktree to run every unit's criteria in, as a look "
+                         "before the landing that records nothing (default: the root)")
     ln.add_argument("--resume", action="store_true",
                     help="(land) resume the stopped landing of the named worktrees from the "
                          "step its land record under sdlc-studio/.local/lane/landed/ names, "

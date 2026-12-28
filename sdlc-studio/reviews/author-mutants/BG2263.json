@@ -1,0 +1,160 @@
+{
+  "unit": "BG2263",
+  "digest": "21cdbe239b50804b at 19f01d274ecd",
+  "report": "sdlc-studio/.local/lane/BG2263-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "any REJECT row of the round",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "if _cell_findings(r.get(\"issues\") or \"\") == want), None)",
+      "new": "if True), None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::RecordedRejectTests::test_a_written_finding_is_never_dropped",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "blocking findings not compared",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "return critic._finding_keys(cell), marked  # noqa: SLF001",
+      "new": "return critic._finding_keys(cell), []  # noqa: SLF001",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::RecordedRejectTests::test_a_different_blocking_finding_is_another_verdict",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "findings not compared",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "return critic._finding_keys(cell), marked  # noqa: SLF001",
+      "new": "return [], marked  # noqa: SLF001",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::RecordedRejectTests::test_a_written_finding_is_never_dropped",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "file compared as written",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "cell = critic._clean(critic._code_urls(issues))  # noqa: SLF001",
+      "new": "cell = issues",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::RecordedRejectTests::test_a_reject_recorded_by_hand_leads_to_the_repair_prompt",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "latest round not asked",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "if critic.rounds_spent(rows) != rnd:",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::RecordedRejectTests::test_a_hand_record_the_ledger_has_moved_past_is_not_the_awaited_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "round of the row not asked",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "here = [r for r in rows if r[\"round\"] == rnd\n            and",
+      "new": "here = [r for r in rows if\n            ",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::RecordedRejectTests::test_a_row_of_another_round_is_not_this_rounds",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "another seat stands with no file",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "if critic.verdict_seat(root, r.get(\"reviewer\") or \"\") == \"qa\"), None)",
+      "new": "if True), None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::RecordedRejectTests::test_a_reject_recorded_by_hand_leads_to_the_repair_prompt",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "silent qa row not asked what it says",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "return latest if latest in here else None",
+      "new": "return latest",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::HandBackTests::test_a_row_that_answers_no_review_of_this_run_is_left",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no file never answered",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "return latest if latest in here else None",
+      "new": "return None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::RecordedRejectTests::test_a_reject_recorded_by_hand_leads_to_the_repair_prompt",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an APPROVE file taken as the REJECT",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if said != critic.REJECT:\n        return None\n    want",
+      "new": "    want",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::RecordedRejectTests::test_a_written_finding_is_never_dropped",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "earlier runs rows read with no review base",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "if critic._review_base(state, sdlc_md.norm_id(unit)) is None:",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::HandBackTests::test_a_row_that_answers_no_review_of_this_run_is_left",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "rounds counted as the ledger counts a dropped unit",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "rows = critic.delivery_rounds(root, unit, state)",
+      "new": "rows = critic.delivery_rounds(root, unit)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::HandBackTests::test_a_carried_unit_is_found_out_of_the_batch",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the cap counted without the run's base",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "critic.delivery_rounds(root, unit, run_state.read(root)))",
+      "new": "critic.delivery_rounds(root, unit))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::HandBackTests::test_a_carried_unit_is_found_out_of_the_batch",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drive never asks",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "if row := _by_hand(root, entry):",
+      "new": "if row := None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::RecordedRejectTests::test_a_reject_recorded_by_hand_leads_to_the_repair_prompt",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "hand record ready for any agent",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "and _by_hand(root, e) and not _briefed(root, agent, e.get(\"verdict\"))]",
+      "new": "and _by_hand(root, e)]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::HandBackTests::test_a_written_verdict_comes_before_a_hand_record",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no hand record readies a unit",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "and _by_hand(root, e) and not _briefed",
+      "new": "and False and not _briefed",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::HandBackTests::test_a_written_verdict_comes_before_a_hand_record",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "hand records asked even with a written verdict",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "        if not ready:\n            # A REJECT",
+      "new": "        if True:\n            # A REJECT",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::HandBackTests::test_a_written_verdict_comes_before_a_hand_record",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

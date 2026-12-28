@@ -1,0 +1,42 @@
+Path: /tmp/sdlc-review-d112a1011b/BG2254/qa/repro.py
+"""usage: probe.py <checkout>: a run's cost over fixture sessions; shows the BG2254 findings."""
+import sys,time,os,json,shutil,pathlib
+from datetime import datetime,timedelta,timezone
+T=pathlib.Path(sys.argv[1])/'.claude/skills/sdlc-studio/scripts/tests'
+sys.path.insert(0,str(T)); sys.path.insert(0,str(T.parent))
+import test_session_meter_identity as S, test_meter_reads_true as M
+A,B,C,D='aaaa-1111','bbbb-2222','cccc-3333','dddd-4444'
+tok=lambda *u:M._tokens(M._sum(*u))
+F,SE,TH,ST=S.FIRST,S.SECOND,S.THIRD,S.STRANGER
+class P(S._Store):
+    def runTest(self): pass
+    def cp(s,a,b): (s.own/f'{b}.jsonl').write_bytes((s.own/f'{a}.jsonl').read_bytes()); s.running(b)
+    def show(s,n,*u):
+        t=s.total(); print(f"{n:44} got {t['tokens']} want {tok(*u)} {'OK' if t['tokens']==tok(*u) else 'DIFF'}", 'comps', t['components']==M._sum(*u), 'floor',(t['floor'] or '')[:60])
+def case(f):
+    p=P(); p.setUp()
+    try: f(p)
+    except Exception as e: import traceback; print(f.__name__,'EXC'); traceback.print_exc(limit=-3)
+    finally: p.doCleanups()
+def signed(late):
+    def f(p):
+        sr=M._live('sprint_report');p.handed_over();time.sleep(.02)
+        if late:p.says(A,'late',ST)
+        p.cp(A,C);p.says(C,'3',TH);p.stamp()
+        page=p.ws.page();rep=sr.file_report(p.ws.root,page)
+        t0=p.total()['tokens'];end=datetime.now(timezone.utc);print('valid at filing',sr.revalidate(p.ws.root,rep)['valid'],t0)
+        time.sleep(1.1)
+        if late:p.running(A)
+        p.rs.record_unit_actual(p.ws.root,p.ws.state()['batch'][0],'In Progress',False);print('kinds',[r['kind'] for r in p.ws.state()[p.rs.TOKEN_STAMPS]][-2:],p.ws.state()['outcome'])
+        w=p.rs.run_token_total(sr._metered(p.ws.state(),end))
+        r=sr.revalidate(p.ws.root,rep)
+        print('after a stamp past the window: windowed total',w['tokens'],'was',t0,'page valid',r['valid'],[str(c)[:200] for c in r['changes']][:3])
+    f.__name__='signed_late' if late else 'signed'
+    return f
+case(signed(True)); 
+@case
+def unitspan(p):
+    sp=M._live('sprint');p.handed_over();time.sleep(.02);p.says(A,'late',ST);p.cp(A,C);k0=p.stamp('unit-start');s0=p.total()['tokens']
+    p.says(C,'3',TH);p.stamp('unit-end');s1=p.total()['tokens'];st=p.ws.state();u=st['batch'][0]
+    p.rs.update(p.ws.root,unit_actuals={u:{'start_source':k0['source'],'start_tokens':s0,'tokens':s1-s0,'open':False}})
+    print('unit priced',sp._unit_priced_spans(p.ws.state()));p.running(A);p.stamp();print('unit priced after A stamps',sp._unit_priced_spans(p.ws.state()))

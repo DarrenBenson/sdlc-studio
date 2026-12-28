@@ -1,9 +1,9 @@
 # BG2254: The cost view counts a copied session twice and calls another tool's spend a difference
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py, .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py, .claude/skills/sdlc-studio/scripts/tests/test_run_state.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py, .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py, .claude/skills/sdlc-studio/scripts/tests/test_run_state.py, .claude/skills/sdlc-studio/reference-retro.md, changelog.d/BG2254.md
 > **Origin:** gap (BG2236)
 > **Created:** 2026-12-28
 > **Created-by:** sdlc-studio file
@@ -32,9 +32,10 @@ Count each call once by its message id across transcripts, say when copies were 
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** On every path listed under Reach, the defect this bug reports no longer occurs: Low: no work is lost and no check passes that should not.
-- [ ] **AC2** A call that appears in two transcripts is counted once in the total, and the coverage line says how many copies were left out
-- [ ] **AC3** The total a run's close records counts a forked session's copied calls once
+- [ ] **AC1 (invariant)** A model call that appears in more than one transcript is counted once, in the cost view and in the total a run's close records
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_run_state.py::ForkedSessionTests::test_a_copied_call_is_counted_once_in_the_runs_total
+- [ ] **AC2** The cost view's coverage line says how many copies were left out
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::ForkedSessionTests::test_the_coverage_line_counts_the_copies
 
 ## Impact
 
@@ -46,3 +47,4 @@ Low: no work is lost and no check passes that should not.
 | --- | --- | --- |
 | 2026-12-28 | sdlc-studio | Filed |
 | 2026-12-28 | Claude (orchestrator) | Paths corrected, and the run's own total added from the goal review |
+| 2026-12-28 | Claude (v6.9 run 3) | Groomed for the run |

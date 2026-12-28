@@ -1,18 +1,18 @@
 # Epic Index
 
-**Last Updated:** 2026-12-23
+**Last Updated:** 2026-12-28
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Draft | 31 |
+| Draft | 33 |
 | Ready | 0 |
 | Approved | 0 |
-| In Progress | 7 |
-| Done | 325 |
+| In Progress | 6 |
+| Done | 326 |
 | Superseded | 58 |
-| **Total** | **421** |
+| **Total** | **423** |
 
 > History: these epics were extracted in Generate mode as **Ready** (spec
 > reverse-engineered from the shipped implementation), then transitioned to **Done**
@@ -86,7 +86,7 @@
 | [EP0374](EP0374-a-generated-spec-can-draw-on-what-the.md) | A generated spec can draw on what the system does at run time | Superseded | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0375](EP0375-a-review-can-see-the-running-application.md) | A review can see the running application | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0378](EP0378-guards-against-the-costs-runs-keep-paying-a.md) | Guards against the costs runs keep paying: a misread cost line, duplicate filings, generic subagents and tests outside Affects | In Progress | 4 | -- | 2026-11-23 | 2026-11-23 |
-| [EP0390](EP0390-a-lane-s-state-after-a-refusal-a.md) | A lane's state after a refusal, a cap or a stale brief is answered by a shipped command, not a hand fix | In Progress | 15 | -- | 2026-12-06 | 2026-12-06 |
+| [EP0390](EP0390-a-lane-s-state-after-a-refusal-a.md) | A lane's state after a refusal, a cap or a stale brief is answered by a shipped command, not a hand fix | Done | 15 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0391](EP0391-externally-sourced-text-reaches-a-builder-or-reviewer.md) | Externally sourced text reaches a builder or reviewer only as fenced data, naming its source | Done | 3 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0392](EP0392-the-shipped-docs-unit-effort-default-is-set.md) | The shipped docs-unit effort default is set from a measured run | Draft | 1 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0393](EP0393-a-backlog-pair-judged-distinct-stops-reporting-as.md) | A backlog pair judged distinct stops reporting as a duplicate | Draft | 1 | -- | 2026-12-06 | 2026-12-06 |
@@ -118,6 +118,8 @@
 | [EP0419](EP0419-init-writes-the-sdlc-builder-and-sdlc-reviewer.md) | init writes the sdlc-builder and sdlc-reviewer agents in each harness's native format from one source | Done | 2 | -- | 2026-12-21 | 2026-12-21 |
 | [EP0420](EP0420-dated-evidence-runs-in-copilot-cli-and-codex.md) | Dated evidence runs in Copilot CLI and Codex replace Untested cells on docs/harnesses.md | Done | 4 | -- | 2026-12-21 | 2026-12-21 |
 | [EP0421](EP0421-v6-8-0-ship-the-small-change-path.md) | v6.8.0: ship the small-change path, the changed-only release gate, the outside-text fence and review model records to every project | Done | 1 | -- | 2026-12-23 | 2026-12-23 |
+| [EP0422](EP0422-a-story-s-tests-are-budgeted-before-they.md) | A story's tests are budgeted before they are written | Draft | 2 | -- | 2026-12-28 | 2026-12-28 |
+| [EP0423](EP0423-everything-a-command-prints-from-the-project-reaches.md) | Everything a command prints from the project reaches an agent marked as data | Draft | 4 | -- | 2026-12-28 | 2026-12-28 |
 
 ## Archived Releases
 

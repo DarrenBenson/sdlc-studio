@@ -2324,11 +2324,18 @@ def scope_of(row: dict) -> set:
         {_norm_path(f) for f in row.get("files") or ()} - {""})
 
 
+def _glob_matches(path: str, pattern: str) -> bool:
+    """`fnmatch`, where a whole `**/` segment may also stand for no folder."""
+    return fnmatch.fnmatchcase(path, pattern) or any(
+        _glob_matches(path, pattern[:m.start()] + pattern[m.end():])
+        for m in re.finditer(r"(?<![^/])\*\*/", pattern))
+
+
 def _paths_meet(one: str, other: str) -> bool:
     """Whether two paths can name the same file: either is the other, a folder holding it, or a
     glob matching it."""
     return any(a == b or b.startswith(a + "/")
-               or (("*" in a or "?" in a) and fnmatch.fnmatchcase(b, a))
+               or (("*" in a or "?" in a) and _glob_matches(b, a))
                for a, b in ((one, other), (other, one)))
 
 

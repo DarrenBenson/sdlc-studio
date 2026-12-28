@@ -1,0 +1,34 @@
+{
+  "unit": "BG2257",
+  "digest": "23e7d06bd2002686 at 19f01d274ecd",
+  "report": "sdlc-studio/.local/lane/BG2257-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "ps1 header drops Grok Build",
+      "file": "install.ps1",
+      "old": "GitHub Copilot, Grok Build, opencode).",
+      "new": "GitHub Copilot, opencode).",
+      "test": "tools/tests/test_install_headers.py::InstallerHeaderTests::test_each_header_names_every_agent_its_installer_installs_for",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "header runs on past the comment block",
+      "file": "tools/tests/test_install_headers.py",
+      "old": "        if not line.startswith(\"#\"):\n            break\n",
+      "new": "        if False:\n            break\n",
+      "test": "tools/tests/test_install_headers.py::InstallerHeaderTests::test_only_the_opening_comment_block_is_the_header",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a shared folder note names only its heading",
+      "file": "tools/tests/test_install_headers.py",
+      "old": "    if not shared:\n",
+      "new": "    if True:\n",
+      "test": "tools/tests/test_install_headers.py::InstallerHeaderTests::test_each_header_names_every_agent_its_installer_installs_for",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+UNIT: BG2258
+BRIEF: 3fe51250f008-207e267d
+VERDICT: APPROVE
+ISSUES: [new] `_glob_matches` retries every removal order without memoising, so a non-matching pattern costs factorial time in its `**/` count: about 0.16s at 8, 1.4s at 9 and 11 to 14s at 10, adjacent or spread. No plausible lesson path carries that many, so it is not blocking (.claude/skills/sdlc-studio/scripts/lessons.py:2327);
+[gap] a mutant that only ever removes the leftmost remaining `**/` survives the new tests, as no case needs a later `**/` left out while an earlier one is kept, such as `src/**/a/**/x.py` against `src/q/a/x.py` (.claude/skills/sdlc-studio/scripts/tests/test_lessons_scoped_build_classes.py:41)
+BLOCKING: none
+RULINGS: AC1 holds. `sprint.py plan --format json` on a fixture gives unit_lessons LC-001 for `src/widget.py` under head and nothing at base, and the `lib/` control matches neither. No over-match found: `ax.py`, `ab`, `srcx/a.py`, `README` and `src**/` shapes stay out. Revert-check goes red without the change. The lookbehind and recursion mutants are killed. Changelog and docstring claims TRUE.

@@ -6,10 +6,10 @@
 
 | Status | Count |
 | --- | --- |
-| Proposed | 7 |
+| Proposed | 6 |
 | Approved | 0 |
 | In Progress | 39 |
-| Complete | 606 |
+| Complete | 607 |
 | Rejected | 58 |
 | Deferred | 4 |
 | Superseded | 88 |
@@ -97,7 +97,7 @@
 | [CR-0749](CR0749-sprint-plan-names-existing-tests-outside-a-unit.md) | sprint plan names existing tests outside a unit's Affects that exercise the code it changes, so grooming widens Affects before build | Complete | Medium | Improvement | 2026-11-20 | EP0378 |
 | [CR-0751](CR0751-prevent-or-retire-lesson-lc-001-mutant-never.md) | Prevent or retire lesson LC-001 (mutant never applied) | Superseded | Medium | Improvement | 2026-11-24 | -- |
 | [CR-0761](CR0761-a-sprint-costs-less-per-point-in-any.md) | A sprint costs less per point in any harness and with any model: builders on a cheaper tier, a fresh agent rather than a cold resume, an orchestrator handover, and a measured docs effort default | In Progress | High | Improvement | 2026-12-01 | EP0389, EP0392 |
-| [CR-0762](CR0762-a-lane-s-state-after-a-refusal-a.md) | A lane's state after a refusal, a cap or a stale brief is answered by a command, not a hand fix: run thirty's drive, accept and land frictions | In Progress | High | Improvement | 2026-12-03 | EP0390, EP0401 |
+| [CR-0762](CR0762-a-lane-s-state-after-a-refusal-a.md) | A lane's state after a refusal, a cap or a stale brief is answered by a command, not a hand fix: run thirty's drive, accept and land frictions | Complete | High | Improvement | 2026-12-03 | EP0390, EP0401 |
 | [CR-0763](CR0763-a-brief-for-a-unit-of-external-provenance.md) | A brief for a unit of external provenance fences the externally sourced text as data and names its source, so an ingested issue cannot instruct a builder or reviewer | Complete | High | Improvement | 2026-12-03 | EP0391 |
 | [CR-0764](CR0764-the-change-evidence-pack-carries-an-ai-use.md) | The change evidence pack carries an AI-use register: the model tier that built and reviewed each unit and every point a human decided, mapped to the EU AI Act, ISO/IEC 42001 and the NIST AI RMF | In Progress | Medium | Feature | 2026-12-03 | EP0397 |
 | [CR-0765](CR0765-a-project-freezes-its-delivery-baseline-before-its.md) | A project freezes its delivery baseline before its first sprint, and the sprint report and the enterprise page show later runs against it | In Progress | Medium | Feature | 2026-12-03 | EP0399 |
@@ -128,14 +128,14 @@
 | [CR-0790](CR0790-leaner-orchestration-capped-hand-backs-a-blast-radius.md) | Leaner orchestration: capped hand-backs, a blast-radius note and sprint goal in every brief, and a QUESTION outcome for builders | Complete | Medium | Improvement | 2026-12-14 | EP0414 |
 | [CR-0791](CR0791-prevent-or-retire-lesson-lc-033-a-bug.md) | Prevent or retire lesson LC-033 (a bug groomed for a lane names its fragment) | Superseded | Medium | Improvement | 2026-12-16 | -- |
 | [CR-0792](CR0792-extend-cr0787-s-filing-rules-to-story-reviews.md) | Extend CR0787's filing rules to story reviews so a non-blocking gap is not filed as a bug | Complete | Medium | Improvement | 2026-12-17 | EP0415 |
-| [CR-0793](CR0793-write-tests-that-are-cheap-to-run-at.md) | Write tests that are cheap to run at release: narrow Verify selectors at authoring, a test budget at refine, a changed-only release verify with a periodic full run, solo retry of reds, CI reuse, and load-tolerant tests | In Progress | High | Improvement | -- | EP0417, US1484, BG2228, BG2229, BG2246 |
+| [CR-0793](CR0793-write-tests-that-are-cheap-to-run-at.md) | Write tests that are cheap to run at release: narrow Verify selectors at authoring, a test budget at refine, a changed-only release verify with a periodic full run, solo retry of reds, CI reuse, and load-tolerant tests | In Progress | High | Improvement | -- | EP0417, US1484, BG2228, BG2229, BG2246, EP0422 |
 | [CR-0794](CR0794-package-the-skill-for-each-harness-s-own.md) | Package the skill for each harness's own plugin system: a Claude Code plugin marketplace entry, an Agent Plugins 1.0 plugin.json and a Gemini CLI extension | Complete | Medium | Feature | 2026-12-18 | EP0418 |
 | [CR-0795](CR0795-init-writes-the-sdlc-builder-and-sdlc-reviewer.md) | init writes the sdlc-builder and sdlc-reviewer agents in each harness's native format from one source | Complete | Medium | Feature | 2026-12-18 | EP0419 |
 | [CR-0796](CR0796-dated-evidence-runs-in-other-harnesses-one-fixture.md) | Dated evidence runs in other harnesses: one fixture sprint end to end in Copilot CLI on Grok 4.7 and one in Codex on a GPT model, recorded on docs/harnesses.md | Complete | Medium | Improvement | 2026-12-18 | EP0420 |
 | [CR-0797](CR0797-prevent-or-retire-lesson-lc-039-rehearse-the.md) | Prevent or retire lesson LC-039 (rehearse the commit's own selection) | Superseded | Medium | Improvement | 2026-12-23 | -- |
 | [CR-0798](CR0798-prevent-or-retire-lesson-lc-069-a-supported.md) | Prevent or retire lesson LC-069 (a supported state change is tested through every consumer) | Superseded | Medium | Improvement | 2026-12-23 | -- |
 | [CR-0799](CR0799-prevent-or-retire-lesson-lc-068-pin-the.md) | Prevent or retire lesson LC-068 (pin the sentence an upgrade note exists to say) | Superseded | Medium | Improvement | 2026-12-23 | -- |
-| [CR-0800](CR0800-print-everything-an-agent-reads-through-one-function.md) | Print everything an agent reads through one function, so command output marks a stranger's words as a brief does | Proposed | Medium | Improvement | 2026-12-24 | -- |
+| [CR-0800](CR0800-print-everything-an-agent-reads-through-one-function.md) | Print everything an agent reads through one function, so command output marks a stranger's words as a brief does | In Progress | Medium | Improvement | 2026-12-24 | EP0423 |
 | [CR-0801](CR0801-seven-lesson-classes-that-recurred-after-they-were.md) | Seven lesson classes that recurred after they were recorded, kept as one request | Proposed | Low | Improvement | 2026-12-27 | EP0353 |
 | [CR-0802](CR0802-the-slow-steps-of-a-run-review-briefs.md) | The slow steps of a run: review briefs, the plan and the paperwork close | Proposed | Low | Improvement | 2026-12-28 | -- |
 

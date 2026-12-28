@@ -1,0 +1,6 @@
+UNIT: BG2257
+BRIEF: 42b70ca980ad-52afe7a9
+VERDICT: APPROVE
+ISSUES: [gap] the test reads only the first `$AllTargets = @(...)` assignment, so a target appended by `$AllTargets += 'cursor'` and left out of the header passes (mutant survived), and by reading, the same holds for a target added only to install.sh's hard-coded case arm in resolve_targets. Neither installer adds targets that way today (tools/tests/test_install_headers.py:18)
+BLOCKING: none
+RULINGS: AC1 holds and the revert-check goes red without the change. Killed: a new install.sh target with a note, a new agent in either installer's shared-folder note, a new ps1 target with no note, and the old ps1 header.

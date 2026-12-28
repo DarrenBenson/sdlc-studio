@@ -1,0 +1,151 @@
+{
+  "unit": "BG2262",
+  "digest": "94825f33f1a54765 at 19f01d274ecd",
+  "report": "sdlc-studio/.local/lane/BG2262-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "an unnamed worktree is judged",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "lane_verify(worktree or repo_root,",
+      "new": "lane_verify(worktree or next((p for p in sorted(Path(repo_root).parent.iterdir()) if (p / '.git').is_file()), repo_root),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::NamedWorktreeTests::test_no_worktree_is_judged_unless_it_is_named",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "root always judged",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "lane_verify(worktree or repo_root,",
+      "new": "lane_verify(repo_root,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::NamedWorktreeTests::test_a_staged_lane_is_verified_in_the_worktree_named",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "two worktrees accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if len(named) > 1:",
+      "new": "if len(named) > 2:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::NamedWorktreeTests::test_a_path_that_is_no_worktree_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "main worktree counts as linked",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "path in trees[1:] and",
+      "new": "path in trees and",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::NamedWorktreeTests::test_a_path_that_is_no_worktree_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the root checkout taken",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "and path != root_top and",
+      "new": "and",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::NamedWorktreeTests::test_a_path_that_is_no_worktree_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a gone directory reaches git",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "and path.is_dir()",
+      "new": "and True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::NamedWorktreeTests::test_a_path_that_is_no_worktree_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "plain directory at a listed path",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "and _top(path, \"the worktree\") == path",
+      "new": "and True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::NamedWorktreeTests::test_a_path_that_is_no_worktree_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "another repository at a listed path",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "and _common_dir(path) == _common_dir(root_top)):",
+      "new": "and True):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::NamedWorktreeTests::test_a_path_that_is_no_worktree_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "empty path is the cwd",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "if not (named.strip() and ",
+      "new": "if not (",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::NamedWorktreeTests::test_a_path_that_is_no_worktree_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "root trust not asked",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if worktree is not None and (at_root",
+      "new": "if False and (at_root",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::NamedWorktreeTests::test_a_worktrees_artefact_unlocks_no_shell_the_root_refuses",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ran_in always the root",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "str(worktree) if worktree else \"the root\"",
+      "new": "\"the root\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::NamedWorktreeTests::test_a_staged_lane_is_verified_in_the_worktree_named",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refused landing stops the look",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if worktree is None and (refused",
+      "new": "if (refused",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::NamedWorktreeTests::test_a_staged_lane_is_verified_in_the_worktree_named",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a look records",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if worktree is not None:\n        # a look",
+      "new": "    if False:\n        # a look",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::NamedWorktreeTests::test_a_return_from_a_worktree_settles_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unrecorded totals unsaid",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if getattr(args, flag, None) is not None]:\n            print(f\"WARNING {', '.join(given)} not recorded: a return from",
+      "new": "if False]:\n            print(f\"WARNING {', '.join(given)} not recorded: a return from",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::NamedWorktreeTests::test_a_return_from_a_worktree_settles_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "hint after the landing",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "and not _moved.at_terminal(root, r[\"unit\"])\n           for r",
+      "new": "and True\n           for r",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::NamedWorktreeTests::test_a_return_from_a_worktree_settles_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "hint on a green return",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if any(r[\"outcome\"] == \"blocked\" and not _moved",
+      "new": "if any(not _moved",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::NamedWorktreeTests::test_no_worktree_is_judged_unless_it_is_named",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

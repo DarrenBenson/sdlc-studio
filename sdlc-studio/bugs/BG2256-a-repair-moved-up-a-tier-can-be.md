@@ -29,8 +29,8 @@ Name it in the review dispatch, and suggest the matching review tier.
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** On every path listed under Reach, the defect this bug reports no longer occurs: Low: no work is lost and no check passes that should not.
-- [ ] **AC2** A review dispatched for a repair raised above the review tier prints that the reviewer is a lower tier than the author
+- [ ] **AC1 (invariant)** A review dispatched for a repair that was raised above the review tier says that the reviewer is a lower tier than the author, and one that is not says nothing
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lanes.py::RaisedRepairTests::test_a_weaker_reviewer_is_named
 
 ## Impact
 
@@ -41,3 +41,4 @@ Low: no work is lost and no check passes that should not.
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-28 | sdlc-studio | Filed |
+| 2026-12-28 | Claude (v6.9 run 3) | Groomed for the run |

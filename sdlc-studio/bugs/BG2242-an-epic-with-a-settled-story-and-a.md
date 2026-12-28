@@ -1,6 +1,6 @@
 # BG2242: An epic with a settled story and a child epic in an unclosed loop is not listed as owed
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/close_owed.py,.claude/skills/sdlc-studio/scripts/tests/test_close_owed.py,changelog.d/
@@ -31,7 +31,6 @@ Judge each child's own subtree and clear the parent only when every one is settl
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** An epic is cleared only where every child it has is settled, whatever shape its epic links make
-- [ ] **AC2** An epic with one settled story and a child epic in an unclosed loop is listed as owed
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::LoopedEpicTests::test_a_settled_story_does_not_clear_a_looped_child
 
 ## Revision History

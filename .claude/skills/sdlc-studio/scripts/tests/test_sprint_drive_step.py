@@ -14,10 +14,13 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -402,6 +405,377 @@ class SprintDriveStepTests(_StepFixture):
         self.assertEqual(f"{A}-repair-r1.txt".lower(), prompt.name.lower())
         self.assertIn(f"--- REPAIR: what this repair of {A} answers, quoted verbatim ---",
                       prompt.read_text(encoding="utf-8"))
+
+
+F1 = "[new] the gate lets a red unit through"
+F2 = "[new] the count is off by one"
+#: what the ledger's writer changes in a cell: a pipe, a bare URL, an underscore
+AWKWARD = "[new] `a | b` and c | d break at https://example.com/x in lane_one"
+
+
+def block(issues: list[str], blocking: list[str]) -> str:
+    return (f"VERDICT: REJECT\nISSUES: {'; '.join(issues)}\n"
+            f"BLOCKING: {'; '.join(blocking) or 'none'}\n")
+
+
+def cell(issues: list[str], blocking: list[str]) -> str:
+    """The same block as `critic.py record --issues` takes it."""
+    return "; ".join(f"BLOCKING: {f}" if f in blocking else f for f in issues)
+
+
+class RecordedRejectTests(_StepFixture):
+    """BG2263: `drive step --after <reviewer>` for a REJECT already recorded by hand."""
+
+    def built(self) -> None:
+        self.builder("a1", A, "A = 2\n")
+        rc, out, err = self.step("a1")
+        self.assertEqual(0, rc, out + err)
+        self.snap = self.base / "snap"
+        shutil.copytree(self.root / "sdlc-studio", self.snap)
+
+    def restore(self) -> None:
+        shutil.rmtree(self.root / "sdlc-studio")
+        shutil.copytree(self.snap, self.root / "sdlc-studio")
+
+    def record(self, reviewer: str, *how: str) -> None:
+        done = subprocess.run(
+            [sys.executable, str(Path(drive.__file__).parent.parent / "critic.py"), "record",
+             "--unit", A, "--reviewer", reviewer, "--author", "agent-a1", *how,
+             "--root", str(self.root)], env=self.env, cwd=self.root, capture_output=True,
+            text=True)
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+
+    def by_hand(self, reviewer: str, issues: list[str], blocking: list[str]) -> None:
+        self.record(reviewer, "--verdict", "REJECT", "--issues", cell(issues, blocking))
+
+    def repair_named(self, rc: int, out: str, err: str, rows: int = 1) -> None:
+        self.assertEqual(0, rc, out + err)
+        self.assertIn("recorded already", out)
+        self.assertEqual(rows, len(self.rows(A)))
+        self.assertEqual(f"{A}-repair-r1.txt".lower(), Path(self.last(out)).name.lower(), out)
+
+    def stopped_naming(self, who: str, rc: int, out: str, err: str) -> None:
+        self.assertNotEqual(0, rc, out + err)
+        self.assertNotIn("recorded already", out)
+        self.assertIn(who, out + err)
+        self.assertEqual("review", self.lanes()[A]["stage"])
+
+    def test_a_written_finding_is_never_dropped(self) -> None:
+        """AC1. The table: who recorded the round-one REJECT by hand, and what that row holds,
+        against a file holding F1 (blocking) and F2. A row that is not the file's takes
+        today's path, which stops naming the seat that must answer. MUTANTS: any REJECT row of
+        the round taken as the file's; the blocking or the whole findings left out of the
+        comparison."""
+        self.built()
+        both, one = [F1, F2], [F1]
+        other = ["[new] something else entirely"]
+        table = (
+            #  who recorded, the row's findings, its blocking ones, taken as recorded
+            ("dani (engineering)", other, other, False),
+            ("qa-by-hand", other, other, False),
+            ("qa-seat-first", other, other, False),
+            ("security-seat", other, other, False),
+            ("qa-by-hand", [F1], one, False),                      # a finding short
+            ("qa-by-hand", [F1, F2, other[0]], one, False),        # one more
+            ("qa-by-hand", both, one, True),
+            ("dani (engineering)", both, one, True),                # nothing would be dropped
+            ("security-seat", both, one, True),
+        )
+        for who, issues, blocking, taken in table:
+            with self.subTest(who=who, issues=issues):
+                self.restore()
+                self.by_hand(who, issues, blocking)
+                self.verdict(A, block(both, one), by="ra")
+                got = self.step("ra")
+                if taken:
+                    self.repair_named(*got)
+                else:
+                    self.stopped_naming(who, *got)
+        # an APPROVE is never taken for a REJECT that holds the same findings
+        self.restore()
+        self.by_hand("qa-by-hand", [F1], [])
+        self.verdict(A, f"VERDICT: APPROVE\nISSUES: {F1}\nBLOCKING: none\n", by="ra")
+        _rc, out, _err = self.step("ra")
+        self.assertNotIn("recorded already", out)
+
+    def test_a_second_seats_different_finding_is_recorded_beside_the_first(self) -> None:
+        """AC1 on a high-risk unit: the engineering REJECT recorded by hand leaves the QA file's
+        own finding to be recorded beside it."""
+        walk._write(self.root, "sdlc-studio/.config.yaml",  # noqa: SLF001
+                    "risk:\n  components:\n    src/a.py: high\n" + self.config())
+        story = sdlc_md.find_by_id(self.root, A)[0]
+        story.write_text(story.read_text(encoding="utf-8").replace(
+            "> **Points:**", "> **Risk-class:** high\n> **Points:**"), encoding="utf-8")
+        gitutil.git(["commit", "-qam", "chore: high risk"], self.root)
+        self.built()
+        briefed = subprocess.run(
+            [sys.executable, str(Path(drive.__file__).parent.parent / "critic.py"), "brief",
+             "--unit", A, "--seat", "engineering", "--root", str(self.root)], env=self.env,
+            cwd=self.root, capture_output=True, text=True)
+        path, uid, stem = _VERDICT_AT.findall(briefed.stdout)[-1]
+        Path(path).write_text(f"UNIT: {uid}\nBRIEF: {stem}\n{block([F1], [F1])}",
+                              encoding="utf-8")
+        rc, out, err = self.run_sprint("lane", "accept", "--unit", A, "--verdict", path,
+                                       "--reviewer", "dani (engineering)")
+        self.assertIn("REJECT recorded", out, err)
+        self.verdict(A, block([F2], [F2]), by="ra")
+        rc, out, err = self.step("ra")
+        self.assertEqual(0, rc, out + err)
+        self.assertNotIn("recorded already", out)
+        self.assertEqual(2, len(self.rows(A)))
+        prompt = Path(self.last(out)).read_text(encoding="utf-8")
+        self.assertIn(F2, prompt)
+        self.assertIn(F1, "".join(self.rows(A)))
+
+    def test_a_row_of_another_round_is_not_this_rounds(self) -> None:
+        """AC1. Round one's REJECT, written again for round two, is recorded as round two's.
+        Round two has a hand record of its own, so the ledger's latest round is the one awaited.
+        MUTANT: the round left out of the match."""
+        self.repair_landed()
+        self.by_hand("qa-seat-US0101-ra (qa)", [F2], [F2])
+        self.verdict(A, REJECT, by="ra")
+        rc, out, err = self.step("ra")
+        self.assertNotIn("recorded already", out)
+        self.assertEqual(2, len(self.rows(A)), out + err)
+
+    def test_a_reject_recorded_by_hand_leads_to_the_repair_prompt(self) -> None:
+        """AC2. Each way of recording by hand, the finding holding what the ledger rewrites;
+        then no verdict file at all. MUTANT: the file's findings compared as written."""
+        self.built()
+        both = [AWKWARD, F2]
+        for how in ("lane accept", "record --from-verdict a copy", "record --issues"):
+            with self.subTest(how):
+                self.restore()
+                path = self.verdict(A, block(both, [AWKWARD]), by="ra")
+                if how == "lane accept":
+                    rc, out, err = self.run_sprint(
+                        "lane", "accept", "--unit", A, "--verdict", str(path),
+                        "--reviewer", "qa-by-hand")
+                    self.assertIn("REJECT recorded", out, err)
+                elif how == "record --issues":
+                    self.by_hand("qa-by-hand", both, [AWKWARD])
+                else:
+                    copy = self.base / "copy.txt"
+                    shutil.copy(path, copy)
+                    self.record("qa-by-hand", "--from-verdict", str(copy))
+                self.repair_named(*self.step("ra"))
+        # no file written: the awaited (qa) seat's REJECT stands for it, another seat's never
+        for who, taken in (("dani (engineering)", False), ("security-seat", False),
+                           ("qa-by-hand", True)):
+            with self.subTest("no file", who=who):
+                self.restore()
+                path = self.verdict(A, "", by="ra")
+                path.unlink()
+                self.by_hand(who, [F1], [F1])
+                rc, out, err = self.step("ra")
+                if taken:
+                    self.repair_named(rc, out, err)
+                else:
+                    self.assertEqual(2, rc, out + err)
+                    self.assertNotIn("recorded already", out)
+
+    def test_a_hand_record_the_ledger_has_moved_past_is_not_the_awaited_one(self) -> None:
+        """A round-one REJECT that round two's APPROVE has since answered asks for no repair.
+        MUTANT: the ledger's latest round not asked."""
+        self.built()
+        self.by_hand("qa-by-hand", [F1], [F1])
+        self.record("qa-by-hand", "--verdict", "APPROVE")
+        self.verdict(A, block([F1], [F1]), by="ra")
+        rc, out, err = self.step("ra")
+        self.assertNotIn("recorded already", out, out + err)
+
+    def test_a_reject_by_hand_at_the_cap_says_the_unit_is_carried(self) -> None:
+        """AC2. At a cap of one the hand record carries the unit and drops it from the batch;
+        the step still finds its lane and records nothing again, with a verdict file or none."""
+        walk._write(self.root, "sdlc-studio/.config.yaml",  # noqa: SLF001
+                    "review:\n  author_self_check: block\n  max_rounds: 1\n")
+        gitutil.git(["commit", "-qam", "chore: cap of one"], self.root)
+        self.built()
+        for written in (True, False):
+            with self.subTest(written=written):
+                self.restore()
+                path = self.verdict(A, block([F1], [F1]), by="ra")
+                if not written:
+                    path.unlink()
+                self.by_hand("qa-by-hand", [F1], [F1])
+                rc, out, err = self.step("ra")
+                self.assertNotEqual(0, rc, out + err)
+                self.assertIn("recorded already", out)
+                self.assertIn(f"{A} is carried as a known issue in {walk.critic.carried_by(self.root, A)}",
+                              out)
+                self.assertIn(F1, out)
+                self.assertEqual(1, len(self.rows(A)))
+
+    def test_a_different_blocking_finding_is_another_verdict(self) -> None:
+        """AC3. The same two findings, another one, both or neither marked BLOCKING. MUTANT:
+        the BLOCKING label dropped from both sides."""
+        self.built()
+        for blocking, taken in (([F2], False), ([F1, F2], False), ([], False), ([F1], True)):
+            with self.subTest(blocking=blocking):
+                self.restore()
+                self.by_hand("qa-by-hand", [F1, F2], blocking)
+                self.verdict(A, block([F1, F2], [F1]), by="ra")
+                got = self.step("ra")
+                if taken:
+                    self.repair_named(*got)
+                else:
+                    self.stopped_naming("qa-by-hand", *got)
+
+
+def _case(expect: int, after: str = "ra", **how) -> dict:
+    """One row of `HAND_BACKS`: the exit expected of `drive step --after <after>`, and the state
+    it is run from. `cap` is `review.max_rounds`; `earlier` names a unit holding a REJECT of an
+    earlier run; `built` the units awaiting a review (the first by ra, the second by rb); `files`
+    what each reviewer wrote; `hand` who recorded which unit's verdict by hand; `dropped` a unit
+    taken out of the batch by hand; `round_two` puts the first unit's repair under review."""
+    return {"expect": expect, "after": after, "cap": 2, "earlier": None, "built": [A],
+            "files": {}, "hand": {}, "dropped": None, "round_two": False, "unit": None,
+            "acts": None, "already": False, "says": "", **how}
+
+
+_REJECTED, _QA = block([F1], [F1]), ("qa-by-hand", "REJECT")
+_CARRIED = {"cap": 1, "files": {A: _REJECTED}, "hand": {A: _QA}, "already": True, "acts": A}
+
+#: BG2263: every way a reviewer's hand-back meets a ledger or a second awaiting unit
+HAND_BACKS = {
+    # carried at the cap, so out of the batch, with and without an earlier run's row
+    "carried": _case(1, **_CARRIED),
+    "carried, earlier row": _case(
+        1, earlier=A, says="round 1 is at the review round cap of 1", **_CARRIED),
+    "carried, earlier row, --unit": _case(1, earlier=A, unit=A, **_CARRIED),
+    "carried, earlier row, no file": _case(1, earlier=A, **{**_CARRIED, "files": {}}),
+    "carried at round two, earlier row": _case(
+        1, earlier=A, round_two=True, files={A: _REJECTED}, hand={A: ("lane accept", "")},
+        already=True, acts=A, says="round 2 is at the review round cap of 2"),
+    # an earlier run's row is never this review's
+    "earlier row alone": _case(0, earlier=A, files={A: _REJECTED}, acts=A),
+    "earlier row, unit dropped unreviewed": _case(
+        2, earlier=A, files={A: _REJECTED}, dropped=A),
+    # no file: only the qa seat's REJECT of the round
+    "no file, qa approved by hand": _case(2, hand={A: ("qa-by-hand", "APPROVE")}),
+    # several units awaiting: a written verdict in the batch wins
+    "A written, B carried by hand": _case(
+        0, built=[A, B], cap=1, files={A: APPROVE, B: _REJECTED}, hand={B: _QA}, acts=A),
+    "A written, B rejected by hand, no file": _case(
+        0, built=[A, B], files={A: APPROVE}, hand={B: _QA}, acts=A),
+    "A written, B rejected by hand, with its file": _case(
+        2, built=[A, B], files={A: APPROVE, B: _REJECTED}, hand={B: _QA}),
+    "two written": _case(2, built=[A, B], files={A: APPROVE, B: APPROVE}),
+    "none written, B rejected by hand": _case(
+        0, "rb", built=[A, B], hand={B: _QA}, already=True, acts=B),
+    "none written, B rejected, another reviewer": _case(2, built=[A, B], hand={B: _QA}),
+    "none written, both rejected, ra": _case(
+        0, built=[A, B], hand={A: _QA, B: _QA}, already=True, acts=A),
+    "none written, both rejected, rb": _case(
+        0, "rb", built=[A, B], hand={A: _QA, B: _QA}, already=True, acts=B),
+}
+
+
+class HandBackFixture(RecordedRejectTests.__base__):
+    """One `HAND_BACKS` row, run; `outcome` is (exit, stdout, stderr)."""
+
+    def runTest(self) -> None:  # pragma: no cover - driven through `run_case`
+        pass
+
+    def record(self, unit: str, reviewer: str, *how: str) -> None:
+        done = subprocess.run(
+            [sys.executable, str(Path(drive.__file__).parent.parent / "critic.py"), "record",
+             "--unit", unit, "--reviewer", reviewer, "--author", "agent-a1", *how,
+             "--root", str(self.root)], env=self.env, cwd=self.root, capture_output=True,
+            text=True)
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+
+    def earlier_run(self, unit: str) -> None:
+        """A REJECT of `unit` recorded while no run was open, as an earlier run leaves one."""
+        state, aside = self.root / "sdlc-studio/.local/run-state.json", self.base / "state"
+        shutil.move(state, aside)
+        self.record(unit, "qa-old", "--verdict", "REJECT", "--issues", cell([F1], [F1]))
+        shutil.move(aside, state)
+        gitutil.git(["add", "-A"], self.root)
+        gitutil.git(["commit", "-qm", "chore: an earlier run"], self.root)
+
+    def outcome(self, case: dict) -> tuple[int, str, str]:
+        walk._write(self.root, "sdlc-studio/.config.yaml",  # noqa: SLF001
+                    f"review:\n  author_self_check: block\n  max_rounds: {case['cap']}\n")
+        gitutil.git(["commit", "-qam", "chore: cap", "--allow-empty"], self.root)
+        if case["earlier"]:
+            self.earlier_run(case["earlier"])
+        reviewers = dict(zip(case["built"], ("ra", "rb")))
+        if case["round_two"]:
+            self.repair_landed()
+        else:
+            for n, unit in enumerate(case["built"]):
+                agent = f"{'ab'[n]}1"
+                self.builder(agent, unit, f"X = '{agent}'\n")
+                rc, out, err = self.step(agent)
+                self.assertEqual(0, rc, out + err)
+        paths = {}
+        for unit, by in reviewers.items():
+            paths[unit] = self.verdict(unit, case["files"].get(unit, ""), by=by)
+            if unit not in case["files"]:
+                paths[unit].unlink()
+        for unit, (who, said) in case["hand"].items():
+            if who == "lane accept":
+                self.run_sprint("lane", "accept", "--unit", unit, "--verdict",
+                                str(paths[unit]), "--reviewer", f"qa-seat-{unit}-ra")
+            elif said == "APPROVE":
+                self.record(unit, who, "--verdict", said)
+            else:
+                self.record(unit, who, "--verdict", said, "--issues", cell([F1], [F1]))
+        if case["dropped"]:
+            with unittest.mock.patch.dict(os.environ, self.env, clear=True):
+                state = run_state.read(self.root)
+                state["batch"] = [u for u in state["batch"] if u != case["dropped"]]
+                state.setdefault("batch_changes", []).append(
+                    {"action": "drop", "id": case["dropped"], "reason": "by hand"})
+                run_state.write(self.root, state)
+        named = ["--unit", case["unit"]] if case["unit"] else []
+        return self.run_sprint("drive", "step", "--after", case["after"], *named)
+
+
+def run_case(case: dict) -> tuple[int, str, str, dict]:
+    """A fresh fixture run through `case`: exit, stdout, stderr and drive's lane record."""
+    fixture = HandBackFixture()
+    fixture.setUp()
+    try:
+        return (*fixture.outcome(case), fixture.lanes())
+    finally:
+        fixture.tearDown()
+        fixture.doCleanups()
+
+
+class HandBackTests(unittest.TestCase):
+    """BG2263. Every row of `HAND_BACKS`, in three groups."""
+
+    def check(self, *starts: str) -> None:
+        for name, case in HAND_BACKS.items():
+            if not name.startswith(starts):
+                continue
+            with self.subTest(name):
+                rc, out, err, record = run_case(case)
+                self.assertEqual(case["expect"], rc, out + err)
+                self.assertEqual(case["already"], "recorded already" in out, out + err)
+                self.assertIn(case["says"], out)
+                if case["acts"]:
+                    self.assertNotEqual("review", record[case["acts"]]["stage"], out + err)
+                    self.assertTrue(all(e["stage"] == "review" for k, e in record.items()
+                                        if k != case["acts"] and k in case["built"]), record)
+                elif case["expect"]:        # refused: every review is still awaited
+                    self.assertEqual({"review"}, {e["stage"] for e in record.values()}, out + err)
+
+    def test_a_carried_unit_is_found_out_of_the_batch(self) -> None:
+        """MUTANTS: the rounds or the cap counted as the ledger counts a dropped unit."""
+        self.check("carried")
+
+    def test_a_row_that_answers_no_review_of_this_run_is_left(self) -> None:
+        """MUTANTS: an earlier run's rows read; a silent reviewer's latest qa row taken
+        whatever it says."""
+        self.check("earlier", "no file")
+
+    def test_a_written_verdict_comes_before_a_hand_record(self) -> None:
+        """MUTANTS: a hand record making a unit ready beside a written one, or for an agent no
+        brief sent to it."""
+        self.check("A written", "two written", "none written")
 
 
 if __name__ == "__main__":

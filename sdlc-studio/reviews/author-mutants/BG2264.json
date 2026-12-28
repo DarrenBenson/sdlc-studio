@@ -1,0 +1,133 @@
+{
+  "unit": "BG2264",
+  "digest": "da658e2ba36109f0 at 19f01d274ecd",
+  "report": "sdlc-studio/.local/lane/BG2264-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "shouldfail is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": " or session.shouldfail or session.shouldstop",
+      "new": " or session.shouldstop",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_worker_that_would_fail_alone_proves_no_green",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "shouldstop is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": " or session.shouldfail or session.shouldstop",
+      "new": " or session.shouldfail",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_worker_that_would_fail_alone_proves_no_green",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the result of cmdline_main is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "outcome.get_result() in (0, 5) and not FAILED",
+      "new": "not FAILED",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_worker_that_would_fail_alone_proves_no_green",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the session's exit is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "and not FAILED:\n            record",
+      "new": "and True:\n            record",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_worker_that_would_fail_alone_proves_no_green",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the wrapper is not registered after the conftests",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    yield\n    early_config.pluginmanager.register(Outermost())",
+      "new": "    early_config.pluginmanager.register(Outermost())\n    yield",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_worker_that_would_fail_alone_proves_no_green",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "coverage is not recorded at the session's end",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    record(\"coverage\" if covering(session.config) else \"ran\")",
+      "new": "    record(\"ran\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_serial_run_that_ends_its_process_still_answers",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the repeat's workers are not checked",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "again[2] and again[4]:",
+      "new": "again[2]:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_the_repeats_workers_are_checked",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a phase is judged by its name again",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "{\"clean\", \"ran\"} if len(said) == 1 else {\"clean\"}",
+      "new": "{\"clean\"} if phase == \"parallel\" else {\"clean\", \"ran\"}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_the_records_decide_how_a_phase_is_judged_not_its_name",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a lone process needs a clean record",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "{\"clean\", \"ran\"} if len(said) == 1 else {\"clean\"}",
+      "new": "{\"clean\"}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_serial_run_that_ends_its_process_still_answers",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "many processes need only reach their session's end",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "{\"clean\", \"ran\"} if len(said) == 1 else {\"clean\"}",
+      "new": "{\"clean\", \"ran\"}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_worker_that_would_fail_alone_proves_no_green",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the wrapper does not read coverage",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "if covering(config):\n            record(\"coverage\")\n        elif not outcome.excinfo",
+      "new": "if not outcome.excinfo",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_coverage_with_no_hook_of_its_own_gives_no_green",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "only the last phase's records count",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "clean = clean and bool(said) and set(said) <= allowed",
+      "new": "clean = bool(said) and set(said) <= allowed",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_an_earlier_phase_that_was_not_clean_is_not_forgotten",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the page judges a run by whether it asked for workers",
+      "file": ".claude/skills/sdlc-studio/reference-verify.md",
+      "old": "A run that left one record was one process",
+      "new": "A run without workers is one process",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_the_page_states_what_a_worker_records",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the page narrows the after-return limit",
+      "file": ".claude/skills/sdlc-studio/reference-verify.md",
+      "old": "Nothing that fails a worker after pytest has returned there is\nseen",
+      "new": "An atexit failure is not\nseen",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_the_page_states_what_a_worker_records",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
