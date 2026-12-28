@@ -1,0 +1,34 @@
+{
+  "unit": "US1380",
+  "digest": "26f8fdeb68039f2b at 9c8349decdf7",
+  "report": "sdlc-studio/.local/lane/US1380-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "a re-added unit labelled round 1",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "        rnd = critic.rounds_spent(critic.delivery_rounds(root, unit)) + 1",
+      "new": "        rnd = int(entry.get(\"round\") or 1) + 1 if entry.get(\"stage\") == \"repair\" else 1",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::ReaddedUnitTests::test_a_readded_unit_keeps_its_rounds_and_needs_a_ruling",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "repair brief names no round",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        scope[\"round\"] = critic.rounds_spent(critic.delivery_rounds(root, unit))",
+      "new": "        scope[\"round\"] = 0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::ReaddedUnitTests::test_a_readded_unit_keeps_its_rounds_and_needs_a_ruling",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the carrier is not named",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if not owed:\n        return []\n    names",
+      "new": "    if True:\n        return []\n    names",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::ReaddedUnitTests::test_a_readded_unit_keeps_its_rounds_and_needs_a_ruling",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

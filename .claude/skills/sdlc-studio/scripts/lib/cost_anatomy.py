@@ -745,6 +745,8 @@ def build(main: Path, subagents: list[Path], roles: dict[str, str],
     session = ""
     for (path, side), records, firsts, every, until in zip(sources, readings, starts, whole,
                                                            cuts):
+        if side == "main":  # each session's transcript is followed by its subagents'
+            session = run_state.session_key(str(path))   # set before a transcript is passed over
         if since is not None and (side == "subagents" or path != main) and not records:
             continue  # no call in the run's window: not one of its agents
         key = agent_key(path.stem) if side == "subagents" else None
@@ -765,8 +767,6 @@ def build(main: Path, subagents: list[Path], roles: dict[str, str],
                 judged += 1
                 if firsts[0] > budget:
                     over.append({"agent": agent, "role": role, "start": firsts[0]})
-        if side == "main":  # each session's transcript is followed by its subagents'
-            session = run_state.session_key(str(path))
         kept = read.setdefault(session, (run_state._zero(), {}))  # noqa: SLF001
         for c in run_state.TOKEN_COMPONENTS:
             kept[0][c] += comps[c]

@@ -4593,10 +4593,81 @@ class SelfReferenceTests(unittest.TestCase):
                                  ("High", "shell python3 tools/known_issues.py bar --at v1.0.0"),
                                  ("High", "shell python3 tools/known_issues.py bar | grep -q x"),
                                  ("High", "shell ! python3 tools/known_issues.py bar"),
-                                 ("High", "shell python3 tools/known_issues.py check")):
+                                 ("High", "shell python3 tools/known_issues.py check"),
+                                 ("High", "grep 'known_issues.py bar' docs/release.md"),
+                                 ("Medium", "shell grep -q 'known_issues.py bar' docs/release.md"),
+                                 ("High", "shell python3 tools/known_issues.py bar || true")):
             with self.subTest(severity=severity, verify=verify):
                 _filed, rc, planned = self._case(severity, verify)
                 self.assertEqual(0, rc, planned)
+
+    RUNS = "python3 tools/known_issues.py bar"
+    #: Lines that can never pass, `{b}` standing for the bar; lines that can; and lines that
+    #: cannot but are let by, as the reader follows `&&` and the last `;` alone. The first two are
+    #: also run by a shell beside a bar that is red.
+    REFUSED = (
+        "{b}", "{b};", "cd . && {b} && echo ok", "{b} > out.txt 2>&1", ">out.txt {b}", "{b} &> o",
+        "echo a; {b}", "cd tools; python3 known_issues.py bar",
+        ".venv/bin/python tools/known_issues.py bar", "$PWD/.venv/bin/python tools/known_issues.py bar",
+        "/usr/bin/env python3 tools/known_issues.py bar", "$PYTHON tools/known_issues.py bar",
+        '"$(command -v python3)" tools/known_issues.py bar', "uv run {b}", "CI=1 timeout 60 {b}",
+        "bash -c '{b}'", "bash -lc '{b}'", 'bash -c "cd . && {b}"', "eval '{b}'", "eval {b}",
+        "cd tools; python3 -m known_issues bar", "python3 -B ./tools/known_issues.py bar",
+        "{b} # note", "set -e; {b}")
+    PASSED = (
+        "grep -q 'known_issues.py bar' docs/release.md", "grep -q \"{b}\" docs/release.md",
+        "timeout 5 grep -q 'known_issues.py bar' docs/release.md",
+        "sed -n '/known_issues.py bar/p' docs/release.md", "echo run known_issues.py bar",
+        ">out.txt grep -qs known_issues.py docs/release.md bar",
+        "CI=1 grep -qs known_issues.py docs/release.md bar", "{b} || true", "{b} || echo x", "{b}; echo ok", "{b} & echo ok", "{b} &",
+        ">out.txt grep -q 'known_issues.py bar' docs/release.md", "{b} && echo ok || true",
+        "({b}) || true", "{{ {b}; }} || true", "test -d docs || {b}", "{b} --root=/other",
+        "{b} --root /other", "{b} --at v1.0.0", "bash -c '{b} || true'", "bash -c '{b}; echo ok'",
+        "echo $({b})", "{b} | cat", "! {b}", "# {b}", "if {b}; then exit 1; fi")
+    LET_BY = ("true || false; {b}", "{b}; exit $?", "{b} || exit 1", "({b})", "{{ {b}; }}", "echo x | {b}", "! ! {b}",
+              "{b} --root .", "if {b}; then true; else exit 1; fi", "{b} 'unclosed")
+
+    def test_only_a_line_whose_exit_is_the_bars_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            for rel, body in {"tools/known_issues.py": "import sys\nsys.exit('--root=/other' in "
+                              "sys.argv or '/other' in sys.argv or '--at' in sys.argv or 1)\n",
+                              "docs/release.md": f"known_issues.py bar\n{self.RUNS}\n",
+                              ".venv/bin/python": f'#!/bin/sh\nexec "{sys.executable}" "$@"\n',
+                              "bin/uv": '#!/bin/sh\nshift\nexec "$@"\n'}.items():
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).write_text(body, encoding="utf-8")
+                (root / rel).chmod(0o755)
+            env = {**os.environ, "PYTHON": sys.executable,
+                   "PATH": f"{root / 'bin'}{os.pathsep}{os.environ['PATH']}"}
+            for lines, refused in ((self.REFUSED, True), (self.PASSED, False)):
+                for line in lines:
+                    line = line.format(b=self.RUNS)
+                    with self.subTest(line=line):
+                        said = ff.bar_self_reference("High", [f"shell {line}"])
+                        self.assertEqual(refused, said is not None, line)
+                        if "/other" in line or "--at" in line:
+                            continue        # it judges a tree the stand-in has no answer for
+                        ran = subprocess.run(["bash", "-c", line], cwd=root, env=env,
+                                             capture_output=True, text=True)
+                        self.assertEqual(refused, ran.returncode != 0, (line, ran.stderr))
+
+    def test_a_line_the_reader_does_not_follow_is_let_by(self) -> None:
+        for line in self.LET_BY:
+            with self.subTest(line=line):
+                line = line.format(b=self.RUNS)
+                self.assertIsNone(ff.bar_self_reference("High", [f"shell {line}"]))
+
+    def test_the_form_of_a_line_that_is_no_plain_shell(self) -> None:
+        for verify, refused in ((self.RUNS, True), (f"`{self.RUNS}`", True), (f"Shell {self.RUNS}", True),
+                                ("shell python3 -B <skill>/scripts/known_issues.py bar", True),
+                                ("shell grep 'known_issues.py bar docs/release.md", False),
+                                ("grep 'known_issues.py bar' docs/release.md", False),
+                                ("file docs/known_issues.py bar", False),
+                                (f"manual run {self.RUNS}", False),
+                                ("shell python3 tools/known_issues.py check", False)):
+            with self.subTest(verify=verify):
+                self.assertEqual(refused, ff.bar_self_reference("High", [verify]) is not None)
 
     def test_filing_a_counted_bug_with_the_bar_as_its_check_warns(self) -> None:
         for severity, warned in (("High", True), ("Low", False)):

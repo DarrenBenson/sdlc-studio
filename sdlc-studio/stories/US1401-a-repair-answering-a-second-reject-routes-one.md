@@ -1,6 +1,6 @@
 # US1401: A repair answering a second REJECT routes one mapped tier up, stays on the session's model and says so when no higher tier is mapped, and `max_same_tier` is read or removed
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0767
 > **Created:** 2026-12-06
@@ -25,6 +25,7 @@
 - **When** `lane brief --repair`, `lane run` and drive's repair prompt choose its model
 - **Then** after `routing.escalation.max_same_tier` REJECTs, two by default, the repair goes one mapped tier up and the brief says why. With no higher tier mapped it stays and says so. Fails on: a route that keeps the role's tier, or one that climbs after a single REJECT
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_route.py::RepairTierTests::test_a_second_reject_moves_the_repair_up_one_mapped_tier
+- **Verified:** yes (2026-12-28)
 
 ## Revision History
 

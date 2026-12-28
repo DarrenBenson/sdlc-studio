@@ -1,6 +1,6 @@
 # BG2236: The run cost meter counts another Claude session's spend, and one transcript reached by two paths twice
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-26
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -38,14 +38,19 @@ Read the transcript `CLAUDE_CODE_SESSION_ID` names, wherever in the store it is 
 
 - [ ] **AC1 (invariant)** A run's cost counts each session that ran it once, and no session that did not
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::RunCostTests::test_each_session_that_ran_it_is_counted_once_and_no_other
+  - **Verified:** yes (2026-12-28)
 - [ ] **AC2** With `CLAUDE_CODE_SESSION_ID` naming a transcript in the store, the meter, `sprint.py cost --anatomy` and every stamp read that one, although another session's transcript names the repository and was written later. This holds in a repository the session was not started in (CR0746) and inside a folder named by `SDLC_STUDIO_TRANSCRIPTS`. With no such transcript the search by age is as it was
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::SessionIdTests::test_the_named_session_is_read_wherever_it_is_filed
+  - **Verified:** yes (2026-12-28)
 - [ ] **AC3** Stamps that name one transcript by its own path and by a link to it count as one session, and its spend is added once, in a run already stamped as in a new one
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::RunCostTests::test_a_link_and_its_transcript_are_one_session
+  - **Verified:** yes (2026-12-28)
 - [ ] **AC4** Where a run's stamps name a second session, the report's coverage line says so and gives each session's share
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::CoverageTests::test_the_report_names_each_session_and_its_share
+  - **Verified:** yes (2026-12-28)
 - [ ] **AC5** Where the transcript no longer holds records a stamp already counted, the reading carries the lost part forward. Where records may have gone after the last stamp, the run's figure is stated as a floor, in `sprint.py cost`, at the close and in the report, and never given as whole
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_reading_taken_before_records_went_is_carried_forward
+  - **Verified:** yes (2026-12-28)
 
 ## Revision History
 

@@ -1,6 +1,6 @@
 {
   "unit": "US1400",
-  "digest": "8d01c7c3dd408cc0 at f89b71028ee4",
+  "digest": "0d3a425727b6315d at 9c8349decdf7",
   "report": "sdlc-studio/.local/lane/US1400-mutation-edits.json",
   "mutants": [
     {
@@ -126,6 +126,15 @@
       "old": "        row.pop(GENERAL_MARK, None)\n",
       "new": "        pass\n",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_class_add.py::HitFilesTests::test_a_class_marked_general_stays_general_until_the_mark_is_lifted",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the store is written whether or not the mark changed",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "    if bool(row.get(GENERAL_MARK)) == general:\n        return\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_class_add.py::HitFilesTests::test_a_mark_that_changes_nothing_does_not_write_the_store",
       "result": "killed",
       "answer": ""
     }

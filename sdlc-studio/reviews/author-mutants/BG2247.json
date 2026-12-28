@@ -1,6 +1,6 @@
 {
   "unit": "BG2247",
-  "digest": "233d55dff0c480ad at f89b71028ee4",
+  "digest": "e57e53241670378b at 9c8349decdf7",
   "report": "sdlc-studio/.local/lane/BG2247-mutation-edits.json",
   "mutants": [
     {
@@ -22,51 +22,6 @@
       "answer": ""
     },
     {
-      "mutant": "the snapshot is not checked",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "run_state.PLAN_SNAPSHOT, f\"{run_state.PLAN_SNAPSHOT}.units\",",
-      "new": "f\"{run_state.PLAN_SNAPSHOT}.units\",",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_a_record_past_the_cap_writes_nothing_over_a_field_it_cannot_use",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "the snapshot's units are not checked",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "f\"{run_state.PLAN_SNAPSHOT}.units\",\n",
-      "new": "\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_a_record_past_the_cap_writes_nothing_over_a_field_it_cannot_use",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "the snapshot's rates are not checked",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "                f\"{run_state.PLAN_SNAPSHOT}.rates\"))",
-      "new": "                ))",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_a_record_past_the_cap_writes_nothing_over_a_field_it_cannot_use",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "the out-of-batch base is not checked",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "        run_state.require_fields(repo_root, state, (OUT_OF_BATCH_BASE,))\n",
-      "new": "",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_a_record_past_the_cap_writes_nothing_over_a_field_it_cannot_use",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a held unit's fields are not checked",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "(run_state.REVIEW_BASE, run_state.UNIT_ACTUALS, \"started_at\"))",
-      "new": "())",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_a_record_past_the_cap_writes_nothing_over_a_field_it_cannot_use",
-      "result": "killed",
-      "answer": ""
-    },
-    {
       "mutant": "a cap refusal notes the base first",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
       "old": "                and (why := round_refusal(",
@@ -81,6 +36,96 @@
       "old": "if isinstance(exc, run_state.RunStateError) and not written:",
       "new": "if isinstance(exc, run_state.RunStateError):",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_a_part_written_batch_says_which_unit_was_recorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the snapshot is not checked",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "            run_state.require_fields(repo_root, state, (run_state.PLAN_SNAPSHOT,))\n",
+      "new": "            pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_a_record_past_the_cap_writes_nothing_over_a_field_it_cannot_use",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the snapshot's rates are checked no deeper than the mapping",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "\"rates\": {\"*\": {\"value\": (int, float)}}},",
+      "new": "\"rates\": dict},",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::NestedRunFieldTests::test_the_values_a_record_decides_on_are_refused_by_name",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a rate's value is not checked",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "{\"*\": {\"value\": (int, float)}}},",
+      "new": "{\"*\": dict}},",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::NestedRunFieldTests::test_the_values_a_record_decides_on_are_refused_by_name",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a review base's entries are not checked",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    \"review_base\": {\"*\": int},\n",
+      "new": "    \"review_base\": dict,\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::NestedRunFieldTests::test_the_values_a_record_decides_on_are_refused_by_name",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a null map entry reads as absent",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "            if want is None or (held is None and \"*\" not in shape):",
+      "new": "            if want is None or held is None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::NestedRunFieldTests::test_the_values_a_record_decides_on_are_refused_by_name",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a batch change is not checked inside",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "\"batch_changes\": [{\"action\": str, \"id\": str, \"reason\": str}],",
+      "new": "\"batch_changes\": list,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::NestedRunFieldTests::test_every_nested_value_of_another_type_is_refused_whole_or_passed_over",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the unit start time is not checked",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "\"unit_actuals\": {\"*\": {\"started_at\": str}},",
+      "new": "\"unit_actuals\": dict,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::NestedRunFieldTests::test_the_values_a_record_decides_on_are_refused_by_name",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the out-of-batch base is not checked",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "                                 (OUT_OF_BATCH_BASE, f\"{run_state.REVIEW_BASE}.{uid}\"))",
+      "new": "                                 ())",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_a_record_past_the_cap_writes_nothing_over_a_field_it_cannot_use",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a held unit's fields are not checked",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "            run_state.REVIEW_BASE, f\"{OUT_OF_BATCH_BASE}.{uid}\", run_state.UNIT_ACTUALS,\n            \"started_at\"))",
+      "new": "            ))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_a_record_past_the_cap_writes_nothing_over_a_field_it_cannot_use",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a true is read as a number",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "isinstance(value, shape) and not isinstance(value, bool) else name",
+      "new": "isinstance(value, shape) else name",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::NestedRunFieldTests::test_every_nested_value_of_another_type_is_refused_whole_or_passed_over",
       "result": "killed",
       "answer": ""
     }

@@ -56,6 +56,7 @@ class DriveLoadProbeTests(unittest.TestCase):
                                        conf.get(key, default)),
             unittest.mock.patch.object(drive, "waves", lambda *_a: [[DONE, NEXT]]),
             unittest.mock.patch.object(drive, "_status", lambda _r, u, *_a: done[u]),
+            unittest.mock.patch.object(drive, "_depends", lambda *_a: []),
             unittest.mock.patch.object(drive, "_taken", lambda *_a: {}),
             unittest.mock.patch.object(drive, "_affects", lambda *_a: set()),
             unittest.mock.patch.object(drive, "_save", lambda *_a: None),

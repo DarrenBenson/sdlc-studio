@@ -1,19 +1,19 @@
 # Bug Index
 
-**Last Updated:** 2026-12-27
+**Last Updated:** 2026-12-28
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Open | 12 |
+| Open | 21 |
 | In Progress | 0 |
-| Fixed | 1754 |
+| Fixed | 1758 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2247** |
+| **Total** | **2260** |
 
 ## All Bugs
 
@@ -488,7 +488,7 @@
 | [BG2233](BG2233-the-links-on-a-github-release-page-lead.md) | The links on a GitHub release page lead nowhere | Fixed | Low | 2026-12-25 | 2026-12-25 |
 | [BG2234](BG2234-the-6-8-0-pages-say-the-release.md) | The 6.8.0 pages say the release gate runs only what the changes reach, which is untrue for most projects | Fixed | Low | 2026-12-26 | 2026-12-26 |
 | [BG2235](BG2235-the-weekly-lint-run-is-red-most-weeks.md) | The weekly Lint run is red most weeks because its corpus job runs the criteria under settings no other gate uses | Fixed | Low | 2026-12-26 | 2026-12-26 |
-| [BG2236](BG2236-the-run-cost-meter-counts-another-claude-session.md) | The run cost meter counts another Claude session's spend, and one transcript reached by two paths twice | Open | Medium | 2026-12-26 | 2026-12-26 |
+| [BG2236](BG2236-the-run-cost-meter-counts-another-claude-session.md) | The run cost meter counts another Claude session's spend, and one transcript reached by two paths twice | Fixed | Medium | 2026-12-26 | 2026-12-26 |
 | [BG2237](BG2237-persona-memory-py-add-ends-in-a-traceback.md) | `persona_memory.py` add ends in a traceback when the memory folder cannot be written | Open | Low | 2026-12-26 | 2026-12-26 |
 | [BG2238](BG2238-a-refused-conventions-setting-ends-three-commands-in.md) | A refused conventions setting ends three commands in a traceback, and so does config.py show on an unusable settings file | Open | Low | 2026-12-26 | 2026-12-26 |
 | [BG2239](BG2239-bg2233-did-not-converge-in-review-round-2.md) | BG2233 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-26 | 2026-12-26 |
@@ -498,9 +498,22 @@
 | [BG2243](BG2243-bg2152-did-not-converge-in-review-round-2.md) | BG2152 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-26 | 2026-12-26 |
 | [BG2244](BG2244-one-seat-s-approval-puts-a-unit-carried.md) | One seat's approval puts a unit carried at the cap back in the run while another seat's rejection stands | Open | Low | 2026-12-26 | 2026-12-26 |
 | [BG2245](BG2245-bg2228-did-not-converge-in-review-round-2.md) | BG2228 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-26 | 2026-12-26 |
-| [BG2246](BG2246-the-changed-only-gate-leaves-out-nothing-in.md) | The changed-only gate leaves out nothing in three real TypeScript projects, because of how their Verify lines are written | Open | Medium | 2026-12-26 | 2026-12-26 |
-| [BG2247](BG2247-bg2209-did-not-converge-in-review-round-3.md) | BG2209 did not converge in review: round 3 REJECT findings | Open | Low | 2026-12-27 | 2026-12-27 |
-| [BG2248](BG2248-install-sh-s-header-leaves-out-grok-build.md) | install.sh's header leaves out Grok Build, and US1319 still names Cursor among the harnesses | Open | Low | 2026-12-27 | 2026-12-27 |
+| [BG2246](BG2246-the-changed-only-gate-leaves-out-nothing-in.md) | The changed-only gate leaves out nothing in three real TypeScript projects, because of how their Verify lines are written | Fixed | Medium | 2026-12-26 | 2026-12-26 |
+| [BG2247](BG2247-bg2209-did-not-converge-in-review-round-3.md) | BG2209 did not converge in review: round 3 REJECT findings | Fixed | Low | 2026-12-27 | 2026-12-27 |
+| [BG2248](BG2248-install-sh-s-header-leaves-out-grok-build.md) | install.sh's header leaves out Grok Build, and US1319 still names Cursor among the harnesses | Fixed | Low | 2026-12-27 | 2026-12-27 |
+| [BG2249](BG2249-us1390-did-not-converge-in-review-round-2.md) | US1390 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2250](BG2250-us1379-did-not-converge-in-review-round-2.md) | US1379 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2251](BG2251-us1384-did-not-converge-in-review-round-2.md) | US1384 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2252](BG2252-a-batched-test-run-passes-a-line-whose.md) | A batched test run passes a line whose own run fails on something other than a test | Open | Medium | 2026-12-28 | 2026-12-28 |
+| [BG2253](BG2253-lane-land-without-an-agent-id-leaves-a.md) | lane land without an agent id leaves a remade worktree's fresh agent out of the cost | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2254](BG2254-the-cost-view-counts-a-copied-session-twice.md) | The cost view counts a copied session twice and calls another tool's spend a difference | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2255](BG2255-drive-s-wait-on-a-landing-leaves-out.md) | drive's wait on a landing leaves out the time the gate host may take | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2256](BG2256-a-repair-moved-up-a-tier-can-be.md) | A repair moved up a tier can be built above the tier that reviews it | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2257](BG2257-install-ps1-s-header-leaves-out-grok-build.md) | install.ps1's header leaves out Grok Build | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2258](BG2258-a-lesson-class-glob-with-does-not-match.md) | A lesson class glob with \*\* does not match a file directly in its folder | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2259](BG2259-us1386-did-not-converge-in-review-round-2.md) | US1386 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2260](BG2260-us1418-did-not-converge-in-review-round-2.md) | US1418 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2261](BG2261-bg2252-did-not-converge-in-review-round-2.md) | BG2252 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-28 | 2026-12-28 |
 
 ## Archived Releases
 

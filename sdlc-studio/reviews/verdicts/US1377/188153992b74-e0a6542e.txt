@@ -1,0 +1,6 @@
+UNIT: US1377
+BRIEF: 188153992b74-e0a6542e
+VERDICT: REJECT
+ISSUES: [new] a live lane is cleared in any project that holds external text: `_agent_started` looks for the unit line with its path in brackets (lib/lanes.py:1227), but such a project's brief prints `Unit: US0101` alone and the path inside the fence (sprint.py:4060). Run with an external sibling story and A's brief pasted whole into a subagent at work with no edit yet, `lane clear` dropped the marker at exit 0 saying no subagent was briefed, and `resume` and `lane brief` called it stale, `resume` also saying to brief it again; [gap] no test fails when the match on the pasted brief's unit line is removed (lib/lanes.py:1227), as the live lane in the criterion's test is kept by its edited worktree first; [gap] no test fails when the main-checkout branch for an `Isolation: home` unit is removed (lib/lanes.py marker_verdict)
+BLOCKING: [new] a live lane is cleared in any project that holds external text
+RULINGS: Executed: a finished unit and one never started were cleared, a worktree with staged or unstaged work kept, and a `lane run` or `drive` worktree of a schema v3 id kept

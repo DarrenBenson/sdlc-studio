@@ -1,0 +1,6 @@
+UNIT: US1418
+BRIEF: 0fd17020c716-980e3440
+VERDICT: REJECT
+ISSUES: [new] AC1 is not met where the interpreter is given by path: a High bug with `Verify: shell .venv/bin/python tools/known_issues.py bar`, or the same with `/usr/bin/python3` or `/usr/bin/env python3`, is planned with exit 0, though its exit is the bar's. `_RUNS_THE_REST` matches only a bare `python3` or `env` (file_finding.py:430). The first round's code refused all three, so the repair lost them; [new] not blocking: other lines whose exit is the bar's are now planned too, and the first round refused them: `bar; exit $?`, `{ ...bar; }`, `uv run python3 ...bar`, `bash -lc '...bar'`, `$PYTHON ...bar`, `grep x y || true; ...bar`, `...bar || { echo no; exit 1; }` (file_finding.py:433)
+BLOCKING: [new] AC1 is not met where the interpreter is given by path
+RULINGS: a criterion that only searches a page for the words is refused as running the bar - CLOSED, `grep`, `shell grep`, `rg`, `sed`, `echo` and `git log -S` lines all pass. A bar whose exit is not the line's own is refused too - CLOSED, `|| true`, `; echo ok`, `!`, a pipe to grep, `--at` and `--root` all pass.

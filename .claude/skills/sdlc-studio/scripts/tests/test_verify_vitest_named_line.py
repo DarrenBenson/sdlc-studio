@@ -47,7 +47,7 @@ while i < len(args):
     elif not a.startswith("-"):
         filters.append(a)
     i += 1
-results, red, passed, banner, exits, cut = [], False, 0, False, 0, False
+results, red, passed, banner, exits, cut, cover = [], False, 0, False, 0, False, False
 for file, held in spec.items():
     if filters and not any(f in file for f in filters):
         continue
@@ -64,11 +64,18 @@ for file, held in spec.items():
         cut = cut or bool(bail and one.get("bail") and bad)
         banner = banner or one.get("banner", False)
         exits = exits or one.get("exit", 0)
+        if one.get("reporter") and not any(a.startswith("--reporter") for a in sys.argv):
+            exits = 1       # the project's own reporter, which the option replaces
+        cover = cover or one.get("coverage", False)
         passed += sum(r["status"] == "passed" for r in rows)
         results.append({"name": os.path.join(os.getcwd(), file), "status": "failed" if bad else "passed",
                         "message": one.get("message", ""), "assertionResults": rows})
 if banner:
     sys.stderr.write("Unhandled Errors\n")
+if cover:       # a threshold every test of the suite must run to meet
+    print("      Coverage enabled with v8")
+    whole = sum(len(o["tests"]) for h in spec.values() for o in h.get("projects", [h]))
+    exits = exits or int(passed < whole)
 if out:
     json.dump({"testResults": results}, open(out, "w"))
 else:
@@ -78,6 +85,9 @@ else:
     print(f"      Tests  {' | '.join(bits) or '1 failed'} ({total})")
 sys.exit(exits or (1 if red or not results else 0))
 '''
+
+#: `node`, asked which reporters the project's vitest has: `reporters.txt` holds its answer.
+NODE = '#!/bin/sh\nread -r said < "${0%/*}/reporters.txt" && echo "reporters=$said"\n'
 
 #: Each file's tests as the stub reports them, a `describe` written `outer > inner`.
 SPEC = {
@@ -111,7 +121,9 @@ class _Fixture(unittest.TestCase):
         (bins / "vitest").write_text(f"#!{sys.executable}\n{STUB}", encoding="utf-8")
         (bins / "npx").write_text('#!/bin/sh\n[ "$1" = --no-install ] && shift\nshift\n'
                                   'exec "${0%/*}/vitest" "$@"\n', encoding="utf-8")
-        for stub in ("vitest", "npx"):
+        (bins / "node").write_text(NODE, encoding="utf-8")
+        (bins / "reporters.txt").write_text('["default"]\n', encoding="utf-8")
+        for stub in ("vitest", "npx", "node"):
             (bins / stub).chmod(0o755)
         gitutil.git(["init", "-q"], cwd=root)
         gitutil.git(["add", "-A"], cwd=root)
@@ -186,20 +198,19 @@ class NamedLineTests(_Fixture):
         own_run = [line for line in lines if batch[line] is None]
         self.assertEqual(own_run, [
             'vitest "cart adds an item"',       # vitest 3 and 4 join it so, vitest 5 does not
-            'vitest "fine beside it"', 'vitest "runs after a failure"',     # their files failed
             'vitest "switched off"', 'vitest "nothing holds this"',
             "shell npx vitest run tests/gone.test.ts"])
         ran = [c for c in self.calls(root) if "--reporter=json" in c]
-        self.assertEqual(len(ran), 2, ran)
+        self.assertEqual(len(ran), 4, ran)       # each run, and its repeat without what failed
         self.assertTrue(all(" --bail=0 " in c for c in ran), ran)
-        files, shared = ran
+        files, _again, shared, _again_shared = ran
         self.assertIn("tests/pass.test.ts", files)
         self.assertNotIn(".ts", shared, "vitest picks the files of the shared run")
         self.assertIn("-t (adds an item)|(cart adds an item)|(fails here)|", shared)
         # The lane counts every line the two runs answered, and starts vitest alone for the rest.
         said, ran = self.run_lane(root, "--dry-run")
-        self.assertEqual(sum("--reporter=json" in c for c in ran), 2, ran)
-        self.assertEqual(len(ran), 2 + len(own_run), ran)
+        self.assertEqual(sum("--reporter=json" in c for c in ran), 4, ran)
+        self.assertEqual(len(ran), 4 + len(own_run), ran)
         self.assertIn("name-only answer(s) from the shared run", said)
         detail = gate._verify_acs(str(root), batch=True, changed_only=False, record_base=False)["detail"]
         self.assertIn(f"vitest batch resolved {len(lines) - len(own_run)} of {len(lines)} vitest criteria",
@@ -211,7 +222,8 @@ class NamedLineTests(_Fixture):
 
     def test_a_file_that_did_not_load_leaves_no_green_to_the_shared_run(self) -> None:
         good = {"tests/a.test.ts": {"tests": [["one", "passed"], ["two", "failed"]]}}
-        self.assertEqual(self.shared(good), {"two": False}, "`one` is in a file that failed")
+        self.assertEqual(self.shared(good), {"one": True, "two": False},
+                         "`one` is in a file that failed, and the repeat without `two` is green")
         good = {"tests/a.test.ts": {"tests": [["one", "passed"]]},
                 "tests/b.test.ts": {"tests": [["two", "failed"]]}}
         self.assertEqual(self.shared(good), {"one": True, "two": False}, "positive control")

@@ -1,0 +1,205 @@
+{
+  "unit": "US1377",
+  "digest": "6ee70bea0f01cb4a at 9c8349decdf7",
+  "report": "sdlc-studio/.local/lane/US1377-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "uncommitted work is ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        if tree[\"changed\"]:\n",
+      "new": "        if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_clear.py::LaneClearTests::test_a_finished_unit_with_uncommitted_work_is_kept",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a finished unit is not stale",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if finished:\n        return True,",
+      "new": "    if False:\n        return True,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_clear.py::LaneClearTests::test_a_stale_marker_is_cleared_and_a_live_one_is_kept",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an affects overlap names no worktree",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "if named or (not other and changed & set(affects)):",
+      "new": "if named:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_clear.py::LaneClearTests::test_a_stale_marker_is_cleared_and_a_live_one_is_kept",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a started agent is stale",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if started:\n        return False,",
+      "new": "    if False:\n        return False,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_clear.py::LaneClearTests::test_an_agent_briefed_by_drive_s_prompt_file_keeps_its_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unknown is stale",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if started is None:\n        return False,",
+      "new": "    if False:\n        return False,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_clear.py::LaneClearTests::test_what_cannot_be_told_keeps_the_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a clean run worktree is stale",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if any(tree[\"named\"] for tree in holding):\n",
+      "new": "    if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_clear.py::LaneClearTests::test_what_cannot_be_told_keeps_the_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "clear never clears",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "            run_state.record_lane_return(root, unit)\n            print(f\"{unit}: in-flight marker cleared",
+      "new": "            print(f\"{unit}: in-flight marker cleared",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_clear.py::LaneClearTests::test_a_stale_marker_is_cleared_and_a_live_one_is_kept",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a kept marker exits 0",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    return 2 if kept else 0\n",
+      "new": "    return 0\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_clear.py::LaneClearTests::test_a_stale_marker_is_cleared_and_a_live_one_is_kept",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "clear takes the whole batch",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if not getattr(args, \"units\", None):\n        print(\"sprint lane clear",
+      "new": "    if False:\n        print(\"sprint lane clear",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_clear.py::LaneClearTests::test_no_unit_named_and_no_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lane brief names no stale marker",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        for unit, fact in stale.items():\n",
+      "new": "        for unit, fact in {}.items():\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_clear.py::LaneClearTests::test_a_stale_marker_is_cleared_and_a_live_one_is_kept",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "resume awaits a stale marker",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/resume_brief.py",
+      "old": "            elif key in flying and not stale:",
+      "new": "            elif key in flying:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_clear.py::LaneClearTests::test_a_stale_marker_is_cleared_and_a_live_one_is_kept",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "resume never names it",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/resume_brief.py",
+      "old": "    stale = [r.unit for r in rows if r.stale]\n",
+      "new": "    stale = []\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_clear.py::LaneClearTests::test_a_stale_marker_is_cleared_and_a_live_one_is_kept",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drive step awaits it",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "        if (taken.get(key_) == \"in flight\" and key_ not in record",
+      "new": "        if (False and key_ not in record",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_clear.py::LaneClearTests::test_drive_step_names_a_stale_marker_rather_than_waiting_on_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the brief's own line is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "if any(m in text for m in briefed) or",
+      "new": "if any(m in text for m in briefed[1:]) or",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_clear.py::LaneClearTests::test_every_brief_form_the_tool_prints_keeps_a_live_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an earlier release's brief is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "briefed = (brief_mark(root_top, uid), f\"Unit: {uid} ({root}/\")",
+      "new": "briefed = (brief_mark(root_top, uid),)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_clear.py::LaneClearTests::test_every_brief_form_the_tool_prints_keeps_a_live_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the repair prompt is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "(?:build|repair-r\\d+)",
+      "new": "(?:build)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_clear.py::LaneClearTests::test_every_brief_form_the_tool_prints_keeps_a_live_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a home lane's main checkout is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if home and affects:\n",
+      "new": "    if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_clear.py::LaneClearTests::test_a_home_lane_with_uncommitted_work_is_kept",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the fenced brief carries no line",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "say(\"{mark}\", mark=trusted(brief[\"mark\"], \"text\"))",
+      "new": "say(\"\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_clear.py::LaneClearTests::test_every_brief_form_the_tool_prints_keeps_a_live_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the drive prompt file is not evidence",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": " or prompt.search(text) and root in text:",
+      "new": ":",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_clear.py::LaneClearTests::test_an_agent_briefed_by_drive_s_prompt_file_keeps_its_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a worktree's brief names another checkout",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "str(Path(main or root).resolve())",
+      "new": "str(Path(root).resolve())",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::BuilderBriefTests::test_an_up_to_date_worktree_and_the_root_are_not_warned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the unfenced brief carries no line",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "*([brief[\"mark\"]] if brief.get(\"mark\") else []),",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_clear.py::LaneClearTests::test_every_brief_form_the_tool_prints_keeps_a_live_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the mark names the worktree it was printed in",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "str(Path(main or root).resolve())",
+      "new": "str(Path(root).resolve())",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_clear.py::LaneClearTests::test_every_brief_form_the_tool_prints_keeps_a_live_marker",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

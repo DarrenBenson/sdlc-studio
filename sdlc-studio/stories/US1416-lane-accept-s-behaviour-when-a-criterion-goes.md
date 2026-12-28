@@ -1,6 +1,6 @@
 # US1416: lane accept's behaviour when a criterion goes red after the move to Fixed is stated and tested, and its output says which
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0762
 > **Created:** 2026-12-06
@@ -25,6 +25,7 @@
 - **When** `lane accept` ends
 - **Then** it exits non-zero, says the status holds and which criterion is red, and the red run is on the record. A green run says what it says today. Fails on: a status left unsaid
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_accept.py::RedAfterMoveTests::test_a_red_criterion_after_the_move_says_the_status_holds
+- **Verified:** yes (2026-12-28)
 
 ## Revision History
 

@@ -1,0 +1,6 @@
+UNIT: US1378
+BRIEF: 6548d596bdd3-33698c2f
+VERDICT: APPROVE
+ISSUES: [new] a resumed accept says nothing when the criteria were changed after the APPROVE: with a red criterion reworded from `shell false` to `shell true`, `drive step` run again exits 0 and moves the unit to Done with no warning, where a first accept passes on the record's warning that the criteria changed (lib/lanes.py:2409)\; it does not block, as a first accept moves the unit too; [gap] no test pins that the outer limit counts every Verify line: `COMMIT_TIMEOUT + timeout` leaves the Timeout tests green (lib/lanes.py:2371); [gap] no test pins that a standing REJECT stops a resume at the seat check (lib/lanes.py:2422); [gap] the walk's printed resume `sprint.py drive --harness <name>` leaves out the `--timeout` it was given (lib/drive.py:585)
+BLOCKING: none
+RULINGS: Executed: with the fixed limit patched to 5 seconds and two criteria of 4 seconds each under `--timeout 6`, both criteria runs of `lane accept` finish, each under an outer limit of 17. A red accept run again records no second row, by `drive step` and by `lane accept`. A change to the Affects after the APPROVE is refused under `author_self_check: report`, with one row kept. A unit held for its second seat stays held over three runs with one row, and an APPROVE followed by another reviewer's REJECT is refused

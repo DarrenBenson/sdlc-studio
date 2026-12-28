@@ -1,0 +1,88 @@
+{
+  "unit": "US1378",
+  "digest": "16e24b94bc3d02b9 at 9c8349decdf7",
+  "report": "sdlc-studio/.local/lane/US1378-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "step drops the timeout",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "str(verdict), \"--reviewer\", f\"qa-seat-{unit}-{agent}\", *limit,",
+      "new": "str(verdict), \"--reviewer\", f\"qa-seat-{unit}-{agent}\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_step_accept_resume.py::TimeoutTests::test_the_timeout_reaches_the_criteria_run_on_every_route",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "step's outer limit left",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "                      timeout=_accept_bound(root, unit, timeout))",
+      "new": "                      )",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_step_accept_resume.py::TimeoutTests::test_the_timeout_reaches_the_criteria_run_on_every_route",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "walk drops the timeout",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "        limit = [\"--timeout\", str(given)] if given else []",
+      "new": "        limit = []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_step_accept_resume.py::TimeoutTests::test_the_walk_hands_its_timeout_to_the_accept",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "outer limit left at the commit's",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    return COMMIT_TIMEOUT + timeout * max(1, lines)",
+      "new": "    return COMMIT_TIMEOUT",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_step_accept_resume.py::TimeoutTests::test_the_timeout_reaches_the_criteria_run_on_every_route",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "pre-existing route unbounded",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "                        \"--timeout\", str(timeout),\n                        timeout=lanes.criteria_bound(root, shown, timeout))",
+      "new": "                        \"--timeout\", str(timeout))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_step_accept_resume.py::TimeoutTests::test_the_timeout_reaches_the_criteria_run_on_every_route",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gap close unbounded",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "that review shares round {rnd} and is not refused by the review cap\")\n        return 1\n    ran = _script(root, \"verify_ac.py\", \"run\", \"--id\", unit, \"--timeout\", str(timeout),\n                  timeout=criteria_bound(root, unit, timeout))\n",
+      "new": "that review shares round {rnd} and is not refused by the review cap\")\n        return 1\n    ran = _script(root, \"verify_ac.py\", \"run\", \"--id\", unit, \"--timeout\", str(timeout))\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_step_accept_resume.py::TimeoutTests::test_the_timeout_reaches_the_criteria_run_on_every_route",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "never resumed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if done := _resumable(root, unit, verdict, reviewer, fp, tier):",
+      "new": "    if done := None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_step_accept_resume.py::ResumeTests::test_a_recorded_approve_resumes_at_the_criteria",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a changed diff resumed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    return None if critic.brief_changed(root, unit, fp, verdict) else row",
+      "new": "    return row",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_step_accept_resume.py::ResumeTests::test_another_file_or_another_diff_is_not_resumed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any file resumes",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "            if bound[0] == digest:",
+      "new": "            if True:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_step_accept_resume.py::ResumeTests::test_another_file_or_another_diff_is_not_resumed",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

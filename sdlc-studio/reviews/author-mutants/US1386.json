@@ -1,0 +1,169 @@
+{
+  "unit": "US1386",
+  "digest": "95febec0b8a2fb34 at 9c8349decdf7",
+  "report": "sdlc-studio/.local/lane/US1386-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "criteria run at the root",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "lambda v: verify_ac.run_verifier(v, timeout, tree or root,",
+      "new": "lambda v: verify_ac.run_verifier(v, timeout, root,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::WorktreeReturnTests::test_a_staged_lane_is_verified_in_its_worktree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the return says nowhere",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    ran = f\", run {res['where']}\" if res.get(\"where\") else \"\"\n",
+      "new": "    ran = \"\"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::WorktreeReturnTests::test_a_staged_lane_is_verified_in_its_worktree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a worktree told is not used",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if told is not None:\n        return told, f\"in the worktree {told}\", \"\"\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::WorktreeReturnTests::test_a_lane_with_no_hand_in_is_named_and_judged_only_when_told",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a guess is followed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if len(mine) == 1:\n        return mine[0], f\"in the worktree {mine[0]}\", \"\"\n    where = \"at the root\"",
+      "new": "    mine = mine or [t[\"path\"] for t in holding if t[\"staged\"]]\n    if len(mine) == 1:\n        return mine[0], f\"in the worktree {mine[0]}\", \"\"\n    where = \"at the root\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::WorktreeReturnTests::test_a_unit_is_judged_only_where_a_record_says_its_work_is",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the first of two is picked",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if len(mine) == 1:\n        return mine[0], f\"in",
+      "new": "    if mine:\n        return mine[0], f\"in",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::WorktreeReturnTests::test_two_worktrees_of_the_unit_s_own_leave_it_at_the_root",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the reason of two is dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        where += (f\": {len(mine)} worktrees stage its work \"\n                  f\"({', '.join(str(p) for p in mine)})\")",
+      "new": "        pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::WorktreeReturnTests::test_two_worktrees_of_the_unit_s_own_leave_it_at_the_root",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unstaged own worktree is not said",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    elif own:\n        where +=",
+      "new": "    elif False:\n        where +=",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::WorktreeReturnTests::test_the_unit_s_own_worktree_wins_with_nothing_staged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the checkout asked from does not count",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if root in own:\n        return None, f\"in the worktree {root}\", \"\"\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::WorktreeReturnTests::test_a_unit_is_judged_only_where_a_record_says_its_work_is",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the checkout asked from is not listed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "affects, here=True)",
+      "new": "affects)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::WorktreeReturnTests::test_a_unit_is_judged_only_where_a_record_says_its_work_is",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the restored worktree is not the unit's",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if restored := lanes.own_repair_worktree(root, unit_id):",
+      "new": "if restored := None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::WorktreeReturnTests::test_a_repair_staged_in_its_restored_worktree_is_judged_there",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any restored worktree is the unit's",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "lanes.own_repair_worktree(root, unit_id)",
+      "new": "lanes.repair_worktree(root, unit_id)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::WorktreeReturnTests::test_a_unit_is_judged_only_where_a_record_says_its_work_is",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no worktree is named to look at",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    note = (f\"{unit_id}: {', '.join(others)}",
+      "new": "    others = []\n    note = (f\"{unit_id}: {', '.join(others)}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::WorktreeReturnTests::test_a_lane_with_no_hand_in_is_named_and_judged_only_when_told",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the note is not printed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        if note:\n            print(f\"sprint lane return: {note}\", file=sys.stderr)\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::WorktreeReturnTests::test_a_lane_with_no_hand_in_is_named_and_judged_only_when_told",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "several told worktrees are taken",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if len(given) > 1:\n        raise ValueError(\"a return is judged",
+      "new": "    if False:\n        raise ValueError(\"a return is judged",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::WorktreeReturnTests::test_a_worktree_told_must_be_one_of_this_repository",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "another repository is taken",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if not same:\n        raise ValueError(f\"--worktree",
+      "new": "    if False:\n        raise ValueError(f\"--worktree",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::WorktreeReturnTests::test_a_worktree_told_must_be_one_of_this_repository",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the main checkout is listed as linked",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "and not (here and n):",
+      "new": "and not here:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::WorktreeReturnTests::test_a_hand_in_in_the_main_checkout_does_not_make_it_the_unit_s_worktree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a worktree shared by units is one's own",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "return None if _owner_index(rec, unit) in {_owner_index(rec, u) for u in beside} else path",
+      "new": "return path",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::WorktreeReturnTests::test_a_unit_is_judged_only_where_a_record_says_its_work_is",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a landing of several worktrees keeps none",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "return None if _owner_index(rec, unit) in {_owner_index(rec, u) for u in beside} else path",
+      "new": "return None if beside else path",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::WorktreeReturnTests::test_two_units_landed_from_two_worktrees_each_keep_their_own",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

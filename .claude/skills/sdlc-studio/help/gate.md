@@ -198,9 +198,9 @@ pre-commit run reported as advisory is judged here - and adds a blocking `verify
   `vitest "<name>"` lines, where there are two or more, are answered from one run over the whole
   suite, selected by all their names; names too long for one command line are split into several
   such runs. A criterion the batch cannot answer (no test of that name, only skipped ones, a file
-  that did not load, or a run that met an error no test owns) falls back to its own subprocess, and
+  that did not load, a run that met an error no test owns, or one that collected coverage) falls back to its own subprocess, and
   so does every criterion a failed batch run held; a red one is retried alone, as above. The cost
-  line says how many the batch answered.
+  line says how many the batch answered. A green comes only from a run that exited 0 and collected no coverage, and a test that depends on the order tests run in can differ between a shared run and its own, either way round (`reference-verify.md#shared-runs`).
 - **It names the failures.** `2 red AC(s): US0001::AC3 (pytest tests/test_x.py::test_y), ...` -
   and the whole thing is one exit code, so tagging over a red AC layer means *ignoring a failing
   command* rather than misreading a passing-looking one.

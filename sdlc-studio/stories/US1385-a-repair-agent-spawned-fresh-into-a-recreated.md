@@ -1,6 +1,6 @@
 # US1385: A repair agent spawned fresh into a recreated worktree is priced under its own agent id
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0762
 > **Created:** 2026-12-06
@@ -25,6 +25,7 @@
 - **When** `lane land` prices the lane and `drive step --after <new id>` is run
 - **Then** the new agent's transcript is priced under its own id as a repair, the first agent's figure stays as it was, and `drive step` takes the new id as that worktree's builder. Fails on: the first agent priced twice, or the new one under no id
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_priced.py::FreshRepairAgentTests::test_a_fresh_repair_agent_is_priced_under_its_own_id
+- **Verified:** yes (2026-12-28)
 
 ## Revision History
 

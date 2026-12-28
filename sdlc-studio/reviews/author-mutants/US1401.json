@@ -1,0 +1,97 @@
+{
+  "unit": "US1401",
+  "digest": "f725c3d149d58cea at 9c8349decdf7",
+  "report": "sdlc-studio/.local/lane/US1401-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "climbs after one REJECT",
+      "file": ".claude/skills/sdlc-studio/scripts/route.py",
+      "old": "    if rejects < limit:\n        return None\n",
+      "new": "    if rejects < 1:\n        return None\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_route.py::RepairTierTests::test_a_second_reject_moves_the_repair_up_one_mapped_tier",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "two tiers up",
+      "file": ".claude/skills/sdlc-studio/scripts/route.py",
+      "old": "up[\"tier\"] if moved else tier, \"model\": str(up[\"model\"]) if moved else None",
+      "new": "\"xlarge\" if moved else tier, \"model\": \"model-x\" if moved else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_route.py::RepairTierTests::test_a_second_reject_moves_the_repair_up_one_mapped_tier",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the setting is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/route.py",
+      "old": "    raw = escalation.get(\"max_same_tier\") if isinstance(escalation, dict) else None\n",
+      "new": "    raw = None\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_route.py::MaxSameTierTests::test_the_limit_is_read_from_the_setting",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the role tier is kept",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        if role == \"repair\" and moved and moved[\"model\"]:\n            row = moved\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_route.py::RepairTierTests::test_a_second_reject_moves_the_repair_up_one_mapped_tier",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the brief does not say why",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "            text += say(\"; {why}, so the repair moves up one mapped tier from {was}\", why=why,\n                        was=trusted(moved[\"was\"], \"setting\"))",
+      "new": "            text += \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_route.py::RepairTierTests::test_a_second_reject_moves_the_repair_up_one_mapped_tier",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lane brief computes no route",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "                    b[\"escalation\"] = _repair_route(root, b)\n",
+      "new": "                    pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_route.py::RepairTierTests::test_a_second_reject_moves_the_repair_up_one_mapped_tier",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lane run keeps the model",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "model=args.model or moved_to, worktree",
+      "new": "model=args.model, worktree",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_route.py::RepairTierTests::test_a_second_reject_moves_the_repair_up_one_mapped_tier",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the named model is overridden",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "model=args.model or moved_to, worktree",
+      "new": "model=moved_to or args.model, worktree",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_route.py::RepairTierTests::test_a_second_reject_moves_the_repair_up_one_mapped_tier",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "staying is not said",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        elif moved[\"was\"] and setting[\"roles\"][\"repair\"][\"model\"]:\n",
+      "new": "        elif False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_route.py::RepairTierNoHigherTests::test_a_second_reject_moves_the_repair_up_one_mapped_tier",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a role with no tier climbs",
+      "file": ".claude/skills/sdlc-studio/scripts/route.py",
+      "old": "if tier and isinstance(models, dict) and models else None",
+      "new": "if isinstance(models, dict) and models else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_route.py::RepairTierNoRoleTests::test_a_second_reject_moves_the_repair_up_one_mapped_tier",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

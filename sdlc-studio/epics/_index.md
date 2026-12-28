@@ -6,11 +6,11 @@
 
 | Status | Count |
 | --- | --- |
-| Draft | 35 |
+| Draft | 31 |
 | Ready | 0 |
 | Approved | 0 |
-| In Progress | 5 |
-| Done | 323 |
+| In Progress | 8 |
+| Done | 324 |
 | Superseded | 58 |
 | **Total** | **421** |
 
@@ -60,7 +60,7 @@
 | [EP0343](EP0343-a-consolidation-unit-can-opt-in-to-an.md) | A consolidation unit can opt in to an ownership line, kept only if a measured trial earns it | Superseded | 3 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0344](EP0344-the-plan-s-dollar-forecast-matches-what-the.md) | The plan's dollar forecast matches what the report measures | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0345](EP0345-a-change-board-approves-a-release-from-one.md) | A change board approves a release from one evidence pack grouped by risk | Done | 2 | -- | 2026-11-17 | 2026-11-17 |
-| [EP0346](EP0346-an-incident-is-traced-to-its-escaped-bugs.md) | An incident is traced to its escaped bugs, counted per 100 points, and fed only to matching briefs | Draft | 3 | -- | 2026-11-17 | 2026-11-17 |
+| [EP0346](EP0346-an-incident-is-traced-to-its-escaped-bugs.md) | An incident is traced to its escaped bugs, counted per 100 points, and fed only to matching briefs | In Progress | 3 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0347](EP0347-a-waiting-lane-s-staged-work-is-carried.md) | A waiting lane's staged work is carried onto a moved main by one command that cannot lose it | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0348](EP0348-a-bug-filed-with-tool-derived-criteria-says.md) | A bug filed with tool-derived criteria says on its face that it is not yet groomed | Superseded | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0349](EP0349-a-retired-lesson-class-is-put-back-in.md) | A retired lesson class is put back in force by a command that records the run and the reason | Superseded | 1 | -- | 2026-11-17 | 2026-11-17 |
@@ -86,18 +86,18 @@
 | [EP0374](EP0374-a-generated-spec-can-draw-on-what-the.md) | A generated spec can draw on what the system does at run time | Superseded | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0375](EP0375-a-review-can-see-the-running-application.md) | A review can see the running application | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0378](EP0378-guards-against-the-costs-runs-keep-paying-a.md) | Guards against the costs runs keep paying: a misread cost line, duplicate filings, generic subagents and tests outside Affects | In Progress | 4 | -- | 2026-11-23 | 2026-11-23 |
-| [EP0390](EP0390-a-lane-s-state-after-a-refusal-a.md) | A lane's state after a refusal, a cap or a stale brief is answered by a shipped command, not a hand fix | Draft | 15 | -- | 2026-12-06 | 2026-12-06 |
+| [EP0390](EP0390-a-lane-s-state-after-a-refusal-a.md) | A lane's state after a refusal, a cap or a stale brief is answered by a shipped command, not a hand fix | In Progress | 15 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0391](EP0391-externally-sourced-text-reaches-a-builder-or-reviewer.md) | Externally sourced text reaches a builder or reviewer only as fenced data, naming its source | Done | 3 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0392](EP0392-the-shipped-docs-unit-effort-default-is-set.md) | The shipped docs-unit effort default is set from a measured run | Draft | 1 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0393](EP0393-a-backlog-pair-judged-distinct-stops-reporting-as.md) | A backlog pair judged distinct stops reporting as a duplicate | Draft | 1 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0394](EP0394-every-cost-figure-is-in-price-table-dollars.md) | Every cost figure is in price-table dollars | Done | 6 | -- | 2026-12-06 | 2026-12-06 |
-| [EP0395](EP0395-a-brief-carries-only-the-lessons-that-apply.md) | A brief carries only the lessons that apply, and a repair that keeps failing can step up a tier | Draft | 3 | -- | 2026-12-06 | 2026-12-06 |
+| [EP0395](EP0395-a-brief-carries-only-the-lessons-that-apply.md) | A brief carries only the lessons that apply, and a repair that keeps failing can step up a tier | Done | 3 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0396](EP0396-drive-and-the-verifier-read-the-machine-s.md) | Drive and the verifier read the machine's load before they start or judge work | In Progress | 3 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0397](EP0397-the-evidence-pack-carries-an-ai-use-register.md) | The evidence pack carries an AI-use register a change board can read | Draft | 3 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0398](EP0398-the-gate-runs-a-project-s-own-security.md) | The gate runs a project's own security scanners at commit and at push | Draft | 2 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0399](EP0399-a-delivery-baseline-is-frozen-before-the-first.md) | A delivery baseline is frozen before the first sprint and shown beside every later run | Draft | 3 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0400](EP0400-the-report-records-which-harness-s-meter-it.md) | The report records which harness's meter it read | Done | 2 | -- | 2026-12-06 | 2026-12-06 |
-| [EP0401](EP0401-the-v6-6-0-tag-run-s-frictions.md) | The v6.6.0 tag run's frictions that CR0762 does not cover | Draft | 4 | -- | 2026-12-06 | 2026-12-06 |
+| [EP0401](EP0401-the-v6-6-0-tag-run-s-frictions.md) | The v6.6.0 tag run's frictions that CR0762 does not cover | In Progress | 4 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0402](EP0402-the-harness-page-says-why-the-skill-source.md) | The harness page says why the skill source lives where it does | Done | 1 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0403](EP0403-ci-runs-the-full-suite-on-every-push.md) | CI runs the full suite on every push in about ten minutes, with every check it makes today still made | In Progress | 11 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0404](EP0404-a-run-reaches-sign-off-only-when-its.md) | A run reaches sign-off only when its report is complete | Done | 2 | -- | 2026-12-07 | 2026-12-07 |

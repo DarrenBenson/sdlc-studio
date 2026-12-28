@@ -15,6 +15,7 @@ import unittest.mock  # noqa: E402
 
 import test_sprint_drive_step as step_fixture  # noqa: E402
 from lib import lanes  # noqa: E402
+import sprint  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("route", SCRIPTS / "route.py")
 route = importlib.util.module_from_spec(spec)
@@ -455,12 +456,23 @@ class RepairTierNoRoleTests(RepairTierTests):
     def test_a_second_reject_moves_the_repair_up_one_mapped_tier(self) -> None:
         self.reject_twice()
         text = self.brief()
-        self.assertIn(f"{self.WHY}, but no higher tier is mapped, so the repair stays on the "
-                      f"session's model", text)
+        self.assertIn(f"{self.WHY}, but routing.roles.repair names no tier to move up from, so "
+                      f"the repair stays on the session's model", text)
+        self.assertNotIn("no higher tier is mapped", text)
         self.assertNotIn("moves up", text)
 
 
 class MaxSameTierTests(unittest.TestCase):
+    def test_two_rejects_in_one_round_count_once(self) -> None:
+        brief = {"id": "US0001", "role_tiers": {"roles": {"repair": {"tier": "medium"}}}}
+        row = {"verdict": "REJECT"}
+        for rounds, moved in (((1, 1), False), ((1, 2), True)):
+            # by name: another test module can have loaded critic again since this one's import
+            with self.subTest(rounds=rounds), unittest.mock.patch(
+                    "critic.delivery_rounds",
+                    lambda *_, rounds=rounds: [{**row, "round": n} for n in rounds]):
+                self.assertEqual(moved, sprint._repair_route(Path("."), brief) is not None)
+
     def test_the_limit_is_read_from_the_setting(self) -> None:
         routing = {"models": {"medium": "m", "large": "l"},
                    "escalation": {"max_same_tier": 3}}

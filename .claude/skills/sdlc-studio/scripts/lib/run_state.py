@@ -566,6 +566,8 @@ def _fault(value, shape, name: str) -> str | None:
             if bad := _fault(held, want, f"{name}.{key}"):
                 return bad
         return None
+    if isinstance(value, float) and not math.isfinite(value):
+        return name     # Python reads `Infinity` and `NaN`, which no arithmetic here can carry
     return None if isinstance(value, shape) and not isinstance(value, bool) else name
 
 

@@ -6,7 +6,7 @@
 > **Created:** 2026-12-06
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/lib/drive.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_accept.py, .claude/skills/sdlc-studio/scripts/critic.py, changelog.d/US1384.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/lib/drive.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_accept.py, .claude/skills/sdlc-studio/scripts/critic.py, changelog.d/US1384.md, .claude/skills/sdlc-studio/help/sprint.md
 > **Epic:** EP0390
 > **Points:** 3
 > **Persona:** Abena Osei

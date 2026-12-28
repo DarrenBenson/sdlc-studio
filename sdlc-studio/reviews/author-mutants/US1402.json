@@ -1,0 +1,142 @@
+{
+  "unit": "US1402",
+  "digest": "f06846cab62e5b33 at 9c8349decdf7",
+  "report": "sdlc-studio/.local/lane/US1402-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "nothing is kept",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        sdlc_md.atomic_write(kept, script)\n",
+      "new": "        pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::ReproductionTests::test_a_named_reproduction_is_kept_and_reaches_the_repair_brief",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the repair brief omits it",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        if held := rej.get(\"reproduction\"):",
+      "new": "        if held := None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::ReproductionTests::test_a_named_reproduction_is_kept_and_reaches_the_repair_brief",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the script is not fenced",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "outside_text.fence([f\"Kept at: {at}\", *script.splitlines()], sources)]",
+      "new": "f\"Kept at: {at}\\n{script}\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::ReproductionTests::test_a_named_reproduction_is_kept_and_reaches_the_repair_brief",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a kept script reads as an unrecorded verdict",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        if (name.suffix == REPRODUCTION_SUFFIX\n",
+      "new": "        if (False\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::ReproductionTests::test_a_named_reproduction_is_kept_and_reaches_the_repair_brief",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the field runs on into the script line",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "\"BLOCKING\", \"RULINGS\", \"REPRODUCTION\")",
+      "new": "\"BLOCKING\", \"RULINGS\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::ReproductionTests::test_a_named_reproduction_is_kept_and_reaches_the_repair_brief",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "links are not resolved",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        real = (path if path.is_absolute() else Path(root) / path).resolve()\n",
+      "new": "        real = (path if path.is_absolute() else Path(root).resolve() / path)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::ReproductionTests::test_an_unreadable_reproduction_is_refused_before_anything_is_recorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any path is read",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        if not any(real.is_relative_to(a) for a in allowed):",
+      "new": "        if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::ReproductionTests::test_an_unreadable_reproduction_is_refused_before_anything_is_recorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no size cap",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if len(data) > REPRODUCTION_MAX:",
+      "new": "    if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::ReproductionTests::test_an_unreadable_reproduction_is_refused_before_anything_is_recorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a null byte is text",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if \"\\0\" in text:\n",
+      "new": "    if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::ReproductionTests::test_an_unreadable_reproduction_is_refused_before_anything_is_recorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the first of two is taken",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if len(named) > 1:\n",
+      "new": "    if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::ReproductionTests::test_an_unreadable_reproduction_is_refused_before_anything_is_recorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a refusal is ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "            print(f\"record refused: {exc}. Nothing was written\", file=sys.stderr)\n            return 2\n\n    brief",
+      "new": "            pass\n\n    brief",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::ReproductionTests::test_an_unreadable_reproduction_is_refused_before_anything_is_recorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "none is read as a path",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if v and v.lower() != \"none\" and not v.startswith(\"<\")]",
+      "new": "if v]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::ReproductionTests::test_a_verdict_with_no_reproduction_records_as_before",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an ignored file is read",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if code == 0:\n        return \"is ignored by git\"",
+      "new": "    if code == -1:\n        return \"is ignored by git\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::ReproductionTests::test_a_file_git_keeps_out_of_the_repository_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a file under .git is read",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if \".git\" in rel.parts:",
+      "new": "    if \".git-none\" in rel.parts:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::ReproductionTests::test_a_file_git_keeps_out_of_the_repository_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "git is never asked",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        if why := _kept_out_of_git(real, allowed[:2]):",
+      "new": "        if why := None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::ReproductionTests::test_a_file_git_keeps_out_of_the_repository_is_refused",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

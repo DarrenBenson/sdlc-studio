@@ -1,6 +1,6 @@
 # CR-0767: A lane brief carries only the lessons that apply to its unit, a repair that keeps failing review moves up a model tier, and a repair brief carries the reviewer's reproduction
 
-> **Status:** In Progress
+> **Status:** Complete
 > **Decomposed-into:** EP0395
 > **Priority:** Medium
 > **Type:** Improvement

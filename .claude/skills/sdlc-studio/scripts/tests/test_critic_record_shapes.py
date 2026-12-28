@@ -509,13 +509,27 @@ class ReproductionTests(unittest.TestCase):
             self.assertEqual([], critic.unrecorded_staged_verdicts(root))
 
     def test_a_verdict_with_no_reproduction_records_as_before(self) -> None:
-        for named in (None, "none"):
+        for named in (None, "none", "N/A", "n/a", "None."):
             with self.subTest(named=named), tempfile.TemporaryDirectory() as d:
                 root, verdict = self._fixture(d)
                 done = self._record(root, verdict, named)
                 self.assertEqual(0, done.returncode, done.stderr)
                 self.assertNotIn("REPRODUCTION", done.stdout)
                 self.assertEqual([], list(verdict.parent.glob("*.reproduction")))
+                self.assertNotIn("The script the reviewer named", self._repair(root))
+
+    def test_a_reproduction_removed_from_the_verdict_takes_the_kept_copy_with_it(self) -> None:
+        for named in (None, "none"):
+            with self.subTest(named=named), tempfile.TemporaryDirectory() as d:
+                root, verdict = self._fixture(d)
+                _write(root, "shown.py", "x = 1\n")
+                first = self._record(root, verdict, "shown.py")
+                self.assertEqual(0, first.returncode, first.stderr)
+                kept = verdict.with_suffix(".reproduction")
+                self.assertTrue(kept.is_file(), "positive control")
+                again = self._record(root, verdict, named)
+                self.assertEqual(0, again.returncode, again.stderr)
+                self.assertFalse(kept.exists())
                 self.assertNotIn("The script the reviewer named", self._repair(root))
 
     def test_a_file_git_keeps_out_of_the_repository_is_refused(self) -> None:

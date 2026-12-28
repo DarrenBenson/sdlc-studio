@@ -1,0 +1,376 @@
+{
+  "unit": "BG2252",
+  "digest": "b4a633dad28049b9 at 9c8349decdf7",
+  "report": "sdlc-studio/.local/lane/BG2252-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "a jest assertion is always proven",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "        one[\"proven\"] = clean\n",
+      "new": "        one[\"proven\"] = True\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "jest coverage is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "isinstance(data, dict) and data.get(\"coverageMap\") is not None)",
+      "new": "False)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the jest exit code is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    clean = code == 0 and not covered\n",
+      "new": "    clean = not covered\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the jest repeat is not required to exit 0",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "        if code == 0 and not covered:\n",
+      "new": "        if True:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unproven jest green is answered",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    if ok and not all(a.get(\"proven\", True) for a in matches):\n        return None\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the cached jest pattern is matched by case",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "rx = re.compile(pat, re.IGNORECASE)",
+      "new": "rx = re.compile(pat)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a jest line retried alone ignores the exit",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "ok = code == 0 and getattr(",
+      "new": "ok = getattr(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a pytest phase exit 1 is ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "            green = green and rc != 1\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unproven pytest green is answered",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "        return None  # it passed in a run no green is taken from: its own run answers\n",
+      "new": "        pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a story's copy of the batch loses unproven",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "self.unproven = set(getattr(nodes, \"unproven\", ()) if unproven is None else unproven)",
+      "new": "self.unproven = set(unproven or ())",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the vitest exit code is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "rows.clean = done.returncode == 0 and \"Unhandled Errors\" not in said",
+      "new": "rows.clean = \"Unhandled Errors\" not in said",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unowned vitest error is ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "rows.clean = done.returncode == 0 and \"Unhandled Errors\" not in said",
+      "new": "rows.clean = done.returncode == 0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "vitest coverage is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "rows.covered = \"Coverage enabled with\" in said",
+      "new": "rows.covered = False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the vitest file repeat is not required to be green",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "            if again.green:\n",
+      "new": "            if True:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the name repeat answers names it did not pass",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "for name in left if passed(again, name)})",
+      "new": "for name in left})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a vitest line retried alone ignores the exit",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "ok = run.exit == 0 and bool(rows)",
+      "new": "ok = bool(rows)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unproven vitest file green is answered",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    if (not unsure and (proven is None or needs <= proven)\n",
+      "new": "    if (not unsure\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a retried line stays counted",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "                    counted.pop(verifier).resolved -= 1\n",
+      "new": "                    pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a vitest project's own reporter keeps the batch",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "all(n in _VITEST_REPORTERS for n in json.loads(found[1]))",
+      "new": "True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_project_with_a_reporter_of_its_own_has_no_shared_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a vitest that cannot say keeps the batch",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "return bool(found) and all(",
+      "new": "return not found or all(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_node_runner_that_cannot_be_asked_gives_no_shared_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "vitest is never asked",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "if files and not _only_builtin_reporters(\"vitest\", repo_root, timeout):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_project_with_a_reporter_of_its_own_has_no_shared_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "jest is never asked",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "if not _only_builtin_reporters(\"jest\", repo_root, timeout):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_project_with_a_reporter_of_its_own_has_no_shared_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a jest project's own reporter keeps the batch",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "all(r in _JEST_REPORTERS for r in reporters) and not any(processors)",
+      "new": "not any(processors)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_project_with_a_reporter_of_its_own_has_no_shared_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a jest results processor keeps the batch",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "for r in reporters) and not any(processors)",
+      "new": "for r in reporters)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_project_with_a_reporter_of_its_own_has_no_shared_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a processor of one jest project is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "for c in [settings, *shown.get(\"configs\", [])]]",
+      "new": "for c in [settings]]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_project_with_a_reporter_of_its_own_has_no_shared_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a jest that cannot say keeps the batch",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    except (ValueError, LookupError, TypeError, AttributeError):\n        return False\n    return all(r in _JEST",
+      "new": "    except (ValueError, LookupError, TypeError, AttributeError):\n        return True\n    return all(r in _JEST",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_node_runner_that_cannot_be_asked_gives_no_shared_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a runner that failed is believed",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "return done.stdout if done.returncode == 0 else \"\"",
+      "new": "return done.stdout",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_node_runner_that_cannot_be_asked_gives_no_shared_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "jest is run silent",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "[\"npx\", \"--no-install\", \"jest\", \"--json\",\n",
+      "new": "[\"npx\", \"--no-install\", \"jest\", \"--json\", \"--silent\",\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a hook that ends the run keeps the workers",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "if HELD and ends_the_run(config):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_hook_that_can_fail_the_run_as_it_ends_gets_a_serial_batch",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a session finish hook is not seen",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "(config.hook.pytest_sessionfinish, config.hook.pytest_terminal_summary)",
+      "new": "(config.hook.pytest_terminal_summary,)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_hook_that_can_fail_the_run_as_it_ends_gets_a_serial_batch",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a terminal summary hook is not seen",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "(config.hook.pytest_sessionfinish, config.hook.pytest_terminal_summary)",
+      "new": "(config.hook.pytest_sessionfinish,)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_hook_that_can_fail_the_run_as_it_ends_gets_a_serial_batch",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the serial rerun is left out",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "if (tmp / \"held\" / \"serial\").exists():",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_hook_that_can_fail_the_run_as_it_ends_gets_a_serial_batch",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every project runs serial",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "\"xdist\", \"__channelexec__\", ",
+      "new": "\"xdist\", ",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a worker's failed session is clean",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    if exitstatus not in (0, 5):\n",
+      "new": "    if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_worker_that_would_have_failed_alone_gives_no_green",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a cleanup that raised is clean",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    elif error is None and not FAILED:",
+      "new": "    elif not FAILED:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_worker_that_would_have_failed_alone_gives_no_green",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a raise as pytest closes is clean",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    if outcome.excinfo:\n        FAILED.append(outcome.excinfo)\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_batched_green_is_never_a_line_red_by_itself",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a run that failed for a worker is clean",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "bool(said) and set(said) == {\"clean\"}",
+      "new": "bool(said)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_worker_that_would_have_failed_alone_gives_no_green",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no record is clean",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "bool(said) and set(said) == {\"clean\"}",
+      "new": "set(said) <= {\"clean\"}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_run_that_cannot_say_whether_it_collected_coverage_gives_no_green",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "coverage is not recorded",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "        record(\"coverage\")\n",
+      "new": "        record(\"clean\")\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_batched_green_is_never_a_line_red_by_itself",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the plugin's own hook makes a batch serial",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": ",\n         \"_sdlc_batch_coverage\")",
+      "new": ")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_hook_that_can_fail_the_run_as_it_ends_gets_a_serial_batch",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unreadable vitest answer ends the command",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "        except (ValueError, TypeError):\n            return False\n    said",
+      "new": "        except TypeError:\n            return False\n    said",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_a_vitest_answer_that_is_not_json_gives_no_shared_run",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

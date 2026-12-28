@@ -1,0 +1,6 @@
+UNIT: US1401
+BRIEF: 188153992b74-74934734
+VERDICT: APPROVE
+ISSUES: [gap] no test fails when REJECT rows are counted in place of REJECT rounds (sprint.py `_repair_route`), so two seats rejecting one round is unpinned; [gap] with a higher tier mapped but no tier named for the repair, the brief says no higher tier is mapped, which is not the reason (sprint.py:3622)
+BLOCKING: none
+RULINGS: Executed: one REJECT kept the tier and two moved it on lane brief --repair, lane run and drive's prompt; mutants of the limit, of the model passed and of the brief's route were killed

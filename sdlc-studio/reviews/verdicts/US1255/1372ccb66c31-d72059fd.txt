@@ -1,0 +1,6 @@
+UNIT: US1255
+BRIEF: 1372ccb66c31-d72059fd
+VERDICT: APPROVE
+ISSUES: [new] not blocking: a recursive glob does not match a file directly in its folder: `src/**/*.py` misses `src/widget.py`, since `fnmatch` asks for both slashes (lessons.py:2327-2332), so the brief counts the class as scoped to files the unit does not name. `src/**` and `src/*.py` match. One unit of 3514 here has a glob in its Affects, and the fragment says a glob matches the files under it
+BLOCKING: none
+RULINGS: "AC3 is not met by a lane brief for several units" is CLOSED: with the same eleven classes US0002 now prints its own block, "3 naming this unit's files, over the cap", and making the pointer unconditional, or comparing only the kept classes, turns a test red. "a unit whose Affects names a folder" is CLOSED for a folder and a plain glob from either side. "the cap cuts only from the end of the order" is CLOSED: the long class is passed over and counted, and the shorter ones print. That lets a quieter class print where a more repeated one is too long to fit, which I read as within AC3, since the hits still set who is tried first and the class left out is counted. The three gaps are CLOSED: ordering by id alone, dropping the joint review brief's affects, and comparing the raw Affects each turn a test red

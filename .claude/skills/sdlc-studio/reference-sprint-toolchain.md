@@ -65,8 +65,11 @@ restores them: edit and commit nothing until it returns.
 | Hand over at a wave boundary (every lane of the wave accepted, none in flight) | `sprint.py handoff [--agent <unit>=<agent id>] [--issue <text>]`: writes the run's resume brief to `sdlc-studio/.local/resume-brief.md` | running the next wave, or the close, in the session that built the last one |
 | Start the next wave, or the close, in a fresh session | `sprint.py resume`: prints the resume brief and the next action the tree yields now, naming the brief's own stale when the two differ | rebuilding the run's state from a transcript or by hand |
 
-`lane return` runs a unit's criteria where its work is: before the landing, in the worktree that
-stages it, where the lane's new files are; after it, at the root. Its report says which.
+`lane return` runs a unit's criteria where a record says its work is staged, and its report says
+where: in the worktree of its `lane run`, the one whose hand-in files name the unit, or the one put
+back for its repair where no other unit was built in it; asked from inside the unit's own worktree,
+there; otherwise, as after the landing, at the root. Another worktree that stages its files may be
+another lane's, so it is named and not used: `--worktree <path>` says it is the unit's.
 | Allocate an id | `next_id.py allocate --type <type>` | reading `_index.md` for the highest |
 | Create an artefact | `artifact.py new --type <t> --fields-file <doc>` | writing the markdown by hand |
 | Run the criteria | `verify_ac.py run --id <id>` | claiming they pass |

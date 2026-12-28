@@ -1,6 +1,6 @@
 # US1381: lane land's commit timeout is a setting that scales with the modules the commit selects
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0762
 > **Created:** 2026-12-06
@@ -25,6 +25,7 @@
 - **When** `lane land` commits, `drive` commits paperwork, and drive waits on a landing
 - **Then** each uses the setting, with 1,800 seconds as the default and a warning for a value it cannot use, and the refusal of a stopped commit names the setting. Fails on: any of them keeping its own number
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::CommitTimeoutSettingTests::test_every_commit_a_lane_makes_reads_the_setting
+- **Verified:** yes (2026-12-28)
 
 ## Revision History
 

@@ -198,7 +198,9 @@ class EveryVerifierFormTests(unittest.TestCase):
             (root / ".local").mkdir(exist_ok=True)
             (root / ".local" / "second").write_text(second, encoding="utf-8")
         path = f"{root / 'bin'}{os.pathsep}{os.environ['PATH']}"
-        with mock.patch.dict(os.environ, {"PATH": path}):
+        # The stubs have no configuration to show; the gate's own copy of verify_ac asks for it.
+        with mock.patch.dict(os.environ, {"PATH": path}), mock.patch.object(
+                loader.load_script("verify_ac"), "_only_builtin_reporters", return_value=True):
             res = gate._verify_acs(str(root), batch=True, changed_only=False, record_base=False)
         return res, root
 
@@ -269,7 +271,8 @@ class EveryVerifierFormTests(unittest.TestCase):
                         "'status': 'passed'}]}]}))\nprint('JSON report written')\n",
                         encoding="utf-8")
         stub.chmod(0o755)
-        with mock.patch("shutil.which", lambda _name: None):
+        with mock.patch("shutil.which", lambda _name: None), \
+                mock.patch.object(verify_ac, "_only_builtin_reporters", return_value=True):
             rows = verify_ac.vitest_batch_cache(root, ["a.test.js"], 60)
         self.assertEqual([r["status"] for r in rows], ["passed"])
         self.assertEqual(sorted(p.name for p in root.iterdir()), ["node_modules"])

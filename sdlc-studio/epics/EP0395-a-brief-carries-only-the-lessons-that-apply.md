@@ -1,6 +1,6 @@
 # EP0395: A brief carries only the lessons that apply, and a repair that keeps failing can step up a tier
 
-> **Status:** Draft
+> **Status:** Done
 > **Derived Point Total:** 13
 > **Parent:** CR0767
 > **Created:** 2026-12-06
@@ -14,9 +14,9 @@ Decomposed from CR0767. Delivers the work CR0767 requested.
 
 ## Story Breakdown
 
-- [ ] [US1400: Each active build-lesson class records the paths or unit kind it applies to, filled from the Affects of the units it hit](../stories/US1400-each-active-build-lesson-class-records-the-paths.md)
-- [ ] [US1401: A repair answering a second REJECT routes one mapped tier up, stays on the session's model and says so when no higher tier is mapped, and `max_same_tier` is read or removed](../stories/US1401-a-repair-answering-a-second-reject-routes-one.md)
-- [ ] [US1402: A reviewer names its reproduction script in the verdict, the record keeps it, and the repair brief prints it fenced as data](../stories/US1402-a-reviewer-names-its-reproduction-script-in-the.md)
+- [x] [US1400: Each active build-lesson class records the paths or unit kind it applies to, filled from the Affects of the units it hit](../stories/US1400-each-active-build-lesson-class-records-the-paths.md)
+- [x] [US1401: A repair answering a second REJECT routes one mapped tier up, stays on the session's model and says so when no higher tier is mapped, and `max_same_tier` is read or removed](../stories/US1401-a-repair-answering-a-second-reject-routes-one.md)
+- [x] [US1402: A reviewer names its reproduction script in the verdict, the record keeps it, and the repair brief prints it fenced as data](../stories/US1402-a-reviewer-names-its-reproduction-script-in-the.md)
 
 ## Acceptance Criteria (Epic Level)
 

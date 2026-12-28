@@ -1,20 +1,20 @@
 # Change Request Index
 
-**Last Updated:** 2026-12-27
+**Last Updated:** 2026-12-28
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Proposed | 6 |
+| Proposed | 7 |
 | Approved | 0 |
-| In Progress | 40 |
-| Complete | 605 |
+| In Progress | 39 |
+| Complete | 606 |
 | Rejected | 58 |
 | Deferred | 4 |
 | Superseded | 88 |
 | Blocked | 0 |
-| **Total** | **801** |
+| **Total** | **802** |
 
 ## All Changes
 
@@ -102,7 +102,7 @@
 | [CR-0764](CR0764-the-change-evidence-pack-carries-an-ai-use.md) | The change evidence pack carries an AI-use register: the model tier that built and reviewed each unit and every point a human decided, mapped to the EU AI Act, ISO/IEC 42001 and the NIST AI RMF | In Progress | Medium | Feature | 2026-12-03 | EP0397 |
 | [CR-0765](CR0765-a-project-freezes-its-delivery-baseline-before-its.md) | A project freezes its delivery baseline before its first sprint, and the sprint report and the enterprise page show later runs against it | In Progress | Medium | Feature | 2026-12-03 | EP0399 |
 | [CR-0766](CR0766-the-gate-runs-a-project-s-own-security.md) | The gate runs a project's own security scanner as a lane, so code an agent wrote meets the same SAST and secret checks at commit and at push | In Progress | Medium | Feature | 2026-12-03 | EP0398 |
-| [CR-0767](CR0767-a-lane-brief-carries-only-the-lessons-that.md) | A lane brief carries only the lessons that apply to its unit, a repair that keeps failing review moves up a model tier, and a repair brief carries the reviewer's reproduction | In Progress | Medium | Improvement | 2026-12-04 | EP0395 |
+| [CR-0767](CR0767-a-lane-brief-carries-only-the-lessons-that.md) | A lane brief carries only the lessons that apply to its unit, a repair that keeps failing review moves up a model tier, and a repair brief carries the reviewer's reproduction | Complete | Medium | Improvement | 2026-12-04 | EP0395 |
 | [CR-0768](CR0768-dollars-from-the-price-table-lead-every-cost.md) | Dollars from the price table lead every cost figure, and the fixed-weight token figure is kept only as a labelled comparison unit | Complete | Medium | Improvement | 2026-12-04 | EP0394 |
 | [CR-0769](CR0769-drive-checks-the-machine-s-load-and-other.md) | Drive checks the machine's load and other projects' test runs before it starts a builder or reviewer, and a verifier timeout under load says so | In Progress | Medium | Improvement | 2026-12-04 | EP0396 |
 | [CR-0770](CR0770-the-v6-6-0-tag-run-s-tooling.md) | The v6.6.0 tag run's tooling frictions: the review cap's carry path, the accept timeout, lane worktrees and self-referential criteria | Superseded | Low | Improvement | 2026-12-05 | - (its epic moved to CR0762) |
@@ -137,6 +137,7 @@
 | [CR-0799](CR0799-prevent-or-retire-lesson-lc-068-pin-the.md) | Prevent or retire lesson LC-068 (pin the sentence an upgrade note exists to say) | Superseded | Medium | Improvement | 2026-12-23 | -- |
 | [CR-0800](CR0800-print-everything-an-agent-reads-through-one-function.md) | Print everything an agent reads through one function, so command output marks a stranger's words as a brief does | Proposed | Medium | Improvement | 2026-12-24 | -- |
 | [CR-0801](CR0801-seven-lesson-classes-that-recurred-after-they-were.md) | Seven lesson classes that recurred after they were recorded, kept as one request | Proposed | Low | Improvement | 2026-12-27 | EP0353 |
+| [CR-0802](CR0802-the-slow-steps-of-a-run-review-briefs.md) | The slow steps of a run: review briefs, the plan and the paperwork close | Proposed | Low | Improvement | 2026-12-28 | -- |
 
 ## Archived Releases
 

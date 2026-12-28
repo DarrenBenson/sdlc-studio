@@ -688,6 +688,7 @@
  "test_verify_restamp_on_changed_expression": 0,
  "test_verify_timeout_reaps": 0,
  "test_version_check": 0,
+ "test_verify_shared_run_exit": 0,
  "test_verify_vitest_named_line": 0,
  "test_waiver_remedy_runs": 0,
  "test_wave_boundary_docs": 0,

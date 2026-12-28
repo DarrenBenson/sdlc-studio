@@ -1,0 +1,61 @@
+{
+  "unit": "US1382",
+  "digest": "308f2e1253a818a9 at 9c8349decdf7",
+  "report": "sdlc-studio/.local/lane/US1382-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "bugs left out",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "(?:bugs|stories|change-requests|rfcs)/",
+      "new": "(?:stories|change-requests|rfcs)/",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::ArtefactScanTests::test_a_filed_artefact_selects_the_scan_that_reads_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "rfcs left out",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "(?:bugs|stories|change-requests|rfcs)/",
+      "new": "(?:bugs|stories|change-requests)/",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::ArtefactScanTests::test_a_filed_artefact_selects_the_scan_that_reads_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "CRs left out",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "(?:bugs|stories|change-requests|rfcs)/",
+      "new": "(?:bugs|stories|rfcs)/",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::ArtefactScanTests::test_a_filed_artefact_selects_the_scan_that_reads_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stories left out",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "(?:bugs|stories|change-requests|rfcs)/",
+      "new": "(?:bugs|change-requests|rfcs)/",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::ArtefactScanTests::test_a_filed_artefact_selects_the_scan_that_reads_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every artefact selects it",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "(?:bugs|stories|change-requests|rfcs)/",
+      "new": "(?:bugs|stories|change-requests|rfcs|epics)/",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::ArtefactScanTests::test_a_filed_artefact_selects_the_scan_that_reads_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every file selects it",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "r\"^sdlc-studio/(?:bugs|stories|change-requests|rfcs)/[^/]+\\.md$\"",
+      "new": "r\"^\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::ArtefactScanTests::test_a_filed_artefact_selects_the_scan_that_reads_it",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

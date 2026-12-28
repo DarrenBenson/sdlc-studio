@@ -452,7 +452,17 @@ class NestedRunFieldTests(unittest.TestCase):
                      {"tokens_per_point": 5}, "plan_snapshot.rates.tokens_per_point"),
                     (past, carried, "APPROVE", "plan_snapshot", "rates",
                      {"tokens_per_point": {"value": "x"}},
-                     "plan_snapshot.rates.tokens_per_point.value")):
+                     "plan_snapshot.rates.tokens_per_point.value"),
+                    *((past, carried, "APPROVE", "plan_snapshot", "rates",
+                       {"tokens_per_point": {"value": rate}},
+                       "plan_snapshot.rates.tokens_per_point.value")
+                      for rate in (float("inf"), float("-inf"), float("nan"))),
+                    # a unit the run holds, dropped and added again, is rounded by this entry
+                    (one, held, "REJECT", "review_base_out_of_batch", UNIT, "x",
+                     f"review_base_out_of_batch.{UNIT}"),
+                    # and a unit it does not hold by this one
+                    (one, {**held, "batch": []}, "REJECT", "review_base", UNIT, "x",
+                     f"review_base.{UNIT}")):
                 with self.subTest(named=named, odd=odd):
                     _put_back(root, stage)
                     state.write_text(json.dumps(

@@ -1,6 +1,6 @@
 # US1400: Each active build-lesson class records the paths or unit kind it applies to, filled from the Affects of the units it hit
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0767
 > **Created:** 2026-12-06
@@ -25,6 +25,7 @@
 - **When** the hit is recorded
 - **Then** the class's `files` gains the source files of that unit's Affects, tests and changelog fragments left out, each once. A class hit by a unit with no Affects, or by none, keeps what it had
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_class_add.py::HitFilesTests::test_a_hit_adds_the_units_files_to_the_class
+- **Verified:** yes (2026-12-28)
 
 ### AC2: The classes already in the store are filled once
 
@@ -32,6 +33,7 @@
 - **When** `lessons.py class-files --fill` is run twice
 - **Then** each class gains the files of the units its hits name, a class whose hits name none is listed as general, and the second run changes nothing
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_class_add.py::HitFilesTests::test_the_store_is_filled_once_from_its_hits
+- **Verified:** yes (2026-12-28)
 
 ## Revision History
 

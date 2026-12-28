@@ -1,6 +1,6 @@
 # US1383: Drive's paperwork commit carries the derived close of the story's epic and request, and reconcile settle settles a request-derivable close
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0762
 > **Created:** 2026-12-06
@@ -25,6 +25,7 @@
 - **When** drive's paperwork commit is made, and `reconcile.py settle` is run over the same staged story
 - **Then** both close the epic and the request through `transition.py` and commit or stage their files and indexes, and `reconcile.py detect` finds no drift after either. A request with a child still open stays open, and a close its gates refuse is named and left. Fails on: a second commit needed, or a request closed early
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_drive_paperwork_light_rereview.py::DerivedCloseTests::test_the_epic_and_the_request_close_in_the_same_commit
+- **Verified:** yes (2026-12-28)
 
 ## Revision History
 

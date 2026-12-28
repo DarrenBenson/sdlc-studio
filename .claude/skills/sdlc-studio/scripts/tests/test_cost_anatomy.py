@@ -920,6 +920,34 @@ class ReconciledRunTests(sessions._Store):
     def rows(self, got: dict) -> dict:
         return {r["role"]: r["components"] for r in got["roles"] if any(r["components"].values())}
 
+    def test_a_session_whose_main_transcript_is_skipped_keeps_its_subagents(self) -> None:
+        """A's main transcript holds nothing between the run's start and its last reading, its
+        subagent's file does: the subagent stays A's, and its spend is in one row. MUTANT: the
+        session set after a transcript with no records is passed over, so the subagent is booked
+        to the session before it and carried forward again."""
+        first, second = sessions.SESSION_A, sessions.SESSION_B
+        self.says(first, "msg_before", sessions.BEFORE, self.earlier())
+        self.running(first)
+        self.open()
+        self.says(first, "msg_first", sessions.FIRST)
+        meter._Transcripts._append(
+            self.own / first / "subagents" / "agent-s1.jsonl", meter._Transcripts._records(
+                "msg_agent", sessions.STRANGER,
+                datetime.now(timezone.utc) - timedelta(milliseconds=2), "/elsewhere"))
+        self.stamp()
+        time.sleep(0.02)
+        self.running(second)
+        self.says(second, "msg_second", sessions.SECOND)
+        self.stamp()
+        whole = self.agree()
+        (self.own / f"{first}.jsonl").write_text("", encoding="utf-8")
+        self.says(first, "msg_tail", sessions.THIRD)     # after A's last reading
+        self.stamp()
+        got = self.agree()
+        self.assertNotIn("difference", self.rows(got))
+        self.assertEqual(meter._parts(sessions.FIRST), self.rows(got)["carried forward"])
+        self.assertEqual(whole["model_total"], got["model_total"], "priced once, in dollars too")
+
     def shortened(self, session: str, keep: str) -> None:
         path = self.own / f"{session}.jsonl"
         kept = [ln for ln in path.read_text(encoding="utf-8").splitlines() if f'"{keep}"' in ln]

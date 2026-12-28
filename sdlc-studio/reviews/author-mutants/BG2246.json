@@ -1,239 +1,293 @@
 {
   "unit": "BG2246",
-  "digest": "c7fcb4f9741a5b21 at 3807c6a8c6a6",
+  "digest": "66e6951b761133c3 at 9c8349decdf7",
   "report": "sdlc-studio/.local/lane/BG2246-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "an unreadable shell part is skipped",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "        if not found:\n            return None\n        at, kind",
-      "new": "        if not found:\n            at += 1\n            continue\n        at, kind",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectLineTests::test_a_line_no_rule_reads_still_runs_its_story",
+      "mutant": "no --bail=0",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "\"run\", \"--bail=0\", ",
+      "new": "\"run\", ",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_the_shared_runs_answer_both_forms_as_a_run_alone_does",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a redirect needs no space before it",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "(?P<away>(?<=\\s)",
-      "new": "(?P<away>",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectLineTests::test_a_line_no_rule_reads_still_runs_its_story",
+      "mutant": "special names taken",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": " or _JS_REGEX_SPECIAL.search(name)",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_which_names_the_shared_run_takes",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "any grep flag is simple",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "if not re.fullmatch(r\"-[acEFGHhiLlnoPqsvwx]+\", word):",
+      "mutant": "newline name taken",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": " or \"\\n\" in name or \"\\r\" in name",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_which_names_the_shared_run_takes",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "one name-only line gets a shared run",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "if len(names) > 1 else []",
+      "new": "if names else []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_which_names_the_shared_run_takes",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "names never split",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "if chunks[-1] and size + cost > _SHARED_PATTERN_BYTES:",
       "new": "if False:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectLineTests::test_a_line_no_rule_reads_still_runs_its_story",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_names_past_a_safe_size_are_split_and_a_dead_run_answers_nothing",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a missing read file is allowed",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "if named not in self.files or real not in self.files:",
-      "new": "if False:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectLineTests::test_a_line_no_rule_reads_still_runs_its_story",
+      "mutant": "names not grouped",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "\"|\".join(f\"({n})\" for n in chunk)",
+      "new": "\"|\".join(chunk)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_the_shared_runs_answer_both_forms_as_a_run_alone_does",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a read file never hits",
+      "mutant": "joining difference ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "if any((name in r[\"name\"]) != (name in r.get(\"path\", r[\"name\"])) for r in rows):\n                continue",
+      "new": "if False:\n                continue",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_the_shared_runs_answer_both_forms_as_a_run_alone_does",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "shared red read as alone",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "                answers[name] = False\n",
+      "new": "                pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_the_shared_runs_answer_both_forms_as_a_run_alone_does",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "shared green ignores clean",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "elif (rows.clean and not rows.broken",
+      "new": "elif (not rows.broken",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_each_half_of_clean_holds_on_its_own",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "clean ignores banner",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "\"Unhandled Errors\" not in f\"{done.stdout}\\n{done.stderr}\"",
+      "new": "True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_each_half_of_clean_holds_on_its_own",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "clean ignores exit",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "(done.returncode == 0 or failed))",
+      "new": "True)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_each_half_of_clean_holds_on_its_own",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "shared green ignores broken",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "elif (rows.clean and not rows.broken",
+      "new": "elif (rows.clean",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_a_file_that_did_not_load_leaves_no_green_to_the_shared_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "broken ignores message",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "result.get(\"message\") or not any",
+      "new": "not any",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_a_file_that_did_not_load_leaves_no_green_to_the_shared_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "green from a failed file",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "and not any(rows.files.get(r[\"rel\"]) == \"failed\" for r in hits)):",
+      "new": "):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_a_file_that_did_not_load_leaves_no_green_to_the_shared_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "last project wins",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "if rows.files.get(rel) != \"failed\":      # one",
+      "new": "if True:      # one",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_a_file_that_failed_in_one_project_stays_failed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "red name-only retried as jest",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "and vitest_name(verifier) is None and not",
+      "new": "and not",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_a_red_line_from_either_shared_run_is_retried_as_its_own_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "red whole file retried alone by status",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "and not story_reach.whole_file(verifier) else",
+      "new": "else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_a_red_line_from_either_shared_run_is_retried_as_its_own_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "whole == rel",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "if whole.lower() in rel.lower()]",
+      "new": "if whole.lower() == rel.lower()]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_the_shared_runs_answer_both_forms_as_a_run_alone_does",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "real dropped",
       "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "if reads & self.changed or any(",
-      "new": "if any(",
+      "old": "reads |= {named, real}",
+      "new": "reads |= {named}",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectLineTests::test_whole_file_and_joined_lines_are_scoped_by_the_files_they_name",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "story asks line_files only",
+      "mutant": "projects allowed",
       "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "found, plain, problem = self.line_reach(line)",
-      "new": "found, problem = self.line_files(line); plain = set()",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectLineTests::test_whole_file_and_joined_lines_are_scoped_by_the_files_they_name",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "the in-tree vitest path is not read",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "[\"node_modules/.bin/vitest\", \"run\"], [\"./node_modules/.bin/vitest\", \"run\"]):",
-      "new": "[\"./node_modules/.bin/vitest\", \"run\"]):",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectLineTests::test_whole_file_and_joined_lines_are_scoped_by_the_files_they_name",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "two holders take the first",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "if len(holds) != 1 or could",
-      "new": "if not holds or could",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_a_name_only_line_runs_the_one_file_that_writes_its_title",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "computed titles never block",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "            could = could or name in text or any(",
-      "new": "            could = could or False and any(",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_a_name_only_line_runs_the_one_file_that_writes_its_title",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "fixed words never fit",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "    return 3 * covered >= len(name)",
-      "new": "    return False",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_a_name_only_line_runs_the_one_file_that_writes_its_title",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "playwright files are read",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "if not re.search(r\"['\\\"]@playwright/test['\\\"]\", text):",
-      "new": "if True:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_a_name_only_line_runs_the_one_file_that_writes_its_title",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "run alone keeps the name only",
-      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
-      "old": "        expr = story_reach.named_line(expr, cwd or \".\")",
-      "new": "        pass",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_a_name_only_line_runs_the_one_file_that_writes_its_title",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a whole file is not batched",
-      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
-      "old": "                targets.append((file, \"\"))",
-      "new": "                pass",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_the_batch_answers_both_forms_as_a_run_alone_does",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a failed file is not red",
-      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
-      "old": "        red = any(statuses[rel] == \"failed\" for rel in ran) or",
-      "new": "        red = False or",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_the_batch_answers_both_forms_as_a_run_alone_does",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a file that failed with no failed test is trusted",
-      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
-      "old": "        unsure = any(status == \"failed\" and any(",
-      "new": "        unsure = False and any(status == \"failed\" and any(",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_the_batch_answers_both_forms_as_a_run_alone_does",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "the batch ignores the joining",
-      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
-      "old": "            return None\n        red = any(r[\"status\"] == \"failed\" for r in hits)",
-      "new": "            pass\n        red = any(r[\"status\"] == \"failed\" for r in hits)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_the_batch_answers_both_forms_as_a_run_alone_does",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "unhandled errors are clean",
-      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
-      "old": "rows.clean = (\"Unhandled Errors\" not in f\"{done.stdout}\\n{done.stderr}\"\n                  and (done.returncode == 0 or failed))",
-      "new": "rows.clean = True",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_an_error_no_test_owns_leaves_no_green_to_the_batch",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a copy of the batch drops the file statuses",
-      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
-      "old": "            self.files, self.clean = rows.files, rows.clean",
-      "new": "            pass",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_the_batch_answers_both_forms_as_a_run_alone_does",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "resolve is never the working folder",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "    if found := _JS_CWD.search(text):",
-      "new": "    return \"\"\n    if found := _JS_CWD.search(text):",
+      "old": "projects|workspace|root",
+      "new": "workspace|root",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectModuleTests::test_ordinary_code_leaves_a_module_known",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "x.resolve in a path importer is known",
+      "mutant": "spread allowed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
+      "old": "|\\.\\.\\.|vite\\.config",
+      "new": "|vite\\.config",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectModuleTests::test_ordinary_code_leaves_a_module_known",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "another vite.config named",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
+      "old": "|\\.\\.\\.|vite\\.config",
+      "new": "|\\.\\.\\.",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectModuleTests::test_ordinary_code_leaves_a_module_known",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "mergeConfig allowed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
+      "old": "extends|mergeConfig)",
+      "new": "extends)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectModuleTests::test_ordinary_code_leaves_a_module_known",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "extends allowed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
+      "old": "root|extends|",
+      "new": "root|",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectModuleTests::test_ordinary_code_leaves_a_module_known",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "root allowed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
+      "old": "workspace|root|",
+      "new": "workspace|",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectModuleTests::test_ordinary_code_leaves_a_module_known",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "built require allowed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
+      "old": "r\"\"\"|\\b(?:require|import)\\s*\\(\\s*(?!\\s|['\"])\"\"\", text)",
+      "new": "r\"\"\"\"\"\", text)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectModuleTests::test_ordinary_code_leaves_a_module_known",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "relative import allowed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
+      "old": "startswith((\".\", \"/\", \"#\", \"~\", \"@/\")) for m",
+      "new": "startswith((\"/\", \"#\", \"~\", \"@/\")) for m",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectModuleTests::test_ordinary_code_leaves_a_module_known",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "function config allowed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
+      "old": "defineConfig\\s*\\(\\s*)?\\{\",",
+      "new": "defineConfig\\s*\\(\\s*)?\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectModuleTests::test_ordinary_code_leaves_a_module_known",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "postcss working folder dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
+      "old": " or _working_folder(self.text(path) or \"\"):",
+      "new": ":",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectModuleTests::test_a_resolve_reached_by_any_name_reads_the_working_folder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "resolve on any object dropped",
       "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
       "old": "if found.group(1) != \"Promise\":",
-      "new": "if False:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectModuleTests::test_ordinary_code_leaves_a_module_known",
+      "new": "if found.group(1) == \"path\":",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectModuleTests::test_a_resolve_reached_by_any_name_reads_the_working_folder",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a taken bare resolve is known",
+      "mutant": "renamed resolve dropped",
       "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "return bare.group(0) if bare and _JS_TAKEN_RESOLVE.search(text) else \"\"",
-      "new": "return \"\"",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectModuleTests::test_ordinary_code_leaves_a_module_known",
+      "old": "            return found.group(0)\n    bare = re",
+      "new": "            pass\n    bare = re",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectModuleTests::test_a_resolve_reached_by_any_name_reads_the_working_folder",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "lastIndexOf counts as a dot folder",
+      "mutant": "promise destructure flagged",
       "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "(?<!IndexOf)",
+      "old": "(?!\\s*(?:await\\s+)?Promise\\b)",
       "new": "",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectModuleTests::test_ordinary_code_leaves_a_module_known",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "comments in a config are read",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "                text = scanned[3]\n        for found",
-      "new": "                pass\n        for found",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectModuleTests::test_ordinary_code_leaves_a_module_known",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "every nested vite config is read",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "        return nested\n\n    @functools.cached_property\n    def style_loads",
-      "new": "        return set()\n\n    @functools.cached_property\n    def style_loads",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectModuleTests::test_ordinary_code_leaves_a_module_known",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "an imported nested config is dropped",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/story_reach.py",
-      "old": "                    nested -= self._candidates(",
-      "new": "                    nested | self._candidates(",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectModuleTests::test_ordinary_code_leaves_a_module_known",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "the pages drop the no-Verify sentence",
-      "file": ".claude/skills/sdlc-studio/reference-config.md",
-      "old": "keeps the full verify red, so no green base is recorded",
-      "new": "is reported",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectLineTests::test_the_pages_state_the_forms_that_are_scoped",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectModuleTests::test_a_resolve_reached_by_any_name_reads_the_working_folder",
       "result": "killed",
       "answer": ""
     }

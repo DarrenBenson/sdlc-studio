@@ -957,7 +957,11 @@ class ManualCriteriaTests(AcceptFixture, unittest.TestCase):
         path, said = self._cut()
         rc, out, err = self._accept(GREEN, said, at=path)
         self.assertEqual(0, rc, out + err)
+        self.assertNotIn("cannot be told", out)
         self.assertIn("manual, on the APPROVE", "".join(self._marks(story)))
+        # accepted again over its own `Verified:` stamps, still the criteria briefed
+        rc, out, err = self._accept(GREEN, said, at=path)
+        self.assertNotIn("have changed since", out + err)
 
     def test_a_brief_that_noted_no_digest_marks_nothing_and_says_why(self) -> None:
         story = self._criteria("manual read it")
@@ -969,6 +973,49 @@ class ManualCriteriaTests(AcceptFixture, unittest.TestCase):
         rc, out, err = self._accept(GREEN, APPROVE)
         self.assertIn("no digest of its Affects was noted", out, err)
         self.assertEqual([], self._marks(story))
+
+    def test_a_criterion_changed_after_the_brief_marks_nothing(self) -> None:
+        """Reworded, or added: the APPROVE answers a brief that did not carry it."""
+        edits = {"reworded": lambda t: t.replace("manual read it", "manual read the other one"),
+                 "added": lambda t: t + "\n### AC2: c2\n- **Verify:** manual and this\n"}
+        for name, edit in edits.items():
+            with self.subTest(name):
+                self.tearDown()
+                self.setUp()
+                story = self._criteria("manual read it")
+                path, said = self._cut()
+                story.write_text(edit(story.read_text(encoding="utf-8")), encoding="utf-8")
+                rc, out, err = self._accept(GREEN, said, at=path)
+                self.assertIn("its criteria have changed since that brief was cut", out, err)
+                self.assertEqual([], self._marks(story))
+                # again: the recorded APPROVE is not gone on from, so the file asks a fresh brief
+                rc, out, err = self._accept(GREEN, said, at=path)
+                self.assertNotEqual(0, rc, out + err)
+                self.assertIn("brief the unit again", err)
+                self.assertEqual([], self._marks(story))
+                self.assertNotEqual("Done", _status(self.root, GREEN))
+
+    def test_a_ticked_box_is_no_change_of_criteria(self) -> None:
+        story = self._criteria("manual read it")
+        boxed = story.read_text(encoding="utf-8") + "\n- [ ] **AC2** seen\n"
+        story.write_text(boxed, encoding="utf-8")
+        import critic  # noqa: PLC0415 - sibling under test
+        before = critic.judged_criteria(self.root, GREEN)
+        story.write_text(boxed.replace("- [ ]", "- [x]"), encoding="utf-8")
+        self.assertEqual(before, critic.judged_criteria(self.root, GREEN))
+
+    def test_a_brief_that_noted_no_criteria_still_marks_and_says_it_cannot_tell(self) -> None:
+        story = self._criteria("manual read it")
+        path, said = self._cut()
+        notes = self.root / "sdlc-studio/.local/briefs.jsonl"
+        notes.write_text("".join(json.dumps({k: v for k, v in json.loads(ln).items()
+                                             if k != "judged"}) + "\n"
+                                 for ln in notes.read_text(encoding="utf-8").splitlines()),
+                         encoding="utf-8")
+        rc, out, err = self._accept(GREEN, said, at=path)
+        self.assertEqual(0, rc, out + err)
+        self.assertIn("whether its criteria are those briefed cannot be told", out, err)
+        self.assertIn("manual, on the APPROVE", "".join(self._marks(story)))
 
     def test_a_recorded_verdict_on_a_manual_criterion_is_left_as_written(self) -> None:
         story = self._criteria("manual read it")

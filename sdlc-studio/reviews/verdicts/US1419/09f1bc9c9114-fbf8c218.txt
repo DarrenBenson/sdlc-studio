@@ -1,0 +1,5 @@
+UNIT: US1419
+BRIEF: 09f1bc9c9114-fbf8c218
+VERDICT: REJECT
+ISSUES: [new] AC1 is not met where a page carries emphasis or code marks inside the sentence: `claim_pages` (critic.py:5819) compares the raw markdown, so with `Corrects-claim: Lessons are summarised at the end of every sprint and read at the start of the next.` both briefs list help/lessons.md:104 and leave out reference-agentic-lessons.md:424, which states the same sentence in bold, and say nothing of the miss\; five sentences on this repository's own pages are stated on two or more pages with different marks; [new] a claim written in quotation marks or a code span matches no unquoted page, and the brief then says `no tracked page states it`, which is false (critic.py:5823); [gap] a claim also matches inside a longer word, `each commit` in `each committee` (critic.py:5840)
+BLOCKING: [new] AC1 is not met where a page carries emphasis or code marks inside the sentence; [new] a claim written in quotation marks or a code span matches no unquoted page

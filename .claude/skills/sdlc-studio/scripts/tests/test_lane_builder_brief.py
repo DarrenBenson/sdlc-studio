@@ -772,5 +772,34 @@ class CorrectedClaimTests(unittest.TestCase):
                 self.assertIn("no tracked page states it", brief)
 
 
+    def test_marks_links_quotes_and_wrapping_do_not_hide_the_claim(self) -> None:
+        claim = "Lessons are summarised at the end of each sprint and it's read."
+        pages = {
+            "a.md": "Lessons are summarised at the end of **each sprint** and it's read.\n",
+            "b.md": "Lessons are _summarised_ at the `end` of each sprint and it\u2019s read.\n",
+            "c.md": "Lessons are [summarised at\nthe end](x.md#y) of each sprint and it's read.\n",
+            "d.md": '"Lessons are summarised at the end of each sprint and it\'s read."\n',
+            "e.md": "> *Lessons are summarised at the end of each\n> sprint* and it's "
+                    "[read][r].\n",
+            "longer.md": "Lessons are summarised at the end of each sprint and it's readable.\n",
+            "other.md": "Lessons are summarised at the end of each sprint.\n",
+        }
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            for name, body in pages.items():
+                (root / name).write_text(body, encoding="utf-8")
+            (root / "f.md").write_text("Run `known_issues.py` on each commit, not each "
+                                       "committee.\n", encoding="utf-8")
+            (root / "g.md").write_text("on each committee\n", encoding="utf-8")
+            for args in (["init", "-q"], ["add", "-A"]):
+                gitutil.git(args, root)
+            for quoted in (claim, f'"{claim}"', f"`{claim}`", claim.replace("each", "**each**")):
+                self.assertEqual(sorted({p for p, _ in critic.claim_pages(root, quoted)}),
+                                 ["a.md", "b.md", "c.md", "d.md", "e.md"], quoted)
+            self.assertEqual(critic.claim_pages(root, "on each commit"), [("f.md", 1)],
+                             "whole words only")
+            self.assertEqual(critic.claim_pages(root, "known_issues.py on each commit"),
+                             [("f.md", 1)], "an underscore inside a word is a letter of it")
+
 if __name__ == "__main__":
     unittest.main()

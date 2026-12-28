@@ -1,6 +1,6 @@
 # US1417: Every reviewer brief names a private scratch directory, and lane brief --repair creates no worktree for a fresh start
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0762
 > **Created:** 2026-12-06
@@ -25,6 +25,7 @@
 - **When** `critic.py brief` and `lane review` print them
 - **Then** each names a different folder for that unit and seat, and the practices tell the reviewer to write nowhere else
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic.py::PrivateScratchTests::test_each_unit_and_seat_is_given_its_own_scratch_folder
+- **Verified:** yes (2026-12-28)
 
 ### AC2: A fresh repair gets no old worktree
 
@@ -32,6 +33,7 @@
 - **When** `lane brief --repair` and `lane run --repair` are run
 - **Then** the first makes no worktree and the second makes it again as today
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lean_lane_brief_repair_scope.py::FreshStartTests::test_a_fresh_repair_makes_no_worktree
+- **Verified:** yes (2026-12-28)
 
 ## Revision History
 

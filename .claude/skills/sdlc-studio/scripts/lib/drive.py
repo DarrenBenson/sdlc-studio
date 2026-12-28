@@ -225,10 +225,23 @@ def warnings(text: str, own=frozenset()) -> list[str]:
     return out
 
 
+#: How often a unit's artefact is looked for before it is taken to be missing.
+_LOOKS = 3
+
+
+def _artefact(root: Path, unit: str) -> tuple[Path, str] | None:
+    """`(path, type)` of `unit`'s artefact, looked for again when it is not found: a directory
+    listed while another process renames a file into it can leave out a file that is there."""
+    for _ in range(_LOOKS):
+        if hit := sdlc_md.find_by_id(Path(root), unit):
+            return hit
+    return None
+
+
 def _status(root: Path, unit: str, text: str | None = None) -> tuple[str, bool]:
     """`unit`'s status and whether it is terminal for its type, read from the working tree or,
     given, from `text`, another version of its artefact."""
-    hit = sdlc_md.find_by_id(root, unit)
+    hit = _artefact(root, unit)
     if hit is None:
         return "not found", False
     raw = sdlc_md.extract_field(sdlc_md.read_text_safe(hit[0]) if text is None else text,
@@ -242,7 +255,7 @@ def _finished(root: Path, unit: str) -> bool:
     with its paperwork uncommitted is a stop not yet answered, so not finished."""
     if not _status(root, unit)[1]:
         return False
-    hit = sdlc_md.find_by_id(root, unit)
+    hit = _artefact(root, unit)
     rel = Path(hit[0]).resolve().relative_to(root).as_posix()
     shown = lanes._git(root, "show", f"HEAD:{rel}")  # noqa: SLF001
     return shown.returncode == 0 and _status(root, unit, shown.stdout)[1]
@@ -259,7 +272,7 @@ def _stopped_landing(root: Path, name: str) -> dict | None:
 
 
 def _affects(root: Path, unit: str) -> set[str]:
-    hit = sdlc_md.find_by_id(root, unit)
+    hit = _artefact(root, unit)
     return set(sdlc_md.affects_files(sdlc_md.read_text_safe(hit[0]))) if hit else set()
 
 
@@ -284,11 +297,14 @@ def held_units(state: dict) -> set[str]:
     return {sdlc_md.norm_id(str(u)) for u in state.get("blocked_units") or []}
 
 
-def _depends(root: Path, unit: str) -> list[str]:
-    """The ids `unit`'s `Depends on` names, read by the planner's reader."""
+def _depends(root: Path, unit: str) -> list[str] | None:
+    """The ids `unit`'s `Depends on` names, read by the planner's reader; None where no artefact
+    has `unit`'s id, so what it names is not known."""
     import sprint  # noqa: PLC0415 - sibling; it owns the `Depends on` reader
-    hit = sdlc_md.find_by_id(Path(root), unit)
-    text = sdlc_md.read_text_safe(hit[0]) if hit else ""
+    hit = _artefact(root, unit)
+    if hit is None:
+        return None
+    text = sdlc_md.read_text_safe(hit[0])
     raw = (sdlc_md.extract_field(text, "Depends on")
            or sdlc_md.extract_field(text, "Depends On") or "")
     return sorted(sprint._dep_ids(raw))  # noqa: SLF001
@@ -296,12 +312,16 @@ def _depends(root: Path, unit: str) -> list[str]:
 
 def open_dependencies(root: Path, unit: str) -> str:
     """What `unit` waits on: each id its `Depends on` names, read by the planner's reader, that
-    is not delivered (Done, Fixed or its type's like) or that no artefact has; "" when none.
+    is not delivered (Done, Fixed or its type's like) or that no artefact has; "" when none. A
+    unit whose own artefact is not found waits too, since what it depends on is not known.
     The one answer `drive step`, the `drive` walk, `lane brief` and `lane run` read before a
     build is started."""
+    named = _depends(root, unit)
+    if named is None:
+        return f"{unit} (no artefact has that id)"
     waiting = []
-    for dep in _depends(root, unit):
-        found = sdlc_md.find_by_id(Path(root), dep)
+    for dep in named:
+        found = _artefact(root, dep)
         if found is None:
             waiting.append(f"{dep} (no artefact has that id)")
             continue
@@ -321,7 +341,7 @@ def _needed(root: Path, state: dict, units: list[str]) -> list[str]:
     have = {sdlc_md.norm_id(u) for u in units}
     out, queue = [], list(units)
     while queue:
-        for key in _depends(root, queue.pop(0)):
+        for key in _depends(root, queue.pop(0)) or []:
             if (key in batch and key not in have and key not in held_units(state)
                     and not _status(root, batch[key])[1]):
                 have.add(key)
@@ -785,7 +805,8 @@ def _walk(w: _Wave, unit: str) -> None:
 
 def _run_wave(w: _Wave) -> list[str]:
     """Walk each unit of the wave, starting a unit once every earlier unit sharing a file with it
-    has landed; the units never started."""
+    has landed; the units never started. An earlier unit still waiting on a dependency holds its
+    place while anything runs that may deliver it, and is passed over once nothing does."""
     files = {u: _affects(w.root, u) for u in w.order}
     pending, threads = list(w.order), []
     # asked only of a unit still to build: one already built resumes whatever its dependencies say
@@ -795,18 +816,27 @@ def _run_wave(w: _Wave) -> list[str]:
 
     with w.cond:
         while True:
+            # read before the dependencies: a unit finishing in between is then still waited for
+            running = any(t.is_alive() for t in threads)
             if not w.halt.is_set():
                 waiting = {u for u in pending if waits(u)}
-                for unit in list(pending):
-                    ahead = w.order[:w.order.index(unit)]
-                    if unit in waiting or any(files[p] & files[unit] and p not in w.landed
-                                              and p not in waiting for p in ahead):
-                        continue
-                    pending.remove(unit)
-                    thread = threading.Thread(target=_walk, args=(w, unit), daemon=True,
-                                              name=f"drive-{unit}")
-                    threads.append(thread)
-                    thread.start()
+                # with a unit running, a waiting one holds its place; with none, it does not,
+                # unless some other unit can start all the same
+                for passed in (set(), set() if running else waiting):
+                    started = False
+                    for unit in list(pending):
+                        ahead = w.order[:w.order.index(unit)]
+                        if unit in waiting or any(files[p] & files[unit] and p not in w.landed
+                                                  and p not in passed for p in ahead):
+                            continue
+                        pending.remove(unit)
+                        thread = threading.Thread(target=_walk, args=(w, unit), daemon=True,
+                                                  name=f"drive-{unit}")
+                        threads.append(thread)
+                        thread.start()
+                        started = True
+                    if started:
+                        break
             if not any(t.is_alive() for t in threads):
                 break
             w.cond.wait(timeout=0.5)
@@ -1473,7 +1503,7 @@ def _next_prompt(root: Path, unit: str, state: dict, record: dict,
     blocked = held_units(state)
     # an earlier wave left open on this unit is taken up again: `batch add` put it in a later one
     k = next((n for n, wave in enumerate(every[:k])
-              if any(key in _depends(root, u) and not _status(root, u)[1] for u in wave)), k)
+              if any(key in (_depends(root, u) or []) and not _status(root, u)[1] for u in wave)), k)
     wave = every[k]
     left = [u for u in wave if not _status(root, u)[1] and sdlc_md.norm_id(u) not in blocked]
     if not left:

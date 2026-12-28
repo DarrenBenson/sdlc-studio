@@ -1,0 +1,34 @@
+{
+  "unit": "BG2248",
+  "digest": "13736d66265061cd at 9c8349decdf7",
+  "report": "sdlc-studio/.local/lane/BG2248-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "Grok Build left out",
+      "file": "install.sh",
+      "old": "GitHub Copilot, Grok Build, opencode).",
+      "new": "GitHub Copilot, opencode).",
+      "test": "tools/tests/test_harness_matrix_doc.py::InstallHeaderTests::test_the_header_names_every_harness_in_the_matrix",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a harness not in the matrix",
+      "file": "install.sh",
+      "old": "GitHub Copilot, Grok Build, opencode).",
+      "new": "GitHub Copilot, Grok Build, opencode, Cursor).",
+      "test": "tools/tests/test_harness_matrix_doc.py::InstallHeaderTests::test_the_header_names_every_harness_in_the_matrix",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the list removed",
+      "file": "install.sh",
+      "old": "# coding agents (Claude Code, Codex, Gemini CLI, GitHub Copilot, Grok Build, opencode).",
+      "new": "# coding agents.",
+      "test": "tools/tests/test_harness_matrix_doc.py::InstallHeaderTests::test_the_header_names_every_harness_in_the_matrix",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

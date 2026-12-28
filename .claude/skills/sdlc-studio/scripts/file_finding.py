@@ -19,6 +19,7 @@ import argparse
 import json
 import os
 import re
+import shlex
 import sys
 import tempfile
 from datetime import date
@@ -425,10 +426,62 @@ def affects_suggestions(repo_root: Path | str, unresolvable: list[str]) -> str:
 
 #: The severities the release bar counts open, as every bar since v6.5 does.
 _BAR_COUNTS = ("critical", "high", "medium")
-#: A verifier whose exit is the release bar's verdict on this tree: `--at` and `--root` judge
-#: another one, a `!` inverts it and a pipe hands the exit to the next command.
-_BAR_RUN = re.compile(r"(?<![!\w])known_issues\.py[\"']?[ \t]+bar\b"
-                      r"(?![^;&|\n]*(?:--at\b|--root\b|\|(?!\|)))")
+#: Programs that only read or print text, so words that name the bar are text to them.
+_TEXT_ONLY = frozenset("grep egrep fgrep rg ag ack git echo printf cat head tail sed awk".split())
+#: Shells whose quoted argument is a line of its own.
+_SHELLS = frozenset("sh bash dash zsh ksh eval".split())
+_SETTING = re.compile(r"[A-Za-z_]\w*=")
+
+#: Verify verbs that run something other than the line itself.
+_OTHER_VERBS = ("pytest", "jest", "vitest", "go", "file", "grep", "http", "manual", "manually")
+
+
+def _runs_the_bar(line: str) -> bool:
+    """Whether `line` cannot exit 0 while the release bar is red: after its last `;` it is
+    commands joined by `&&` alone, and one of them names `known_issues.py` and then `bar`. Its
+    program may be anything but one that only reads or prints text. A line with any other
+    operator, a `!`, or `--at` or `--root` (another tree) is let by, and so is one that cannot
+    be read: refusing a line that could pass is worse than missing one that cannot."""
+    lexer = shlex.shlex(line.replace("<skill>", "skill"), posix=True, punctuation_chars=True)
+    lexer.whitespace_split, lexer.commenters = True, ""
+    try:
+        tokens = list(lexer)
+    except ValueError:
+        return False
+    commands: list[list[str]] = [[]]
+    ended = commands
+    target = False
+    for token in tokens:
+        if token.startswith("#"):
+            break
+        if target:
+            target = False
+        elif set(token) <= set("<>&") and set(token) & set("<>"):
+            target = True
+        elif token == ";":
+            ended, commands = commands, [[]]
+        elif token == "&&":
+            commands.append([])
+        elif set(token) <= set("();<>|&") or token in ("!", "{", "}"):
+            return False
+        else:
+            commands[-1].append(token)
+    if commands == [[]]:                # the line ends with its `;`
+        commands = ended
+    return any(_names_the_bar(words) for words in commands)
+
+
+def _names_the_bar(words: list[str]) -> bool:
+    """Whether one command runs `known_issues.py bar` on this tree."""
+    while words and _SETTING.match(words[0]):
+        words = words[1:]
+    program = os.path.basename(words[0]) if words else ""
+    if program in _TEXT_ONLY or any(w.startswith(("--at", "--root")) for w in words):
+        return False
+    if program in _SHELLS and (nested := [w for w in words if " " in w]):
+        return _runs_the_bar(nested[0])
+    return any(os.path.basename(word) in ("known_issues.py", "known_issues")
+               and "bar" in words[at + 1:] for at, word in enumerate(words))
 
 
 def bar_self_reference(severity: str, verifiers: list[str]) -> str | None:
@@ -437,8 +490,11 @@ def bar_self_reference(severity: str, verifiers: list[str]) -> str | None:
     if str(severity or "").strip().lower() not in _BAR_COUNTS:
         return None
     for expr in verifiers:
-        judged = re.sub(r"\d?>&\d", "", str(expr))
-        if _BAR_RUN.search(judged) and not re.search(r"(?:^|\s)![ \t]", judged):
+        line = str(expr).strip().strip("`")
+        head, _, tail = line.partition(" ")
+        if head.lower() in _OTHER_VERBS:
+            continue
+        if _runs_the_bar(tail if head.lower() == "shell" else line):
             return (f"`Verify: {expr}` runs the release bar, which fails while a {severity} bug "
                     f"is open, this one included, so it can never pass: name a check of the fix "
                     f"itself")

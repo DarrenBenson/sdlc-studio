@@ -1,0 +1,6 @@
+UNIT: US1382
+BRIEF: e6771d12fa33-fb8c0f3c
+VERDICT: APPROVE
+ISSUES: [gap] the reworded vitest cost line is unpinned: putting "in one run" back leaves test_gate_vitest_batch.py and test_verify_vitest_named_line.py green, though the latter already drives a two-run batch and reads that line (gate.py:2115)
+BLOCKING: none
+RULINGS: Executed at 9c8349dec against the gate.py of f89b71028, over about 4,300 staged sets (single files from every folder, every script, 1,500 random mixes): no set lost a selector, and the only one ever added was test_shell_hazard_rate.py. With that module removed, all 3,302 sets compared gave an identical result. Through the CLI a staged bug adds the scan beside the eight selectors chosen before. A bug holding a shell-eaten sentence makes the scan fail, in under 2 seconds. Eight mutants of the entry and its module guard all went red. The new vitest wording is true: file-scoped and name-only lines take two runs, and the old "in one run" was false there. The scan also reads epics and other folders, which the criterion leaves out on purpose.

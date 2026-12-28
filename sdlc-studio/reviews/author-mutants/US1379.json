@@ -1,41 +1,77 @@
 {
   "unit": "US1379",
-  "digest": "feb6d9d7baf13383 at f89b71028ee4",
+  "digest": "6f13edd9e1e76341 at 9c8349decdf7",
   "report": "sdlc-studio/.local/lane/US1379-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "recorded REJECT not looked for",
+      "mutant": "a written verdict is not compared with the record",
       "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
-      "old": "    if (blocking := _recorded_reject(root, entry)) is not None:",
-      "new": "    if (blocking := None) is not None:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::RecordedRejectTests::test_a_reject_recorded_by_hand_leads_to_the_repair_prompt",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "unit with a recorded REJECT not ready without --unit",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
-      "old": "                      or _recorded_reject(root, e) is not None)]",
-      "new": "                      or False)]",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::RecordedRejectTests::test_the_one_unit_a_hand_recorded_reject_awaits_needs_no_unit_flag",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "verdict file's own verdict ignored",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
-      "old": "        if str(said or \"\").upper() != critic.REJECT:\n            return None",
-      "new": "        if False:\n            return None",
+      "old": "    if _written(verdict):\n        mine = lanes.recorded_verdict",
+      "new": "    if False:\n        mine = lanes.recorded_verdict",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::RecordedRejectTests::test_an_approve_in_the_file_is_still_put_to_the_record",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "carry bug not named at the cap",
+      "mutant": "with no verdict file, another seat's REJECT stands",
       "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
-      "old": "        bug = critic.carried_by(root, unit)",
-      "new": "        bug = None",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::RecordedRejectAtCapTests::test_at_the_cap_a_hand_recorded_reject_says_the_unit_is_carried",
+      "old": "    elif not any(lanes.speaks_for_drive(root, r) for r in rows):\n        return None\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::AnotherSeatsRejectTests::test_another_seats_reject_is_no_verdict_from_a_reviewer_who_wrote_none",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a transcribed row is taken whatever its findings",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "              and findings(row.get(\"issues\") or \"\") == findings(issues)\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::TranscribedRejectTests::test_another_finding_under_a_qa_name_is_not_the_written_verdict",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a label after the tag is a different finding",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        return [re.sub(r\"^(\\[[^]]*\\] )?BLOCKING\\s*:\\s*\", r\"\\1\", key, flags=re.I)\n",
+      "new": "        return [key\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::AnotherSeatsRejectTests::test_the_written_verdict_transcribed_by_hand_is_not_recorded_twice",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "rounds spent are not read",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "    if critic.rounds_spent(critic.delivery_rounds(root, unit)) < awaited:\n        return None",
+      "new": "    if False:\n        return None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::TranscribedRejectTests::test_an_earlier_rounds_reject_is_no_verdict_from_a_silent_reviewer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the matched row's round is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "                or int(mine.get(\"round\") or 1) < awaited):",
+      "new": "                ):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::TranscribedRejectTests::test_an_earlier_rounds_row_is_not_this_rounds_written_verdict",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any seat's transcribed row records the file",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "(speaks_for_drive(root, row) if reviewer is None else",
+      "new": "(True if reviewer is None else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::TranscribedRejectTests::test_another_seats_row_of_the_same_finding_is_not_the_written_verdict",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no transcribed row records the file",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "(speaks_for_drive(root, row) if reviewer is None else",
+      "new": "(False if reviewer is None else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::AnotherSeatsRejectTests::test_the_written_verdict_transcribed_by_hand_is_not_recorded_twice",
       "result": "killed",
       "answer": ""
     }

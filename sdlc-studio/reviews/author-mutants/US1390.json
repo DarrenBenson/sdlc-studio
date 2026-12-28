@@ -1,6 +1,6 @@
 {
   "unit": "US1390",
-  "digest": "becf1e167e6afbb9 at 3807c6a8c6a6",
+  "digest": "f27177659af1533e at 9c8349decdf7",
   "report": "sdlc-studio/.local/lane/US1390-mutation-edits.json",
   "mutants": [
     {
@@ -40,11 +40,101 @@
       "answer": ""
     },
     {
-      "mutant": "the report names no other session",
+      "mutant": "the carried row only for a carried reading",
       "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
-      "old": "for key in (\"other_sessions\", \"missing_sessions\") if anatomy.get(key)}",
-      "new": "for key in () if anatomy.get(key)}",
+      "old": "\"lost\": carried or session_key(src, harness) in short})",
+      "new": "\"lost\": carried})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::ReconciledRunTests::test_what_another_session_lost_is_carried_and_a_gone_one_is_named",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a gone session given no row",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "        if name in gone:\n",
+      "new": "        if False:\n",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::HandedOverRunTests::test_every_session_the_run_names_is_priced_once",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no difference row",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "    if any(rest.values()):",
+      "new": "    if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::ReconciledRunTests::test_a_copied_session_is_its_own_difference",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "only a positive difference given a row",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "    if any(rest.values()):",
+      "new": "    if any(v > 0 for v in rest.values()):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::ReconciledRunTests::test_records_in_no_stamped_span_are_a_difference_below_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the current session read past the total's reading",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "    if stop is not None:\n",
+      "new": "    if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::ReconciledRunTests::test_what_is_written_while_the_anatomy_is_built_is_in_neither",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "outputs read past a session's last reading",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "moment <= since or (until and moment > until)",
+      "new": "moment <= since",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::ReconciledRunTests::test_a_tool_output_after_another_sessions_last_reading_is_out",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "another session's main thread named as the current one's",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "agent = (\"session\" if path == main else path.stem)",
+      "new": "agent = (\"session\" if side == \"main\" else path.stem)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::ReconciledRunTests::test_a_tool_output_after_another_sessions_last_reading_is_out",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the other sessions kept when no window applies",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "        keep = 1 + len(subagents)\n",
+      "new": "        keep = len(sources)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::ReconciledRunTests::test_a_window_that_cannot_be_applied_reads_the_current_session_alone",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a counted gone session called left out",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    gone = [x for x in got.get(\"missing_sessions\") or [] if x not in recorded]",
+      "new": "    gone = list(got.get(\"missing_sessions\") or [])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::HandedOverRunTests::test_every_session_the_run_names_is_priced_once",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the report names no other session",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "(f\"; also the run's sessions {', '.join(others)}\"",
+      "new": "(f\"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::HandedOverRunTests::test_every_session_the_run_names_is_priced_once",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the session is set after a transcript with no records is passed over",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "        if side == \"main\":  # each session's transcript is followed by its subagents'\n            session = run_state.session_key(str(path))   # set before a transcript is passed over\n        if since is not None and (side == \"subagents\" or path != main) and not records:\n            continue  # no call in the run's window: not one of its agents\n",
+      "new": "        if since is not None and (side == \"subagents\" or path != main) and not records:\n            continue  # no call in the run's window: not one of its agents\n        if side == \"main\":\n            session = run_state.session_key(str(path))\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::ReconciledRunTests",
       "result": "killed",
       "answer": ""
     }

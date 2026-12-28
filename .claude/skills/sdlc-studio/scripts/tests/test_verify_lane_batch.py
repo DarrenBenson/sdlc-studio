@@ -135,7 +135,9 @@ class VerifyLaneBatchTests(unittest.TestCase):
         self.assertEqual(("parallel", "serial_only"), cache.phases)
         self.assertFalse(cache["tests/test_mixed.py::test_s2"], "a red serial test stays red")
         self.assertTrue(cache["tests/test_mixed.py::test_s1"])
-        ran = _ran(self.root)
+        # the red test brings one repeat without it, after the run judged here
+        ran, repeat = _ran(self.root)[:5], _ran(self.root)[5:]
+        self.assertEqual({"test_p1", "test_p2", "test_m1", "test_s1"}, {n for n, _, _ in repeat})
         parallel = [i for i, (name, _, _) in enumerate(ran) if not name.startswith("test_s")]
         serial = [i for i, (name, _, _) in enumerate(ran) if name.startswith("test_s")]
         for name, worker, _ in ran:

@@ -1,0 +1,6 @@
+UNIT: US1380
+BRIEF: 6548d596bdd3-3e420bc2
+VERDICT: APPROVE
+ISSUES: [gap] the two ways `_after_builder` finds the round cover for each other, so neither is pinned: labelling the ledger branch 1, or leaving `capped` out of the resumed stages, each keeps the test green (lib/drive.py:1044, lib/drive.py:1047); [gap] in a later run the reviewer's prompt is labelled round 1 and still opens with the line on what is recorded past the cap, which does not say that this run counts its own rounds (critic.py:3467)
+BLOCKING: none
+RULINGS: Executed in the carrying run: after a carry and a `batch add` the next prompt is round 3, and the carrying reviewer's APPROVE is recorded as round 3 and moves the unit to Done. The unit's test covers the refusal of any other verdict without `--ruling`. In a later run a `batch add` starts the unit at round 1 and takes another reviewer's REJECT with no ruling. The criterion does not name the run. I read "put back" as the batch that dropped it, since the shipped review reference has a carried unit delivered again in a later run and an existing test pins round 1 there, and the changelog says "in the same run". The criterion should say so too

@@ -7,14 +7,16 @@ The fixture is `test_sprint_drive_step`'s repository and open run.
 from __future__ import annotations
 
 import sys
+import threading
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gitutil
 import test_sprint_drive as walk
 import test_sprint_drive_step as step_fixture
-from lib import sdlc_md
+from lib import drive, sdlc_md
 
 A, B, C, D = step_fixture.A, step_fixture.B, step_fixture.C, step_fixture.D
 MISSING = "US0999"
@@ -86,6 +88,72 @@ class DependsTests(_Fixture):
         self.assertEqual(0, rc, out + err)
         # built only once the dependency is Done, which its accept makes it
         self.assertLess(out.index(f"{D} accept: "), out.index(f"{B} build: "), out)
+
+    def share(self, *units: str) -> None:
+        for unit in units:
+            path = sdlc_md.find_by_id(self.root, unit)[0]
+            text = path.read_text(encoding="utf-8")
+            path.write_text(text.replace("> **Affects:** ", "> **Affects:** src/shared.py, "),
+                            encoding="utf-8")
+        self.commit()
+
+    def test_a_shared_file_keeps_wave_order_while_the_earlier_unit_waits(self) -> None:
+        self.depend(A, D)       # D is a later wave's, so the walk builds it first
+        self.share(A, B)
+        rc, out, err = self.run_sprint("drive", "--harness", "claude")
+        self.assertEqual(0, rc, out + err)
+        self.assertLess(out.index(f"{A} land: "), out.index(f"{B} build: "), out)
+
+    def test_a_unit_a_listing_misses_is_not_started_early(self) -> None:
+        """A directory listed while another process renames a file into it can leave out a file
+        that is there: `unit` is then not found by the first `misses` looks after `arm`."""
+        self.depend(A, D)
+        self.share(A, B)
+        real, left, asked = sdlc_md.find_by_id, {}, threading.Event()
+
+        def listing(root, unit):
+            if left.get(unit):
+                left[unit] -= 1
+                if left[unit] == 90:        # over more than one pass of the walk
+                    asked.set()
+                return None
+            return real(root, unit)
+
+        started = []
+
+        def built(w, unit):
+            started.append((unit, drive._status(self.root, D)[0]))
+            if unit == D:
+                left[A] = 100       # missed for as long as the dependency is not delivered
+                w.landed.add(D)
+                asked.wait(timeout=5)
+                left[A] = 0
+                self.status(D, "Done")
+            w.landed.add(unit)
+
+        with unittest.mock.patch.object(sdlc_md, "find_by_id", listing), \
+                unittest.mock.patch.object(drive, "_walk", built):
+            for unit in (A, D):
+                left[unit] = 1
+                self.assertEqual(f"{D} (Ready)", drive.open_dependencies(self.root, A), unit)
+            left[A] = 1
+            self.assertIn("src/shared.py", drive._affects(self.root, A))
+            left[A] = 100
+            self.assertEqual(f"{A} (no artefact has that id)",
+                             drive.open_dependencies(self.root, A))
+            left.clear()
+            w = drive._Wave(self.root, "claude", None, None, [D, A, B])
+            self.assertEqual([], drive._run_wave(w))
+        self.assertEqual([D, A, B], [unit for unit, _ in started])
+        self.assertEqual("Done", dict(started)[A])
+        self.assertTrue(asked.is_set(), "the walk asked again while the listing missed it")
+
+    def test_a_unit_that_can_never_start_holds_nothing_behind_it(self) -> None:
+        self.depend(A, MISSING)
+        self.share(A, B)
+        rc, out, err = self.run_sprint("drive", "--harness", "claude")
+        self.assertIn(f"{A}: not started; it waits on ", out, out + err)
+        self.assertIn(f"{B} build: ", out, out + err)
 
     def test_a_repair_of_work_already_built_is_still_briefed(self) -> None:
         self.round_one_reject()

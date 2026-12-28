@@ -1,6 +1,6 @@
 # BG2246: The changed-only gate leaves out nothing in three real TypeScript projects, because of how their Verify lines are written
 
-> **Status:** Open
+> **Status:** Fixed
 > **Parent:** CR0793
 > **Severity:** Medium
 > **Points:** 5
@@ -35,16 +35,22 @@ Read a shell line that runs whole files as naming those files. Find the file of 
 
 - [ ] **AC1 (invariant)** A story is left out only when a rule shows the change cannot reach any file its lines run or read. A line in a form no rule reads, and a file that starts a program or lists a folder, still runs the story
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectLineTests::test_a_line_no_rule_reads_still_runs_its_story
+  - **Verified:** yes (2026-12-28)
 - [ ] **AC2** `shell npx vitest run <file>` with no `-t` is scoped as the same line with `-t` is, also when it starts with `node_modules/.bin/vitest`, and so is a line that joins it with `&&` to `grep` or `test` over files it names in full. A change to a file such a `grep` or `test` reads runs the story
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectLineTests::test_whole_file_and_joined_lines_are_scoped_by_the_files_they_name
+  - **Verified:** yes (2026-12-28)
 - [ ] **AC3** A `vitest "<name>"` line keeps its meaning: run on its own it runs over the whole suite as it does today, and no rule guesses its file, so a changed-only run always runs its story
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_a_name_only_line_runs_the_whole_suite_and_its_story_always_runs
+  - **Verified:** yes (2026-12-28)
 - [ ] **AC4** The verify lane answers many name-only lines from one run over the whole suite, selected by all their names, and whole-file lines from the batched run of the files named. Each line gets the verdict its own run gives, for a pass, a failure, a skip, a name nothing holds, a file that does not load, a title from a table and a configuration that sets `bail`; a line the shared run cannot settle runs on its own. The pages state the one limit, which lines naming a file and a test already have: a test that passes only after an earlier test
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py::NamedLineTests::test_the_shared_runs_answer_both_forms_as_a_run_alone_does
+  - **Verified:** yes (2026-12-28)
 - [ ] **AC5** A promise's `resolve()`, a string's `lastIndexOf('.')` and a field named `cwd` leave a module's reach known, where `path.resolve()`, a `resolve` taken from `path` and `process.cwd()` do not. A comment in a runner's configuration, and a `vite.config` in a folder the root configuration does not name, change nothing
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectModuleTests::test_ordinary_code_leaves_a_module_known
+  - **Verified:** yes (2026-12-28)
 - [ ] **AC6** `reference-verify.md`, `help/gate.md` and `reference-config.md` say which vitest forms are scoped and batched, that a criterion with no Verify line keeps the full verify red, and what still runs every story
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_story_reach.py::RealProjectLineTests::test_the_pages_state_the_forms_that_are_scoped
+  - **Verified:** yes (2026-12-28)
 
 ## Revision History
 

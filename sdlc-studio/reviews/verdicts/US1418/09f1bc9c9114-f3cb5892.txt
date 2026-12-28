@@ -1,0 +1,5 @@
+UNIT: US1418
+BRIEF: 09f1bc9c9114-f3cb5892
+VERDICT: REJECT
+ISSUES: [new] a criterion that only searches a page for the words is refused as running the bar: a High bug with `Verify: grep 'known_issues.py bar' docs/release.md`, or a Medium one with `shell grep -q 'known_issues.py bar' docs/release.md`, makes `sprint.py plan` exit 2 saying it `runs the release bar` and can never pass, which is false, and plan has no way past it (file_finding.py:430, sprint.py:15321)\; BG1540 AC3 is a criterion of this shape, spared only because its text goes on to name `--at`; [new] not blocking: a bar whose exit is not the line's own is refused too: `known_issues.py bar || true` and `known_issues.py bar\; echo ok` always pass (file_finding.py:430)
+BLOCKING: [new] a criterion that only searches a page for the words is refused as running the bar

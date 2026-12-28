@@ -1,0 +1,6 @@
+UNIT: US1376
+BRIEF: 188153992b74-9c92c164
+VERDICT: APPROVE
+ISSUES: [regression] the drive walk no longer lands an earlier unit before a later one that shares its file, when the earlier one waits on a dependency: the later one starts (lib/drive.py:803), and once the dependency is Done the earlier one starts beside it. Run with A and B both on src/shared.py and A depending on D of wave 2, the wave stopped at a rebase conflict in src/shared.py. Not blocking: the criterion holds, no work is lost and the stop names the resume
+BLOCKING: none
+RULINGS: Executed: each of the four routes refused the open dependency; mutants removing any one route were killed; Done, a decorated Done and an RFC at Accepted read as delivered

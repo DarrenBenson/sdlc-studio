@@ -123,6 +123,7 @@ session, so a repair's session adds to the builder's.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import os
 import re
@@ -1167,23 +1168,24 @@ def _clear_in_flight(root_top: Path, units: list[str]) -> None:
                  f"`lane brief` may still name it as never returned", err=True)
 
 
-def unit_worktrees(root_top: Path, unit: str, affects) -> tuple[list[dict], str | None]:
+def unit_worktrees(root_top: Path, unit: str, affects,
+                   here: bool = False) -> tuple[list[dict], str | None]:
     """The linked worktrees of the root holding work that may be `unit`'s, and why that cannot be
     told where git cannot say. Each is `{path, named, changed, staged}`: `named` when its name or
     its hand-in files name the unit (its `lane run` worktree, or a builder's hand-in), else it is
     listed because a file it changed is one of the unit's `affects` and no hand-in names another
-    unit. `changed` is what it holds uncommitted, staged or committed past the root's HEAD."""
+    unit. `changed` is what it holds uncommitted, staged or committed past the root's HEAD.
+    `root_top` itself is left out, unless `here` is given and it is a linked worktree."""
     uid = sdlc_md.norm_id(unit)
     listed = _git(root_top, "worktree", "list", "--porcelain")
     head = _git(root_top, "rev-parse", "HEAD")
     if listed.returncode or head.returncode:
         return [], f"git could not list the worktrees: {_inline(listed.stderr or head.stderr)}"
     found = []
-    for line in listed.stdout.splitlines():
-        if not line.startswith("worktree "):
-            continue
-        path = Path(line.removeprefix("worktree "))
-        if not path.is_dir() or path.resolve() == root_top.resolve():
+    trees = [Path(line.removeprefix("worktree ")) for line in listed.stdout.splitlines()
+             if line.startswith("worktree ")]
+    for n, path in enumerate(trees):        # git lists the main worktree first
+        if not path.is_dir() or path.resolve() == root_top.resolve() and not (here and n):
             continue
         status = _git(path, "status", "--porcelain", "-z", "--no-renames", "-uall")
         ahead = _git(path, "diff", "--name-only", "-z", f"{head.stdout.strip()}...HEAD")
@@ -1203,6 +1205,17 @@ def unit_worktrees(root_top: Path, unit: str, affects) -> tuple[list[dict], str 
     return found, None
 
 
+def brief_mark(root: Path | str, unit: str) -> str:
+    """The line every lane brief carries, fenced or not: the unit and this repository, the latter
+    as a digest of its main worktree's path, so that a brief printed in any of its worktrees
+    carries the same and it can stand outside a fence. `_agent_started` reads it."""
+    listed = _git(Path(root), "worktree", "list", "--porcelain")
+    main = listed.stdout.partition("\n")[0].removeprefix("worktree ") \
+        if not listed.returncode else ""
+    at = hashlib.sha256(str(Path(main or root).resolve()).encode("utf-8")).hexdigest()[:12]
+    return f"Lane brief: {sdlc_md.norm_id(unit)}, checkout {at}"
+
+
 def _agent_started(root_top: Path, uid: str, since) -> bool | None:
     """Whether a subagent transcript written since `since` was briefed with `uid`'s lane brief:
     True or False, or None where no session transcript since then names both the unit and this
@@ -1220,11 +1233,14 @@ def _agent_started(root_top: Path, uid: str, since) -> bool | None:
             return ""
 
     root = str(root_top.resolve())
+    # the brief itself, the line an earlier release's brief carried, or a prompt file of drive's
+    briefed = (brief_mark(root_top, uid), f"Unit: {uid} ({root}/")
+    prompt = re.compile(rf"/{re.escape(uid)}-(?:build|repair-r\d+)\.txt")
     seen = False
     for folder in folders:
         for path in folder.glob(f"*/{run_state.SUBAGENTS_DIR}/**/agent-*.jsonl"):
             text = read(path)
-            if f"Unit: {uid} ({root}/" in text or f"/{uid}-build.txt" in text and root in text:
+            if any(m in text for m in briefed) or prompt.search(text) and root in text:
                 return True
         seen = seen or any(uid in (text := read(p)) and root in text
                            for p in folder.glob("*.jsonl"))
@@ -1563,6 +1579,17 @@ def repair_worktree(root: Path | str, unit: str) -> Path | None:
     if not branch or (str(path), branch) not in _worktrees(root_top):
         return None
     return path.resolve()
+
+
+def own_repair_worktree(root: Path | str, unit: str) -> Path | None:
+    """`repair_worktree`, where its land record gives that worktree to `unit` alone. One that
+    built several units may have been put back for the repair of any of them."""
+    path = repair_worktree(root, unit)
+    if path is None:
+        return None
+    rec = _newest_land_record(_top(Path(root), "the root"), unit)[0]
+    beside = [u for u in rec["units"] if sdlc_md.norm_id(u) != sdlc_md.norm_id(unit)]
+    return None if _owner_index(rec, unit) in {_owner_index(rec, u) for u in beside} else path
 
 
 def restore_for_repair(root: Path | str, unit: str) -> str:
@@ -2384,8 +2411,8 @@ def recorded_verdict(root: Path | str, unit: str, verdict: Path,
     """The row of `unit`'s current delivery that records the verdict file `verdict`, the latest
     such, or None (US1379, US1378). A row bound to an issued file records it when its `Source`
     carries the hash of the file's bytes. A transcribed row records it when it holds the same
-    verdict and, for `reviewer`, that identity and the same findings; with no `reviewer`, when it
-    is from drive's seat (`speaks_for_drive`), in whatever words it was transcribed."""
+    verdict and the same findings, and is `reviewer`'s identity or, with no `reviewer`, from
+    drive's seat (`speaks_for_drive`)."""
     import critic  # noqa: PLC0415 - sibling; it owns the ledger
     try:
         data = Path(verdict).read_bytes()
@@ -2393,15 +2420,20 @@ def recorded_verdict(root: Path | str, unit: str, verdict: Path,
     except (OSError, ValueError):
         return None
     digest = critic.source_cell(verdict, data).split()[0]
+
+    def findings(text: str) -> list[str]:
+        # a hand transcription may write the label after the origin tag rather than before it
+        return [re.sub(r"^(\[[^]]*\] )?BLOCKING\s*:\s*", r"\1", key, flags=re.I)
+                for key in critic._finding_keys(text)]  # noqa: SLF001
+
     for row in reversed(critic.delivery_rounds(root, unit)):
         if bound := critic._source_tokens(row):  # noqa: SLF001
             if bound[0] == digest:
                 return row
-        elif str(row.get("verdict") or "").upper() == said.upper() and (
-                speaks_for_drive(root, row) if reviewer is None else
-                critic.same_identity(row.get("reviewer") or "", reviewer)
-                and critic._finding_keys(row.get("issues") or "")  # noqa: SLF001
-                == critic._finding_keys(issues)):  # noqa: SLF001
+        elif (str(row.get("verdict") or "").upper() == said.upper()
+              and findings(row.get("issues") or "") == findings(issues)
+              and (speaks_for_drive(root, row) if reviewer is None else
+                   critic.same_identity(row.get("reviewer") or "", reviewer))):
             return row
     return None
 
@@ -2410,7 +2442,7 @@ def _resumable(root: Path, unit: str, verdict: Path, reviewer: str, fp: str,
                tier: str) -> dict | None:
     """The recorded APPROVE this accept goes on from, or None when it is to be recorded: the row
     of this verdict (`recorded_verdict`), while no seat's REJECT stands after it and the
-    Affects are those its brief was cut over (`critic.brief_changed`)."""
+    Affects and criteria are those its brief was cut over (`critic.brief_changed`)."""
     import critic  # noqa: PLC0415 - sibling
     row = recorded_verdict(root, unit, verdict, reviewer)
     if not row or str(row.get("verdict") or "").upper() != critic.APPROVE:
@@ -2735,7 +2767,8 @@ def _mark_manual(root: Path, unit: str, verdict: Path, reviewer: str, rnd: str,
     """Write `Verified: yes` on each manual criterion of `unit` that carries no `Verified:` line,
     naming the APPROVE just recorded and its date (US1384). A line already there is left as
     written. Nothing is marked unless the unit's Affects are byte for byte what the brief `fp`
-    was cut over (`critic.brief_changed`); the reason is said."""
+    was cut over, and its criteria those briefed (`critic.brief_changed`); the reason is said.
+    A brief that noted no criteria marks, and says it cannot tell."""
     import critic  # noqa: PLC0415 - sibling; the brief's noted digest
     import verify_ac  # noqa: PLC0415 - sibling; the one reader and writer of these lines
     path = Path(sdlc_md.find_by_id(root, unit)[0])
@@ -2749,6 +2782,9 @@ def _mark_manual(root: Path, unit: str, verdict: Path, reviewer: str, rnd: str,
         _say(f"  {unit}: manual criteria ({ids}) not marked, as the APPROVE is not shown to "
              f"cover the diff as it stands: {older}")
         return
+    if critic.criteria_unnoted(root, unit, fp, verdict):
+        _say(f"  {unit}: whether its criteria are those briefed cannot be told ({ids}): that "
+             f"brief noted no digest of them")
     where = (verdict.relative_to(root).as_posix() if verdict.is_relative_to(root)
              else verdict.name)
     note = (f" - manual, on the APPROVE of {' '.join(reviewer.split())}, round {rnd}, "

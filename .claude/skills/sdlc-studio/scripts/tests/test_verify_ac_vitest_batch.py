@@ -59,7 +59,10 @@ class VitestBatchTests(unittest.TestCase):
         bins.mkdir()
         stub = bins / "npx"
         stub.write_text(STUB, encoding="utf-8")
-        stub.chmod(0o755)
+        node = bins / "node"        # asked which reporters the project has
+        node.write_text("#!/bin/sh\necho 'reporters=[\"default\"]'\n", encoding="utf-8")
+        for runs in (stub, node):
+            runs.chmod(0o755)
         by_file: dict[str, list[dict]] = {}
         for f, name, status in assertions:
             by_file.setdefault(str(root / f), []).append(

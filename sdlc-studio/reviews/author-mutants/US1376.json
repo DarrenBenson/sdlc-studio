@@ -1,0 +1,169 @@
+{
+  "unit": "US1376",
+  "digest": "a7a72ab72c9abf26 at 9c8349decdf7",
+  "report": "sdlc-studio/.local/lane/US1376-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "lane brief ignores the wait",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "            units = [u for u in units if u not in waiting]\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_depends.py::DependsTests::test_no_route_starts_a_unit_whose_dependencies_are_open",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lane run ignores the wait",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if not lane_repair_scope(root, units[0]) and (why := drive.open_dependencies(root, units[0])):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_depends.py::DependsTests::test_no_route_starts_a_unit_whose_dependencies_are_open",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a partial refusal exits 0",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "return 2 if dispatch[\"refused\"] or waiting else 0",
+      "new": "return 2 if dispatch[\"refused\"] else 0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_depends.py::DependsTests::test_no_route_starts_a_unit_whose_dependencies_are_open",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a repair is refused",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "waiting = {u: why for u in units if not lane_repair_scope(root, u)\n                       and",
+      "new": "waiting = {u: why for u in units if",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_depends.py::DependsTests::test_a_repair_of_work_already_built_is_still_briefed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a missing id is ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "            waiting.append(f\"{dep} (no artefact has that id)\")\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_depends.py::DependsTests::test_no_route_starts_a_unit_whose_dependencies_are_open",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any terminal status satisfies",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "sdlc_md.is_delivered_terminal(found[1], status)):",
+      "new": "sdlc_md.is_terminal_status(found[1], status)):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_depends.py::DependsTests::test_a_dependency_closed_without_delivery_still_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the walk starts a waiting unit",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "if unit in waiting or any(",
+      "new": "if any(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_depends.py::DependsTests::test_no_route_starts_a_unit_whose_dependencies_are_open",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the walk gives the file reason",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "print(f\"{unit}: not started; it waits on {why}\" if why else",
+      "new": "print(f\"{unit}: not started\" if why else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_depends.py::DependsTests::test_no_route_starts_a_unit_whose_dependencies_are_open",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "step offers a waiting unit",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "             and not waiting.get(sdlc_md.norm_id(u), open_dependencies(root, u))\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_depends.py::DependsTests::test_drive_step_names_the_wait_and_builds_the_dependency_from_a_later_wave",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "step never pulls a later dependency",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "fresh = [u for u in [*left, *_needed(root, state, left)]",
+      "new": "fresh = [u for u in left",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_depends.py::DependsTests::test_drive_step_names_the_wait_and_builds_the_dependency_from_a_later_wave",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "step does not say what is waited on",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "or (f\"waits on {waiting[sdlc_md.norm_id(u)]}\" if waiting[sdlc_md.norm_id(u)]\n                    else \"not started\") for u in left}",
+      "new": "or \"not started\" for u in left}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_depends.py::DependsTests::test_drive_step_names_the_wait_and_builds_the_dependency_from_a_later_wave",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the walk never pulls a later dependency",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "    kept = [u for u in _needed(root, state, kept) if not _finished(root, u)] + kept\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_depends.py::DependsTests::test_the_walk_builds_a_later_wave_s_dependency_first",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a waiting unit holds nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "(set(), set() if running else waiting)",
+      "new": "(waiting,)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_depends.py::DependsTests::test_a_shared_file_keeps_wave_order_while_the_earlier_unit_waits",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a waiting unit holds for ever",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "(set(), set() if running else waiting)",
+      "new": "(set(),)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_depends.py::DependsTests::test_a_unit_that_can_never_start_holds_nothing_behind_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "step leaves the earlier wave",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "any(key in (_depends(root, u) or []) and not _status(root, u)[1] for u in wave)), k)",
+      "new": "False), k)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_depends.py::DependsTests::test_drive_step_names_the_wait_and_builds_the_dependency_from_a_later_wave",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a missed listing is believed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "_LOOKS = 3",
+      "new": "_LOOKS = 1",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_depends.py::DependsTests::test_a_unit_a_listing_misses_is_not_started_early",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a unit not found waits on nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "    if hit is None:\n        return None\n    text = sdlc",
+      "new": "    if hit is None:\n        return []\n    text = sdlc",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_depends.py::DependsTests::test_a_unit_a_listing_misses_is_not_started_early",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a unit not found is started",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "    if named is None:\n        return f\"{unit} (no artefact has that id)\"",
+      "new": "    if named is None:\n        return \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_depends.py::DependsTests::test_a_unit_a_listing_misses_is_not_started_early",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

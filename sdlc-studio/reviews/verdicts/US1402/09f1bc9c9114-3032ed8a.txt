@@ -1,0 +1,5 @@
+UNIT: US1402
+BRIEF: 09f1bc9c9114-3032ed8a
+VERDICT: APPROVE
+ISSUES: [gap] a wrapped line in ISSUES that opens with the prose word `Reproduction:` is read as the script line and refused as missing, as is `REPRODUCTION: N/A`, where the older tool recorded both (critic.py:7447)\; no verdict file in the repository holds such a line and the refusal names it; [gap] recording the same verdict file again after its REPRODUCTION line is taken out leaves the earlier kept script beside it, and the repair brief still prints it (critic.py:8545)
+BLOCKING: none

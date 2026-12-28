@@ -1110,7 +1110,7 @@ criteria are run, and no outer limit stops a run before it; on `drive` it also b
 session. A `lane accept` or `drive step` whose criteria run or status move stopped after the
 APPROVE was recorded is run again as it was: it says the APPROVE is recorded already, records no
 second row and goes on from the criteria, while the unit's Affects are byte for byte what the
-brief was cut over.
+brief was cut over and its criteria those briefed.
 
 An orchestrator that spawns its own agents hands each agent's return to one command instead:
 

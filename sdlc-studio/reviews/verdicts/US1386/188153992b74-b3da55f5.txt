@@ -1,0 +1,6 @@
+UNIT: US1386
+BRIEF: 188153992b74-b3da55f5
+VERDICT: REJECT
+ISSUES: [regression] `lane return` judges a unit in another lane's worktree: `lane_tree` drops the unit's own named worktree when nothing in it is staged and takes the only unnamed one staging a shared Affects file (sprint.py:4764). Run with A's work unstaged in agent-a1 and B's lane staging src/shared.py in agent-b1, it returned `US0101: fixed` with AC1 passed in agent-b1 at exit 0, where the base ref returns blocked. The same choice reported a unit committed at the root with no land record as blocked, and passed an `Isolation: home` unit in the other lane's tree; [new] not blocking: a repair staged in its restored worktree is judged at the root until a hand-in file names the unit, so its new test is reported missing, though the land record names that worktree (sprint.py:4764); [gap] no test fails when the land-record condition of `lane_tree` is removed (sprint.py:4764)
+BLOCKING: [regression] `lane return` judges a unit in another lane's worktree
+RULINGS: Executed: the criterion's own case holds, before and after the landing

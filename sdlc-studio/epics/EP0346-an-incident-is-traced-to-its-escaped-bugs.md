@@ -1,6 +1,6 @@
 # EP0346: An incident is traced to its escaped bugs, counted per 100 points, and fed only to matching briefs
 
-> **Status:** Draft
+> **Status:** In Progress
 > **Derived Point Total:** 13
 > **Parent:** CR0706
 > **Created:** 2026-11-17
@@ -16,7 +16,7 @@ Decomposed from CR0706. Delivers the work CR0706 requested.
 
 - [ ] [US1253: An incident is recorded as an issue with a root-cause section and triaged into escaped bugs linked back to it](../stories/US1253-an-incident-is-recorded-as-an-issue-with.md)
 - [ ] [US1254: The sprint report and the seat scorecard state escapes per 100 points delivered, from the linked records](../stories/US1254-the-sprint-report-and-the-seat-scorecard-state.md)
-- [ ] [US1255: At plan time a unit's files are matched to the failure classes, and only matches reach its briefs, capped](../stories/US1255-at-plan-time-a-unit-s-files-are.md)
+- [x] [US1255: At plan time a unit's files are matched to the failure classes, and only matches reach its briefs, capped](../stories/US1255-at-plan-time-a-unit-s-files-are.md)
 
 ## Acceptance Criteria (Epic Level)
 

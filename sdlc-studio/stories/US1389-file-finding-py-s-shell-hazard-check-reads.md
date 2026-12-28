@@ -1,6 +1,6 @@
 # US1389: `file_finding.py`'s shell-hazard check reads the acs and options fields
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0762
 > **Created:** 2026-12-06
@@ -25,6 +25,7 @@
 - **When** `file_finding.py file` and `artifact.py new` are given it
 - **Then** each reports the hazard and the field, as it does for the summary, and a clean list reports nothing. Fails on: a hazard in either field passed over
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_file_finding_substitution_refusal.py::ListFieldTests::test_hazards_in_criteria_and_options_are_reported
+- **Verified:** yes (2026-12-28)
 
 ## Revision History
 

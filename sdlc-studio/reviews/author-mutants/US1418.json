@@ -1,0 +1,160 @@
+{
+  "unit": "US1418",
+  "digest": "7de22c376647e349 at 9c8349decdf7",
+  "report": "sdlc-studio/.local/lane/US1418-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the plan is not refused",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if waits := _bar_self_references(args.root, data[\"batch\"]):",
+      "new": "    if waits := []:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::SelfReferenceTests::test_a_bar_criterion_inside_a_counted_bug_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every severity is counted",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "    if str(severity or \"\").strip().lower() not in _BAR_COUNTS:\n        return None\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::SelfReferenceTests::test_a_bar_criterion_inside_a_counted_bug_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "Medium is not counted",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "_BAR_COUNTS = (\"critical\", \"high\", \"medium\")",
+      "new": "_BAR_COUNTS = (\"critical\", \"high\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::SelfReferenceTests::test_a_bar_criterion_inside_a_counted_bug_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "filing says nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "        print(f\"warning: {why}. `sprint.py plan` refuses it\", file=sys.stderr)\n",
+      "new": "        pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::SelfReferenceTests::test_filing_a_counted_bug_with_the_bar_as_its_check_warns",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "text-only programs run the bar",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "if program in _TEXT_ONLY or any",
+      "new": "if any",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::SelfReferenceTests::test_only_a_line_whose_exit_is_the_bars_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "another tree is this one",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": " or any(w.startswith((\"--at\", \"--root\")) for w in words)",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::SelfReferenceTests::test_only_a_line_whose_exit_is_the_bars_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a quoted shell line is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "        return _runs_the_bar(nested[0])\n",
+      "new": "        return False\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::SelfReferenceTests::test_only_a_line_whose_exit_is_the_bars_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "settings are the program",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "        words = words[1:]\n    program",
+      "new": "        break\n    program",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::SelfReferenceTests::test_only_a_line_whose_exit_is_the_bars_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unclosed quote ends the check",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "    except ValueError:\n        return False\n    commands",
+      "new": "    except ValueError:\n        return True\n    commands",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::SelfReferenceTests::test_a_line_the_reader_does_not_follow_is_let_by",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "other operators are passed over",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "or token in (\"!\", \"{\", \"}\"):\n            return False",
+      "new": "or token in (\"!\", \"{\", \"}\"):\n            continue",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::SelfReferenceTests::test_only_a_line_whose_exit_is_the_bars_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a group is a command",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": " or token in (\"!\", \"{\", \"}\"):",
+      "new": ":",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::SelfReferenceTests::test_a_line_the_reader_does_not_follow_is_let_by",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a comment is a command",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "        if token.startswith(\"#\"):\n            break\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::SelfReferenceTests::test_only_a_line_whose_exit_is_the_bars_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a closing semicolon hides the line",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "    if commands == [[]]:                # the line ends with its `;`\n        commands = ended\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::SelfReferenceTests::test_only_a_line_whose_exit_is_the_bars_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a semicolon joins like &&",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "            ended, commands = commands, [[]]\n",
+      "new": "            commands.append([])\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::SelfReferenceTests::test_only_a_line_whose_exit_is_the_bars_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a redirection's target is a word",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "            target = True\n",
+      "new": "            target = False\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::SelfReferenceTests::test_only_a_line_whose_exit_is_the_bars_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the module form is not the bar",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "(\"known_issues.py\", \"known_issues\")",
+      "new": "(\"known_issues.py\",)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::SelfReferenceTests::test_only_a_line_whose_exit_is_the_bars_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any known_issues command is the bar",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "               and \"bar\" in words[at + 1:] for",
+      "new": "               for",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::SelfReferenceTests::test_the_form_of_a_line_that_is_no_plain_shell",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

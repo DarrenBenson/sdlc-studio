@@ -1,6 +1,6 @@
 # BG2247: BG2209 did not converge in review: round 3 REJECT findings
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py, .claude/skills/sdlc-studio/scripts/tests/test_solution_review_spend.py, changelog.d/BG2247.md, changelog.d/BG2209.md
@@ -36,12 +36,16 @@ Fix each finding above, then deliver BG2209 again in a later run.
 
 - [ ] **AC1 (invariant)** Every field `critic.py record` reads or writes on its way, the rejoin after the row included, is checked before anything is written. Over a run state holding any of them in another type the verb exits 2 with one line naming the file and the repair, and the run state and the verdict ledger are left as they were
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_a_record_past_the_cap_writes_nothing_over_a_field_it_cannot_use
+  - **Verified:** yes (2026-12-28)
 - [ ] **AC2** `critic.py record --units A,B`, where only the second needs the odd field, says the first was recorded and the second was not, and exits as any part-written batch does
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_a_part_written_batch_says_which_unit_was_recorded
+  - **Verified:** yes (2026-12-28)
 - [ ] **AC3** BG2209 AC1 still passes
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py::UnreadableRunTests::test_no_verb_prints_a_traceback_over_a_run_state_of_the_wrong_shape
+  - **Verified:** yes (2026-12-28)
 - [ ] **AC4** BG2209 AC2 still passes
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_solution_review_spend.py::SolutionReviewSpendTests::test_refused_and_unreadable_inputs_record_nothing
+  - **Verified:** yes (2026-12-28)
 
 ## Revision History
 

@@ -17,7 +17,7 @@ import gitutil
 import test_meter_reads_true as meter
 import test_sprint_drive as walk
 import test_sprint_drive_step as step_fixture
-from lib import run_state, sdlc_md
+from lib import lanes, run_state, sdlc_md
 
 A, B, C, D = step_fixture.A, step_fixture.B, step_fixture.C, step_fixture.D
 
@@ -103,6 +103,54 @@ class LaneClearTests(_Fixture):
         self.assertEqual(2, rc, out + err)
         self.assertIn("a subagent was briefed with it", err)
         self.assertNotIn(f"{A}'s lane marker is stale", self.resume())
+
+    def test_every_brief_form_the_tool_prints_keeps_a_live_marker(self) -> None:
+        story = sdlc_md.find_by_id(self.root, B)[0]
+        plain = story.read_text(encoding="utf-8")
+        forms = {"printed": self.brief(A)}
+        forms["json"] = self.run_sprint("lane", "brief", "--units", A, "--format", "json")[1]
+        # outside text anywhere in the project fences every brief, the path with it
+        story.write_text(plain.replace("> **Points:**",
+                                       "> **Provenance:** external - github\n> **Points:**"),
+                         encoding="utf-8")
+        forms["fenced"] = self.brief(A)
+        self.assertNotIn(f"Unit: {A} (", forms["fenced"])
+        story.write_text(plain, encoding="utf-8")
+        forms["earlier release"] = f"Unit: {A} ({self.root}/sdlc-studio/stories/x.md)"
+        for kind in ("build", "repair-r1"):
+            forms[kind] = f"Read {self.root}/sdlc-studio/.local/drive/{A}-{kind}.txt and do it"
+        # another checkout's brief of the same id says nothing about this one's lane
+        other = lanes.brief_mark(self.base, A)
+        self.assertNotEqual(other, lanes.brief_mark(self.root, A))
+        # each form carries the line, and a brief printed in a linked worktree the same one
+        for form in ("printed", "json", "fenced"):
+            self.assertIn(lanes.brief_mark(self.root, A), forms[form], form)
+        linked = self.base / "agent-z9"
+        gitutil.git(["worktree", "add", "-q", "--detach", str(linked)], self.root)
+        self.assertEqual(lanes.brief_mark(self.root, A), lanes.brief_mark(linked, A))
+        agent = self.tx.subagents / "agent-a1.jsonl"
+        self.briefed("a1", other)
+        rc, out, err = self.clear(A)
+        self.assertEqual(0, rc, out + err)
+        for form, prompt in forms.items():
+            with self.subTest(form=form):
+                agent.unlink()
+                self.brief(A)
+                self.briefed("a1", prompt)
+                rc, out, err = self.clear(A)
+                self.assertEqual(2, rc, out + err)
+                self.assertIn("a subagent was briefed with it", err)
+
+    def test_a_home_lane_with_uncommitted_work_is_kept(self) -> None:
+        story = sdlc_md.find_by_id(self.root, A)[0]
+        story.write_text(story.read_text(encoding="utf-8").replace(
+            "> **Points:**", "> **Isolation:** home\n> **Points:**"), encoding="utf-8")
+        self.brief(A)
+        walk._write(self.root, "src/a.py", "A = 2\n")  # noqa: SLF001
+        rc, out, err = self.clear(A)
+        self.assertEqual(2, rc, out + err)
+        self.assertIn("its lane is the main checkout, which holds uncommitted work", err)
+        self.assertEqual([A], self.marked())
 
     def test_what_cannot_be_told_keeps_the_marker(self) -> None:
         # no session transcript names the unit, so whether its agent started is unknown

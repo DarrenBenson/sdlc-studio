@@ -68,7 +68,11 @@ class GateVitestBatchTests(unittest.TestCase):
             bin_dir.mkdir()
             root.mkdir()
             (bin_dir / "npx").write_text(STUB, encoding="utf-8")
-            (bin_dir / "npx").chmod(0o755)
+            # asked which reporters the project has
+            (bin_dir / "node").write_text("#!/bin/sh\necho 'reporters=[\"default\"]'\n",
+                                          encoding="utf-8")
+            for stub in ("npx", "node"):
+                (bin_dir / stub).chmod(0o755)
             log = Path(d) / "log"
             log.touch()
             data = {"testResults": [{"name": str(root / "src" / "a.test.ts"),

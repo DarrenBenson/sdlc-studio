@@ -1,0 +1,70 @@
+{
+  "unit": "US1389",
+  "digest": "076fa23e36b2019d at 9c8349decdf7",
+  "report": "sdlc-studio/.local/lane/US1389-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "acs is not a hazard field",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "\"recommendation\",\n                                  \"acs\", \"options\")",
+      "new": "\"recommendation\",\n                                  \"options\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding_substitution_refusal.py::ListFieldTests::test_hazards_in_criteria_and_options_are_reported",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "options is not a hazard field",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "\"recommendation\",\n                                  \"acs\", \"options\")",
+      "new": "\"recommendation\",\n                                  \"acs\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding_substitution_refusal.py::ListFieldTests::test_hazards_in_criteria_and_options_are_reported",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a list is passed over",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "(fields[key] if isinstance(fields.get(key), list) else [fields.get(key)])",
+      "new": "([] if isinstance(fields.get(key), list) else [fields.get(key)])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding_substitution_refusal.py::ListFieldTests::test_hazards_in_criteria_and_options_are_reported",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "only the first entry is read",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "(fields[key] if isinstance(fields.get(key), list) else [fields.get(key)])",
+      "new": "(fields[key][:1] if isinstance(fields.get(key), list) else [fields.get(key)])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding_substitution_refusal.py::ListFieldTests::test_hazards_in_criteria_and_options_are_reported",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "text in a list field is passed over",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "if isinstance(fields.get(key), list) else [fields.get(key)])]",
+      "new": "if isinstance(fields.get(key), list) else [None if key in (\"acs\", \"options\") else fields.get(key)])]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding_substitution_refusal.py::ListFieldTests::test_hazards_in_criteria_and_options_are_reported",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the warning names the field, not the flag",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "print(f\"  --{_flag_name(key)}: {what}\", file=out)\n    print(\"  Fix: pass the finding",
+      "new": "print(f\"  --{key}: {what}\", file=out)\n    print(\"  Fix: pass the finding",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding_substitution_refusal.py::ListFieldTests::test_hazards_in_criteria_and_options_are_reported",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the refusal names the field, not the flag",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "print(f\"  --{_flag_name(key)}: {what}\", file=out)\n    print(\"  Fix: pass the field",
+      "new": "print(f\"  --{key}: {what}\", file=out)\n    print(\"  Fix: pass the field",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding_substitution_refusal.py::ListFieldTests::test_hazards_in_criteria_and_options_are_reported",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

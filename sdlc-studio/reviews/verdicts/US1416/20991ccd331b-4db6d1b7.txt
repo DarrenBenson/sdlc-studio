@@ -1,0 +1,6 @@
+UNIT: US1416
+BRIEF: 20991ccd331b-4db6d1b7
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: "a red run after the move is not on the record when the second run passes" is CLOSED: re-run with a criterion that exits 3 once, verify-report.json holds AC1 failed with its exit status and output, verify-history.jsonl holds the green run and then the red one, and the criteria are not run a third time. "no test pins that only red criteria are named" is CLOSED: removing the guard now goes red, as does removing the record. Two red criteria among a green and a manual one are named alone. The whole of test_lane_accept.py passes

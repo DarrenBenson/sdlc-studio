@@ -1,0 +1,142 @@
+{
+  "unit": "US1419",
+  "digest": "cf33a258b1eda005 at 9c8349decdf7",
+  "report": "sdlc-studio/.local/lane/US1419-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "a wrapped claim is missed",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "            flat += f\"{words} \" if words else \"\\0 \"",
+      "new": "            flat += f\"{words}\\n\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::CorrectedClaimTests::test_every_page_that_states_the_claim_is_listed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a claim runs over a blank line",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if words else \"\\0 \"  #",
+      "new": "if words else \"\"  #",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::CorrectedClaimTests::test_every_page_that_states_the_claim_is_listed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "case is compared",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "text.replace(\"\\u2019\", \"'\").replace(\"\\u2018\", \"'\").lower()",
+      "new": "text.replace(\"\\u2019\", \"'\").replace(\"\\u2018\", \"'\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::CorrectedClaimTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the workspace's records are pages",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": " or rel.startswith(\"sdlc-studio/\"):",
+      "new": ":",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::CorrectedClaimTests::test_every_page_that_states_the_claim_is_listed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every page is in Affects",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "mark=say(\"\") if inside else",
+      "new": "mark=say(\"\") if True else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::CorrectedClaimTests::test_every_page_that_states_the_claim_is_listed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the lane brief lists none",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "                           *critic.claim_lines(root, contract[\"text\"],",
+      "new": "                           *critic.claim_lines(root, \"\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::CorrectedClaimTests::test_every_page_that_states_the_claim_is_listed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the review brief lists none",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "claim_lines(root, text, affects, ext, fenced))",
+      "new": "claim_lines(root, \"\", affects, ext, fenced))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::CorrectedClaimTests::test_every_page_that_states_the_claim_is_listed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unstated claim says nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        if not pages:\n",
+      "new": "        if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::CorrectedClaimTests::test_a_claim_no_page_states_says_so",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "link syntax is compared as written",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    text = re.sub(r\"!?\\[([^\\[\\]]*)\\](?:\\((?:[^()\\n]|\\([^()\\n]*\\))*\\)|\\[[^\\[\\]\\n]*\\])\", r\"\\1\", text)\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::CorrectedClaimTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "emphasis, code and quote marks are compared as written",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    text = re.sub(r\"[`*\\\"\\u201c\\u201d\\u00ab\\u00bb\\u201e]|~~\", \"\", text)\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::CorrectedClaimTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "underscore emphasis is compared as written",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    return re.sub(r\"(?<![^\\W_])[_']+|[_']+(?![^\\W_])\", \"\", text)\n",
+      "new": "    return text\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::CorrectedClaimTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a curly apostrophe differs from a straight one",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    text = text.replace(\"\\u2019\", \"'\").replace(\"\\u2018\", \"'\").lower()\n",
+      "new": "    text = text.lower()\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::CorrectedClaimTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a claim matches inside a longer word",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "rf\"(?<!\\w){re.escape(want)}(?!\\w)\"",
+      "new": "re.escape(want)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::CorrectedClaimTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a quoted line keeps its quote mark",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "re.sub(r\"^\\s*(?:>\\s*)+\", \"\", line)",
+      "new": "line",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::CorrectedClaimTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the claim is not normalised",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    want = \" \".join(_plain_words(claim).split()).rstrip(\".\")\n",
+      "new": "    want = \" \".join(claim.split()).lower().rstrip(\".\")\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::CorrectedClaimTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

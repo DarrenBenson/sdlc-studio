@@ -1,6 +1,6 @@
 {
   "unit": "BG2236",
-  "digest": "eccafa890735008a at 3807c6a8c6a6",
+  "digest": "1238ae06cdaec86b at 9c8349decdf7",
   "report": "sdlc-studio/.local/lane/BG2236-mutation-edits.json",
   "mutants": [
     {
@@ -130,24 +130,6 @@
       "answer": ""
     },
     {
-      "mutant": "no floor on the total",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
-      "old": "if any(r.get(RECORDS_LOST) for r in rows):",
-      "new": "if False:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_reading_taken_before_records_went_is_carried_forward",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "the carried row left off the anatomy",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
-      "old": "    if carried is not None:\n        rows[CARRIED] = carried",
-      "new": "    if False:\n        rows[CARRIED] = carried",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_reading_taken_before_records_went_is_carried_forward",
-      "result": "killed",
-      "answer": ""
-    },
-    {
       "mutant": "the floor left off the coverage line",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
       "old": "f\"; {total['floor']}\" if total.get(\"floor\") else \"\"",
@@ -198,6 +180,123 @@
       "old": "{k: v for k, v in r.items() if k != READ_EXTENT} if isinstance(r, dict) else r",
       "new": "r",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_tracked_record_names_no_session_file",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "only the stamped session checked",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    if not others:\n        return stamp\n",
+      "new": "    if True:\n        return stamp\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_session_not_being_stamped_is_looked_at_too",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a short transcript passed as whole",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "        found[\"short\"] = True\n",
+      "new": "        pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_session_not_being_stamped_is_looked_at_too",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "later records unsaid",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "        found[\"after\"] = after\n",
+      "new": "        pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_session_that_only_wrote_on_is_said_to_have",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no extents read as whole",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    if extent and _extent(path) == extent:",
+      "new": "    if not extent or _extent(path) == extent:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_stamps_with_no_extents_are_read_again",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a gone transcript passed as whole",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    if path is None or not timed:\n        return {\"unchecked\": True}",
+      "new": "    if path is None or not timed:\n        return {}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_gone_session_could_not_be_checked",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "what was found before it went dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "if k in (\"short\", \"after\")})",
+      "new": "if k in ()})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_gone_session_could_not_be_checked",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "total_closing_on looks at no other session",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    stamp = check_other_sessions(state, carry_forward(state, stamp))",
+      "new": "    stamp = carry_forward(state, stamp)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_closing_reading_held_and_not_written_carries",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "total_closing_on carries nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    stamp = check_other_sessions(state, carry_forward(state, stamp))",
+      "new": "    stamp = check_other_sessions(state, stamp)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_closing_reading_held_and_not_written_carries",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the legacy baseline branch carries nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "            current = carry_forward(state, current, current_path)\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_run_on_its_legacy_baseline_alone_carries",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the retro carries nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "    cap = run_state.carry_forward(state, cap)\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_the_retro_reading_carries",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "span ends matched without the harness",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "                and run_state.session_key(stamps[k].get(\"source\"),\n                                          run_state.harness_of(stamps[k])) == src)",
+      "new": "                and run_state.session_key(stamps[k].get(\"source\")) == src)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_two_other_harness_sessions_of_one_file_name_stay_two",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no floor on the total",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "        floor = floor_note(lossy, checked)\n",
+      "new": "        floor = None\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_reading_taken_before_records_went_is_carried_forward",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the carried row left off the anatomy",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "        rows[CARRIED] = _unread_row(CARRIED, lost, lost_models)\n",
+      "new": "        pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_session_meter_identity.py::LostRecordsTests::test_a_reading_taken_before_records_went_is_carried_forward",
       "result": "killed",
       "answer": ""
     }

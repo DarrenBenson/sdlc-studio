@@ -1,6 +1,6 @@
 # BG2248: install.sh's header leaves out Grok Build, and US1319 still names Cursor among the harnesses
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** install.sh, sdlc-studio/stories/US1319-the-skill-md-description-and-compatibility-line-and.md, tools/tests/test_harness_matrix_doc.py, changelog.d/BG2248.md
@@ -32,6 +32,7 @@ Name Grok Build in the header. Bring US1319's sentence up to date, with a dated 
 
 - [ ] **AC1 (invariant)** The header of `install.sh` names every harness in the matrix of `docs/harnesses.md`, and none that is not there
   - **Verify:** pytest tools/tests/test_harness_matrix_doc.py::InstallHeaderTests::test_the_header_names_every_harness_in_the_matrix
+  - **Verified:** yes (2026-12-28)
 
 ## Revision History
 

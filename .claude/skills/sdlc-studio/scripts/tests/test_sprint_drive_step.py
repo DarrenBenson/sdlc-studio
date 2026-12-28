@@ -200,6 +200,30 @@ class RecordedRejectTests(_HandRecord, _StepFixture):
         self.assertNotIn("recorded already", out + err)
 
 
+class ChangedCriterionTests(_StepFixture):
+    """US1384: `drive step`, run again after its accept stopped, marks no criterion the
+    reviewer's brief did not carry."""
+
+    def test_a_criterion_reworded_after_the_brief_is_never_marked(self) -> None:
+        story = sdlc_md.find_by_id(self.root, A)[0]
+        story.write_text(story.read_text(encoding="utf-8").replace("shell true",
+                                                                   "manual read it"),
+                         encoding="utf-8")
+        gitutil.git(["commit", "-q", "-m", "groom", "--", str(story)], self.root)
+        self.builder("a1", A, "A = 2\n")
+        rc, out, err = self.step("a1")
+        self.assertEqual(0, rc, out + err)
+        self.verdict(A, APPROVE, by="ra")
+        story.write_text(story.read_text(encoding="utf-8").replace("manual read it",
+                                                                   "manual another"),
+                         encoding="utf-8")
+        for _ in range(2):
+            rc, out, err = self.step("ra")
+            self.assertNotEqual(0, rc, out + err)
+            self.assertNotIn("**Verified:** yes", story.read_text(encoding="utf-8"))
+            self.assertNotEqual("Done", self.status_at(A))
+
+
 class _HighClass(_HandRecord, _StepFixture):
     """A's risk class is high, so it takes two seats."""
 
@@ -278,6 +302,63 @@ class AnotherSeatsRejectTests(_HandRecord, _StepFixture):
         self.assertEqual(0, rc, out + err)
         self.assertIn("recorded already", out)
         self.assertEqual(1, len(self.rows(A)), self.rows(A))
+
+
+class TranscribedRejectTests(_HandRecord, _StepFixture):
+    """US1379: a hand-recorded REJECT is the written verdict only when its findings are."""
+
+    def _record(self, reviewer: str, finding: str) -> None:
+        done = subprocess.run(
+            [sys.executable, str(drive.SCRIPTS / "critic.py"), "record", "--unit", A,
+             "--verdict", "REJECT", "--reviewer", reviewer, "--author", "builder-b",
+             "--issues", f"[new] BLOCKING: {finding}", "--root", str(self.root)],
+            capture_output=True, text=True, timeout=300, env=self.env, check=False)
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+
+    def _one_reject_recorded(self, reviewer: str, finding: str = "another defect") -> None:
+        self.builder("a1", A, "A = 2\n")
+        rc, out, err = self.step("a1")
+        self.assertEqual(0, rc, out + err)
+        self._record(reviewer, finding)
+        self.verdict(A, REJECT, by="ra")
+        rc, out, err = self.step("ra")
+        self.assertNotIn("recorded already", out)
+        self.assertNotEqual(0, rc, out + err)  # the record refuses it and says who must answer
+        self.assertIn(reviewer, out)
+
+    def test_another_finding_under_a_qa_name_is_not_the_written_verdict(self) -> None:
+        self._one_reject_recorded("qa-seat-first")
+
+    def test_another_finding_under_no_seat_is_not_the_written_verdict(self) -> None:
+        self._one_reject_recorded("security-seat")
+
+    def test_another_seats_row_of_the_same_finding_is_not_the_written_verdict(self) -> None:
+        self._one_reject_recorded("engineering-seat", FINDING)
+
+    def test_an_earlier_rounds_reject_is_no_verdict_from_a_silent_reviewer(self) -> None:
+        self.repair_landed()
+        entry = self.lanes()[sdlc_md.norm_id(A)]
+        self.briefed("ra", (self.root / entry["prompt"]).read_text(encoding="utf-8"))
+        rc, out, err = self.run_sprint("drive", "step", "--after", "ra", "--unit", A)
+        self.assertEqual(2, rc, out + err)
+        self.assertIn("has written no verdict", err)
+
+    def test_an_earlier_rounds_row_is_not_this_rounds_written_verdict(self) -> None:
+        """Round 1 recorded by hand, round 2 by hand with another finding, and the round 2
+        file then holding round 1's findings."""
+        self.builder("a1", A, "A = 2\n")
+        rc, out, err = self.step("a1")
+        self.assertEqual(0, rc, out + err)
+        self.record_by_hand(A, by="ra")
+        rc, out, err = self.step("ra")
+        self.assertEqual(0, rc, out + err)
+        self.builder("a2", A, "A = 3\n")
+        rc, out, err = self.step("a2")
+        self.assertEqual(0, rc, out + err)
+        self._record("qa-by-hand", "another defect")
+        self.verdict(A, REJECT, by="ra")
+        rc, out, err = self.step("ra")
+        self.assertNotIn("recorded already", out + err)
 
 
 class RecordedRejectAtCapTests(_HandRecord, _CapOfOne):

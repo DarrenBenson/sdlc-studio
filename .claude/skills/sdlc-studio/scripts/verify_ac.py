@@ -2911,24 +2911,114 @@ def _parse_jest_json(stdout: str) -> list[dict]:
     for tr in data.get("testResults", []):
         for a in tr.get("assertionResults", []):
             name = a.get("fullName") or a.get("title") or ""
-            asserts.append({"name": name, "ok": a.get("status") == "passed"})
+            asserts.append({"name": name, "ok": a.get("status") == "passed",
+                            **({"failed": True} if a.get("status") == "failed" else {})})
     return asserts
+
+
+#: The reporters jest and vitest name as their own. Each only reports what the tests did.
+_JEST_REPORTERS = {"default", "agent", "github-actions", "summary"}
+_VITEST_REPORTERS = {"default", "basic", "agent", "minimal", "verbose", "dot", "json", "blob", "tap",
+                     "tap-flat", "junit", "tree", "html", "hanging-process", "github-actions"}
+
+#: Prints the reporters vitest resolves for this project with none asked for, `null` for one that
+#: is code of the project's own. It builds them too, so one that cannot be built prints nothing.
+_VITEST_REPORTERS_ASKED = '''\
+import { writeSync } from 'node:fs'
+process.env.TEST ??= 'true'
+process.env.VITEST ??= 'true'
+process.env.NODE_ENV ??= 'test'
+const { createVitest } = await import('vitest/node')
+const { config } = await createVitest('test', { watch: false, run: true })
+const name = (r) => typeof r === 'string' ? r : Array.isArray(r) ? r[0] : null
+writeSync(1, '\\nreporters=' + JSON.stringify([config.reporters ?? []].flat().map(name)) + '\\n')
+process.exit(0)
+'''
+
+
+def _runner_says(argv: list[str], repo_root: Path, timeout: float) -> str:
+    """What a node runner prints when asked about its configuration; '' where it cannot say."""
+    try:
+        done = subprocess.run(argv, cwd=str(repo_root), capture_output=True, text=True,
+                              timeout=timeout, env=_verifier_env())  # nosec B603
+    except (OSError, UnicodeDecodeError, subprocess.TimeoutExpired) as exc:
+        sdlc_md.debug("runner_config", exc)
+        return ""
+    return done.stdout if done.returncode == 0 else ""
+
+
+def _only_builtin_reporters(runner: str, repo_root: Path, timeout: float) -> bool:
+    """Whether `runner` (`jest` or `vitest`), as this project configures it, reports only through
+    its own reporters. A project's own reporter, or jest's `testResultsProcessor`, can fail a run
+    for a reason only a line's own run shows, so such a project gets no shared run. The runner
+    itself is asked (`jest --showConfig`, `createVitest`), since a configuration can come from an
+    import, a preset or a plugin; one that does not answer reads as False."""
+    if runner == "vitest":
+        said = _runner_says(["node", "--input-type=module", "-e", _VITEST_REPORTERS_ASKED],
+                            repo_root, timeout)
+        found = re.search(r"^reporters=(\[.*\])$", said, re.M)
+        try:
+            return bool(found) and all(n in _VITEST_REPORTERS for n in json.loads(found[1]))
+        except (ValueError, TypeError):
+            return False
+    said = _runner_says(["npx", "--no-install", "jest", "--showConfig"], repo_root, timeout)
+    try:
+        shown = json.loads(said[max(said.find("{"), 0):])
+        settings = shown["globalConfig"]
+        reporters = [r if isinstance(r, str) else r[0] for r in settings.get("reporters") or []]
+        processors = [c.get("testResultsProcessor") for c in [settings, *shown.get("configs", [])]]
+    except (ValueError, LookupError, TypeError, AttributeError):
+        return False
+    return all(r in _JEST_REPORTERS for r in reporters) and not any(processors)
 
 
 def jest_batch_cache(repo_root: Path, timeout: float, pattern: str | None = None) -> list[dict]:
     """Run jest ONCE with --json and return its flattened assertions, so per-AC jest
     verifiers resolve against the result set instead of a cold `jest -t` start each. With
-    `pattern`, only the tests it names run and the others are reported as skipped. Empty on any
-    failure -> callers fall back to the per-AC path."""
+    `pattern`, only the tests it names run and the others are reported as skipped. Each assertion's
+    `proven` says whether a green may be taken from it: the run exited 0 and collected no
+    coverage. After a run with failed tests, one repeat whose `-t` leaves their names out proves
+    what it passed, where it exits 0. Empty on any failure, and where the project has a reporter of
+    its own (`_only_builtin_reporters`) -> callers fall back to the per-AC path."""
+    if not _only_builtin_reporters("jest", repo_root, timeout):
+        sdlc_md.debug("jest_batch_cache", "a reporter of the project's own, or no answer: no batch")
+        return []
+    asserts, code, covered = _jest_run(repo_root, timeout, pattern)
+    clean = code == 0 and not covered
+    for one in asserts:
+        one["proven"] = clean
+    failed = list(dict.fromkeys(a["name"] for a in asserts if a.get("failed")))
+    if not clean and not covered and failed and pattern is None:
+        rest = "|".join(_js_regex_literal(name) for name in failed)
+        again, code, covered = _jest_run(repo_root, timeout, f"^(?!(?:{rest})$)")
+        if code == 0 and not covered:
+            passed = {a["name"] for a in again if a["ok"]} - set(failed)
+            for one in asserts:
+                one["proven"] = one["name"] in passed
+    return asserts
+
+
+def _jest_run(repo_root: Path, timeout: float,
+              pattern: str | None) -> tuple[list[dict], int | None, bool]:
+    """`(assertions, exit code, whether coverage was collected)` of one `jest --json` run; the
+    report carries a `coverageMap` when coverage was. `([], None, False)` when it did not run.
+    `--json` is the only option added: a `--silent` would hide the console from what the project
+    runs."""
     try:
-        result = subprocess.run(["npx", "--no-install", "jest", "--json", "--silent",
+        result = subprocess.run(["npx", "--no-install", "jest", "--json",
                                  *(["-t", pattern] if pattern else [])], cwd=str(repo_root),
                                 capture_output=True, text=True, timeout=timeout,
                                 env=_verifier_env())  # nosec B603 B607
     except (FileNotFoundError, OSError, subprocess.TimeoutExpired) as exc:
         sdlc_md.debug("jest_batch_cache", exc)  # advisory: fall back to the per-AC path
-        return []
-    return _parse_jest_json(result.stdout)
+        return [], None, False
+    out = result.stdout
+    try:
+        data = json.loads(out[max(out.find("{"), 0):])
+    except ValueError:
+        data = {}
+    return (_parse_jest_json(out), result.returncode,
+            isinstance(data, dict) and data.get("coverageMap") is not None)
 
 
 def _junit_cases(text: str, scope: list[str]) -> list[tuple[str, bool, float]]:
@@ -3142,8 +3232,10 @@ class PytestBatch(dict):
     def __init__(self, nodes: dict[str, bool] | None = None, *, reason: str = "",
                  seconds: float = 0.0, ceiling: float | None = None,
                  batch_ceiling: float | None = None, durations: dict[str, float] | None = None,
-                 phases: tuple[str, ...] = ()) -> None:
+                 phases: tuple[str, ...] = (), unproven: set[str] | None = None) -> None:
         super().__init__(nodes or {})
+        # Nodes that passed in a run no green may be taken from; a copy keeps them.
+        self.unproven = set(getattr(nodes, "unproven", ()) if unproven is None else unproven)
         self.reason = reason
         self.seconds = seconds
         self.ceiling = ceiling
@@ -3186,7 +3278,9 @@ def _xdist_args(repo_root: Path, probe: str, seconds: float) -> list[str] | None
 #: applies counts as one written above the test. No `-m` reaches the command line, where it
 #: would replace the mark expression the project's own configuration gives. The parallel phase
 #: writes the files of the tests it held back, one list per worker, and the serial phase runs
-#: those files.
+#: those files. A hook that runs as the session ends can fail a run for what it saw the tests do,
+#: which a worker sees and the process that gives the exit code does not. Where the project or a
+#: plugin has one, the parallel phase runs nothing and says so (`serial`), and the batch is serial.
 _PHASE_PLUGIN = '''\
 """verify_ac.py's pytest batch, one phase: keep each test where "marked serial_only" is {serial}."""
 from pathlib import Path
@@ -3195,10 +3289,23 @@ import pytest
 
 SERIAL = {serial!r}
 HELD = {held!r}
+# Hooks that need no serial run; `__channelexec__` is the module xdist's worker runs as.
+KNOWN = ("_pytest", "xdist", "__channelexec__", "pytest_cov", "_hypothesis_pytestplugin",
+         "_sdlc_batch_coverage")
+
+
+def ends_the_run(config):
+    return any((getattr(impl.function, "__module__", None) or "").partition(".")[0] not in KNOWN
+               for hook in (config.hook.pytest_sessionfinish, config.hook.pytest_terminal_summary)
+               for impl in hook.get_hookimpls())
 
 
 @pytest.hookimpl(trylast=True)
 def pytest_collection_modifyitems(config, items):
+    if HELD and ends_the_run(config):
+        Path(HELD, "serial").touch()
+        items[:] = []
+        return
     keep, held = [], []
     for item in items:
         serial = item.get_closest_marker("serial_only") is not None
@@ -3215,11 +3322,78 @@ def pytest_collection_modifyitems(config, items):
 '''
 
 
+#: The plugin every phase loads with `-p`: it records, from each pytest process, whether
+#: pytest-cov was asked to collect, on the command line, in `addopts` or by a conftest, and whether
+#: that process alone would have exited 0: the exit code of a run across workers shows only the
+#: failed tests, not a worker whose session failed for something else, whatever it was. A process
+#: starts as failed, and is `clean` once its session's exit was 0 (or 5) and it closed without a
+#: raise, its last cleanup included.
+_COVERAGE_PLUGIN = '''\
+"""verify_ac.py's pytest batch: record whether a green may be taken from this run."""
+import os
+from pathlib import Path
+
+import pytest
+
+
+FAILED = []
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_configure(config):
+    record("failed")
+    # run last of all cleanups, being the first added; a pytest with no stack stops at a raise
+    stack = getattr(config, "_cleanup_stack", None)
+    if hasattr(stack, "push"):
+        stack.push(lambda kind, error, trace: closed(config, error))
+    else:
+        config.add_cleanup(lambda: closed(config, None))
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_sessionfinish(session, exitstatus):
+    if exitstatus not in (0, 5):
+        FAILED.append(exitstatus)
+
+
+@pytest.hookimpl(hookwrapper=True, tryfirst=True)
+def pytest_unconfigure(config):
+    outcome = yield
+    if outcome.excinfo:
+        FAILED.append(outcome.excinfo)
+
+
+def closed(config, error):
+    option = config.option
+    if getattr(option, "cov_source", None) and not getattr(option, "no_cov", False):
+        record("coverage")
+    elif error is None and not FAILED:
+        record("clean")
+
+
+def record(said):
+    Path({seen!r}, str(os.getpid())).write_text(said, encoding="utf-8")
+'''
+
+
+def _run_said(tmp: Path) -> tuple[bool, bool]:
+    """`(whether a process of the phases since the last call collected coverage, whether every
+    one would have exited 0 by itself)`; the records are cleared."""
+    records = list((tmp / "coverage").iterdir())
+    said = [sdlc_md.read_text_safe(f) for f in records]
+    for record in records:
+        record.unlink()
+    return "coverage" in said, bool(said) and set(said) == {"clean"}
+
+
 def _phase_plugins(tmp: Path) -> dict[str, str]:
     """Write a split batch's two phase plugins into `tmp` and return the environment its phases
     run in: this one, with `tmp` first on PYTHONPATH, so a batch that runs inside another
     batch's test loads its own plugins rather than the outer one's."""
     (tmp / "held").mkdir()
+    (tmp / "coverage").mkdir()
+    (tmp / "_sdlc_batch_coverage.py").write_text(
+        _COVERAGE_PLUGIN.format(seen=str(tmp / "coverage")), encoding="utf-8")
     for phase, serial, held in (("parallel", False, str(tmp / "held")),
                                 ("serial_only", True, None)):
         (tmp / f"_sdlc_batch_{phase}.py").write_text(
@@ -3296,7 +3470,8 @@ def pytest_batch_cache(repo_root: Path, timeout: float, targets: list[str] | Non
     `targets` are the test files, or node ids, the verifiers name; the run is scoped to the
     distinct files among them that exist. It runs in `pytest_batch_argv`'s phases: one serial
     run, or, when `_xdist_args` finds the `pytest` it runs takes `-n`, a parallel phase and then
-    a `serial_only` phase over the files whose tests the first held back, if any. Each phase
+    a `serial_only` phase over the files whose tests the first held back, if any. A project with a
+    hook that can fail the run as it ends gets the serial run (`_PHASE_PLUGIN`). Each phase
     writes its own JUnit report, merged: a node reported twice keeps the worse verdict and the
     longer duration.
 
@@ -3304,6 +3479,11 @@ def pytest_batch_cache(repo_root: Path, timeout: float, targets: list[str] | Non
     (default: `timeout`). `timeout` is the per-verifier ceiling each node is held to: a node
     whose recorded duration exceeds it reads as a timeout (`resolve_pytest_from_cache`), as its
     own spawn would.
+
+    A green is taken from the batch only when every phase exited 0 (or 5), each of its processes
+    would have too, and none collected coverage (`_COVERAGE_PLUGIN`). After a phase with failures, the phases run once more over the
+    files that loaded, deselecting every node that did not pass, and prove what passes there where
+    they all exit 0. A node not proven is in `unproven`, and its line runs alone.
 
     Empty, with `reason` set, when the batch timed out, could not start, exited with a code that
     is not a test verdict (0, 1 or 5) or with no report, or reported none of the named tests, so
@@ -3316,10 +3496,10 @@ def pytest_batch_cache(repo_root: Path, timeout: float, targets: list[str] | Non
     started = time.monotonic()
     ran: list[str] = []
 
-    def batch(nodes=None, durations=None, reason=""):
+    def batch(nodes=None, durations=None, reason="", unproven=None):
         return PytestBatch(nodes, reason=reason, seconds=time.monotonic() - started,
                            ceiling=timeout, batch_ceiling=ceiling, durations=durations,
-                           phases=tuple(ran))
+                           phases=tuple(ran), unproven=unproven)
 
     files = dict.fromkeys(t.split("::", 1)[0] for t in (targets or []))
     scope = [f for f in files if (repo_root / f).is_file()]
@@ -3327,36 +3507,63 @@ def pytest_batch_cache(repo_root: Path, timeout: float, targets: list[str] | Non
         return batch(reason="none of the named test files exists" if files
                      else "no pytest verifier names a test")
     xdist = _xdist_args(repo_root, scope[0], ceiling)
-    nodes: dict[str, bool] = {}
-    durations: dict[str, float] = {}
-    with tempfile.TemporaryDirectory() as d:
-        tmp = Path(d)
-        env = _phase_plugins(tmp) if xdist else None
-        phase, phase_files = ("parallel" if xdist else "serial"), scope
+
+    def phases(tmp: Path, env: dict, over: list[str], extra: list[str],
+               ran: list[str]) -> str | tuple[dict[str, bool], dict[str, float], bool]:
+        """The phases over `over`: why they gave nothing, else `(nodes, durations, whether every
+        one exited 0 or 5)`."""
+        nodes: dict[str, bool] = {}
+        durations: dict[str, float] = {}
+        green = True
+        phase, phase_files = ("parallel" if xdist else "serial"), over
         while phase_files:
             ran.append(phase)
             report, sink = tmp / f"junit-{phase}.xml", tmp / f"out-{phase}.txt"
+            report.unlink(missing_ok=True)
             argv = pytest_batch_argv(phase, phase_files, xdist)
             left = ceiling - (time.monotonic() - started)
             try:
-                rc = _run_phase(argv[:1] + [f"--junit-xml={report}"] + argv[1:], repo_root,
-                                sink, left, env)
+                rc = _run_phase(argv[:1] + [f"--junit-xml={report}", "-p", "_sdlc_batch_coverage",
+                                            *extra] + argv[1:], repo_root, sink, left, env)
             except OSError as exc:
                 sdlc_md.debug("pytest_batch_cache", exc)
-                return batch(reason=f"pytest could not start ({exc})")
+                return f"pytest could not start ({exc})"
             if rc is None:
-                return batch(reason=f"timed out at its {ceiling:g}s ceiling in the {phase} phase")
+                return f"timed out at its {ceiling:g}s ceiling in the {phase} phase"
             if rc not in (0, 1, 5) or not report.is_file():
-                return batch(reason=f"the {phase} phase exited {rc} with no usable report"
-                                    + _phase_error(sink))
-            for node, ok, seconds in _junit_cases(sdlc_md.read_text_safe(report) or "", scope):
+                return f"the {phase} phase exited {rc} with no usable report" + _phase_error(sink)
+            green = green and rc != 1
+            for node, ok, seconds in _junit_cases(sdlc_md.read_text_safe(report) or "", over):
                 nodes[node] = nodes.get(node, True) and ok
                 durations[node] = max(durations.get(node, 0.0), seconds)
-            phase, phase_files = "serial_only", (_held_files(tmp, repo_root, scope)
+            phase, phase_files = "serial_only", (_held_files(tmp, repo_root, over)
                                                  if phase == "parallel" else [])
-    if not nodes:
-        return batch(reason="its report named none of the verifiers' tests")
-    return batch(nodes, durations)
+        return nodes, durations, green
+
+    with tempfile.TemporaryDirectory() as d:
+        tmp = Path(d)
+        env = _phase_plugins(tmp)
+        first = phases(tmp, env, scope, [], ran)
+        if (tmp / "held" / "serial").exists():
+            xdist = None
+            first = phases(tmp, env, scope, [], ran)
+        if isinstance(first, str):
+            return batch(reason=first)
+        nodes, durations, green = first
+        if not nodes:
+            return batch(reason="its report named none of the verifiers' tests")
+        covered, clean = _run_said(tmp)
+        passed = {n for n, ok in nodes.items() if ok}
+        proven = passed if green and clean else set()
+        if not green and not covered and passed:
+            for record in (tmp / "held").iterdir():
+                record.unlink()
+            loaded = [f for f in scope if f in pytest_batch_collected(nodes)]
+            again = phases(tmp, env, loaded,
+                           [f"--deselect={n}" for n, ok in nodes.items() if not ok], [])
+            if not isinstance(again, str) and again[2] and _run_said(tmp)[1]:
+                proven = {n for n, ok in again[0].items() if ok}
+    return batch(nodes, durations, unproven=passed - proven)
 
 
 def resolve_pytest_from_cache(verifier: str, nodes: dict[str, bool],
@@ -3400,6 +3607,8 @@ def _resolve_pytest_node(verifier: str, nodes: dict[str, bool],
                               f"timeout - the batch recorded {seconds:.1f}s for {target}, past "
                               f"the {ceiling:g}s per-verifier ceiling its own run is held to",
                               int(seconds * 1000))
+    if cases and all(nodes[n] for n in cases) and set(cases) & getattr(nodes, "unproven", set()):
+        return None  # it passed in a run no green is taken from: its own run answers
     if cases != [target] and cases:
         if not all(nodes[n] for n in cases):
             return None  # a fail or a skip under it: its own run says which
@@ -3447,7 +3656,7 @@ def resolve_jest_from_cache(verifier: str, asserts: list[dict]) -> VerifierResul
         return None
     pat = tail.strip().strip('"\'')
     try:
-        rx = re.compile(pat)
+        rx = re.compile(pat, re.IGNORECASE)     # as `jest -t` reads it
     except re.error as exc:
         sdlc_md.debug("jest_cache_pattern", exc)
         return None
@@ -3455,6 +3664,8 @@ def resolve_jest_from_cache(verifier: str, asserts: list[dict]) -> VerifierResul
     if not matches:
         return None
     ok = all(a["ok"] for a in matches)
+    if ok and not all(a.get("proven", True) for a in matches):
+        return None
     return VerifierResult(ok, "jest", 0 if ok else 1, "",
                           "" if ok else f"cached jest failure for {pat!r}", 0)
 
@@ -3558,11 +3769,27 @@ def vitest_batch_cache(repo_root: Path, files: list[str], timeout: float,
     named test files, for the tests that hold `name` where one is given, is flattened to
     `{file, name, status}` rows (see `_vitest_run`). The `NameOnly` entries among `files` are
     answered by a second run over the whole suite (`_vitest_shared`), held in
-    `VitestBatch.names`."""
+    `VitestBatch.names`.
+
+    Empty where the project has a reporter of its own (`_only_builtin_reporters`): the report
+    these runs ask for takes the place of the project's reporters, so one that fails a run would
+    not run. A green is taken only from a run that is `green`. After one with failures, the files that had
+    none run once more, and where that run is `green` their files are `proven` too."""
+    if files and not _only_builtin_reporters("vitest", repo_root, timeout):
+        print("batch: this project's vitest has a reporter of its own, or could not say which it "
+              "has, so each vitest line runs alone", file=sys.stderr)
+        return VitestBatch()
     names = [str(f) for f in files if isinstance(f, NameOnly)]
     files = [f for f in files if not isinstance(f, NameOnly)]
-    rows = (_vitest_run(repo_root, files, _js_regex_literal(name) if name else None, timeout)
-            if files else VitestBatch())
+    pattern = _js_regex_literal(name) if name else None
+    rows = _vitest_run(repo_root, files, pattern, timeout) if files else VitestBatch()
+    if rows.repeatable:
+        failed = [rel.lower() for rel in rows.failed_files()]
+        left = [f for f in files if not any(f.lower() in rel for rel in failed)]
+        if failed and left:
+            again = _vitest_run(repo_root, left, pattern, timeout)
+            if again.green:
+                rows.proven = set(again.files)
     if names:
         rows.names = _vitest_shared(repo_root, names, timeout)
     return rows
@@ -3571,12 +3798,12 @@ def vitest_batch_cache(repo_root: Path, files: list[str], timeout: float,
 def _vitest_shared(repo_root: Path, names: list[str], timeout: float) -> dict[str, bool]:
     """`{name: green}` for the name-only lines one run over the whole suite can settle. No file
     is named, so vitest picks the files, and `-t` is an alternation of the names. A name is red
-    when any row whose title holds it failed, and green when one passed, none failed, no file
-    holding one failed, every file of the run loaded and the run is `clean`. Any other name is
-    left out, and its line runs alone: so is one that only one of the two ways vitest joins a
-    `describe` to its test holds. Names that together pass `_SHARED_PATTERN_BYTES` are split into
-    several runs, each over the whole suite. A run that times out or gives no report answers
-    nothing."""
+    when any row whose title holds it failed, and green when one passed, none failed and the run
+    is `green`. After a run with failures, the names that had none run once more, and that run
+    answers their greens where it is `green`. Any other name is left out, and its line runs alone:
+    so is one that only one of the two ways vitest joins a `describe` to its test holds. Names
+    that together pass `_SHARED_PATTERN_BYTES` are split into several runs, each over the whole
+    suite. A run that times out or gives no report answers nothing."""
     chunks: list[list[str]] = [[]]
     size = 0
     for name in names:
@@ -3587,17 +3814,34 @@ def _vitest_shared(repo_root: Path, names: list[str], timeout: float) -> dict[st
         chunks[-1].append(name)
         size += cost
     answers: dict[str, bool] = {}
+
+    def run(chunk: list[str]) -> "VitestBatch":
+        return _vitest_run(repo_root, [], "|".join(f"({n})" for n in chunk), timeout)
+
+    def hits(rows: list[dict], name: str) -> list[dict] | None:
+        if any((name in r["name"]) != (name in r.get("path", r["name"])) for r in rows):
+            return None
+        return [r for r in rows if name in r["name"]]
+
+    def passed(rows: "VitestBatch", name: str) -> bool:
+        return rows.green and any(r["status"] == "passed" for r in hits(rows, name) or [])
+
     for chunk in chunks:
-        rows = _vitest_run(repo_root, [], "|".join(f"({n})" for n in chunk), timeout)
+        rows = run(chunk)
+        left = []
         for name in chunk:
-            if any((name in r["name"]) != (name in r.get("path", r["name"])) for r in rows):
+            found = hits(rows, name)
+            if found is None:
                 continue
-            hits = [r for r in rows if name in r["name"]]
-            if any(r["status"] == "failed" for r in hits):
+            if any(r["status"] == "failed" for r in found):
                 answers[name] = False
-            elif (rows.clean and not rows.broken and any(r["status"] == "passed" for r in hits)
-                    and not any(rows.files.get(r["rel"]) == "failed" for r in hits)):
+            elif passed(rows, name):
                 answers[name] = True
+            else:
+                left.append(name)
+        if rows.repeatable and rows.failed_files() and left:
+            again = run(left)
+            answers.update({name: True for name in left if passed(again, name)})
     return answers
 
 
@@ -3612,8 +3856,9 @@ def _vitest_run(repo_root: Path, files: list[str], pattern: str | None,
     JSON), so every criterion then runs on its own. A red run still prints its JSON, so each
     assertion's and each file's own status is read. An error no test owns (vitest's "Unhandled
     Errors") fails a run that the report calls green, so the default reporter runs beside the
-    JSON one to show it, and a run that showed one, or that exited red with nothing in the report
-    failed, is not `clean`: it answers no criterion green."""
+    JSON one to show it, and to show the banner a run that collects coverage prints. `green` says
+    whether a green may be taken from the run: it exited 0, showed no unowned error and collected
+    no coverage, which a line alone, covering less, could miss a threshold of."""
     with tempfile.TemporaryDirectory() as tmp:
         report = Path(tmp) / "vitest.json"
         argv = _node_runner_argv(["vitest", "run", "--bail=0", "--reporter=default",
@@ -3639,10 +3884,6 @@ def _vitest_run(repo_root: Path, files: list[str], pattern: str | None,
         file = str(result.get("name") or "").replace("\\", "/")
         rel = file.removeprefix(here)
         held = result.get("assertionResults", [])
-        # A file that did not load, or whose hook failed: its own error, or no test to blame.
-        if result.get("status") == "failed" and (
-                result.get("message") or not any(a.get("status") == "failed" for a in held)):
-            rows.broken = True
         for a in held:
             row = {"file": file, "rel": rel, "name": a.get("fullName") or a.get("title") or "",
                    "status": a.get("status")}
@@ -3651,32 +3892,51 @@ def _vitest_run(repo_root: Path, files: list[str], pattern: str | None,
             rows.append(row)
         if rows.files.get(rel) != "failed":      # one file may run in several projects
             rows.files[rel] = result.get("status")
-    failed = "failed" in rows.files.values() or any(r["status"] == "failed" for r in rows)
-    rows.clean = ("Unhandled Errors" not in f"{done.stdout}\n{done.stderr}"
-                  and (done.returncode == 0 or failed))
+    said = f"{done.stdout}\n{done.stderr}"
+    rows.exit = done.returncode
+    rows.covered = "Coverage enabled with" in said
+    rows.clean = done.returncode == 0 and "Unhandled Errors" not in said
+    rows.proven = set(rows.files) if rows.green else set()
     return rows
 
 
 class VitestBatch(list):
     """The rows of one vitest run, with `resolved` counting the criteria answered from them.
-    `files` holds each file's status, under its path from the root; `clean` is False where an
-    error no test owns may hide behind a green, `broken` True where a file did not load, and
-    `names` the shared run's answers for name-only lines. `view()` gives each story its own count
-    over the same rows, so workers never share one counter; the caller adds the views' counts."""
+    `files` holds each file's status, under its path from the root; `exit` is the run's exit code,
+    `clean` False where it was not 0 or an error no test owns showed, `covered` True where it
+    collected coverage, `proven` the files a green may be taken from (None for rows no run gave),
+    and `names` the shared run's answers for name-only lines. `view()` gives each story its own
+    count over the same rows, so workers never share one counter; the caller adds the views'
+    counts."""
 
     resolved = 0
     files: dict = {}
+    exit: int | None = None
     clean = True
-    broken = False
+    covered = False
+    proven: set | None = None
     names: dict = {}
 
     def __init__(self, rows=()):
         super().__init__(rows)
         if isinstance(rows, VitestBatch):
-            self.files, self.clean, self.broken, self.names = rows.files, rows.clean, rows.broken, rows.names
+            self.__dict__.update({k: v for k, v in rows.__dict__.items() if k != "resolved"})
 
     def __bool__(self) -> bool:      # a file that failed to load reports no row
         return bool(len(self) or self.files or self.names)
+
+    @property
+    def green(self) -> bool:
+        return self.clean and not self.covered
+
+    @property
+    def repeatable(self) -> bool:
+        """A run that exited red and collected no coverage: worth repeating without what failed."""
+        return not self.covered and self.exit not in (None, 0)
+
+    def failed_files(self) -> list[str]:
+        return [rel for rel in self.files if self.files[rel] == "failed"
+                or any(r["rel"] == rel and r["status"] == "failed" for r in self)]
 
     def view(self) -> "VitestBatch":
         return VitestBatch(self)
@@ -3689,16 +3949,19 @@ def _vitest_hits(rows: list[dict], file: str, name: str) -> list[dict]:
 
 def _node_line_alone(verifier: str, timeout: float, repo_root: Path) -> VerifierResult:
     """The run alone of a vitest or jest line whose red a batch gave, judged by each test's own
-    status as the batch judged it: green only when every test the line selects ran and passed.
-    The runner's exit cannot say so, since both exit 0 past a test they skipped."""
+    status as the batch judged it: green only when every test the line selects ran and passed,
+    and the run exited 0. The exit alone cannot say so, since both exit 0 past a test they
+    skipped."""
     started = time.time()
     crit = vitest_criterion(verifier)
     if crit:
-        rows = _vitest_hits(vitest_batch_cache(repo_root, [crit[0]], timeout, crit[1]), *crit)
-        ok = bool(rows) and all(r["status"] == "passed" for r in rows)
+        run = _vitest_run(repo_root, [crit[0]], _js_regex_literal(crit[1]), timeout)
+        rows = _vitest_hits(run, *crit)
+        ok = run.exit == 0 and bool(rows) and all(r["status"] == "passed" for r in rows)
     else:
-        rows = jest_batch_cache(repo_root, timeout, verifier.strip().partition(" ")[2].strip().strip("\"'"))
-        ok = getattr(resolve_jest_from_cache(verifier, rows), "ok", False)
+        pattern = verifier.strip().partition(" ")[2].strip().strip("\"'")
+        rows, code, _covered = _jest_run(repo_root, timeout, pattern)
+        ok = code == 0 and getattr(resolve_jest_from_cache(verifier, rows), "ok", False)
     return VerifierResult(ok, "vitest" if crit else "jest", 0 if ok else 1, "", "",
                           int((time.time() - started) * 1000))
 
@@ -3711,8 +3974,8 @@ def resolve_vitest_from_cache(verifier: str, rows: list[dict],
     that file holds the name, or every test that does was skipped or left todo. A failed
     assertion is red, and so is a whole file that failed, to load or otherwise; a pass needs at
     least one assertion that passed, and a skip is never read as one. A named line whose file
-    failed with no failed assertion runs alone, and so does every green of a run that was not
-    `clean`, and a name the runner's version decides (one that spans a `describe` and its test). A `shell` line is answered only
+    failed with no failed assertion runs alone, and so does every green of a file that is not
+    `proven`, and a name the runner's version decides (one that spans a `describe` and its test). A `shell` line is answered only
     where shell lines may run (`allow_shell`), because the cache must not stand in for a run
     the trust boundary would refuse."""
     from lib import story_reach  # noqa: PLC0415 - it reads this module's line parsers
@@ -3746,10 +4009,14 @@ def resolve_vitest_from_cache(verifier: str, rows: list[dict],
         ran = [rel for rel in statuses if whole.lower() in rel.lower()]
         hits = [r for r in rows if any(r["file"] == rel or r["file"].endswith("/" + rel) for rel in ran)]
         red = any(statuses[rel] == "failed" for rel in ran) or any(r["status"] == "failed" for r in hits)
-        unsure, what = False, whole
+        unsure, what, needs = False, whole, set(ran)
     if red:
         return VerifierResult(False, "vitest", 1, "", f"batched vitest run: {what} failed", 0)
-    if not unsure and getattr(rows, "clean", True) and any(r["status"] == "passed" for r in hits):
+    proven = getattr(rows, "proven", None)
+    if crit:
+        needs = {r.get("rel") for r in hits}
+    if (not unsure and (proven is None or needs <= proven)
+            and any(r["status"] == "passed" for r in hits)):
         return VerifierResult(True, "vitest", 0, "", "", 0)
     return None
 
@@ -4030,6 +4297,8 @@ def verify_story(
             return run_verifier(verifier, timeout, repo_root,
                                 allow_shell=story_allow_shell, allow_fallback=allow_fallback)
 
+    counted: dict[str, object] = {}  # line -> the batch whose `resolved` counts it
+
     def run_one(verifier: str) -> VerifierResult:
         if refusal(text, verifier, repo_root, allow_shell=story_allow_shell,
                    allow_external=story_allow_shell):
@@ -4042,10 +4311,13 @@ def verify_story(
                                                allow_shell=story_allow_shell)
             if result is not None and isinstance(vitest_cache, VitestBatch):
                 vitest_cache.resolved += 1
+                counted[verifier] = vitest_cache
         parallel = False
         if result is None and pytest_cache is not None:
             result = resolve_pytest_from_cache(verifier, pytest_cache, pytest_collected)
             parallel = result is not None
+            if parallel and isinstance(pytest_cache, PytestBatch):
+                counted[verifier] = pytest_cache
         if result is None:
             result = run_alone(verifier)
         else:
@@ -4063,6 +4335,8 @@ def verify_story(
                                       allow_shell=story_allow_shell, allow_fallback=allow_fallback))
             if again.ok:
                 batched.discard(verifier)
+                if verifier in counted:     # it was answered by running alone
+                    counted.pop(verifier).resolved -= 1
                 retried.append({"verifier": verifier, **_load_reading(repo_root)})
                 result = again
         return result

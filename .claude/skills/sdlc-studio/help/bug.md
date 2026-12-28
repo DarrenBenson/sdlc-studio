@@ -89,7 +89,9 @@ and line that states the sentence, `sdlc-studio/` left out, and mark a page the 
 does not cover. Words are matched in any case and across a wrapped line, not across a blank one.
 
 A bug at Critical, High or Medium severity cannot use `known_issues.py bar` as its `Verify:`:
-the bar fails while that bug is open. Filing warns and `sprint.py plan` refuses it.
+the bar fails while that bug is open. Filing warns and `sprint.py plan` refuses it. A search for
+the words is not refused, nor is a line with `||`, a pipe, `!`, `--at` or `--root`, which the check
+does not follow.
 
 Ids and index rows are **tool-allocated** - hand-authoring either is an error
 (collision safety under concurrency and rebase). The interactive `/sdlc-studio bug`

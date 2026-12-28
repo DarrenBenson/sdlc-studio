@@ -1,6 +1,6 @@
 # US1378: drive step takes a verifier timeout, and a lane accept whose verdict is recorded but whose transition did not run resumes
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0762
 > **Created:** 2026-12-06
@@ -25,6 +25,7 @@
 - **When** each runs the unit's criteria
 - **Then** N bounds that run, also above 1,800 seconds, where an outer limit stopped it before. Fails on: a route that drops N, or an outer limit below it
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_drive_step_accept_resume.py::TimeoutTests::test_the_timeout_reaches_the_criteria_run_on_every_route
+- **Verified:** yes (2026-12-28)
 
 ### AC2: An accept that stopped after its verdict was recorded resumes
 
@@ -32,6 +33,7 @@
 - **When** the same `lane accept` or `drive step` is run again
 - **Then** it says the verdict is already recorded, records no second row, and goes on from the criteria. A different verdict file is refused as it is today. Fails on: a second row, or a refusal of the same verdict
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_drive_step_accept_resume.py::ResumeTests::test_a_recorded_approve_resumes_at_the_criteria
+- **Verified:** yes (2026-12-28)
 
 ## Revision History
 

@@ -1,6 +1,6 @@
 # US1382: A commit that files a bug, story, CR or RFC selects the shell-hazard corpus scan
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** high
 > **Delivers:** CR0762
 > **Created:** 2026-12-06
@@ -25,6 +25,7 @@
 - **When** `gate.py --suite-decision --staged` is run
 - **Then** the first selects the test module that scans artefact prose for shell hazards, beside what is selected today, and the other two select what they did. In a project with no such module nothing changes. Fails on: a filing that does not select the scan
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::ArtefactScanTests::test_a_filed_artefact_selects_the_scan_that_reads_it
+- **Verified:** yes (2026-12-28)
 
 ## Revision History
 

@@ -1,17 +1,8 @@
 {
   "unit": "US1255",
-  "digest": "f87a1e40a1caecaf at f89b71028ee4",
+  "digest": "c550a454985e4b4a at 9c8349decdf7",
   "report": "sdlc-studio/.local/lane/US1255-mutation-edits.json",
   "mutants": [
-    {
-      "mutant": "a class scoped elsewhere is carried",
-      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
-      "old": "        elif scope & named:\n",
-      "new": "        elif scope:\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_failure_class_file_match.py::BriefMatchTests::test_a_file_scoped_class_reaches_only_the_matching_units_briefs",
-      "result": "killed",
-      "answer": ""
-    },
     {
       "mutant": "a general class is dropped",
       "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
@@ -31,15 +22,6 @@
       "answer": ""
     },
     {
-      "mutant": "the plan records every scoped class",
-      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
-      "old": "if scope_of(r) & named]",
-      "new": "if scope_of(r)]",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_failure_class_file_match.py::PlanMatchTests::test_the_plan_records_a_class_only_against_the_unit_whose_files_it_names",
-      "result": "killed",
-      "answer": ""
-    },
-    {
       "mutant": "a class over the limit stays scoped",
       "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
       "old": "    if held > SCOPE_MAX:\n",
@@ -53,15 +35,6 @@
       "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
       "old": "return (-len(r.get(\"hits\") or ()), -int(r[\"id\"][3:]))",
       "new": "return (len(r.get(\"hits\") or ()), int(r[\"id\"][3:]))",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_failure_class_file_match.py::BriefCapTests::test_matches_over_the_cap_are_cut_quietest_first_and_counted",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "no token cap",
-      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
-      "old": "if estimated_tokens(render_lane(out)) <= token_cap:",
-      "new": "if True:",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_failure_class_file_match.py::BriefCapTests::test_matches_over_the_cap_are_cut_quietest_first_and_counted",
       "result": "killed",
       "answer": ""
@@ -108,6 +81,123 @@
       "old": "if mine == theirs else brief",
       "new": "if True else brief",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_failure_class_file_match.py::BriefMatchTests::test_a_file_scoped_class_reaches_only_the_matching_units_briefs",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a class scoped elsewhere is carried",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "        elif _scope_meets(scope, named):\n",
+      "new": "        elif scope:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_failure_class_file_match.py::BriefMatchTests::test_a_file_scoped_class_reaches_only_the_matching_units_briefs",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the plan records every scoped class",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "if _scope_meets(scope_of(r), named)]",
+      "new": "if scope_of(r)]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_failure_class_file_match.py::PlanMatchTests::test_the_plan_records_a_class_only_against_the_unit_whose_files_it_names",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no token cap",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "if estimated_tokens(render_lane(tried)) <= token_cap:",
+      "new": "if True:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_failure_class_file_match.py::BriefCapTests::test_matches_over_the_cap_are_cut_quietest_first_and_counted",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the first class too long ends the block",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "        if estimated_tokens(render_lane(tried)) <= token_cap:\n            out = tried\n",
+      "new": "        if estimated_tokens(render_lane(tried)) > token_cap:\n            break\n        out = tried\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_failure_class_file_match.py::BlockPerUnitTests::test_one_class_too_long_to_fit_is_passed_over_and_counted",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "blocks compared by their classes kept alone",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    mine, theirs = (lessons.render_lane(b.get(\"lessons\") or {\"phase\": \"build\"})\n                    for b in (brief, first))",
+      "new": "    mine, theirs = ((b.get(\"lessons\") or {}).get(\"matched\") for b in (brief, first))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_failure_class_file_match.py::BlockPerUnitTests::test_a_unit_whose_counts_differ_prints_its_own_block",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no block is ever shared",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    return {**brief, \"lessons_of\": first[\"id\"]} if mine == theirs else brief",
+      "new": "    return brief",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_failure_class_file_match.py::BlockPerUnitTests::test_units_whose_blocks_read_the_same_still_share_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a folder does not match",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "or b.startswith(a + \"/\")\n",
+      "new": "\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_failure_class_file_match.py::BlockPerUnitTests::test_a_folder_or_a_glob_matches_from_either_side",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a glob does not match",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "or ((\"*\" in a or \"?\" in a) and fnmatch.fnmatchcase(b, a))",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_failure_class_file_match.py::BlockPerUnitTests::test_a_folder_or_a_glob_matches_from_either_side",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "one direction only",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "for a, b in ((one, other), (other, one)))",
+      "new": "for a, b in ((one, other),))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_failure_class_file_match.py::BlockPerUnitTests::test_a_folder_or_a_glob_matches_from_either_side",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any shared prefix matches",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "b.startswith(a + \"/\")",
+      "new": "b.startswith(a)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_failure_class_file_match.py::BlockPerUnitTests::test_a_path_that_only_shares_a_prefix_does_not_match",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ordered by id alone",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "        return (-len(r.get(\"hits\") or ()), -int(r[\"id\"][3:]))\n",
+      "new": "        return (-int(r[\"id\"][3:]),)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_failure_class_file_match.py::BlockPerUnitTests::test_the_order_is_most_hits_before_newest",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a joint review reads no files",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "lessons_block=_lessons_block(root, affects),\n",
+      "new": "lessons_block=_lessons_block(root, ()),\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_failure_class_file_match.py::BlockPerUnitTests::test_a_review_of_several_units_reads_every_units_files",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the unit's side is not normalised",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "named = {_norm_path(a) for a in affects}\n    matched",
+      "new": "named = set(affects)\n    matched",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_failure_class_file_match.py::BlockPerUnitTests::test_the_units_own_spelling_of_a_path_is_normalised",
       "result": "killed",
       "answer": ""
     }

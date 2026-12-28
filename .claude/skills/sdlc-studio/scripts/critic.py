@@ -5816,27 +5816,43 @@ def _reach_block(type_: str, text: str, sources: list[str] | None = None,
 _PAGE_SUFFIXES = (".md", ".mdx", ".rst", ".txt")
 
 
+def _plain_words(text: str) -> str:
+    """`text` as a reader reads it, in lower case: link targets, emphasis, code marks and quotes
+    gone, an apostrophe or underscore inside a word kept. Line breaks are kept, so a line of the
+    result is a line of the input."""
+    text = re.sub(r"!?\[([^\[\]]*)\](?:\((?:[^()\n]|\([^()\n]*\))*\)|\[[^\[\]\n]*\])", r"\1", text)
+    text = text.replace("\u2019", "'").replace("\u2018", "'").lower()
+    text = re.sub(r"[`*\"\u201c\u201d\u00ab\u00bb\u201e]|~~", "", text)
+    return re.sub(r"(?<![^\W_])[_']+|[_']+(?![^\W_])", "", text)
+
+
 def claim_pages(root: Path | str, claim: str) -> list[tuple[str, int]]:
-    """`(page, line)` for each place a tracked shipped page states `claim`: its words in order,
-    in any case, however the page wraps them within one paragraph or quotes them with `>`. A
-    final full stop is not required."""
-    want = " ".join(claim.split()).lower().rstrip(".")
+    """`(page, line)` for each place a tracked shipped page states `claim`: its whole words in
+    order, in any case, whatever emphasis, code marks, link syntax or quotes either side carries,
+    and however the page wraps them within one paragraph or quotes them with `>`. A final full
+    stop is not required."""
+    want = " ".join(_plain_words(claim).split()).rstrip(".")
     listed = _git(Path(root), "ls-files", "-z")
     if not want or listed is None or listed.returncode != 0:
         return []
+    # A page without the claim's longest word is not normalised at all.
+    key = max(re.findall(r"[^\W\d_]+", want), key=len, default="")
+    states = re.compile(rf"(?<!\w){re.escape(want)}(?!\w)")
     found = []
     for rel in listed.stdout.decode("utf-8", "replace").split("\0"):
         if not rel.lower().endswith(_PAGE_SUFFIXES) or rel.startswith("sdlc-studio/"):
             continue
+        page = sdlc_md.read_text_safe(Path(root) / rel)
+        if key not in page.lower():
+            continue
         flat, starts = "", []  # the page on one line, and where in it each of its lines begins
-        for n, line in enumerate(sdlc_md.read_text_safe(Path(root) / rel).splitlines(), 1):
-            words = " ".join(re.sub(r"^\s*(?:>\s*)+", "", line).split()).lower()
+        unquoted = "\n".join(re.sub(r"^\s*(?:>\s*)+", "", line) for line in page.splitlines())
+        for n, line in enumerate(_plain_words(unquoted).split("\n"), 1):
+            words = " ".join(line.split())
             starts.append((len(flat), n))
             flat += f"{words} " if words else "\0 "  # a claim does not run over a blank line
-        at = flat.find(want)
-        while at >= 0:
-            found.append((rel, next(n for start, n in reversed(starts) if start <= at)))
-            at = flat.find(want, at + 1)
+        found += [(rel, next(n for start, n in reversed(starts) if start <= at.start()))
+                  for at in states.finditer(flat)]
     return found
 
 
@@ -5860,7 +5876,8 @@ def claim_lines(root: Path | str, text: str, affects: list[str],
             body.append(say("    {rel}:{n}{mark}", rel=rel, n=n,
                             mark=say("") if inside else say(" - outside this unit's Affects")))
         if not pages:
-            body.append(say("    no tracked page states it"))
+            body.append(say("    no tracked page states it in these words (case, marks, links, "
+                            "quotes and wrapping aside)"))
     head = say("Corrected claim (`Corrects-claim:`) - the sentence this unit puts right, and each "
                "shipped page and line that states it; a page marked outside is not yet among the "
                "files this unit may change:")
@@ -6114,7 +6131,7 @@ def note_brief(root: Path | str, unit: str, seat: str, tier: str, fp: str,
     try:
         row = {"fp": fp, "unit": sdlc_md.norm_id(unit), "seat": seat, "tier": tier,
                "explicit": explicit, "rejoinder": rejoinder, **_brief_scope(Path(root), unit),
-               "digest": brief_digest(root, unit)}
+               "digest": brief_digest(root, unit), "judged": judged_criteria(root, unit)}
         if verdict_file:
             row["verdict_file"] = verdict_file
         if commit:
@@ -6148,11 +6165,19 @@ def brief_digest(root: Path | str, unit: str) -> str:
         for rel in sorted(set(_self_check_scope(top, unit)[0]))])
 
 
-def brief_changed(root: Path | str, unit: str, fp: str, verdict: Path | str) -> str | None:
-    """Why the verdict in file `verdict`, answering brief `fp`, is not shown to have read
-    `unit`'s Affects as they stand now, or None when it is. The note read is the one that issued
-    the file, else every note of the fingerprint. A commit, whatever it names, and an
-    uncommitted edit read alike."""
+def judged_criteria(root: Path | str, unit: str) -> str:
+    """A digest of `unit`'s criteria as a brief carries them, less what running and marking
+    them writes: the `Verified:` lines, a ticked box and blank lines."""
+    text = sdlc_md.read_text_safe(sdlc_md.find_by_id(Path(root), unit)[0]) or ""
+    kept = [re.sub(r"^(\s*[-*]\s+)\[[xX]\]", r"\1[ ]", line.rstrip())
+            for line in _brief_criteria(text).splitlines()
+            if line.strip() and not re.match(r"\s*(?:[-*]\s+)?\*\*Verified:\*\*", line, re.I)]
+    return brief_fingerprint("\n".join(kept))
+
+
+def _answering_notes(root: Path | str, unit: str, fp: str, verdict: Path | str) -> list[dict]:
+    """The note of the brief that issued the verdict file `verdict`, else every note of the
+    fingerprint `fp`."""
     target = Path(verdict).resolve()
     notes = [n for n in _issuing_notes(root, unit)
              if Path(str(n["verdict_file"])).resolve() == target][-1:]
@@ -6170,11 +6195,29 @@ def brief_changed(root: Path | str, unit: str, fp: str, verdict: Path | str) -> 
                 continue
             if isinstance(row, dict) and row.get("unit") == uid and row.get("fp") == fp:
                 notes.append(row)
+    return notes
+
+
+def criteria_unnoted(root: Path | str, unit: str, fp: str, verdict: Path | str) -> bool:
+    """Whether a note of that brief was written before briefs noted the criteria, so whether
+    they have changed since cannot be told."""
+    return any("judged" not in n for n in _answering_notes(root, unit, fp, verdict))
+
+
+def brief_changed(root: Path | str, unit: str, fp: str, verdict: Path | str) -> str | None:
+    """Why the verdict in file `verdict`, answering brief `fp`, is not shown to have read
+    `unit`'s Affects and criteria as they stand now, or None when it is (`_answering_notes`). A
+    commit, whatever it names, and an uncommitted edit read alike. A note holding no digest of
+    the criteria is not refused for it (`criteria_unnoted`)."""
+    notes = _answering_notes(root, unit, fp, verdict)
     digests = {n.get("digest") for n in notes}
     if not digests or None in digests:
         return "no digest of its Affects was noted when that brief was cut"
     if digests != {brief_digest(root, unit)}:
         return "its Affects have changed since that brief was cut"
+    judged = {n["judged"] for n in notes if "judged" in n}
+    if judged and judged != {judged_criteria(root, unit)}:
+        return "its criteria have changed since that brief was cut"
     return None
 
 
@@ -7474,7 +7517,7 @@ def _kept_out_of_git(real: Path, repos: list[Path]) -> str | None:
 
 def reproduction(root: Path | str, units: list[str], block: str) -> str | None:
     """The script a verdict block's `REPRODUCTION:` line names, as it is kept: a `Path:` line and
-    the script's text; None with no such line (one saying `none`, or still holding the
+    the script's text; None with no such line (one saying `none` or `N/A`, or still holding the
     contract's `<...>`, is none). The path is judged after its links are resolved. Raises
     ValueError, naming it, for two lines, or a path that is outside the repository and the
     units' scratch folders, is under `.git` or ignored by git, is no file, is over
@@ -7482,7 +7525,8 @@ def reproduction(root: Path | str, units: list[str], block: str) -> str | None:
     verdict = _VERDICT_LINE.search(block)
     named = [v.strip("`\"' ") for v in _REPRODUCTION_LINE.findall(block[verdict.end():])
              ] if verdict else []
-    named = [v for v in named if v and v.lower() != "none" and not v.startswith("<")]
+    named = [v for v in named
+             if v and v.lower().rstrip(".") not in ("none", "n/a") and not v.startswith("<")]
     if not named:
         return None
     if len(named) > 1:
@@ -8545,10 +8589,20 @@ def _run_batch(args: argparse.Namespace, verb: str, write, done: str = "written"
 def _keep_reproduction(script: str | None, read_from: tuple[Path, bytes] | None,
                        unit: str) -> None:
     """Keep the script a recorded verdict named beside the verdict file its row is bound to, and
-    say so; a row bound to no file has none to keep it beside, which is said instead."""
-    if script is None:
-        return
+    say so; a row bound to no file has none to keep it beside, which is said instead. A verdict
+    file that names none any longer takes the copy kept from it before."""
     uid = sdlc_md.norm_id(unit)
+    if script is None:
+        kept = read_from[0].with_suffix(REPRODUCTION_SUFFIX) if read_from else None
+        if kept and kept.is_file():
+            try:
+                kept.unlink()
+            except OSError as exc:
+                print(f"WARNING: {uid}'s old REPRODUCTION could not be removed: {exc}",
+                      file=sys.stderr)
+                return
+            print(f"note: {uid}'s verdict names no REPRODUCTION now, so {kept} is removed")
+        return
     if not read_from:
         print(f"note: {uid}'s REPRODUCTION is not kept: it is kept only beside a verdict file "
               f"a brief here issued for the unit")

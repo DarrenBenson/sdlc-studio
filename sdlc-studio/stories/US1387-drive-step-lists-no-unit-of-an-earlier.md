@@ -1,6 +1,6 @@
 # US1387: drive step lists no unit of an earlier closed run as awaiting a verdict
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0762
 > **Created:** 2026-12-06
@@ -25,6 +25,7 @@
 - **When** `drive step --after <reviewer>` is run in a new run
 - **Then** only units of the open run's batch are listed as awaiting a verdict, so one awaiting unit needs no `--unit`. Fails on: the earlier unit listed
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step_guards.py::EarlierRunTests::test_a_unit_of_an_earlier_run_is_not_awaited
+- **Verified:** yes (2026-12-28)
 
 ## Revision History
 

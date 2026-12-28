@@ -1,6 +1,6 @@
 # US1376: drive step and lane brief never offer a unit whose Depends on are open, a unit added by batch add included
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0762
 > **Created:** 2026-12-06
@@ -25,6 +25,7 @@
 - **When** `drive step`, the `drive` walk, `lane brief` and `lane run` come to it
 - **Then** none starts it, each names the unit and what it waits on, and once the dependency is Done or Fixed each offers it. A dependency id that no artefact has is named as such. Fails on: any of the four routes starting it
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_depends.py::DependsTests::test_no_route_starts_a_unit_whose_dependencies_are_open
+- **Verified:** yes (2026-12-28)
 
 ## Revision History
 

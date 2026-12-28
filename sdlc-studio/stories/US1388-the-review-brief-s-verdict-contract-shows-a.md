@@ -1,6 +1,6 @@
 # US1388: The review brief's verdict contract shows a BLOCKING item with its tag first, by example
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0762
 > **Created:** 2026-12-06
@@ -25,6 +25,7 @@
 - **When** its verdict contract is read, and the example in it is recorded
 - **Then** it shows one BLOCKING item with its tag first, and `critic.py record` takes that example as written. Fails on: a contract with no example, or an example the recorder refuses
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic.py::VerdictContractExampleTests::test_the_contract_shows_a_tagged_finding_the_recorder_takes
+- **Verified:** yes (2026-12-28)
 
 ## Revision History
 

@@ -3404,6 +3404,7 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
         review_on, review_error = bool(low or classes), None
     except ValueError as exc:
         review_on, review_error = False, str(exc)
+    from lib import lanes  # noqa: PLC0415 - the line a marker's judgement reads in a brief
     briefs: list[dict] = []
     refused: list[dict] = []
     # whether the project holds text from outside it, and which units' own text does, over one
@@ -3438,6 +3439,7 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
         home = lane_home_isolated(contract["text"])
         sources = outside[uid]
         brief = {"id": contract["id"], "path": contract["path"],
+                 "mark": lanes.brief_mark(root, contract["id"]),
                  "criteria": contract["criteria"],
                  "trd_constraints": trd_constraints(root, contract["text"]),
                  "obligations": lane_obligations(home),
@@ -3619,9 +3621,12 @@ def _tier_brief_line(brief: dict) -> str:
         elif moved["was"] and setting["roles"]["repair"]["model"]:
             text += say("; {why}, but no higher tier is mapped, so the repair stays on the "
                         "{was} tier", why=why, was=trusted(moved["was"], "setting"))
-        else:
+        elif moved["was"]:
             text += say("; {why}, but no higher tier is mapped, so the repair stays on the "
                         "session's model", why=why)
+        else:
+            text += say("; {why}, but routing.roles.repair names no tier to move up from, so "
+                        "the repair stays on the session's model", why=why)
     if inherit:
         text += (say("; the {inherit} inherit{s} "
                      "the session's model", inherit=trusted(' and '.join(inherit), "word"),
@@ -3966,6 +3971,7 @@ def lane_brief_text(brief: dict) -> str:
         return _fenced_lane_brief_text(brief)
     lines = [brief.get("goal_line") or "Sprint goal: none set for this run",
              f"Unit: {brief['id']} ({brief.get('path') or 'path unknown'})",
+             *([brief["mark"]] if brief.get("mark") else []),
              f"Acceptance criteria ({len(brief['criteria'])}) - these are the contract:"]
     for crit in brief["criteria"]:
         # Built outside the f-string, not inside its braces: a replacement field spanning two
@@ -4058,6 +4064,7 @@ def _fenced_lane_brief_text(brief: dict) -> str:
     lines = [whole(brief["goal_line"]) if brief.get("goal_line") else
              say("Sprint goal: none set for this run"),
              say("Unit: {uid}{whose}", uid=uid, whose=whose),
+             *([say("{mark}", mark=trusted(brief["mark"], "text"))] if brief.get("mark") else []),
              say("Acceptance criteria ({count}) - these are the contract, in the fenced "
                  "block below ({note}):", count=len(criteria),
                  note=say(sdlc_md.EXTERNAL_FENCE_NOTE)),
@@ -4747,30 +4754,69 @@ def lane_return(repo_root: Path | str, unit_id: str, claimed: str = "fixed",
             "proof": lane_proof(repo_root, verification["unit"], proof, proof_gaps)}
 
 
-def lane_tree(repo_root: Path | str, unit_id: str) -> tuple[Path | None, str]:
-    """`(tree, where)`: the worktree `lane return` runs a unit's criteria in and the words that
-    say where it runs; a tree of None is the root. A lane not yet landed is staged in its
-    worktree: the one named for the unit (its `lane run` worktree or a hand-in's) with a staged
-    change, else, where no land record names the unit, the only worktree staging one of its
-    Affects. With none, or more than one, the root."""
+def lane_tree(repo_root: Path | str, unit_id: str,
+              told: Path | None = None) -> tuple[Path | None, str, str]:
+    """`(tree, where, note)`: the worktree `lane return` runs a unit's criteria in, None for the
+    checkout it was asked from; the words that say where it runs; and what to do where another
+    worktree may hold the unit's work.
+
+    A worktree is taken only on a record that it is the unit's: `told`, the one `--worktree`
+    names; the checkout asked from, where its name or its hand-in names the unit; the only one of
+    the unit's own that has a staged change, being its `lane run` one, one whose hand-in names it,
+    or the one restored for its repair where no other unit was built in it. Otherwise the criteria
+    run where the command was asked. A worktree that only stages the unit's files may be another
+    lane's, so `note` names it and is never followed."""
     from lib import lanes  # noqa: PLC0415 - only a lane return needs it
     root = Path(repo_root).resolve()
+    if told is not None:
+        return told, f"in the worktree {told}", ""
+    if not (root / ".git").exists():
+        return None, "at the root", ""
     hit = sdlc_md.find_by_id(root, unit_id)
     affects = sdlc_md.affects_files(sdlc_md.read_text_safe(hit[0])) if hit else []
-    holding, blind = lanes.unit_worktrees(root, unit_id, affects) if (root / ".git").exists() \
-        else ([], None)
+    holding, blind = lanes.unit_worktrees(root, unit_id, affects, here=True)
     if blind:
-        return None, f"at the root ({blind})"
-    staged = [t for t in holding if t["staged"]]
-    mine = [t for t in staged if t["named"]]
-    if not mine and staged and lanes._newest_land_record(root, unit_id)[0] is None:  # noqa: SLF001
-        mine = staged
+        return None, f"at the root ({blind})", ""
+    own = {t["path"].resolve(): t["path"] for t in holding if t["named"]}
+    if root in own:
+        return None, f"in the worktree {root}", ""
+    if restored := lanes.own_repair_worktree(root, unit_id):
+        own.setdefault(restored, restored)
+    mine = [p for p in own.values() if lanes._has_staged(p)]  # noqa: SLF001
     if len(mine) == 1:
-        return mine[0]["path"], f"in the worktree {mine[0]['path']}"
+        return mine[0], f"in the worktree {mine[0]}", ""
+    where = "at the root"
     if mine:
-        return None, (f"at the root: {len(mine)} worktrees stage its work "
-                      f"({', '.join(str(t['path']) for t in mine)})")
-    return None, "at the root"
+        where += (f": {len(mine)} worktrees stage its work "
+                  f"({', '.join(str(p) for p in mine)})")
+    elif own:
+        where += f" (its worktree {', '.join(str(p) for p in own.values())} stages nothing)"
+    others = [str(t["path"]) for t in holding
+              if t["path"].resolve() not in own and t["path"].resolve() != root
+              and set(affects) & set(lanes._staged_blobs(t["path"]))]  # noqa: SLF001
+    note = (f"{unit_id}: {', '.join(others)} stages files it declares, and nothing records that "
+            f"its lane is there; if it is, run `sprint.py lane return --units {unit_id} "
+            f"--worktree {others[0]}`") if others else ""
+    return None, where, note
+
+
+def _told_worktree(root: Path | str, given: list[str]) -> Path | None:
+    """The worktree `lane return --worktree` names, None when it names none; a ValueError where
+    it names several, or a directory that is not a checkout of this repository."""
+    from lib import lanes  # noqa: PLC0415 - only a lane return needs it
+    if not given:
+        return None
+    if len(given) > 1:
+        raise ValueError("a return is judged in one worktree: name one --worktree")
+    try:
+        tree = lanes._top(Path(given[0]), "--worktree")  # noqa: SLF001
+        same = (lanes._common_dir(tree)  # noqa: SLF001
+                == lanes._common_dir(lanes._top(Path(root), "the root")))  # noqa: SLF001
+    except (lanes.LandError, OSError) as exc:
+        raise ValueError(str(exc)) from exc
+    if not same:
+        raise ValueError(f"--worktree {given[0]} is not a worktree of this repository")
+    return tree
 
 
 def lane_proof(repo_root: Path | str, unit_id: str, proof: dict | None = None,
@@ -12995,6 +13041,7 @@ def cmd_lane(args: argparse.Namespace) -> int:
     try:
         proof = _lane_pairs(getattr(args, "proof", None), "--proof")
         gaps = _lane_pairs(getattr(args, "gap", None), "--gap")
+        told = _told_worktree(root, getattr(args, "worktree", None) or [])
     except ValueError as exc:
         print(f"sprint lane return: {exc}", file=sys.stderr)
         return 2
@@ -13009,7 +13056,9 @@ def cmd_lane(args: argparse.Namespace) -> int:
         return 2
     results = []
     for uid in units:
-        tree, where = lane_tree(root, uid)
+        tree, where, note = lane_tree(root, uid, told)
+        if note:
+            print(f"sprint lane return: {note}", file=sys.stderr)
         results.append({**lane_return(root, uid, claimed=args.claimed, proof=proof,
                                       proof_gaps=gaps, tree=tree,
                                       timeout=args.timeout or _lane_verify_timeout()),
@@ -17975,7 +18024,9 @@ def build_parser() -> argparse.ArgumentParser:
     ln.add_argument("--worktree", action="append", default=None,
                     help="(land) a builder's worktree, holding its staged change and the "
                          "hand-in files under sdlc-studio/.local/lane/; repeat it to land "
-                         "several worktrees as one commit with a Refs: trailer per unit; (run) "
+                         "several worktrees as one commit with a Refs: trailer per unit; (return) "
+                         "the worktree to judge the unit in, where nothing records which is "
+                         "its own; (run) "
                          "the one worktree the session runs in (default: "
                          "sdlc-studio/.local/worktrees/lane-<unit>, created from HEAD when absent)")
     ln.add_argument("--resume", action="store_true",

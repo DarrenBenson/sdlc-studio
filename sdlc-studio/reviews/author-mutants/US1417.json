@@ -1,0 +1,70 @@
+{
+  "unit": "US1417",
+  "digest": "693e60d84743854f at 9c8349decdf7",
+  "report": "sdlc-studio/.local/lane/US1417-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "every seat shares a folder",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    return scratch_root(root, unit) / (re.sub",
+      "new": "    return scratch_root(root, unit) if True else (re.sub",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::PrivateScratchTests::test_each_unit_and_seat_is_given_its_own_scratch_folder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the folder is in the checkout",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    return (Path(tempfile.gettempdir()).resolve() / f\"sdlc-review-{project}\"",
+      "new": "    return (verdict_root(root) / f\"sdlc-review-{project}\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::PrivateScratchTests::test_each_unit_and_seat_is_given_its_own_scratch_folder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a joint brief names no folders",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "Scratch folders to make and use as your scratchpad: {folders}. Write nowhere else but ",
+      "new": "Write nowhere else but ",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::PrivateScratchTests::test_each_unit_and_seat_is_given_its_own_scratch_folder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lane review names no folder",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "            if r[\"seats\"] is None:\n",
+      "new": "            if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::PrivateScratchTests::test_each_unit_and_seat_is_given_its_own_scratch_folder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a fresh repair's worktree is made by lane brief",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "                if b[\"agent\"][\"state\"] != _cold_state():\n",
+      "new": "                if True:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_lane_brief_repair_scope.py::FreshStartTests::test_a_fresh_repair_makes_no_worktree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a fresh repair's worktree is made by lane run",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "                        if _lane_builder_cold(root, brief[\"id\"]) else\n",
+      "new": "                        if False else\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_lane_brief_repair_scope.py::FreshStartTests::test_a_fresh_repair_makes_no_worktree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no repair gets its worktree",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    return lanes.cache_decision(root, unit, \"builder\", \"repair\")[\"state\"] == lanes.COLD",
+      "new": "    return True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_lane_brief_repair_scope.py::FreshStartTests::test_a_fresh_repair_makes_no_worktree",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
