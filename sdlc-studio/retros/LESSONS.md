@@ -1,10 +1,28 @@
 # Project Lessons
 
-**Last Updated:** 2026-12-27
+**Last Updated:** 2026-12-28
 
 <!-- Append new entries at the top. Keep each entry under 10 lines. -->
 <!-- Per-project tier (this repo only). Cross-project wisdom is promoted to the
      skill's lessons/ folder ONLY once it clearly generalises - see help/lessons.md. -->
+
+## L-0531: After a second REJECT, compare leaving the unit out with a third repair before the repair is written, and keep its code separable so that…
+
+- **Added:** 2026-12-28
+- **Review-by:** 2027-03-28
+
+After a second REJECT, compare leaving the unit out with a third repair before the repair is written, and keep its code separable so that it can be taken out.
+
+Recorded from retro RETRO0191.
+
+## L-0530: Write the table of cases (whose work, where it is, which state) as the first test of a unit that decides between worktrees, rows or…
+
+- **Added:** 2026-12-28
+- **Review-by:** 2027-03-28
+
+Write the table of cases (whose work, where it is, which state) as the first test of a unit that decides between worktrees, rows or sessions, and have the first review judge the table.
+
+Recorded from retro RETRO0191.
 
 ## L-0529: Start a gate or performance unit with a reading on a real project, and make that reading one of its criteria
 

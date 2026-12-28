@@ -2,6 +2,8 @@
 
 Rolling digest of still-valid project lessons, read at sprint start. The full log with closed entries lives in the project tier (`sdlc-studio/retros/LESSONS.md`); regenerate this with `lessons summary`.
 
+- **L-0531: After a second REJECT, compare leaving the unit out with a third repair before the repair is written, and keep its code separable so that…**
+- **L-0530: Write the table of cases (whose work, where it is, which state) as the first test of a unit that decides between worktrees, rows or…**
 - **L-0529: Start a gate or performance unit with a reading on a real project, and make that reading one of its criteria**
 - **L-0528: Before a repair of an "every path" criterion is briefed, list what the command reads and writes, in order, and drive each entry**
 - **L-0527: Run the release gate's verify lane on the changed criteria before the cut, so that a criterion made out of date by the run's own work is…**
