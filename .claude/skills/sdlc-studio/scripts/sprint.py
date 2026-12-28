@@ -4667,8 +4667,7 @@ def _lane_criterion_state(verifier: str | None, result) -> str:
 
 
 def lane_verify(repo_root: Path | str, unit_id: str, timeout: int = 300,
-                allow_shell: bool = True, allow_external: bool = False,
-                tree: Path | None = None) -> dict:
+                allow_shell: bool = True, allow_external: bool = False) -> dict:
     """Run a unit's OWN acceptance criteria and report each with the verifier's own output.
 
     Returns `{unit, ok, criteria, counts, blocking}`. Each criterion carries `state`, the
@@ -4677,8 +4676,7 @@ def lane_verify(repo_root: Path | str, unit_id: str, timeout: int = 300,
     reporting evidence and a lane reporting confidence.
 
     Nothing is written back to the artefact: this runs at the LANE, before review, and a
-    verification that stamps the story it is judging would be scoring its own paper. `tree` is
-    the checkout the verifiers run in, when not the root the criteria are read from.
+    verification that stamps the story it is judging would be scoring its own paper.
     """
     import verify_ac  # noqa: PLC0415 - sibling
     # The trust boundary is verify_ac's to define, never ours to re-derive: a lane runner
@@ -4701,8 +4699,7 @@ def lane_verify(repo_root: Path | str, unit_id: str, timeout: int = 300,
             # verdict and the line reported (a later `manual` line is not run here; `run` reads it).
             verifier, result = verify_ac.first_red(verify_ac.run_lines(
                 crit["verifiers"],
-                lambda v: verify_ac.run_verifier(v, timeout, tree or root,
-                                                 allow_shell=_lane_allow_shell)))
+                lambda v: verify_ac.run_verifier(v, timeout, root, allow_shell=_lane_allow_shell)))
         state = _lane_criterion_state(verifier, result)
         output = ""
         if result is not None:
@@ -4736,8 +4733,7 @@ def _lane_why(verification: dict) -> str:
 
 def lane_return(repo_root: Path | str, unit_id: str, claimed: str = "fixed",
                 proof: dict | None = None, proof_gaps: dict | None = None,
-                timeout: int = 300, allow_shell: bool = True,
-                tree: Path | None = None) -> dict:
+                timeout: int = 300, allow_shell: bool = True) -> dict:
     """What a lane returns for one unit: its own verification, and an outcome it cannot inflate.
 
     `claimed` is what the lane believes it achieved. The returned `outcome` is that claim only
@@ -4745,78 +4741,12 @@ def lane_return(repo_root: Path | str, unit_id: str, claimed: str = "fixed",
     claimed. This is the whole point: a lane may be wrong about its work, and the criteria are
     the thing that is allowed to say so.
     """
-    verification = lane_verify(repo_root, unit_id, timeout=timeout, allow_shell=allow_shell,
-                               tree=tree)
+    verification = lane_verify(repo_root, unit_id, timeout=timeout, allow_shell=allow_shell)
     why = _lane_why(verification)
     outcome = claimed if verification["ok"] else "blocked"
     return {"unit": verification["unit"], "claimed": claimed, "outcome": outcome,
             "verification": verification, "why": why,
             "proof": lane_proof(repo_root, verification["unit"], proof, proof_gaps)}
-
-
-def lane_tree(repo_root: Path | str, unit_id: str,
-              told: Path | None = None) -> tuple[Path | None, str, str]:
-    """`(tree, where, note)`: the worktree `lane return` runs a unit's criteria in, None for the
-    checkout it was asked from; the words that say where it runs; and what to do where another
-    worktree may hold the unit's work.
-
-    A worktree is taken only on a record that it is the unit's: `told`, the one `--worktree`
-    names; the checkout asked from, where its name or its hand-in names the unit; the only one of
-    the unit's own that has a staged change, being its `lane run` one, one whose hand-in names it,
-    or the one restored for its repair where no other unit was built in it. Otherwise the criteria
-    run where the command was asked. A worktree that only stages the unit's files may be another
-    lane's, so `note` names it and is never followed."""
-    from lib import lanes  # noqa: PLC0415 - only a lane return needs it
-    root = Path(repo_root).resolve()
-    if told is not None:
-        return told, f"in the worktree {told}", ""
-    if not (root / ".git").exists():
-        return None, "at the root", ""
-    hit = sdlc_md.find_by_id(root, unit_id)
-    affects = sdlc_md.affects_files(sdlc_md.read_text_safe(hit[0])) if hit else []
-    holding, blind = lanes.unit_worktrees(root, unit_id, affects, here=True)
-    if blind:
-        return None, f"at the root ({blind})", ""
-    own = {t["path"].resolve(): t["path"] for t in holding if t["named"]}
-    if root in own:
-        return None, f"in the worktree {root}", ""
-    if restored := lanes.own_repair_worktree(root, unit_id):
-        own.setdefault(restored, restored)
-    mine = [p for p in own.values() if lanes._has_staged(p)]  # noqa: SLF001
-    if len(mine) == 1:
-        return mine[0], f"in the worktree {mine[0]}", ""
-    where = "at the root"
-    if mine:
-        where += (f": {len(mine)} worktrees stage its work "
-                  f"({', '.join(str(p) for p in mine)})")
-    elif own:
-        where += f" (its worktree {', '.join(str(p) for p in own.values())} stages nothing)"
-    others = [str(t["path"]) for t in holding
-              if t["path"].resolve() not in own and t["path"].resolve() != root
-              and set(affects) & set(lanes._staged_blobs(t["path"]))]  # noqa: SLF001
-    note = (f"{unit_id}: {', '.join(others)} stages files it declares, and nothing records that "
-            f"its lane is there; if it is, run `sprint.py lane return --units {unit_id} "
-            f"--worktree {others[0]}`") if others else ""
-    return None, where, note
-
-
-def _told_worktree(root: Path | str, given: list[str]) -> Path | None:
-    """The worktree `lane return --worktree` names, None when it names none; a ValueError where
-    it names several, or a directory that is not a checkout of this repository."""
-    from lib import lanes  # noqa: PLC0415 - only a lane return needs it
-    if not given:
-        return None
-    if len(given) > 1:
-        raise ValueError("a return is judged in one worktree: name one --worktree")
-    try:
-        tree = lanes._top(Path(given[0]), "--worktree")  # noqa: SLF001
-        same = (lanes._common_dir(tree)  # noqa: SLF001
-                == lanes._common_dir(lanes._top(Path(root), "the root")))  # noqa: SLF001
-    except (lanes.LandError, OSError) as exc:
-        raise ValueError(str(exc)) from exc
-    if not same:
-        raise ValueError(f"--worktree {given[0]} is not a worktree of this repository")
-    return tree
 
 
 def lane_proof(repo_root: Path | str, unit_id: str, proof: dict | None = None,
@@ -13041,7 +12971,6 @@ def cmd_lane(args: argparse.Namespace) -> int:
     try:
         proof = _lane_pairs(getattr(args, "proof", None), "--proof")
         gaps = _lane_pairs(getattr(args, "gap", None), "--gap")
-        told = _told_worktree(root, getattr(args, "worktree", None) or [])
     except ValueError as exc:
         print(f"sprint lane return: {exc}", file=sys.stderr)
         return 2
@@ -13054,20 +12983,12 @@ def cmd_lane(args: argparse.Namespace) -> int:
                   f"repair it (`sprint lane brief --repair --units {uid}`) and land it first",
                   file=sys.stderr)
         return 2
-    results = []
-    for uid in units:
-        tree, where, note = lane_tree(root, uid, told)
-        if note:
-            print(f"sprint lane return: {note}", file=sys.stderr)
-        results.append({**lane_return(root, uid, claimed=args.claimed, proof=proof,
-                                      proof_gaps=gaps, tree=tree,
-                                      timeout=args.timeout or _lane_verify_timeout()),
-                        "where": where})
+    results = [lane_return(root, uid, claimed=args.claimed, proof=proof, proof_gaps=gaps,
+                           timeout=args.timeout or _lane_verify_timeout()) for uid in units]
     from lib import lanes as _moved  # noqa: PLC0415 - whether the move has been made
     for res in results:
         # red after the unit was moved: this run is the record of it (US1416)
-        if (res["outcome"] == "blocked" and _moved.at_terminal(root, res["unit"])
-                and not res["where"].startswith("in the worktree")):
+        if res["outcome"] == "blocked" and _moved.at_terminal(root, res["unit"]):
             _record_lane_red(root, res["verification"])
     # Cleared on RETURN, whatever the outcome: a blocked return is still a lane that came back,
     # and leaving the marker set would warn about a unit nobody is mid-way through.
@@ -13167,15 +13088,14 @@ def _print_lane_return(root: Path | str, res: dict) -> None:
     if not res["proof"]["available"] and res["proof"]["why"]:
         proof.append(f"proof obligations UNDERIVABLE: {res['proof']['why']}")
     head = f"{res['unit']}: {res['outcome']} (claimed {res['claimed']})"
-    ran = f", run {res['where']}" if res.get("where") else ""
     if res["outcome"] != "blocked":
         print(head + " - " + (", ".join(f"{crit['ac']}: {crit['state']}" for crit in criteria)
-                              or "no criteria") + ran)
+                              or "no criteria"))
         rest = said + proof + ([res["why"]] if res["why"] else [])
         if rest:
             print(outside_text.mark(root, "  " + "; ".join(rest)))
         return
-    print(head + ran)
+    print(head)
     lines = [f"  {line}" for line in said]
     for crit in criteria:
         lines.append(f"  {crit['ac']}: {crit['state']} (exit {crit['exit_code']}) <- "
@@ -18024,9 +17944,7 @@ def build_parser() -> argparse.ArgumentParser:
     ln.add_argument("--worktree", action="append", default=None,
                     help="(land) a builder's worktree, holding its staged change and the "
                          "hand-in files under sdlc-studio/.local/lane/; repeat it to land "
-                         "several worktrees as one commit with a Refs: trailer per unit; (return) "
-                         "the worktree to judge the unit in, where nothing records which is "
-                         "its own; (run) "
+                         "several worktrees as one commit with a Refs: trailer per unit; (run) "
                          "the one worktree the session runs in (default: "
                          "sdlc-studio/.local/worktrees/lane-<unit>, created from HEAD when absent)")
     ln.add_argument("--resume", action="store_true",

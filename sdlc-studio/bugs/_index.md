@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 21 |
+| Open | 17 |
 | In Progress | 0 |
-| Fixed | 1758 |
+| Fixed | 1760 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
-| Superseded | 59 |
-| **Total** | **2260** |
+| Superseded | 64 |
+| **Total** | **2263** |
 
 ## All Bugs
 
@@ -501,19 +501,22 @@
 | [BG2246](BG2246-the-changed-only-gate-leaves-out-nothing-in.md) | The changed-only gate leaves out nothing in three real TypeScript projects, because of how their Verify lines are written | Fixed | Medium | 2026-12-26 | 2026-12-26 |
 | [BG2247](BG2247-bg2209-did-not-converge-in-review-round-3.md) | BG2209 did not converge in review: round 3 REJECT findings | Fixed | Low | 2026-12-27 | 2026-12-27 |
 | [BG2248](BG2248-install-sh-s-header-leaves-out-grok-build.md) | install.sh's header leaves out Grok Build, and US1319 still names Cursor among the harnesses | Fixed | Low | 2026-12-27 | 2026-12-27 |
-| [BG2249](BG2249-us1390-did-not-converge-in-review-round-2.md) | US1390 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-28 | 2026-12-28 |
-| [BG2250](BG2250-us1379-did-not-converge-in-review-round-2.md) | US1379 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-28 | 2026-12-28 |
-| [BG2251](BG2251-us1384-did-not-converge-in-review-round-2.md) | US1384 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-28 | 2026-12-28 |
-| [BG2252](BG2252-a-batched-test-run-passes-a-line-whose.md) | A batched test run passes a line whose own run fails on something other than a test | Open | Medium | 2026-12-28 | 2026-12-28 |
+| [BG2249](BG2249-us1390-did-not-converge-in-review-round-2.md) | US1390 did not converge in review: round 2 REJECT findings | Superseded | Low | 2026-12-28 | 2026-12-28 |
+| [BG2250](BG2250-us1379-did-not-converge-in-review-round-2.md) | US1379 did not converge in review: round 2 REJECT findings | Superseded | Medium | 2026-12-28 | 2026-12-28 |
+| [BG2251](BG2251-us1384-did-not-converge-in-review-round-2.md) | US1384 did not converge in review: round 2 REJECT findings | Fixed | Medium | 2026-12-28 | 2026-12-28 |
+| [BG2252](BG2252-a-batched-test-run-passes-a-line-whose.md) | A batched test run passes a line whose own run fails on something other than a test | Superseded | Medium | 2026-12-28 | 2026-12-28 |
 | [BG2253](BG2253-lane-land-without-an-agent-id-leaves-a.md) | lane land without an agent id leaves a remade worktree's fresh agent out of the cost | Open | Low | 2026-12-28 | 2026-12-28 |
 | [BG2254](BG2254-the-cost-view-counts-a-copied-session-twice.md) | The cost view counts a copied session twice and calls another tool's spend a difference | Open | Low | 2026-12-28 | 2026-12-28 |
 | [BG2255](BG2255-drive-s-wait-on-a-landing-leaves-out.md) | drive's wait on a landing leaves out the time the gate host may take | Open | Low | 2026-12-28 | 2026-12-28 |
 | [BG2256](BG2256-a-repair-moved-up-a-tier-can-be.md) | A repair moved up a tier can be built above the tier that reviews it | Open | Low | 2026-12-28 | 2026-12-28 |
 | [BG2257](BG2257-install-ps1-s-header-leaves-out-grok-build.md) | install.ps1's header leaves out Grok Build | Open | Low | 2026-12-28 | 2026-12-28 |
 | [BG2258](BG2258-a-lesson-class-glob-with-does-not-match.md) | A lesson class glob with \*\* does not match a file directly in its folder | Open | Low | 2026-12-28 | 2026-12-28 |
-| [BG2259](BG2259-us1386-did-not-converge-in-review-round-2.md) | US1386 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-28 | 2026-12-28 |
-| [BG2260](BG2260-us1418-did-not-converge-in-review-round-2.md) | US1418 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-28 | 2026-12-28 |
-| [BG2261](BG2261-bg2252-did-not-converge-in-review-round-2.md) | BG2252 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2259](BG2259-us1386-did-not-converge-in-review-round-2.md) | US1386 did not converge in review: round 2 REJECT findings | Superseded | Medium | 2026-12-28 | 2026-12-28 |
+| [BG2260](BG2260-us1418-did-not-converge-in-review-round-2.md) | US1418 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-28 | 2026-12-28 |
+| [BG2261](BG2261-bg2252-did-not-converge-in-review-round-2.md) | BG2252 did not converge in review: round 2 REJECT findings | Superseded | Medium | 2026-12-28 | 2026-12-28 |
+| [BG2262](BG2262-us1386-did-not-converge-in-review-round-3.md) | US1386 did not converge in review: round 3 REJECT findings | Open | Medium | 2026-12-28 | 2026-12-28 |
+| [BG2263](BG2263-us1379-did-not-converge-in-review-round-3.md) | US1379 did not converge in review: round 3 REJECT findings | Open | Medium | 2026-12-28 | 2026-12-28 |
+| [BG2264](BG2264-bg2252-did-not-converge-in-review-round-3.md) | BG2252 did not converge in review: round 3 REJECT findings | Open | Medium | 2026-12-28 | 2026-12-28 |
 
 ## Archived Releases
 

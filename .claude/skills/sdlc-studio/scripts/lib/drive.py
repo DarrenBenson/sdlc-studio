@@ -943,30 +943,6 @@ def _this_run(state: dict, record: dict) -> dict:
             if k in units and e.get("run") in (None, state.get("run_id"))}
 
 
-def _recorded_reject(root: Path, entry: dict) -> list[str] | None:
-    """The BLOCKING findings of the REJECT already recorded for the round `entry` awaits
-    (US1379), by `lane accept` or `critic.py record` outside `drive step`, when what is recorded
-    is this reviewer's verdict: with a verdict file written, the row that records that file
-    (`lanes.recorded_verdict`); with none, a standing REJECT from drive's seat
-    (`lanes.speaks_for_drive`). None otherwise, so another seat's REJECT never stands for the
-    verdict handed back, which is then recorded as usual."""
-    import critic  # noqa: PLC0415 - sibling; it owns the ledger
-    unit, verdict, awaited = entry["unit"], entry.get("verdict"), int(entry.get("round") or 1)
-    if critic.rounds_spent(critic.delivery_rounds(root, unit)) < awaited:
-        return None
-    rows = [r for r in lanes._latest_by_seat(root, unit).values()  # noqa: SLF001
-            if str(r.get("verdict") or "").upper() == critic.REJECT]
-    if _written(verdict):
-        mine = lanes.recorded_verdict(root, unit, Path(verdict))
-        if (not mine or str(mine.get("verdict") or "").upper() != critic.REJECT
-                or int(mine.get("round") or 1) < awaited):
-            return None
-    elif not any(lanes.speaks_for_drive(root, r) for r in rows):
-        return None
-    return [item.strip() for r in rows for item in critic.split_items(r.get("issues") or "")
-            if re.match(r"\s*BLOCKING\s*:", item, re.I)]
-
-
 def _prompt(root: Path, name: str, text: str) -> Path:
     path = root / PROMPTS / name
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -1177,10 +1153,8 @@ def _resolve_reviewer(root: Path, agent: str, unit: str | None, record: dict,
         mine = [k for k, e in waiting.items() if e.get("reviewer") == agent]
         if mine:
             return mine[0]
-        # a unit the run dropped is waited on only for the REJECT that carried it
         ready = [k for k, e in waiting.items() if not e.get("reviewer")
-                 and ((k in batch and _written(e.get("verdict")))
-                      or _recorded_reject(root, e) is not None)]
+                 and k in batch and _written(e.get("verdict"))]
         if not ready:
             raise _Refused(f"the open run has no lane for agent {agent}: no worktree is named "
                            f"agent-{agent}, and no unit awaits a verdict from it, so nothing was "
@@ -1246,9 +1220,6 @@ def _after_reviewer(root: Path, agent: str, unit: str | None, state: dict,
     if entry.get("stage") == REPAIR_OWED:
         # the REJECT is recorded: no second accept, only the repair's hand-out
         return _repair_prompt(root, key, record, agent)
-    if (blocking := _recorded_reject(root, entry)) is not None:
-        said = f"{unit}: REJECT recorded already, so nothing is recorded again"
-        return _after_reject(root, key, record, agent, said, blocking)
     if not _written(verdict):
         raise _Refused(f"agent {agent} has written no verdict to {verdict}, so nothing was "
                        f"recorded")

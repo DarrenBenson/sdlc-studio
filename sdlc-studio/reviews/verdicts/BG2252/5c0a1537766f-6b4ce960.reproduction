@@ -1,0 +1,31 @@
+Path: /tmp/sdlc-review-d112a1011b/BG2252/qa/shouldfail.py
+"""BG2252 round 3: `session.shouldfail` set by a fixture is green in the batch under pytest-xdist 3.5 and older.
+
+Usage: python shouldfail.py <skill scripts dir>, with pytest and pytest-xdist==3.5.0 first on PATH.
+Expected: `run` and `run --batch` agree. Seen: `run` exits 1, `run --batch` exits 0."""
+import pathlib, subprocess, sys, tempfile
+CONF = '''import pytest
+
+@pytest.fixture(autouse=True)
+def _leaks(request):
+    yield
+    if request.node.name == "test_one":      # stands for a resource the test left open
+        request.session.shouldfail = "left open by " + request.node.nodeid
+'''
+STORY = ("# US9001: s\n\n> **Status:** Ready\n\n## Acceptance Criteria\n\n"
+         "- [ ] **AC1** x\n  - **Verify:** pytest tests/test_a.py::test_one\n"
+         "- [ ] **AC2** x\n  - **Verify:** pytest tests/test_a.py::test_two\n")
+with tempfile.TemporaryDirectory(dir=pathlib.Path(__file__).parent) as d:
+    root = pathlib.Path(d)
+    for rel, body in {"pytest.ini": "[pytest]\n", "conftest.py": CONF,
+                      "tests/test_a.py": "def test_one(): pass\ndef test_two(): pass\n",
+                      "sdlc-studio/stories/US9001-x.md": STORY}.items():
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(body)
+    for extra in ([], ["--batch"]):
+        r = subprocess.run([sys.executable, sys.argv[1] + "/verify_ac.py", "run", "--id", "US9001",
+                            "--root", str(root), "--dry-run", *extra], capture_output=True, text=True)
+        print(f"run {' '.join(extra)} exit {r.returncode}: {r.stdout.splitlines()[0]}")
+    for n in ([], ["-n", "2"], ["tests/test_a.py::test_one"]):
+        r = subprocess.run(["pytest", "-q", *n], cwd=root, capture_output=True, text=True)
+        print("pytest", *n, "exit", r.returncode)

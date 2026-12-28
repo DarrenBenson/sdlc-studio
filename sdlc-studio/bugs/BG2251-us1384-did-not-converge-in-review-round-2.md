@@ -1,7 +1,7 @@
 # BG2251: US1384 did not converge in review: round 2 REJECT findings
 
-> **Status:** Open
-> **Severity:** Low
+> **Status:** Fixed
+> **Severity:** Medium
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/lib/drive.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_accept.py, .claude/skills/sdlc-studio/scripts/critic.py, changelog.d/BG2251.md, .claude/skills/sdlc-studio/scripts/tests/test_critic.py
 > **Origin:** gap (US1384)
@@ -38,9 +38,11 @@ Fix each finding above, then deliver US1384 again in a later run.
   - **Verify:** manual - the independent review of the redelivery re-checks this finding
 - [ ] **AC3** US1384 AC1 still passes: A manual criterion is marked from the recorded approval
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_accept.py::ManualCriteriaTests::test_manual_criteria_are_marked_from_the_recorded_approval
+  - **Verified:** yes (2026-12-28)
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-28 | sdlc-studio | Filed |
+| 2026-12-28 | operations | Severity Low to Medium: a criterion can be marked verified that no reviewer saw |

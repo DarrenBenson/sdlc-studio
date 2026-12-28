@@ -1,0 +1,6 @@
+UNIT: US1384
+BRIEF: d1cf6a43753c-097d02ae
+VERDICT: APPROVE
+ISSUES: [pre-existing] an executable criterion reworded between the brief and the first `lane accept` or `drive step` still moves a unit with no manual criterion to Done, with only the record's warning, as it did at 57f5dec81 (lib/lanes.py:2643); [gap] a `Verified:` line whose reason wraps on to a second line reads as a change of criteria, so the accept marks nothing and must be re-briefed. The tool itself never writes one (critic.py `judged_criteria`)
+BLOCKING: none
+RULINGS: CLOSED: a manual criterion added or reworded after the brief is marked `Verified: yes` from an APPROVE that never saw it. Re-run with a criterion reworded, added, retitled or put in a second criteria section, and on a page with no criteria section: nothing is marked, the unit does not move, and a second accept is refused. A status move, blank lines, trailing spaces, CRLF, a history row, a ticked box and the tool's own stamps are still accepted and resumed with one row. Taking out the criteria comparison, or the skip of the `Verified:` lines, turns test_lane_accept.py red

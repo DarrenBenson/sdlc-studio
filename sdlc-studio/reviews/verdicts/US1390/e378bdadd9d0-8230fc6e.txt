@@ -1,0 +1,6 @@
+UNIT: US1390
+BRIEF: e378bdadd9d0-8230fc6e
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: CLOSED "another session's subagent spend is counted twice in the anatomy, in dollars too": the reproduction now gives one row of 315,900 for the subagent, 7,020 carried forward, no difference row, and $1.14 before and after the compaction. Putting the session back after the skip turns the new test red. About 3,000 made-up runs of three sessions with subagents, handovers, lost transcripts, and a main or a subagent transcript shortened alone, gave rows that sum to the run's total every time, with no difference row. The earlier finding on a run another harness also stamped stands as recorded, not blocking.

@@ -1,6 +1,6 @@
 # US1418: A criterion that runs the release bar inside a unit the bar counts is refused, naming the self-reference
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0762
 > **Created:** 2026-12-06
@@ -25,6 +25,7 @@
 - **When** it is filed, and planned
 - **Then** filing warns and planning refuses the first, naming the criterion and why it can never pass, and both take the second. Fails on: the first planned
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::SelfReferenceTests::test_a_bar_criterion_inside_a_counted_bug_is_refused
+- **Verified:** yes (2026-12-28)
 
 ## Revision History
 

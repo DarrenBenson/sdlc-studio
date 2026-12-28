@@ -22,13 +22,13 @@ Decomposed from CR0762. Delivers the work CR0762 requested.
 - [x] [US1381: lane land's commit timeout is a setting that scales with the modules the commit selects](../stories/US1381-lane-land-s-commit-timeout-is-a-setting.md)
 - [x] [US1382: A commit that files a bug, story, CR or RFC selects the shell-hazard corpus scan](../stories/US1382-a-commit-that-files-a-bug-story-cr.md)
 - [x] [US1383: Drive's paperwork commit carries the derived close of the story's epic and request, and reconcile settle settles a request-derivable close](../stories/US1383-drive-s-paperwork-commit-carries-the-derived-close.md)
-- [ ] [US1384: An all-manual unit reaches Done through drive step, its Verified markers written from the recorded verdict](../stories/US1384-an-all-manual-unit-reaches-done-through-drive.md)
+- [x] [US1384: An all-manual unit reaches Done through drive step, its Verified markers written from the recorded verdict](../stories/US1384-an-all-manual-unit-reaches-done-through-drive.md)
 - [x] [US1385: A repair agent spawned fresh into a recreated worktree is priced under its own agent id](../stories/US1385-a-repair-agent-spawned-fresh-into-a-recreated.md)
 - [ ] [US1386: lane return judges a staged-only lane inside its worktree, so the lane's new tests are present](../stories/US1386-lane-return-judges-a-staged-only-lane-inside.md)
 - [x] [US1387: drive step lists no unit of an earlier closed run as awaiting a verdict](../stories/US1387-drive-step-lists-no-unit-of-an-earlier.md)
 - [x] [US1388: The review brief's verdict contract shows a BLOCKING item with its tag first, by example](../stories/US1388-the-review-brief-s-verdict-contract-shows-a.md)
 - [x] [US1389: `file_finding.py`'s shell-hazard check reads the acs and options fields](../stories/US1389-file-finding-py-s-shell-hazard-check-reads.md)
-- [ ] [US1390: sprint cost --anatomy and the sprint report price every session of a run handed over under D0682](../stories/US1390-sprint-cost-anatomy-and-the-sprint-report-price.md)
+- [x] [US1390: sprint cost --anatomy and the sprint report price every session of a run handed over under D0682](../stories/US1390-sprint-cost-anatomy-and-the-sprint-report-price.md)
 
 ## Acceptance Criteria (Epic Level)
 

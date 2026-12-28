@@ -1,7 +1,7 @@
 # BG2261: BG2252 did not converge in review: round 2 REJECT findings
 
-> **Status:** Open
-> **Severity:** Low
+> **Status:** Superseded
+> **Severity:** Medium
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py, .claude/skills/sdlc-studio/reference-verify.md, .claude/skills/sdlc-studio/help/gate.md, tools/test-noise-baseline.json, changelog.d/BG2261.md, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_vitest_batch.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py
 > **Origin:** gap (BG2252)
@@ -62,3 +62,5 @@ Fix each finding above, then deliver BG2252 again in a later run.
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-28 | sdlc-studio | Filed |
+| 2026-12-28 | operations | Severity Low to Medium: a false green in the release gate |
+| 2026-12-28 | operations | Superseded by BG2264, which carries the unit's round 3 findings |

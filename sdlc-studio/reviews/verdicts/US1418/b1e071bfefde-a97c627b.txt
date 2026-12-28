@@ -1,0 +1,6 @@
+UNIT: US1418
+BRIEF: b1e071bfefde-a97c627b
+VERDICT: APPROVE
+ISSUES: [gap] a few lines nobody is likely to write can pass and are refused, since any later word `bar` counts whatever the program does: `known_issues.py bar --help`, `env LC_ALL=C grep -qs known_issues.py docs bar`, `cd /other && python3 tools/known_issues.py bar` for another checkout (file_finding.py:484); [gap] `python -m tools.known_issues bar`, with a dotted module name, is let by, where `python -m known_issues bar` is refused
+BLOCKING: none
+RULINGS: CLOSED "AC1 is not met where the interpreter is given by path": `.venv/bin/python`, `/usr/bin/env python3`, `$PYTHON`, `uv run`, `poetry run`, `python3.12`, `time`, `exec`, `bash -c`, `bash -ec`, `bash -o pipefail -c` and a nested `bash -c` are all refused. CLOSED "other lines whose exit is the bar's are now planned too": the plain ones are refused, and those with `||`, braces or `exit $?` are the limit the docstring, the help page and the changelog state. About 70 lines were tried beside the unit's own. Five mutants of the new guards were all killed.

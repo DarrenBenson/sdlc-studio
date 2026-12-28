@@ -1,7 +1,7 @@
 # BG2250: US1379 did not converge in review: round 2 REJECT findings
 
-> **Status:** Open
-> **Severity:** Low
+> **Status:** Superseded
+> **Severity:** Medium
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/drive.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, changelog.d/BG2250.md
 > **Origin:** regression (US1379)
@@ -45,3 +45,5 @@ Fix each finding above, then deliver US1379 again in a later run.
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-28 | sdlc-studio | Filed |
+| 2026-12-28 | operations | Severity Low to Medium: review findings can be lost |
+| 2026-12-28 | operations | Superseded by BG2263, which carries the unit's round 3 findings |

@@ -1,6 +1,6 @@
 # BG2249: US1390 did not converge in review: round 2 REJECT findings
 
-> **Status:** Open
+> **Status:** Superseded
 > **Severity:** Low
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py, .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py, changelog.d/BG2249.md, .claude/skills/sdlc-studio/scripts/tests/test_run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
@@ -47,3 +47,4 @@ Fix each finding above, then deliver US1390 again in a later run.
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-28 | sdlc-studio | Filed |
+| 2026-12-28 | operations | Superseded by BG2254, which carries the one finding left, the wording for another harness's spend. US1390 was approved at round 3 and is Done |

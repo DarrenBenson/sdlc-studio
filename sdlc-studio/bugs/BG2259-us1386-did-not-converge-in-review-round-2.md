@@ -1,7 +1,7 @@
 # BG2259: US1386 did not converge in review: round 2 REJECT findings
 
-> **Status:** Open
-> **Severity:** Low
+> **Status:** Superseded
+> **Severity:** Medium
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/reference-sprint-toolchain.md, .claude/skills/sdlc-studio/scripts/tests/test_lane_return.py, changelog.d/BG2259.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
 > **Origin:** regression (US1386)
@@ -48,3 +48,5 @@ Fix each finding above, then deliver US1386 again in a later run.
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-28 | sdlc-studio | Filed |
+| 2026-12-28 | operations | Severity Low to Medium: a unit can be judged in another unit's worktree |
+| 2026-12-28 | operations | Superseded by BG2262, which carries the unit's round 3 findings |

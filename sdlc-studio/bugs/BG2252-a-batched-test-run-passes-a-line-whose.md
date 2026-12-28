@@ -1,6 +1,6 @@
 # BG2252: A batched test run passes a line whose own run fails on something other than a test
 
-> **Status:** Open
+> **Status:** Superseded
 > **Severity:** Medium
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_vitest_named_line.py, .claude/skills/sdlc-studio/reference-verify.md, .claude/skills/sdlc-studio/help/gate.md, tools/test-noise-baseline.json, changelog.d/BG2252.md, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_vitest_batch.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py
@@ -48,3 +48,4 @@ A story passes the verify lane and the release gate on a line that fails when it
 | --- | --- | --- |
 | 2026-12-28 | sdlc-studio | Filed |
 | 2026-12-28 | Claude (v6.9 run 2) | AC1 reworded: it named anything that can fail a run, and no shared run can reproduce a hook or reporter that counts tests or depends on their order, or a runner's own reporter that cannot write its file. Both limits are in reference-verify.md#shared-runs |
+| 2026-12-28 | operations | Superseded by BG2264, which carries the round 3 findings. The coverage, reporter and worker fixes stay in the tree: none is a regression |

@@ -11,7 +11,6 @@ import contextlib
 import io
 import json
 import os
-import shutil
 import sys
 import tempfile
 import time
@@ -24,10 +23,7 @@ import loader  # noqa: E402
 
 SCRIPTS = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SCRIPTS))
-import gitutil  # noqa: E402
-import test_sprint_drive as walk  # noqa: E402
-import test_sprint_drive_step as step_fixture  # noqa: E402
-from lib import lanes, run_state, sdlc_md  # noqa: E402
+from lib import lanes, run_state  # noqa: E402
 
 sprint = loader.load_script("sprint")
 
@@ -198,187 +194,6 @@ class LaneReturnLandingStateTests(unittest.TestCase):
                               "--root", str(self.root)])
         self.assertEqual(2, rc, out.getvalue())
         self.assertIn("BG0002's latest landing (lane-bg0002-a)", out.getvalue())
-
-
-class WorktreeReturnTests(step_fixture._StepFixture):  # noqa: SLF001
-    """A return before the landing runs where the lane's work is staged (US1386): the shipped
-    `lane return` and `lane land` over a real repository, worktree and hook."""
-
-    NEW = "src/new_check.py"
-
-    def setUp(self) -> None:
-        super().setUp()
-        self.unit = step_fixture.A
-        path = sdlc_md.find_by_id(self.root, self.unit)[0]
-        text = path.read_text(encoding="utf-8")
-        path.write_text(text.replace("> **Affects:** ", f"> **Affects:** {self.NEW}, ")
-                        .replace("shell true", f"shell test -f {self.NEW}"), encoding="utf-8")
-        gitutil.git(["add", "-A", "--", "sdlc-studio"], self.root)
-        gitutil.git(["commit", "-qm", "groom"], self.root)
-
-    def stage_test(self, wt: Path) -> None:
-        walk._write(wt, self.NEW, "CHECK = 1\n")  # noqa: SLF001
-        gitutil.git(["add", "--", self.NEW], wt)
-
-    def returned(self) -> tuple[int, str, str]:
-        return self.run_sprint("lane", "return", "--units", self.unit)
-
-    def test_a_staged_lane_is_verified_in_its_worktree(self) -> None:
-        wt = self.builder("a1", self.unit, "A = 2\n")
-        self.stage_test(wt)
-        self.assertFalse((self.root / self.NEW).exists())
-
-        rc, out, err = self.returned()
-        self.assertEqual(0, rc, out + err)
-        self.assertIn(f"AC1: passed, run in the worktree {wt}", out)
-
-        rc, out, err = self.run_sprint("lane", "land", "--worktree", str(wt), "--units",
-                                       self.unit)
-        self.assertEqual(0, rc, out + err)
-        rc, out, err = self.returned()
-        self.assertEqual(0, rc, out + err)
-        self.assertIn("AC1: passed, run at the root", out)
-
-    def test_a_lane_with_no_hand_in_is_named_and_judged_only_when_told(self) -> None:
-        wt = self.worktree("agent-b1")
-        self.stage_test(wt)
-        rc, out, err = self.returned()
-        self.assertEqual(1, rc, out + err)
-        self.assertIn(f"{self.unit}: blocked (claimed fixed), run at the root\n", out)
-        self.assertIn(f"{wt} stages files it declares", err)
-        told = f"lane return --units {self.unit} --worktree {wt}"
-        self.assertIn(f"run `sprint.py {told}`", err)
-        rc, out, err = self.run_sprint(*told.split())
-        self.assertEqual(0, rc, out + err)
-        self.assertIn(f"run in the worktree {wt}", out)
-        self.assertNotIn("stages files it declares", err)
-
-    def test_a_worktree_told_must_be_one_of_this_repository(self) -> None:
-        wt = self.worktree("agent-b1")
-        other = self.base / "elsewhere"
-        gitutil.git(["init", "-q", str(other)], self.base)
-        for given, why in (([wt, wt], "name one --worktree"),
-                           ([other], "is not a worktree of this repository"),
-                           ([self.base / "gone"], "is not a git checkout")):
-            named = [part for path in given for part in ("--worktree", str(path))]
-            rc, out, err = self.run_sprint("lane", "return", "--units", self.unit, *named)
-            self.assertEqual(2, rc, out + err)
-            self.assertIn(why, err)
-
-    #: What may be the lane's worktree, and whether something records that it is the unit's: its
-    #: name, its hand-in, or a landing that built the unit alone in it. A landing beside another
-    #: unit, or another unit's hand-in, records no such thing.
-    OWN = {"run": True, "hand-in": True, "repair": True, "sibling repair": False,
-           "sibling hand-in": False, "unrecorded": False}
-
-    def lane(self, kind: str, landed: bool, staged: bool) -> Path:
-        name = f"lane-{self.unit.lower()}" if kind == "run" else "agent-a1"
-        wt = self.worktree(name)
-        if staged:
-            self.stage_test(wt)
-        if "hand-in" in kind:
-            unit = self.unit if kind == "hand-in" else step_fixture.B
-            walk._write(wt, f"{lanes.HAND_IN}/{unit}-claims.json", "[]")  # noqa: SLF001
-        if landed:
-            units = [self.unit] + [step_fixture.B] * kind.startswith("sibling")
-            at = wt if "repair" in kind else self.base / "agent-gone"
-            walk._write(self.root, f"{lanes.LANDED}/{lanes.LAND_RECORD.format(name=at.name)}",  # noqa: SLF001
-                        json.dumps({"units": units, "worktrees": [at.name], "paths": [str(at)],
-                                    "branches": [at.name], "completed": list(lanes.LAND_STEPS)}))
-        return wt
-
-    def test_a_unit_is_judged_only_where_a_record_says_its_work_is(self) -> None:
-        judged = 0
-        for kind, own in self.OWN.items():
-            for landed in (False, True):
-                if "repair" in kind and not landed:
-                    continue            # only a landing makes one
-                for staged in (False, True):
-                    wt = self.lane(kind, landed, staged)
-                    asker = self.worktree("agent-z9")       # a third lane's checkout
-                    for asked in (self.root, wt, asker):
-                        tree, where, note = sprint.lane_tree(asked, self.unit)
-                        # the landings are recorded in the main checkout alone
-                        known = own and staged and not (kind == "repair" and asked != self.root)
-                        case = (kind, landed, staged, asked.name)
-                        self.assertEqual(wt if known else asked, tree or asked, case)
-                        judged += tree is not None
-                        # a landing is not known in a linked worktree, a name or a hand-in is
-                        here = own and kind != "repair" and asked == wt
-                        self.assertEqual(known or here, where == f"in the worktree {wt}", case)
-                        self.assertEqual(not (known or here), where.startswith("at the root"), case)
-                        loose = kind in ("unrecorded", "sibling repair", "repair")
-                        self.assertEqual(loose and staged and not known and asked != wt,
-                                         str(wt) in note, case)
-                    for path in (wt, asker):
-                        gitutil.git(["worktree", "remove", "--force", str(path)], self.root)
-                        gitutil.git(["branch", "-q", "-D", path.name], self.root)
-                    shutil.rmtree(self.root / lanes.LANDED, ignore_errors=True)
-        self.assertGreater(judged, 5, "positive control: some are judged in the worktree")
-
-    def test_two_units_landed_from_two_worktrees_each_keep_their_own(self) -> None:
-        wt, beside = self.lane("repair", False, True), self.worktree("agent-b1")
-        record = {"units": [self.unit, step_fixture.B], "worktrees": [wt.name, beside.name],
-                  "paths": [str(wt), str(beside)], "branches": [wt.name, beside.name],
-                  "owners": {self.unit: wt.name, step_fixture.B: beside.name},
-                  "completed": list(lanes.LAND_STEPS)}
-        walk._write(self.root, f"{lanes.LANDED}/{lanes.LAND_RECORD.format(name=wt.name)}",  # noqa: SLF001
-                    json.dumps(record))
-        self.assertEqual(wt, sprint.lane_tree(self.root, self.unit)[0])
-
-    def test_a_hand_in_in_the_main_checkout_does_not_make_it_the_unit_s_worktree(self) -> None:
-        wt = self.lane("hand-in", False, True)
-        walk._write(self.root, f"{lanes.HAND_IN}/{self.unit}-claims.json", "[]")  # noqa: SLF001
-        self.assertEqual((wt, f"in the worktree {wt}", ""), sprint.lane_tree(self.root, self.unit))
-
-    def worktree(self, name: str) -> Path:
-        wt = self.base / name
-        gitutil.git(["worktree", "add", "-q", "-b", name, str(wt), "main"], self.root)
-        return wt
-
-    def at_root(self, why: str = "") -> None:
-        _rc, out, err = self.returned()
-        self.assertIn(f"run at the root{why}", out, out + err)
-        self.assertNotIn("run in the worktree", out, out + err)
-
-    def test_the_unit_s_own_worktree_wins_with_nothing_staged(self) -> None:
-        own = self.builder("a1", self.unit, "A = 2\n")
-        gitutil.git(["reset", "-q"], own)
-        self.stage_test(self.worktree("agent-b1"))
-        self.at_root(f" (its worktree {own} stages nothing)")
-
-    def land_record(self) -> Path:
-        own = self.builder("a1", self.unit, "A = 2\n")
-        self.stage_test(own)
-        rc, out, err = self.run_sprint("lane", "land", "--worktree", str(own), "--units",
-                                       self.unit)
-        self.assertEqual(0, rc, out + err)
-        return own
-
-    def test_a_landed_unit_is_not_judged_in_an_unnamed_worktree(self) -> None:
-        self.land_record()
-        wt = self.worktree("agent-b1")
-        walk._write(wt, self.NEW, "CHECK = 2\n")  # noqa: SLF001
-        gitutil.git(["add", "--", self.NEW], wt)
-        self.at_root()
-
-    def test_a_repair_staged_in_its_restored_worktree_is_judged_there(self) -> None:
-        own = self.land_record()
-        self.assertIn(str(own), lanes.restore_for_repair(self.root, self.unit))
-        walk._write(own, self.NEW, "CHECK = 2\n")  # noqa: SLF001
-        gitutil.git(["add", "--", self.NEW], own)
-        self.assertFalse((own / ".sdlc-hand-in").exists())
-        rc, out, err = self.returned()
-        self.assertIn(f"run in the worktree {own}", out, out + err)
-
-    def test_two_worktrees_of_the_unit_s_own_leave_it_at_the_root(self) -> None:
-        for name in ("agent-b1", "agent-b2"):
-            wt = self.worktree(name)
-            self.stage_test(wt)
-            walk._write(wt, f"{lanes.HAND_IN}/{self.unit}-claims.json", "[]")  # noqa: SLF001
-        rc, out, err = self.returned()
-        self.assertEqual(1, rc, out + err)
-        self.assertIn(f"{self.unit}: blocked (claimed fixed), run at the root: 2 worktrees", out)
 
 
 if __name__ == "__main__":

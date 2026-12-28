@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 80 |
-| Ready | 5 |
+| Ready | 2 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1144 |
+| Done | 1147 |
 | Won't Implement | 156 |
 | Deferred | 0 |
 | Superseded | 100 |
@@ -171,13 +171,13 @@
 | [US1381](US1381-lane-land-s-commit-timeout-is-a-setting.md) | lane land's commit timeout is a setting that scales with the modules the commit selects | Done | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1382](US1382-a-commit-that-files-a-bug-story-cr.md) | A commit that files a bug, story, CR or RFC selects the shell-hazard corpus scan | Done | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1383](US1383-drive-s-paperwork-commit-carries-the-derived-close.md) | Drive's paperwork commit carries the derived close of the story's epic and request, and reconcile settle settles a request-derivable close | Done | EP0390 | 2026-12-06 | 2026-12-06 |
-| [US1384](US1384-an-all-manual-unit-reaches-done-through-drive.md) | An all-manual unit reaches Done through drive step, its Verified markers written from the recorded verdict | Ready | EP0390 | 2026-12-06 | 2026-12-06 |
+| [US1384](US1384-an-all-manual-unit-reaches-done-through-drive.md) | An all-manual unit reaches Done through drive step, its Verified markers written from the recorded verdict | Done | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1385](US1385-a-repair-agent-spawned-fresh-into-a-recreated.md) | A repair agent spawned fresh into a recreated worktree is priced under its own agent id | Done | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1386](US1386-lane-return-judges-a-staged-only-lane-inside.md) | lane return judges a staged-only lane inside its worktree, so the lane's new tests are present | Ready | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1387](US1387-drive-step-lists-no-unit-of-an-earlier.md) | drive step lists no unit of an earlier closed run as awaiting a verdict | Done | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1388](US1388-the-review-brief-s-verdict-contract-shows-a.md) | The review brief's verdict contract shows a BLOCKING item with its tag first, by example | Done | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1389](US1389-file-finding-py-s-shell-hazard-check-reads.md) | `file_finding.py`'s shell-hazard check reads the acs and options fields | Done | EP0390 | 2026-12-06 | 2026-12-06 |
-| [US1390](US1390-sprint-cost-anatomy-and-the-sprint-report-price.md) | sprint cost --anatomy and the sprint report price every session of a run handed over under D0682 | Ready | EP0390 | 2026-12-06 | 2026-12-06 |
+| [US1390](US1390-sprint-cost-anatomy-and-the-sprint-report-price.md) | sprint cost --anatomy and the sprint report price every session of a run handed over under D0682 | Done | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1391](US1391-lane-brief-and-critic-brief-print-a-unit.md) | lane brief and critic brief print a unit's externally sourced text inside a fence that names its source and says it is data | Done | EP0391 | 2026-12-06 | 2026-12-06 |
 | [US1392](US1392-sprint-plan-names-each-unit-of-external-provenance.md) | sprint plan names each unit of external provenance and refuses it until the operator confirms it | Done | EP0391 | 2026-12-06 | 2026-12-06 |
 | [US1393](US1393-refine-carries-the-external-provenance-stamp-from-a.md) | refine carries the external provenance stamp from a CR to every story it decomposes into | Done | EP0391 | 2026-12-06 | 2026-12-06 |
@@ -205,7 +205,7 @@
 | [US1415](US1415-the-evidence-page-gains-a-harness-column-that.md) | The evidence page gains a Harness column that reads not recorded for older reports | Done | EP0400 | 2026-12-06 | 2026-12-06 |
 | [US1416](US1416-lane-accept-s-behaviour-when-a-criterion-goes.md) | lane accept's behaviour when a criterion goes red after the move to Fixed is stated and tested, and its output says which | Done | EP0401 | 2026-12-06 | 2026-12-06 |
 | [US1417](US1417-every-reviewer-brief-names-a-private-scratch-directory.md) | Every reviewer brief names a private scratch directory, and lane brief --repair creates no worktree for a fresh start | Done | EP0401 | 2026-12-06 | 2026-12-06 |
-| [US1418](US1418-a-criterion-that-runs-the-release-bar-inside.md) | A criterion that runs the release bar inside a unit the bar counts is refused, naming the self-reference | Ready | EP0401 | 2026-12-06 | 2026-12-06 |
+| [US1418](US1418-a-criterion-that-runs-the-release-bar-inside.md) | A criterion that runs the release bar inside a unit the bar counts is refused, naming the self-reference | Done | EP0401 | 2026-12-06 | 2026-12-06 |
 | [US1419](US1419-a-unit-that-corrects-a-release-notes-claim.md) | A unit that corrects a release-notes claim is briefed with every shipped page that states the same claim | Done | EP0401 | 2026-12-06 | 2026-12-06 |
 | [US1420](US1420-abena-s-and-maya-s-end-goals-each.md) | Abena's and Maya's End goals each carry an executable Verify line the close can run, and validate personas checks it resolves | Draft | EP0287 | 2026-12-06 | 2026-12-06 |
 | [US1421](US1421-docs-harnesses-md-says-why-the-source-lives.md) | docs/harnesses.md says why the source lives under .claude/skills/, how each harness installs it, and that nothing requires Claude Code or a Claude model | Done | EP0402 | 2026-12-06 | 2026-12-06 |

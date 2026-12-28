@@ -1168,14 +1168,13 @@ def _clear_in_flight(root_top: Path, units: list[str]) -> None:
                  f"`lane brief` may still name it as never returned", err=True)
 
 
-def unit_worktrees(root_top: Path, unit: str, affects,
-                   here: bool = False) -> tuple[list[dict], str | None]:
+def unit_worktrees(root_top: Path, unit: str, affects) -> tuple[list[dict], str | None]:
     """The linked worktrees of the root holding work that may be `unit`'s, and why that cannot be
     told where git cannot say. Each is `{path, named, changed, staged}`: `named` when its name or
     its hand-in files name the unit (its `lane run` worktree, or a builder's hand-in), else it is
     listed because a file it changed is one of the unit's `affects` and no hand-in names another
     unit. `changed` is what it holds uncommitted, staged or committed past the root's HEAD.
-    `root_top` itself is left out, unless `here` is given and it is a linked worktree."""
+    `root_top` itself is left out."""
     uid = sdlc_md.norm_id(unit)
     listed = _git(root_top, "worktree", "list", "--porcelain")
     head = _git(root_top, "rev-parse", "HEAD")
@@ -1184,8 +1183,8 @@ def unit_worktrees(root_top: Path, unit: str, affects,
     found = []
     trees = [Path(line.removeprefix("worktree ")) for line in listed.stdout.splitlines()
              if line.startswith("worktree ")]
-    for n, path in enumerate(trees):        # git lists the main worktree first
-        if not path.is_dir() or path.resolve() == root_top.resolve() and not (here and n):
+    for path in trees:
+        if not path.is_dir() or path.resolve() == root_top.resolve():
             continue
         status = _git(path, "status", "--porcelain", "-z", "--no-renames", "-uall")
         ahead = _git(path, "diff", "--name-only", "-z", f"{head.stdout.strip()}...HEAD")
@@ -1579,17 +1578,6 @@ def repair_worktree(root: Path | str, unit: str) -> Path | None:
     if not branch or (str(path), branch) not in _worktrees(root_top):
         return None
     return path.resolve()
-
-
-def own_repair_worktree(root: Path | str, unit: str) -> Path | None:
-    """`repair_worktree`, where its land record gives that worktree to `unit` alone. One that
-    built several units may have been put back for the repair of any of them."""
-    path = repair_worktree(root, unit)
-    if path is None:
-        return None
-    rec = _newest_land_record(_top(Path(root), "the root"), unit)[0]
-    beside = [u for u in rec["units"] if sdlc_md.norm_id(u) != sdlc_md.norm_id(unit)]
-    return None if _owner_index(rec, unit) in {_owner_index(rec, u) for u in beside} else path
 
 
 def restore_for_repair(root: Path | str, unit: str) -> str:
@@ -2398,21 +2386,11 @@ def criteria_bound(root: Path | str, unit: str, timeout: float) -> float:
     return COMMIT_TIMEOUT + timeout * max(1, lines)
 
 
-def speaks_for_drive(root: Path | str, row: dict) -> bool:
-    """Whether a verdict row is from the seat drive briefs, `qa`, or from a reviewer who names
-    no seat: another seat's row is never the verdict drive's reviewer hands back."""
-    import critic  # noqa: PLC0415 - sibling; the seat of a reviewer
-    seat = critic.verdict_seat(root, row.get("reviewer") or "")
-    return seat == "qa" or not critic._is_seat(root, seat)  # noqa: SLF001
-
-
-def recorded_verdict(root: Path | str, unit: str, verdict: Path,
-                     reviewer: str | None = None) -> dict | None:
+def recorded_verdict(root: Path | str, unit: str, verdict: Path, reviewer: str) -> dict | None:
     """The row of `unit`'s current delivery that records the verdict file `verdict`, the latest
-    such, or None (US1379, US1378). A row bound to an issued file records it when its `Source`
-    carries the hash of the file's bytes. A transcribed row records it when it holds the same
-    verdict and the same findings, and is `reviewer`'s identity or, with no `reviewer`, from
-    drive's seat (`speaks_for_drive`)."""
+    such, or None (US1378). A row bound to an issued file records it when its `Source` carries
+    the hash of the file's bytes. A transcribed row records it when it holds the same verdict
+    and the same findings and is `reviewer`'s identity."""
     import critic  # noqa: PLC0415 - sibling; it owns the ledger
     try:
         data = Path(verdict).read_bytes()
@@ -2420,20 +2398,14 @@ def recorded_verdict(root: Path | str, unit: str, verdict: Path,
     except (OSError, ValueError):
         return None
     digest = critic.source_cell(verdict, data).split()[0]
-
-    def findings(text: str) -> list[str]:
-        # a hand transcription may write the label after the origin tag rather than before it
-        return [re.sub(r"^(\[[^]]*\] )?BLOCKING\s*:\s*", r"\1", key, flags=re.I)
-                for key in critic._finding_keys(text)]  # noqa: SLF001
-
     for row in reversed(critic.delivery_rounds(root, unit)):
         if bound := critic._source_tokens(row):  # noqa: SLF001
             if bound[0] == digest:
                 return row
         elif (str(row.get("verdict") or "").upper() == said.upper()
-              and findings(row.get("issues") or "") == findings(issues)
-              and (speaks_for_drive(root, row) if reviewer is None else
-                   critic.same_identity(row.get("reviewer") or "", reviewer))):
+              and critic.same_identity(row.get("reviewer") or "", reviewer)
+              and critic._finding_keys(row.get("issues") or "")  # noqa: SLF001
+              == critic._finding_keys(issues)):  # noqa: SLF001
             return row
     return None
 

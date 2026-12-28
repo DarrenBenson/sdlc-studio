@@ -1,6 +1,6 @@
 # US1384: An all-manual unit reaches Done through drive step, its Verified markers written from the recorded verdict
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0762
 > **Created:** 2026-12-06
@@ -25,6 +25,7 @@
 - **When** `lane accept` or `drive step` finishes it
 - **Then** each manual criterion gains a `Verified:` line naming the verdict and its date, and the unit reaches Done or Fixed. A REJECT, a verdict on an older diff, or a criterion with no Verify line marks nothing. Fails on: a marker with no approval behind it, or an executable criterion marked without its run
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_accept.py::ManualCriteriaTests::test_manual_criteria_are_marked_from_the_recorded_approval
+- **Verified:** yes (2026-12-28)
 
 ## Revision History
 

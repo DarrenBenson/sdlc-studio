@@ -1,6 +1,6 @@
 # BG2260: US1418 did not converge in review: round 2 REJECT findings
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/file_finding.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py, changelog.d/BG2260.md, .claude/skills/sdlc-studio/help/bug.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
@@ -40,6 +40,7 @@ Fix each finding above, then deliver US1418 again in a later run.
   - **Verify:** manual - the independent review of the redelivery re-checks this finding
 - [ ] **AC4** US1418 AC1 still passes: A criterion cannot wait on its own unit
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::SelfReferenceTests::test_a_bar_criterion_inside_a_counted_bug_is_refused
+  - **Verified:** yes (2026-12-28)
 
 ## Revision History
 

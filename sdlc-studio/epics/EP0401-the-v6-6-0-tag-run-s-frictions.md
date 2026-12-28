@@ -1,6 +1,6 @@
 # EP0401: The v6.6.0 tag run's frictions that CR0762 does not cover
 
-> **Status:** In Progress
+> **Status:** Done
 > **Derived Point Total:** 9
 > **Parent:** CR0762
 > **Created:** 2026-12-06
@@ -16,7 +16,7 @@ Decomposed from CR0770. Delivers the work CR0770 requested.
 
 - [x] [US1416: lane accept's behaviour when a criterion goes red after the move to Fixed is stated and tested, and its output says which](../stories/US1416-lane-accept-s-behaviour-when-a-criterion-goes.md)
 - [x] [US1417: Every reviewer brief names a private scratch directory, and lane brief --repair creates no worktree for a fresh start](../stories/US1417-every-reviewer-brief-names-a-private-scratch-directory.md)
-- [ ] [US1418: A criterion that runs the release bar inside a unit the bar counts is refused, naming the self-reference](../stories/US1418-a-criterion-that-runs-the-release-bar-inside.md)
+- [x] [US1418: A criterion that runs the release bar inside a unit the bar counts is refused, naming the self-reference](../stories/US1418-a-criterion-that-runs-the-release-bar-inside.md)
 - [x] [US1419: A unit that corrects a release-notes claim is briefed with every shipped page that states the same claim](../stories/US1419-a-unit-that-corrects-a-release-notes-claim.md)
 
 ## Acceptance Criteria (Epic Level)

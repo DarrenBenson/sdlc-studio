@@ -1,6 +1,6 @@
 # US1390: sprint cost --anatomy and the sprint report price every session of a run handed over under D0682
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0762
 > **Created:** 2026-12-06
@@ -25,6 +25,7 @@
 - **When** `sprint.py cost --anatomy` is run, and the report is written at the close
 - **Then** each session's records inside the run's window are priced once, roles are summed over them, and the total agrees with the run's token total. A session whose transcript is gone is named and left out, and `--session` still reads this session alone. Fails on: only the newest session priced, or a missing one passed over in silence
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::HandedOverRunTests::test_every_session_the_run_names_is_priced_once
+- **Verified:** yes (2026-12-28)
 
 ## Revision History
 
