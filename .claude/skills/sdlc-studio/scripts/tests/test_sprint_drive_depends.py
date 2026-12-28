@@ -84,10 +84,19 @@ class DependsTests(_Fixture):
 
     def test_the_walk_builds_a_later_wave_s_dependency_first(self) -> None:
         self.depend(B, D)
-        rc, out, err = self.run_sprint("drive", "--harness", "claude")
+        real, started = drive._walk, {}
+
+        def walked(w, unit):
+            started[unit] = drive._status(self.root, D)[0]
+            real(w, unit)
+
+        with unittest.mock.patch.object(drive, "_walk", walked):
+            rc, out, err = self.run_sprint("drive", "--harness", "claude")
         self.assertEqual(0, rc, out + err)
-        # built only once the dependency is Done, which its accept makes it
-        self.assertLess(out.index(f"{D} accept: "), out.index(f"{B} build: "), out)
+        # Read as each unit starts, not from the printed lines: the accept moves the unit before
+        # its own line is printed, so on a loaded host the next unit's line can come first.
+        self.assertEqual("Ready", started[D], out)
+        self.assertEqual("Done", started[B], out)
 
     def share(self, *units: str) -> None:
         for unit in units:
