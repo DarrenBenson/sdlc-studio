@@ -6,13 +6,13 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 17 |
+| Open | 16 |
 | In Progress | 0 |
 | Fixed | 1760 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
-| Superseded | 64 |
+| Superseded | 65 |
 | **Total** | **2263** |
 
 ## All Bugs
@@ -468,7 +468,7 @@
 | [BG2215](BG2215-a-page-once-marked-by-two-origins-that.md) | A page once marked by two origins that disagree is not remembered as outside text after it is cleared | Fixed | Low | 2026-12-24 | -- |
 | [BG2216](BG2216-the-persona-review-commands-stop-with-a-traceback.md) | The persona review commands stop with a traceback where the personas folder cannot be read | Fixed | Low | 2026-12-24 | -- |
 | [BG2219](BG2219-a-story-whose-request-is-on-no-file.md) | A story whose request is on no file runs its shell checks | Fixed | Low | 2026-12-24 | -- |
-| [BG2209](BG2209-a-run-state-file-damaged-in-a-way.md) | A run state file damaged in a way JSON allows still stops a brief with a traceback | Open | Low | 2026-12-24 | -- |
+| [BG2209](BG2209-a-run-state-file-damaged-in-a-way.md) | A run state file damaged in a way JSON allows still stops a brief with a traceback | Superseded | Low | 2026-12-24 | -- |
 | [BG2211](BG2211-a-verify-run-can-make-its-own-approval.md) | A verify run can make its own approval stale where a Unicode line separator stands before a heading mark | Fixed | Low | 2026-12-24 | -- |
 | [BG2213](BG2213-the-github-sync-tests-print-26-lines-of.md) | The GitHub sync tests print 26 lines of what they are testing on a passing run | Fixed | Low | 2026-12-24 | -- |
 | [BG2220](BG2220-a-seat-card-resolved-in-a-repository-with.md) | A seat card resolved in a repository with no workspace searches the whole history each time | Fixed | Low | 2026-12-24 | 2026-12-24 |

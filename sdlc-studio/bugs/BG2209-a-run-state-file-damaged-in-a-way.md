@@ -1,6 +1,6 @@
 # BG2209: A run state file damaged in a way JSON allows still stops a brief with a traceback
 
-> **Status:** Open
+> **Status:** Superseded
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/retro.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_verdict_path.py, .claude/skills/sdlc-studio/scripts/tests/test_solution_review_spend.py, changelog.d/BG2209.md
@@ -49,3 +49,4 @@ Raise `RunStateError`, naming the file and the repair, for bytes that are not te
 | 2026-12-24 | Claude (v6.8 run 5) | A repair was rejected in both its review rounds, so this stays open. The second found that `critic.py record`, for a unit outside the open run's batch, could still end in a traceback or write one field before it refused. Both are repaired in a lane, tested and not reviewed |
 | 2026-12-25 | Claude (v6.8 run 5) | `sprint.py handoff` added, from BG2142's last QA review |
 | 2026-12-26 | Claude (v6.9) | The two unreviewed repairs brought onto main. `sprint.py handoff` and every other `sprint.py` verb now answer in one line too, and `rulings` is one of the typed fields. A `batch` holding a unit that is not text is answered too; other damage deeper than a field is not covered |
+| 2026-12-28 | operations | Superseded by BG2247, which carried its last findings and is Fixed |

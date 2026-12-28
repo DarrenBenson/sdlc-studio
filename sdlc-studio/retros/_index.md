@@ -1,6 +1,6 @@
 # Retro Index
 
-**Last Updated:** 2026-12-27
+**Last Updated:** 2026-12-28
 
 Sprint retrospectives, one per work batch (a manual sprint, a `review`, or an
 `autosprint`). Written at the close (the sprint review + retro), read at the start
@@ -200,3 +200,4 @@ lessons are promoted to the skill tier via `lessons add --global`. Template:
 | [RETRO-0188](RETRO0188-v6-8-0-is-cut-every-upgrading-project.md) | v6.8.0 is cut: every upgrading project gets the v6.8 fixes, notes and known issues | 2026-12-23 | -- | -- |
 | [RETRO-0189](RETRO0189-no-text-from-outside-a-project-can-reach.md) | No text from outside a project can reach a briefed agent as an instruction, however it was copied or reworded | 2026-12-25 | -- | -- |
 | [RETRO-0190](RETRO0190-the-release-gate-leaves-out-only-what-a.md) | The release gate leaves out only what a change cannot reach, and v6.8's bugs close | 2026-12-27 | -- | -- |
+| [RETRO-0191](RETRO0191-sprint-steps-finish-by-command-and-a-run.md) | Sprint steps finish by command and a run's cost counts every session, but three units stay open | 2026-12-28 | -- | -- |
