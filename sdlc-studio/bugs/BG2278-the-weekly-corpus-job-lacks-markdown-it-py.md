@@ -1,6 +1,6 @@
 # BG2278: The weekly corpus job lacks markdown-it-py so two criteria of US1005 fail there
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .github/workflows/lint.yml, tools/tests/test_prereq_list_is_ci_list.py
@@ -30,13 +30,12 @@ Add `markdown-it-py` to the job's list, which `tools/tests/test_prereq_list_is_c
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** On every path listed under Reach, the defect this bug reports no longer occurs: The `corpus-verify` job in `.github/workflows/lint.yml` installs its own short list of packages, without `markdown-it-py`.
-- [ ] **AC2** The behaviour described is corrected: The `corpus-verify` job in `.github/workflows/lint.yml` installs its own short list of packages, without `markdown-it-py`.
-- [ ] **AC3** Following the recorded steps no longer reproduces the defect: Read the `corpus-verify` job of GitHub Actions run 52301064704: both criteria stop at `REFUSES: markdown-it-py is missing`.
-- [ ] **AC4** The proposed fix lands, pinned by a test: Add `markdown-it-py` to the job's list, which `tools/tests/test_prereq_list_is_ci_list.py` pins as a subset of `requirements-dev.txt`.
+- [ ] **AC1 (invariant)** The `corpus-verify` job installs every package the push-prerequisite check asks for, `markdown-it-py` included
+  - **Verify:** pytest tools/tests/test_prereq_list_is_ci_list.py::CorpusJobTests::test_the_corpus_job_installs_what_the_prerequisite_check_needs
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-29 | sdlc-studio | Filed |
+| 2026-12-29 | Claude (v6.9 run 4) | Groomed for the run |

@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 3 |
+| Open | 2 |
 | In Progress | 0 |
-| Fixed | 1786 |
+| Fixed | 1787 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -530,7 +530,7 @@
 | [BG2275](BG2275-drive-can-end-a-wave-with-a-waiting.md) | Drive can end a wave with a waiting unit never started | Fixed | Low | 2026-12-29 | 2026-12-29 |
 | [BG2276](BG2276-sprint-plan-ends-in-a-traceback-when-the.md) | Sprint plan ends in a traceback when the worklist file is missing | Fixed | Low | 2026-12-29 | 2026-12-29 |
 | [BG2277](BG2277-us1490-did-not-converge-in-review-round-2.md) | US1490 did not converge in review: round 2 REJECT findings | Superseded | Low | 2026-12-29 | 2026-12-29 |
-| [BG2278](BG2278-the-weekly-corpus-job-lacks-markdown-it-py.md) | The weekly corpus job lacks markdown-it-py so two criteria of US1005 fail there | Open | Low | 2026-12-29 | 2026-12-29 |
+| [BG2278](BG2278-the-weekly-corpus-job-lacks-markdown-it-py.md) | The weekly corpus job lacks markdown-it-py so two criteria of US1005 fail there | Fixed | Low | 2026-12-29 | 2026-12-29 |
 | [BG2279](BG2279-sprint-sign-repeats-its-refusal-line-once-for.md) | Sprint sign repeats its refusal line once for each checklist item it holds | Fixed | Low | 2026-12-29 | 2026-12-29 |
 | [BG2280](BG2280-lane-run-refuses-a-repair-when-another-seat.md) | lane run refuses a repair when another seat approves after the REJECT | Open | Low | 2026-12-29 | 2026-12-29 |
 

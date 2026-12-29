@@ -423,7 +423,7 @@ jobs:
         # tools/tests/test_prereq_list_is_ci_list.py). pytest-xdist is on it since BG1054: US0892
         # AC1's test skips without it, and this lane reads an all-skipped verifier as red. What it
         # did to the baseline comparison is recorded, run by run, on BG1054.
-        run: python -m pip install --quiet pyyaml pytest pytest-xdist 'coverage>=7.10'
+        run: python -m pip install --quiet pyyaml pytest pytest-xdist 'coverage>=7.10' markdown-it-py
 
       # markdownlint is NOT optional here, though nothing in this lane lints markdown. Two test
       # modules refuse to collect without it, and a module that cannot be collected makes every

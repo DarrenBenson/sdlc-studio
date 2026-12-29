@@ -338,5 +338,16 @@ class OneListTests(unittest.TestCase):
         self.assertIsNone(_floor("coverage<8"))
 
 
+class CorpusJobTests(unittest.TestCase):
+    def test_the_corpus_job_installs_what_the_prerequisite_check_needs(self) -> None:
+        """tools/gate_prereqs.py asks for every package requirements-dev.txt declares. MUTANT: the
+        corpus-verify job installs without one of them, `markdown-it-py` for one."""
+        job = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["corpus-verify"]
+        installed = {_name(spec) for step in job["steps"]
+                     for argv in _commands(str(step.get("run") or ""))
+                     for spec in _install_args(argv) or []}
+        self.assertEqual(set(), set(_declared()) - installed)
+
+
 if __name__ == "__main__":
     unittest.main()

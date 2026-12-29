@@ -1,0 +1,6 @@
+UNIT: BG2278
+BRIEF: 1e5bbe449434-1b8b5add
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Taking `markdown-it-py` out of the job on a copy of the workflow turns the test red. The GitHub Actions job itself was not run.
