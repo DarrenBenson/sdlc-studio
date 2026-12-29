@@ -13,6 +13,9 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import brief_text  # noqa: E402 - a page's text without its fence lines
 from unittest import mock
 
 SCRIPTS = Path(__file__).resolve().parent.parent
@@ -23,6 +26,7 @@ import doc_coverage  # noqa: E402
 import gitutil  # noqa: E402
 import reconcile  # noqa: E402
 import status  # noqa: E402
+from lib import outside_text  # noqa: E402
 
 OWED = """- **The tag:** sign the run, then tag.
   A wrapped line stays wrapped.
@@ -87,7 +91,8 @@ class StartDigestTests(unittest.TestCase):
         positions = [out.index(h) for h in heads]
         self.assertEqual(positions, sorted(positions))
         self.assertIn(OWED, out)
-        self.assertIn(_run(self.root, "dashboard").stdout.rstrip("\n"), out)
+        self.assertIn(brief_text.joined(_run(self.root, "dashboard").stdout).rstrip("\n"),
+                      brief_text.joined(out))
         self.assertIn(_run(self.root, "hint").stdout.splitlines()[0], out)
         ranked = _script("lessons.py", self.root, "rank", "--dry-run", "--limit", "5")
         for lid in ("LL0007", "LL0006", "LL0005", "LL0004", "LL0003"):
@@ -99,7 +104,14 @@ class StartDigestTests(unittest.TestCase):
         self.assertIn("reference-doctrine.md", out.split("## Doctrine")[1].split("## Drift")[0])
         detect = _script("reconcile.py", self.root, "detect")
         self.assertIn("drift_items=1", detect)
-        self.assertTrue(out.rstrip().endswith("drift items: 1"), out[-120:])
+        self.assertTrue(brief_text.joined(out).rstrip().endswith("drift items: 1"), out[-120:])
+        # outside every fence: the headings, and each line that says what to do
+        shown = outside_text.unfenced(out)
+        self.assertLessEqual(set(heads), set(shown), out)
+        for opening in ("SUGGESTED: /sdlc-studio ", "/sdlc-studio ", "Operating doctrine: ",
+                        "drift items: "):
+            self.assertTrue(any(line.startswith(opening) for line in shown), f"{opening}\n{out}")
+        self.assertNotIn(OWED, "\n".join(shown))
 
     def test_start_is_rerunnable_and_writes_no_tracked_file(self) -> None:
         _tree(self.root)

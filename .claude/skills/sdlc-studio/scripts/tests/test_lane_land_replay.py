@@ -43,7 +43,8 @@ PAGE = f"{SKILL_REL}/reference-scripts-surface.md"
 LONG = f"{SKILL_REL}/reference-long.md"
 LONG_TEXT = "# Long\n\n" + "".join(f"## Part {n}\n\n" + "a line\n" * 50 for n in range(9))
 #: The shipped generator and the modules it reads, copied into the fixture's skill directory.
-DOCGEN_FILES = ("docgen.py", "lib/__init__.py", "lib/sdlc_md.py", "lib/surface.py")
+DOCGEN_FILES = ("docgen.py", "lib/__init__.py", "lib/outside_text.py", "lib/sdlc_md.py",
+                "lib/surface.py")
 #: A page holding the generation markers, which `docgen.py surface` fills between.
 PAGE_SHELL = ("# Command surface\n\nThe table below is GENERATED.\n\n"
               "<!-- BEGIN GENERATED -->\n<!-- END GENERATED -->\n")

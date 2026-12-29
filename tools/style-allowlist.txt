@@ -30,3 +30,5 @@ analyze/analyse
 cost optimization features and fixes
 # A run-28 review verdict names that flagged word when reporting the lint result.
 (D0646, "optimization")
+# US1489 round 1 verdict: a reviewer measured fence bytes over a run of commands and named it so.
+8 to 9 percent over a journey

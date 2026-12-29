@@ -40,7 +40,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import run_state, sdlc_md  # noqa: E402
+from lib import outside_text, run_state, sdlc_md  # noqa: E402
 import readiness  # noqa: E402  (per-unit readiness issues)
 import conformance  # noqa: E402  (the stage a unit stalled at)
 import critic  # noqa: E402  (delivery evidence: the recorded verdict)
@@ -118,10 +118,11 @@ def _batch_source(root: Path, batch: list[str] | None) -> tuple[list[str], str]:
     if planned:
         return planned, "sprint-plan.json"
     raise ValueError(
-        "no batch to hand over: pass --id/--ids, or open the run with "
-        "`sprint plan --write` (which records the approved batch in "
-        f"{run_state.REL}) - a handoff over no batch would report a clean close it "
-        "never checked")
+        outside_text.own(
+                "no batch to hand over: pass --id/--ids, or open the run with `sprint plan "
+                "--write` (which records the approved batch in {rel}) - a handoff over no batch "
+                "would report a clean close it never checked",
+                rel=outside_text.trusted(run_state.REL, "word")))
 
 
 # --------------------------------------------------------------------------- the join
@@ -516,14 +517,21 @@ def cmd_show(args: argparse.Namespace) -> int:
     try:
         report = build(args.root, batch=ids or None)
     except ValueError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        outside_text.tell("error: {exc}", exc=exc, to=sys.stderr)
         return 2
     if args.format == "json":
         print(json.dumps(report, indent=2))
         return 0
     s = report["summary"]
-    print(f"handoff (not written): {s['delivered']} delivered, {s['remaining']} remaining "
-          f"({s[COPILOT_TAIL]} {COPILOT_TAIL}, {s[JUDGEMENT]} {JUDGEMENT})")
+    outside_text.tell(
+        "handoff (not written): {delivered} delivered, {remaining} remaining ({value} "
+        "{copilot_tail}, {value2} {judgement})",
+        delivered=s['delivered'],
+        remaining=s['remaining'],
+        value=s[COPILOT_TAIL],
+        copilot_tail=outside_text.trusted(COPILOT_TAIL, "word"),
+        value2=s[JUDGEMENT],
+        judgement=outside_text.trusted(JUDGEMENT, "word"))
     for u in report["remaining"]:
         first = u["pointers"][0]
         print(f"  {u['id']} [{u['suitability']['tag']}] {first['kind']}: {first['ref']}")
@@ -564,10 +572,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    try:
-        sys.exit(main())
-    except KeyboardInterrupt:
-        sys.exit(130)
-    except Exception as exc:  # noqa: BLE001
-        print(f"error: {exc}", file=sys.stderr)
-        sys.exit(1)
+    raise SystemExit(outside_text.run(main))

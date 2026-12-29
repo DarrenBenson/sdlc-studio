@@ -32,7 +32,7 @@ skill-spec guards green
 - **When** the audit is regenerated over the current working tree
 - **Then** the file is byte-identical to the committed copy, so the report cannot claim
   a surface state the tree no longer has
-- **Verify:** shell python3 .claude/skills/sdlc-studio/scripts/command_audit.py --check-tools | diff - sdlc-studio/reviews/command-audit.md
+- **Verify:** shell python3 .claude/skills/sdlc-studio/scripts/command_audit.py --check-tools | sed '1d;$d' | diff - sdlc-studio/reviews/command-audit.md
 - **Verified:** yes (2026-09-26)
 
 ## Revision History

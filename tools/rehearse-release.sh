@@ -157,7 +157,7 @@ AGE
   echo "    applied the cutoff migrate named: conformance.adopt_after: $cutoff"
   local conf; conf="$($PY "$SCRIPTS/conformance.py" --root "$root" check 2>&1)"
   case "$conf" in
-    *"exempt (pre-adoption)"*) echo "    ${conf%%$'\n'*}" ;;
+    *"exempt (pre-adoption)"*) echo "    $(grep -m1 'exempt (pre-adoption)' <<<"$conf")" ;;
     *) echo "$conf" >&2
        fail "upgrade: the conformance lane reports no unit exempt under $cutoff" ;;
   esac

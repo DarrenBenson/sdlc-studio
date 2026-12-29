@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import sdlc_md  # noqa: E402
+from lib import outside_text, sdlc_md  # noqa: E402
 
 DEFAULTS_PATH = Path(__file__).resolve().parent.parent / "templates" / "config-defaults.yaml"
 
@@ -35,7 +35,8 @@ def _yaml():
     try:
         import yaml
     except ImportError as exc:
-        raise _PyYamlMissing("config loading needs PyYAML (pip install pyyaml)") from exc
+        raise _PyYamlMissing(outside_text.own(
+            "config loading needs PyYAML (pip install pyyaml)")) from exc
     return yaml
 
 
@@ -97,14 +98,19 @@ def _parse_override(yaml, path: Path) -> dict:
     except OSError:
         raise
     except UnicodeDecodeError:
-        raise SettingsUnusable(f"{path} could not be read (it is not UTF-8 text)") from None
+        raise SettingsUnusable(outside_text.own(
+            "{path} could not be read (it is not UTF-8 text)",
+            path=outside_text.trusted(path, "place"))) from None
     except Exception as exc:  # noqa: BLE001 - a tagged value raises KeyError and the like
         mark = getattr(exc, "problem_mark", None)
         where = f" at line {mark.line + 1}, column {mark.column + 1}" if mark else ""
-        raise SettingsUnusable(
-            f"{path} could not be parsed{where} ({type(exc).__name__})") from None
+        raise SettingsUnusable(outside_text.own(
+            "{path} could not be parsed{where} ({kind})",
+            path=outside_text.trusted(path, "place"), where=outside_text.trusted(where, "text"),
+            kind=outside_text.trusted(type(exc).__name__, "word"))) from None
     if not isinstance(parsed, dict):
-        raise SettingsUnusable(f"{path} is not a mapping of keys to values")
+        raise SettingsUnusable(outside_text.own("{path} is not a mapping of keys to values",
+                                                path=outside_text.trusted(path, "place")))
     return parsed
 
 
@@ -137,8 +143,9 @@ def get(repo_root: Path | str, dotted: str, default=None):
     except _load_errors() as exc:
         if not _DEGRADE_WARNED:
             _DEGRADE_WARNED = True
-            print(f"warning: could not load .config.yaml ({exc}); using built-in defaults "
-                  "(config-driven behaviour needs PyYAML: pip install pyyaml)", file=sys.stderr)
+            outside_text.tell("warning: could not load .config.yaml ({exc}); using built-in "
+                              "defaults (config-driven behaviour needs PyYAML: pip install "
+                              "pyyaml)", exc=exc, to=sys.stderr)
         return default
     for part in dotted.split("."):
         if not isinstance(cur, dict) or part not in cur:
@@ -186,7 +193,9 @@ def _json_default(value):
     import datetime
     if isinstance(value, (datetime.date, datetime.datetime)):
         return value.isoformat()
-    raise TypeError(f"Object of type {type(value).__name__} is not JSON serialisable")
+    raise TypeError(outside_text.own(
+        "Object of type {kind} is not JSON serialisable",
+        kind=outside_text.trusted(type(value).__name__, "word")))
 
 
 def _leaf_sources(merged: dict, override: dict, prefix: str = ""):
@@ -235,14 +244,16 @@ def cmd_show(args: argparse.Namespace) -> int:
         cur = load_config(args.root)
         for part in args.key.split("."):
             if not isinstance(cur, dict) or part not in cur:
-                print(f"config: no key `{args.key}` - neither config-defaults.yaml nor the "
-                      f"project's .config.yaml declares it (`config.py show --sources` lists "
-                      f"the keys that are)", file=sys.stderr)
+                outside_text.refused(
+                    "config show", "config: no key `{key}` - neither config-defaults.yaml nor "
+                    "the project's .config.yaml declares it (`config.py show --sources` lists "
+                    "the keys that are)", key=outside_text.trusted(args.key, "given"),
+                    to=sys.stderr)
                 return 1
             cur = cur[part]
-        print(json.dumps(cur, default=_json_default))
+        print(outside_text.document(cur, default=_json_default))
     else:
-        print(json.dumps(load_config(args.root), indent=2, default=_json_default))
+        print(outside_text.document(load_config(args.root), indent=2, default=_json_default))
     return 0
 
 
@@ -272,9 +283,9 @@ def main(argv: list[str] | None = None) -> int:
     except _PyYamlMissing as exc:
         # `get` degrades on this; a command that prints the config has nothing to print without
         # it, so it refuses in one line rather than ending in a traceback.
-        print(f"error: {exc}", file=sys.stderr)
+        outside_text.tell("error: {why}", why=outside_text.trusted(exc, "text"), to=sys.stderr)
         return 1
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(outside_text.run(main, catch=False))

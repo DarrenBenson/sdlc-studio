@@ -1362,8 +1362,9 @@ def _topo_waves(items: list[dict], deps: dict[str, set]) -> list[list[dict]]:
                     nxt.append(m)
         current = sorted(nxt, key=lambda k: _rank_key(by_id[k]))
     if placed != len(by_id):
-        raise ValueError("dependency cycle among: "
-                         + ", ".join(sorted(k for k in by_id if indeg[k] > 0)))
+        raise ValueError(outside_text.own(
+                "dependency cycle among: {value}",
+                value=", ".join(sorted(k for k in by_id if indeg[k] > 0))))
     return waves
 
 
@@ -1389,7 +1390,9 @@ def _topo_order(items: list[dict], deps: dict[str, set]) -> list[dict]:
                 ready.append(m)
         ready.sort(key=rank)
     if len(order) != len(by_id):
-        raise ValueError("dependency cycle among: " + ", ".join(sorted(k for k in by_id if indeg[k] > 0)))
+        raise ValueError(outside_text.own(
+                "dependency cycle among: {value}",
+                value=", ".join(sorted(k for k in by_id if indeg[k] > 0))))
     return order
 
 
@@ -1445,7 +1448,11 @@ def _collect(root: Path, kind: str, status: str,
     target = sdlc_md.canonical_status(status, vocab) or status
     if vocab and target not in vocab:
         raise ValueError(
-            f"status '{status}' is not a {kind} status; valid: {', '.join(vocab)}")
+            outside_text.own(
+                    "status '{status}' is not a {kind} status; valid: {value}",
+                    status=status,
+                    kind=kind,
+                    value=', '.join(vocab)))
     out: list[dict] = []
     deps: dict[str, set] = {}
     for path in sdlc_md.artifact_files(kind, root):
@@ -1497,7 +1504,7 @@ def _worklist_units(root: Path, worklist: str,
                 by_id[sdlc_md.norm_id(rec)] = (path, kind)
     missing = [w for w in wanted if w not in by_id]
     if missing:
-        raise ValueError(f"worklist ids not found on disk: {', '.join(missing)}")
+        raise ValueError(outside_text.own("worklist ids not found on disk: {value}", value=', '.join(missing)))
     out: list[dict] = []
     deps: dict[str, set] = {}
     for w in wanted:
@@ -1570,8 +1577,12 @@ def _effort_pair(block: dict, key: str, default: dict) -> dict:
         value = block.get(role, default[role])
         value = value.strip().lower() if isinstance(value, str) else value
         if value not in EFFORT_VALUES:
-            raise EffortError(f"{key}.{role}: {value!r} is not an effort; allowed "
-                              f"values: {', '.join(EFFORT_VALUES)}")
+            raise EffortError(outside_text.own(
+                    "{key}.{role}: {value} is not an effort; allowed values: {value2}",
+                    key=key,
+                    role=role,
+                    value=repr(value),
+                    value2=outside_text.trusted(', '.join(EFFORT_VALUES), "word")))
         out[role] = value
     return out
 
@@ -1596,27 +1607,38 @@ def effort_setting(root: Path) -> dict:
     routing = config.get(root, "routing", None) or {}
     raw = routing.get("effort") if isinstance(routing, dict) else None
     if raw is not None and not isinstance(raw, dict):
-        raise EffortError(f"routing.effort must map builder and reviewer to an effort, got "
-                          f"{raw!r}; allowed values: {', '.join(EFFORT_VALUES)}")
+        raise EffortError(outside_text.own(
+                "routing.effort must map builder and reviewer to an effort, got {raw}; allowed "
+                "values: {value}",
+                raw=repr(raw),
+                value=outside_text.trusted(', '.join(EFFORT_VALUES), "word")))
     raw = raw or {}
     for key in raw:
         if key not in (*EFFORT_ROLES, "reviewer_below_builder", *EFFORT_KINDS):
-            raise EffortError(f"routing.effort.{key} is not a key routing.effort takes: it "
-                              f"takes builder, reviewer, reviewer_below_builder and an entry "
-                              f"for each kind of unit: {', '.join(EFFORT_KINDS)}")
+            raise EffortError(outside_text.own(
+                    "routing.effort.{key} is not a key routing.effort takes: it takes builder, "
+                    "reviewer, reviewer_below_builder and an entry for each kind of unit: {value}",
+                    key=key,
+                    value=outside_text.trusted(', '.join(EFFORT_KINDS), "word")))
     out: dict = _effort_pair(raw, "routing.effort", dict.fromkeys(EFFORT_ROLES, EFFORT_INHERIT))
     below = [("", out["builder"], out["reviewer"])] if _effort_below(out) else []
     kinds, by_kind = {}, False
     for kind in EFFORT_KINDS:
         entry = raw.get(kind)
         if entry is not None and not isinstance(entry, dict):
-            raise EffortError(f"routing.effort.{kind} must map builder and reviewer to an "
-                              f"effort, got {entry!r}")
+            raise EffortError(outside_text.own(
+                    "routing.effort.{kind} must map builder and reviewer to an effort, got "
+                    "{entry}",
+                    kind=kind,
+                    entry=repr(entry)))
         entry = entry or {}
         for role in entry:
             if role not in EFFORT_ROLES:
-                raise EffortError(f"routing.effort.{kind}.{role} is not a role: a kind's entry "
-                                  f"takes {' and '.join(EFFORT_ROLES)}")
+                raise EffortError(outside_text.own(
+                        "routing.effort.{kind}.{role} is not a role: a kind's entry takes {value}",
+                        kind=kind,
+                        role=role,
+                        value=outside_text.trusted(' and '.join(EFFORT_ROLES), "word")))
         kinds[kind] = pair = _effort_pair(entry, f"routing.effort.{kind}", out)
         by_kind = by_kind or bool(entry)
         if entry and _effort_below(pair):
@@ -1629,15 +1651,25 @@ def effort_setting(root: Path) -> dict:
     decision = str(raw.get("reviewer_below_builder") or "").strip()
     if not decision:
         raise EffortError(
-            f"{key}: the reviewer's effort ({reviewer}) is below its builder's "
-            f"({builder}); an independent reviewer reasons at least as hard as the author it "
-            f"judges. Raise {key}.reviewer, or record the exception in "
-            f"sdlc-studio/decisions.md and name it in routing.effort.reviewer_below_builder")
+            outside_text.own(
+                    "{key}: the reviewer's effort ({reviewer}) is below its builder's "
+                    "({builder}); an independent reviewer reasons at least as hard as the author "
+                    "it judges. Raise {key}.reviewer, or record the exception in "
+                    "sdlc-studio/decisions.md and name it in "
+                    "routing.effort.reviewer_below_builder",
+                    key=key,
+                    reviewer=reviewer,
+                    builder=builder))
     if not _decision_recorded(root, decision):
         raise EffortError(
-            f"routing.effort.reviewer_below_builder names {decision}, which "
-            f"sdlc-studio/decisions.md does not record, so the reviewer's effort ({reviewer}) "
-            f"below its builder's ({builder}) in {key} is refused")
+            outside_text.own(
+                    "routing.effort.reviewer_below_builder names {decision}, which "
+                    "sdlc-studio/decisions.md does not record, so the reviewer's effort "
+                    "({reviewer}) below its builder's ({builder}) in {key} is refused",
+                    decision=decision,
+                    reviewer=reviewer,
+                    builder=builder,
+                    key=key))
     out["reviewer_below_builder"] = decision
     return out
 
@@ -1667,13 +1699,19 @@ def role_tiers(root: Path) -> dict:
     routing = routing if isinstance(routing, dict) else {}  # a non-mapping maps no role
     raw = routing.get("roles")
     if raw is not None and not isinstance(raw, dict):
-        raise RoleTierError(f"routing.roles must map builder, repair and reviewer to a tier, "
-                            f"got {raw!r}; tiers: {', '.join(route.TIERS)}")
+        raise RoleTierError(outside_text.own(
+                "routing.roles must map builder, repair and reviewer to a tier, got {raw}; "
+                "tiers: {value}",
+                raw=repr(raw),
+                value=outside_text.trusted(', '.join(route.TIERS), "word")))
     raw = raw or {}
     for key in raw:
         if key not in (*ROLE_TIER_ROLES, "reviewer_below_builder"):
-            raise RoleTierError(f"routing.roles.{key} is not a key routing.roles takes: it "
-                                f"takes {', '.join(ROLE_TIER_ROLES)} and reviewer_below_builder")
+            raise RoleTierError(outside_text.own(
+                    "routing.roles.{key} is not a key routing.roles takes: it takes {value} and "
+                    "reviewer_below_builder",
+                    key=key,
+                    value=outside_text.trusted(', '.join(ROLE_TIER_ROLES), "word")))
     models = routing.get("models") or {}
     roles: dict = {}
     for role in ROLE_TIER_ROLES:
@@ -1683,8 +1721,11 @@ def role_tiers(root: Path) -> dict:
             roles[role] = {"tier": None, "model": None}
             continue
         if tier not in route.TIERS:
-            raise RoleTierError(f"routing.roles.{role}: {tier!r} is not a tier; tiers: "
-                                f"{', '.join(route.TIERS)}")
+            raise RoleTierError(outside_text.own(
+                    "routing.roles.{role}: {tier} is not a tier; tiers: {value}",
+                    role=role,
+                    tier=repr(tier),
+                    value=outside_text.trusted(', '.join(route.TIERS), "word")))
         model = models.get(tier) if isinstance(models, dict) else None
         roles[role] = {"tier": tier, "model": str(model) if model else None}
     inherit = [r for r in ROLE_TIER_ROLES if not roles[r]["model"]]
@@ -1697,15 +1738,23 @@ def role_tiers(root: Path) -> dict:
         decision = str(raw.get("reviewer_below_builder") or "").strip()
         if not decision:
             raise RoleTierError(
-                f"routing.roles: the reviewer's tier ({reviewer}) is below its builder's "
-                f"({builder}); a reviewer is never routed below the work it judges. Raise "
-                f"routing.roles.reviewer, or record the exception in sdlc-studio/decisions.md "
-                f"and name it in routing.roles.reviewer_below_builder")
+                outside_text.own(
+                        "routing.roles: the reviewer's tier ({reviewer}) is below its builder's "
+                        "({builder}); a reviewer is never routed below the work it judges. Raise "
+                        "routing.roles.reviewer, or record the exception in "
+                        "sdlc-studio/decisions.md and name it in "
+                        "routing.roles.reviewer_below_builder",
+                        reviewer=reviewer,
+                        builder=builder))
         if not _decision_recorded(root, decision):
             raise RoleTierError(
-                f"routing.roles.reviewer_below_builder names {decision}, which "
-                f"sdlc-studio/decisions.md does not record, so the reviewer's tier ({reviewer}) "
-                f"below its builder's ({builder}) is refused")
+                outside_text.own(
+                        "routing.roles.reviewer_below_builder names {decision}, which "
+                        "sdlc-studio/decisions.md does not record, so the reviewer's tier "
+                        "({reviewer}) below its builder's ({builder}) is refused",
+                        decision=decision,
+                        reviewer=reviewer,
+                        builder=builder))
         out["reviewer_below_builder"] = decision
     return out
 
@@ -1819,19 +1868,23 @@ def parse_scope_query(query: str) -> tuple[list, set]:
         flag = toks[i]
         value = toks[i + 1] if i + 1 < len(toks) else None
         if value is None or value.startswith("--"):
-            raise ValueError(f"`{flag}` in the scope query has no value")
+            raise ValueError(outside_text.own("`{flag}` in the scope query has no value", flag=flag))
         if flag in _SCOPE_FLAG_KIND:
             queries.append((_SCOPE_FLAG_KIND[flag], value))
         elif flag == "--epic":
             epics.add(sdlc_md.norm_id(value))
         else:
             raise ValueError(
-                f"`{flag}` is not a selector this scope query understands - it speaks "
-                f"`sprint plan`'s vocabulary: {', '.join(sorted(_SCOPE_FLAG_KIND))}, --epic")
+                outside_text.own(
+                        "`{flag}` is not a selector this scope query understands - it speaks "
+                        "`sprint plan`'s vocabulary: {value}, --epic",
+                        flag=flag,
+                        value=outside_text.trusted(', '.join(sorted(_SCOPE_FLAG_KIND)), "word")))
         i += 2
     if not queries:
-        raise ValueError("the scope query selects no unit type "
-                         f"({', '.join(sorted(_SCOPE_FLAG_KIND))})")
+        raise ValueError(outside_text.own(
+                "the scope query selects no unit type ({value})",
+                value=outside_text.trusted(', '.join(sorted(_SCOPE_FLAG_KIND)), "word")))
     return queries, epics
 
 
@@ -1901,12 +1954,13 @@ def call_it_here(repo_root: Path | str, reason: str) -> dict:
     root = Path(repo_root)
     if not str(reason or "").strip():
         raise ValueError(
-            "calling the sprint needs a reason - the same reason `batch drop` already "
-            "requires, because a descope nobody explained is indistinguishable from work "
-            "that was forgotten")
+            outside_text.own(
+                    "calling the sprint needs a reason - the same reason `batch drop` already "
+                    "requires, because a descope nobody explained is indistinguishable from work "
+                    "that was forgotten"))
     state = run_state.read(root) or {}
     if (state.get("outcome") or "").strip().lower() != "running":
-        raise ValueError("no run is open to call")
+        raise ValueError(outside_text.own("no run is open to call"))
     batch = [sdlc_md.norm_id(u) for u in (state.get("batch") or [])]
     unstarted, delivered = [], []
     for uid in batch:
@@ -1963,17 +2017,19 @@ def record_charter_review(repo_root: Path | str, charter: str, seats: list,
     root, cid = Path(repo_root), sdlc_md.norm_id(charter)
     found = sdlc_md.find_by_id(root, cid)
     if not found:
-        raise ValueError(f"{cid} is not a charter this workspace holds")
+        raise ValueError(outside_text.own("{cid} is not a charter this workspace holds", cid=cid))
     path = found[0]
     text = sdlc_md.read_text_safe(path) or ""
     if not seats:
-        raise ValueError(f"recording a review of {cid} with no seat verdict records nothing")
+        raise ValueError(outside_text.own(
+                "recording a review of {cid} with no seat verdict records nothing",
+                cid=cid))
     rows = "".join(f"- {s['seat']} | {s['verdict']}"
                    + (f" | {s['note']}" if s.get("note") else "") + "\n" for s in seats)
     block = (f"\n> **Reviewed-by:** {reviewer}\n\n{rows}")
     head, sep, tail = text.partition("## Seat review")
     if not sep:
-        raise ValueError(f"{cid} carries no `## Seat review` section to record into")
+        raise ValueError(outside_text.own("{cid} carries no `## Seat review` section to record into", cid=cid))
     rest = tail.split("\n## ", 1)
     remainder = ("\n## " + rest[1]) if len(rest) > 1 else ""
     path.write_text(head + "## Seat review\n" + block + remainder, encoding="utf-8")
@@ -2008,8 +2064,11 @@ def queue_reorder(repo_root: Path | str, charter: str, rank: int) -> dict:
     held = {c["id"]: c for c in queued_charters(root)}
     if cid not in held:
         raise ValueError(
-            f"{cid} is not a Queued charter - the queue holds "
-            f"{', '.join(held) or 'nothing'}. Refused rather than succeeding over nothing.")
+            outside_text.own(
+                    "{cid} is not a Queued charter - the queue holds {value}. Refused rather "
+                    "than succeeding over nothing.",
+                    cid=cid,
+                    value=', '.join(held) or outside_text.own("nothing")))
     import transition as _tr  # noqa: PLC0415 - lazy sibling import, as elsewhere here
     _tr.annotate(root, cid, _RANK_FIELD, str(int(rank)))
     return {"charter": cid, "rank": int(rank)}
@@ -2023,11 +2082,16 @@ def queue_cancel(repo_root: Path | str, charter: str, reason: str) -> dict:
     held = {c["id"] for c in queued_charters(root)}
     if cid not in held:
         raise ValueError(
-            f"{cid} is not a Queued charter - the queue holds "
-            f"{', '.join(sorted(held)) or 'nothing'}. Refused rather than succeeding over nothing.")
+            outside_text.own(
+                    "{cid} is not a Queued charter - the queue holds {value}. Refused rather "
+                    "than succeeding over nothing.",
+                    cid=cid,
+                    value=', '.join(sorted(held)) or outside_text.own("nothing")))
     if not str(reason or "").strip():
-        raise ValueError(f"cancelling {cid} needs a reason - a queue whose shape nobody can "
-                         f"explain is a queue nobody trusts")
+        raise ValueError(outside_text.own(
+                "cancelling {cid} needs a reason - a queue whose shape nobody can explain is a "
+                "queue nobody trusts",
+                cid=cid))
     import transition as _tr  # noqa: PLC0415
     _tr.transition(root, cid, "Withdrawn")
     _tr.annotate(root, cid, "Withdrawn-because", str(reason).strip())
@@ -2084,7 +2148,7 @@ def resolve_head_charter(repo_root: Path | str, order: str = "priority",
     root = Path(repo_root)
     queue = queued_charters(root)
     if not queue:
-        return {"ok": False, "reason": "empty-queue", "detail": "no Queued charter to run"}
+        return {"ok": False, "reason": "empty-queue", "detail": outside_text.own("no Queued charter to run")}
     head = queue[0]
     if not head["query"]:
         return {"ok": False, "reason": "no-query", "charter": head["id"],
@@ -2153,9 +2217,10 @@ def materialise_next(repo_root: Path | str, order: str = "priority",
     state = run_state.read(root) or {}
     if (state.get("outcome") or "").strip().lower() == "running":
         return {"ok": False, "reason": "run-open", "run_id": state.get("run_id"),
-                "detail": f"run {state.get('run_id')} is still open - close or stop it first. "
-                          f"Merging a charter's batch into an open run would make that run's "
-                          f"approved batch a set nobody approved."}
+                "detail": outside_text.own(
+                    "run {run} is still open - close or stop it first. Merging a charter's batch "
+                    "into an open run would make that run's approved batch a set nobody approved.",
+                    run=state.get("run_id"))}
     return resolve_head_charter(root, order=order, skip_personas=skip_personas, runner=runner)
 
 
@@ -3081,8 +3146,12 @@ def record_delivery_mode(offer: dict, mode: str) -> dict:
     the disjointness analysis actually permitted."""
     if mode not in offer.get("modes", ()):
         raise ValueError(
-            f"delivery mode {mode!r} is not available for this batch - offered: "
-            f"{', '.join(offer.get('modes') or [])}. {offer.get('reason', '')}")
+            outside_text.own(
+                    "delivery mode {mode} is not available for this batch - offered: {value}. "
+                    "{value2}",
+                    mode=repr(mode),
+                    value=', '.join(offer.get('modes') or []),
+                    value2=offer.get('reason', '')))
     out = {"mode": mode, "reason": offer.get("reason", "")}
     if mode == PARALLEL:
         out["groups"] = offer.get("groups") or []
@@ -3414,9 +3483,9 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
         contract = lane_contract(root, uid)
         if not contract["ok"]:
             # a refusal names the file, whose name follows the unit's title
-            refused.append({"id": contract["id"],
-                            "refusal": (f"{contract['id']}, for the reason in the fenced block\n"
-                                        + outside_text.fence(contract["refusal"]))})
+            refused.append({"id": contract["id"], "refusal": outside_text.said(
+                "{unit}, for the reason in the fenced block\n{why}", unit=contract["id"],
+                why=outside_text.fence(contract["refusal"]))})
             continue
         try:
             if review_error:
@@ -3425,10 +3494,9 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
                                              main_checkout=lane_home_isolated(contract["text"]))
                       if review_on else None)
         except (OSError, ValueError) as exc:
-            refused.append({"id": contract["id"],
-                            "refusal": f"{contract['id']}: its solution review cannot be decided, "
-                                       f"for the reason in the fenced block\n"
-                                       + outside_text.fence(str(exc))})
+            refused.append({"id": contract["id"], "refusal": outside_text.said(
+                "{unit}: its solution review cannot be decided, for the reason in the fenced "
+                "block\n{why}", unit=contract["id"], why=outside_text.fence(str(exc)))})
             continue
         home = lane_home_isolated(contract["text"])
         sources = outside[uid]
@@ -3903,7 +3971,8 @@ def _lane_agent_choice(root: Path | str, unit: str) -> dict:
         lanes.record_agent(root, unit, "repair", "fresh" if cold else "resume",
                            state=decision["state"], repair_answers=answers)
     return {"state": decision["state"],
-            "line": lanes.resume_line(decision, f"the builder that built {unit}")}
+            "line": lanes.resume_line(decision, outside_text.own("the builder that built {unit}",
+                                                   unit=unit))}
 
 
 def share_lessons_with(brief: dict, first: dict) -> dict:
@@ -4158,7 +4227,7 @@ def _panel_relay_lines(uid: str, review: dict, sources: list[str] | None = None)
     for entry in panel["seats"]:
         seat, row = entry["seat"], entry["row"]
         # the name is the tool's own words (`critic.shown_persona`)
-        who = (say("{name} (persona)", name=trusted(entry["name"], "text"))
+        who = (say("{name} (persona)", name=trusted(entry["name"], "seat"))
                if seat == "persona" else trusted(seat, "seat"))
         if row is None:
             out.append(say("- {who}: awaiting a review", who=who))
@@ -5275,11 +5344,13 @@ def report_worklist_ids(repo_root: Path | str, report_id: str,
     last = last_signed_report(root)
     rid = report_id.strip().upper()
     if not last or last["id"] != rid:
-        raise ValueError(f"--worklist {rid}: not the last signed report"
-                         + (f" ({last['id']} is)" if last else " (no report is signed)"))
+        raise ValueError(outside_text.own(
+                "--worklist {rid}: not the last signed report{value}",
+                rid=rid,
+                value=outside_text.own(" ({id} is)", id=last['id']) if last else outside_text.own(" (no report is signed)")))
     ids = _still_open(root, last["ids"])
     if not ids:
-        raise ValueError(f"--worklist {rid}: it hands over nothing still open")
+        raise ValueError(outside_text.own("--worklist {rid}: it hands over nothing still open", rid=rid))
     if include_low:
         return ids
     low = [uid for uid in ids if _is_low(root, uid)]
@@ -5287,10 +5358,12 @@ def report_worklist_ids(repo_root: Path | str, report_id: str,
     wait = (f"{len(low)} Low item(s) wait for the next planned sweep: {', '.join(low)} "
             f"(`sprint plan --include-low` plans them now)")
     if not planned:
-        raise ValueError(f"--worklist {rid}: it hands over nothing still open at Medium or "
-                         f"higher - {wait}")
+        raise ValueError(outside_text.own(
+                "--worklist {rid}: it hands over nothing still open at Medium or higher - {wait}",
+                rid=rid,
+                wait=wait))
     if low:
-        print(f"--worklist {rid}: left {wait}", file=sys.stderr)
+        outside_text.tell("--worklist {rid}: left {wait}", rid=rid, wait=wait, to=sys.stderr)
     return planned
 
 
@@ -5333,8 +5406,9 @@ def batch_selection_message() -> str:
     """The no-batch-selected error on the plan's hottest path. Shows a USABLE example status per
     status-taking selector (a valid value present in the text), so the first retry is a working
     invocation rather than two more failed round-trips to the help file."""
-    return ("specify a batch: --bugs Open, --crs Proposed, --stories Ready (combinable, and a "
-            "status is optional), --worklist <file>, or --prd <file>")
+    return outside_text.own(
+        "specify a batch: --bugs Open, --crs Proposed, --stories Ready (combinable, and a "
+        "status is optional), --worklist <file>, or --prd <file>")
 
 
 def spend_charter(repo_root: Path | str, charter_id: str, run_id: str) -> dict:
@@ -5414,7 +5488,7 @@ def build_authoring_plan(repo_root: Path | str, prd_path: str) -> dict:
     cannot enumerate epics/stories here - they do not exist yet."""
     prd = Path(prd_path)
     if not prd.exists():
-        raise FileNotFoundError(f"PRD not found: {prd_path}")
+        raise FileNotFoundError(outside_text.own("PRD not found: {prd_path}", prd_path=prd_path))
     return {
         "generated_at": sdlc_md.now_iso8601(),
         "mode": "authoring",
@@ -5583,9 +5657,12 @@ def _preplan_reconcile(args: argparse.Namespace, kinds: list[str],
                                        "at": sdlc_md.now_iso8601()}
     if drift:
         names = ", ".join(sorted({k for k, _ in drift}))
-        print(f"reconcile: {len(drift)} drift item(s) in the {names} index(es) - reconcile before "
-              f"planning (the plan reads file Status; a stale index misleads selection)",
-              file=sys.stderr)
+        outside_text.tell(
+            "reconcile: {count} drift item(s) in the {names} index(es) - reconcile before "
+            "planning (the plan reads file Status; a stale index misleads selection)",
+            count=len(drift),
+            names=names,
+            to=sys.stderr)
         if getattr(args, "strict", False):
             return 2
     return None
@@ -5618,29 +5695,44 @@ def _render_goal_review(data: dict) -> None:
     if not review or not data.get("sprint_goal"):
         return
     if review["reviewed"]:
-        print(f"  goal review ({review.get('reviewed_at') or 'undated'}): "
-              f"{len(review['seats'])} seat(s) examined \"{data['sprint_goal']}\"")
+        outside_text.tell(
+            '  goal review ({value}): {count} seat(s) examined "{sprint_goal}"',
+            value=review.get('reviewed_at') or outside_text.own("undated"),
+            count=len(review['seats']),
+            sprint_goal=data['sprint_goal'])
         for s in review["seats"]:
-            print(f"    {s.get('seat', '?')}: achievable={s.get('achievable')}, "
-                  f"one increment={s.get('one_increment')}, done means "
-                  f"\"{s.get('done_means')}\"")
+            outside_text.tell(
+                '    {value}: achievable={value2}, one increment={value3}, done means "{value4}"',
+                value=s.get('seat', '?'),
+                value2=s.get('achievable'),
+                value3=s.get('one_increment'),
+                value4=s.get('done_means'))
         for o in review.get("objections") or []:
-            print(f"    advice from {o.get('seat')}: judged the goal NOT achievable"
-                  + (f" - {o['note']}" if o.get("note") else "")
-                  + " (advice for the operator approving this plan; the plan is not refused)")
+            outside_text.tell(
+                "    advice from {value}: judged the goal NOT achievable{value2} (advice for the "
+                "operator approving this plan; the plan is not refused)",
+                value=o.get('seat'),
+                value2=outside_text.own(" - {note}", note=o['note']) if o.get("note") else "")
         for seat in review.get("discharged") or []:
-            print(f"    {seat}: its objection to the prior wording is answered by the amendment "
-                  f"it requested")
+            outside_text.tell(
+                "    {seat}: its objection to the prior wording is answered by the amendment it "
+                "requested",
+                seat=seat)
         _render_owing(review)
         themed = review.get("themed") or []
         if themed and not review.get("objected"):
             # Surfaced as ADVICE so separating it from achievability loses no information: the
             # operator still learns the seats called this a themed batch.
-            print(f"    THEMED BATCH: {len(themed)} seat(s) judged this not one atomic increment "
-                  f"({', '.join(str(t.get('seat')) for t in themed)}) while finding the goal "
-                  f"achievable - a classification, not an objection; the plan is not refused")
+            outside_text.tell(
+                "    THEMED BATCH: {count} seat(s) judged this not one atomic increment "
+                "({value}) while finding the goal achievable - a classification, not an "
+                "objection; the plan is not refused",
+                count=len(themed),
+                value=', '.join(str(t.get('seat')) for t in themed))
         return
-    print(f"  goal review: the Sprint Goal went UNREVIEWED - {review['reason']}")
+    outside_text.tell(
+        "  goal review: the Sprint Goal went UNREVIEWED - {reason}",
+        reason=review['reason'])
     _render_owing(review)
 
 
@@ -5650,9 +5742,11 @@ def _render_owing(review: dict) -> None:
     together, so each owing seat records its own verdict alone."""
     owing = review.get("needs_reconsult") or []
     if owing:
-        print(f"    owing a verdict on this wording: {', '.join(owing)} - each records its own "
-              f"alone (`sprint.py goal-review record --goal` with this wording); the verdicts "
-              f"already given on it stand (advice; the plan is not refused)")
+        outside_text.tell(
+            "    owing a verdict on this wording: {value} - each records its own alone "
+            "(`sprint.py goal-review record --goal` with this wording); the verdicts already "
+            "given on it stand (advice; the plan is not refused)",
+            value=', '.join(owing))
 
 
 def _render_seat_provenance(data: dict) -> None:
@@ -5667,24 +5761,34 @@ def _render_seat_provenance(data: dict) -> None:
     if not prov:
         return
     when = f", inputs written {prov['written_at']}" if prov["written_at"] else ""
-    print(f"  seats: {prov['covered']}/{data['count']} unit(s) in this batch carry a seat "
-          f"score ({prov['entries']} entr{'y' if prov['entries'] == 1 else 'ies'} in "
-          f"wsjf-inputs.json){when}")
+    outside_text.tell(
+        "  seats: {covered}/{count} unit(s) in this batch carry a seat score ({entries} "
+        "entr{value} in wsjf-inputs.json){when}",
+        covered=prov['covered'],
+        count=data['count'],
+        entries=prov['entries'],
+        value=outside_text.own("y") if prov['entries'] == 1 else outside_text.own("ies"),
+        when=when)
     if prov["unscored"]:
-        print(f"  Cost of Delay derived from Priority for: {', '.join(prov['unscored'])} - "
-              f"the order is still WSJF (CoD/Points), only the CoD is derived. Seat-score "
-              f"them via an amigo consult writing sdlc-studio/.local/wsjf-inputs.json "
-              f"(reference-sprint.md, Seat-scored WSJF)")
+        outside_text.tell(
+            "  Cost of Delay derived from Priority for: {value} - the order is still WSJF "
+            "(CoD/Points), only the CoD is derived. Seat-score them via an amigo consult writing "
+            "sdlc-studio/.local/wsjf-inputs.json (reference-sprint.md, Seat-scored WSJF)",
+            value=', '.join(prov['unscored']))
     if prov["irrelevant"]:
         # NOT an age advisory. These scores are not old, they are about other work.
-        print(f"  wsjf-inputs.json scores NO unit in this batch: its {prov['entries']} "
-              f"entr{'y' if prov['entries'] == 1 else 'ies'} are about other work, so they "
-              f"are not stale - they do not apply here. Re-run the amigo consult over THIS "
-              f"batch to score it")
+        outside_text.tell(
+            "  wsjf-inputs.json scores NO unit in this batch: its {entries} entr{value} are "
+            "about other work, so they are not stale - they do not apply here. Re-run the amigo "
+            "consult over THIS batch to score it",
+            entries=prov['entries'],
+            value=outside_text.own("y") if prov['entries'] == 1 else outside_text.own("ies"))
     elif prov["stale"]:
-        print(f"  advisory: wsjf-inputs.json is {prov['age_days']} day(s) old "
-              f"(window {prov['stale_after_days']}) - re-run the amigo consult "
-              f"if these scores no longer reflect current judgement")
+        outside_text.tell(
+            "  advisory: wsjf-inputs.json is {age_days} day(s) old (window {stale_after_days}) - "
+            "re-run the amigo consult if these scores no longer reflect current judgement",
+            age_days=prov['age_days'],
+            stale_after_days=prov['stale_after_days'])
 
 
 def _render_waves(data: dict) -> None:
@@ -5692,12 +5796,13 @@ def _render_waves(data: dict) -> None:
     if data.get("waves"):
         for i, wave in enumerate(data["waves"], 1):
             par = " (parallel)" if len(wave) > 1 else ""
-            print(f"  wave {i}{par}: {', '.join(wave)}")
+            outside_text.tell("  wave {i}{par}: {value}", i=i, par=par, value=', '.join(wave))
         # a flat single wave of >1 unit with no declared deps is not 'no dependencies exist' - it
         # is undeclared. Flag it so the operator grooms `Depends on:` (the --goal design rung).
         if data.get("deps_declared") is False and data["count"] > 1:
-            print("  hint: all units are parallel because no `Depends on:` is declared "
-                  "- groom inter-story dependencies (the --goal design rung) for real waves")
+            outside_text.tell(
+                "  hint: all units are parallel because no `Depends on:` is declared - groom "
+                "inter-story dependencies (the --goal design rung) for real waves")
     else:
         for b in data["batch"]:
             print(f"  {b['id']} [{b['priority']}]")
@@ -5712,11 +5817,17 @@ def _render_delivery_mode(data: dict) -> None:
         return
     if dm.get("parallel_available"):
         groups = dm.get("groups") or []
-        print(f"  delivery mode: SEQUENTIAL or PARALLEL (operator picks). {dm['reason']}")
-        print(f"    parallel would fan out to {len(groups)} worktree group(s): "
-              + "; ".join("[" + ", ".join(g) + "]" for g in groups))
+        outside_text.tell(
+            "  delivery mode: SEQUENTIAL or PARALLEL (operator picks). {reason}",
+            reason=dm['reason'])
+        outside_text.tell(
+            "    parallel would fan out to {count} worktree group(s): {value}",
+            count=len(groups),
+            value="; ".join("[" + ", ".join(g) + "]" for g in groups))
     else:
-        print(f"  delivery mode: SEQUENTIAL (parallel withheld). {dm['reason']}")
+        outside_text.tell(
+            "  delivery mode: SEQUENTIAL (parallel withheld). {reason}",
+            reason=dm['reason'])
 
 
 def _render_lane_partition(data: dict) -> None:
@@ -5727,14 +5838,18 @@ def _render_lane_partition(data: dict) -> None:
     if not lp:
         return
     lanes = lp.get("lanes") or []
-    print(f"  lane partition (report-only): {len(lanes)} file-disjoint lane(s) - "
-          "no code file appears in two; a shared prose page is advisory:")
+    outside_text.tell(
+        "  lane partition (report-only): {count} file-disjoint lane(s) - no code file appears in "
+        "two; a shared prose page is advisory:",
+        count=len(lanes))
     for i, lane in enumerate(lanes, start=1):
-        print(f"    lane {i}: " + ", ".join(lane))
+        outside_text.tell("    lane {i}: {value}", i=i, value=", ".join(lane))
     unplaceable = lp.get("unplaceable") or []
     if unplaceable:
-        print("    unplaceable (declared no Affects, so cannot be proven disjoint - not placed): "
-              + ", ".join(unplaceable))
+        outside_text.tell(
+            "    unplaceable (declared no Affects, so cannot be proven disjoint - not placed): "
+            "{value}",
+            value=", ".join(unplaceable))
 
 
 def _render_duplicates(bd: dict) -> None:
@@ -5742,12 +5857,19 @@ def _render_duplicates(bd: dict) -> None:
     dupes = bd.get("probable_duplicates") or []
     if not dupes:
         return
-    print(f"  probable duplicate(s) - {len(dupes)} pair(s) declare the SAME files and describe "
-          f"the same thing. Not closed for you: whether two bugs are one is a judgement, and a "
-          f"backlog that closed its own items would be the failure this reports, reversed:")
+    outside_text.tell(
+        "  probable duplicate(s) - {count} pair(s) declare the SAME files and describe the same "
+        "thing. Not closed for you: whether two bugs are one is a judgement, and a backlog that "
+        "closed its own items would be the failure this reports, reversed:",
+        count=len(dupes))
     for d in dupes:
-        print(f"    {d['pair'][0]} / {d['pair'][1]} - {d['overlap']:.0%} title overlap "
-              f"({', '.join(d['shared'][:6])}) over {', '.join(d['affects'][:3])}")
+        outside_text.tell(
+            "    {value} / {value2} - {overlap:.0%} title overlap ({value3}) over {value4}",
+            value=d['pair'][0],
+            value2=d['pair'][1],
+            overlap=d['overlap'],
+            value3=', '.join(d['shared'][:6]),
+            value4=', '.join(d['affects'][:3]))
 
 
 def _render_clusters(data: dict) -> None:
@@ -5766,9 +5888,10 @@ def _render_clusters(data: dict) -> None:
     clusters = bd.get("clusters") or []
     if not clusters:
         return
-    print("  shared-file clusters (one cluster = one file in common; a shared code file is NOT "
-          "parallel, a shared prose page is advisory; `derived` = worked out from a Verify "
-          "line, not declared by anyone):")
+    outside_text.tell(
+        "  shared-file clusters (one cluster = one file in common; a shared code file is NOT "
+        "parallel, a shared prose page is advisory; `derived` = worked out from a Verify line, "
+        "not declared by anyone):")
     for c in clusters:
         src = c.get("sources") or {}
         shown = ", ".join(f"{f} [{src.get(f, 'declared')}]" for f in c["files"][:3])
@@ -5779,9 +5902,13 @@ def _render_clusters(data: dict) -> None:
         print(f"    {', '.join(c['units'])} -> {shown}{more}{prose}")
     pairs = bd.get("code_shares") or []
     if pairs:
-        print("  units sharing a code file (build each pair in one lane, or in sequence):")
+        outside_text.tell(
+            "  units sharing a code file (build each pair in one lane, or in sequence):")
         for pair in pairs:
-            print(f"    {', '.join(pair['units'])} share {', '.join(pair['files'])}")
+            outside_text.tell(
+                "    {value} share {value2}",
+                value=', '.join(pair['units']),
+                value2=', '.join(pair['files']))
     for i, wave in enumerate(data.get("waves") or [], 1):
         for c in clusters:
             held = c["unit_files"]
@@ -5790,9 +5917,15 @@ def _render_clusters(data: dict) -> None:
                 for b in members[n + 1:]:
                     common = [f for f in held[a] if f in held[b] and not _is_prose(f)]
                     if common:
-                        print(f"  warning: wave {i} is NOT safely parallel - {a} and {b} both "
-                              f"touch {', '.join(common)}. Run them in sequence, or declare "
-                              f"`Depends on:` so the waves say so.", file=sys.stderr)
+                        outside_text.tell(
+                            "  warning: wave {i} is NOT safely parallel - {a} and {b} both touch "
+                            "{value}. Run them in sequence, or declare `Depends on:` so the "
+                            "waves say so.",
+                            i=i,
+                            a=a,
+                            b=b,
+                            value=', '.join(common),
+                            to=sys.stderr)
 
 
 #: Whether an `Affects` a unit's own content contradicts REPORTS or REFUSES. Default `warn`,
@@ -5873,16 +6006,20 @@ def _render_affects_advisories(data: dict, repo_root=None) -> None:
     # byte-identical "nothing is refused" line, so the config key decided nothing on this path
     # while `help/sprint.md` said it "decides what a finding does".
     blocking = _affects_blocking(repo_root or data.get("root") or ".")
-    print("  Affects contradicted by the unit's own content"
-          + (" - REFUSED under sprint.affects_check: block:" if blocking
-             else " (advisory - nothing is refused):"))
+    outside_text.tell(
+        "  Affects contradicted by the unit's own content{value}",
+        value=outside_text.own(" - REFUSED under sprint.affects_check: block:") if blocking else outside_text.own(" (advisory - nothing is refused):"))
     for it in items:
         if it.get("unresolvable"):
-            print(f"    {it['id']}: declared but not on disk - "
-                  f"{_not_on_disk(it['unresolvable'])}")
+            outside_text.tell(
+                "    {id}: declared but not on disk - {value}",
+                id=it['id'],
+                value=_not_on_disk(it['unresolvable']))
         if it.get("undeclared"):
-            print(f"    {it['id']}: targeted by its own Verify lines but undeclared - "
-                  f"{', '.join(it['undeclared'])}")
+            outside_text.tell(
+                "    {id}: targeted by its own Verify lines but undeclared - {value}",
+                id=it['id'],
+                value=', '.join(it['undeclared']))
 
 
 def _unspecified_criteria(root, uid: str) -> list[str]:
@@ -5921,8 +6058,9 @@ def _render_unspecified_criteria(unspecified: dict[str, list[str]], out=None) ->
     accept` after it. `out` is stdout unless given: the JSON plan names them on stderr, so the
     advisory adds nothing to the JSON it prints."""
     if unspecified:
-        print("  Unspecified criteria, each named below (advisory - nothing is refused here):",
-              file=out)
+        outside_text.tell(
+            "  Unspecified criteria, each named below (advisory - nothing is refused here):",
+            to=out)
         print("\n".join(_unspecified_line(uid, missing) for uid, missing in unspecified.items()),
               file=out)
 
@@ -5934,8 +6072,9 @@ def _render_registry_advisories(data: dict) -> None:
     items = (data.get("breakdown") or {}).get("registry_advisories") or []
     if not items:
         return
-    print("  Registry files the units' changes imply that their Affects omit "
-          "(advisory - nothing is refused):")
+    outside_text.tell(
+        "  Registry files the units' changes imply that their Affects omit (advisory - nothing "
+        "is refused):")
     for unit in items:
         for it in unit["items"]:
             print(f"    {unit['id']}: {it['what']} -> {', '.join(it['add'])}")
@@ -5950,8 +6089,9 @@ def _render_test_advisories(data: dict) -> None:
     items = (data.get("breakdown") or {}).get("test_advisories") or []
     if not items:
         return
-    print("  Test modules outside the units' Affects that name a script they declare, matched "
-          "by name alone, so some may never import or run it (advisory - nothing is refused):")
+    outside_text.tell(
+        "  Test modules outside the units' Affects that name a script they declare, matched by "
+        "name alone, so some may never import or run it (advisory - nothing is refused):")
     for unit in items:
         for it in unit["items"]:
             shown = it["tests"][:REACHING_TEST_CAP]
@@ -5966,9 +6106,10 @@ def _render_decompose(data: dict) -> None:
     items = (data.get("breakdown") or {}).get("decompose") or []
     if not items:
         return
-    print("  decompose into stories (only a story's Done is gated on executable ACs):")
+    outside_text.tell(
+        "  decompose into stories (only a story's Done is gated on executable ACs):")
     for it in items:
-        print(f"    {it['id']} ({it['why']}) -> `cr action {it['id']}`")
+        outside_text.tell("    {id} ({why}) -> `cr action {id}`", id=it['id'], why=it['why'])
 
 
 def _render_downgrades(data: dict) -> None:
@@ -5977,8 +6118,10 @@ def _render_downgrades(data: dict) -> None:
     without a trace is the silent-weakening class the documents exist to prevent."""
     downgraded = (data.get("breakdown") or {}).get("downgraded") or []
     if downgraded:
-        print(f"  grooming downgraded to human-judged by definition-of-ready.md "
-              f"(tag removed): {', '.join(downgraded)}")
+        outside_text.tell(
+            "  grooming downgraded to human-judged by definition-of-ready.md (tag removed): "
+            "{value}",
+            value=', '.join(downgraded))
 
 
 def _breakdown_detail(bd: dict) -> list[str]:
@@ -6055,19 +6198,30 @@ def _refuse_affects_blocked(items: list, root) -> None:
     honest advisory it replaced - a gate announcing a refusal it does not perform teaches an
     operator to read every other refusal as decoration.
     """
-    print(f"sprint plan REFUSED under `sprint.affects_check: block`: {len(items)} unit(s) whose "
-          f"declared Affects is contradicted by their own content. NO PLAN WAS PRINTED and no "
-          f"run was opened.\n", file=sys.stderr)
+    outside_text.tell(
+        "sprint plan REFUSED under `sprint.affects_check: block`: {v1} unit(s) whose "
+        "declared Affects is contradicted by their own content. NO PLAN WAS PRINTED and no "
+        "run was opened.\n",
+        v1=len(items),
+        to=sys.stderr)
     for it in items:
         if it.get("unresolvable"):
-            print(f"    {it['id']}: declared but not on disk - "
-                  f"{_not_on_disk(it['unresolvable'], creates=False)}", file=sys.stderr)
+            outside_text.tell(
+                "    {id}: declared but not on disk - {value}",
+                id=it['id'],
+                value=_not_on_disk(it['unresolvable'], creates=False),
+                to=sys.stderr)
         if it.get("undeclared"):
-            print(f"    {it['id']}: targeted by its own Verify lines but undeclared - "
-                  f"{', '.join(it['undeclared'])}", file=sys.stderr)
-    print("\n  Fix the declaration on the artefact, or set `sprint.affects_check: warn` in\n"
-          "  sdlc-studio/.config.yaml as a recorded decision - the mode is the ONE reader, so\n"
-          "  changing it changes every path at once.", file=sys.stderr)
+            outside_text.tell(
+                "    {id}: targeted by its own Verify lines but undeclared - {value}",
+                id=it['id'],
+                value=', '.join(it['undeclared']),
+                to=sys.stderr)
+    outside_text.tell(
+        "\n  Fix the declaration on the artefact, or set `sprint.affects_check: warn` in\n  "
+        "sdlc-studio/.config.yaml as a recorded decision - the mode is the ONE reader, so\n  "
+        "changing it changes every path at once.",
+        to=sys.stderr)
 
 
 def _refuse_ungroomed(bd: dict, count: int, sel: str) -> None:
@@ -6075,14 +6229,18 @@ def _refuse_ungroomed(bd: dict, count: int, sel: str) -> None:
     why a plan over it would be worse than no plan, exactly how to fix each unit, and how to
     opt out on purpose."""
     n = len(bd["ungroomed"])
-    print(f"sprint plan REFUSED: {n} of {count} unit(s) are ungroomed. NO PLAN WAS PRINTED.\n",
-          file=sys.stderr)
-    print("  A plan over unsized units is false authority. A unit with no Points cannot be\n"
-          "  forecast at all, a unit that names no files cannot be checked for collisions,\n"
-          "  and the planner then reports two units as safely parallel when they will\n"
-          "  collide. A plan you cannot trust is worse than no plan.\n",
-          file=sys.stderr)
-    print("  ungroomed:", file=sys.stderr)
+    outside_text.tell(
+        "sprint plan REFUSED: {n} of {count} unit(s) are ungroomed. NO PLAN WAS PRINTED.\n",
+        n=n,
+        count=count,
+        to=sys.stderr)
+    outside_text.tell(
+        "  A plan over unsized units is false authority. A unit with no Points cannot be\n  "
+        "forecast at all, a unit that names no files cannot be checked for collisions,\n  and the "
+        "planner then reports two units as safely parallel when they will\n  collide. A plan you "
+        "cannot trust is worse than no plan.\n",
+        to=sys.stderr)
+    outside_text.tell("  ungroomed:", to=sys.stderr)
     print("\n".join(_breakdown_detail(bd)), file=sys.stderr)
     print(_breakdown_fix(bd, sel), file=sys.stderr)
 
@@ -6116,19 +6274,26 @@ def _refuse_oversized(bd: dict, count: int) -> None:
     unprompted, and the sprint that shipped one is the sprint whose forecast missed."""
     n = len(bd["oversized"])
     ceiling = bd["ceiling"]
-    print(f"sprint plan REFUSED: {n} of {count} unit(s) are above {ceiling} points. "
-          f"NO PLAN WAS PRINTED.\n", file=sys.stderr)
-    print(f"  Above {ceiling} points the estimate is not worth having, and the answer is to\n"
-          f"  DECOMPOSE the unit - not to estimate it harder. That is a TRIAGE decision, not\n"
-          f"  an estimation one. A point is a stable unit of cost up to {ceiling} (22k-27k\n"
-          f"  tokens per point, measured) and stops being one above it: the 13-point units in\n"
-          f"  the blind re-estimation came in at 14,144 per point, 1.9x cheaper, and all three\n"
-          f"  estimators returned them with LOW confidence saying they should be split. The one\n"
-          f"  sprint whose forecast missed its band is the one that contained a 13.\n",
-          file=sys.stderr)
-    print("  too big:", file=sys.stderr)
+    outside_text.tell(
+        "sprint plan REFUSED: {n} of {count} unit(s) are above {ceiling} points. NO PLAN WAS "
+        "PRINTED.\n",
+        n=n,
+        count=count,
+        ceiling=ceiling,
+        to=sys.stderr)
+    outside_text.tell(
+        "  Above {ceiling} points the estimate is not worth having, and the answer is to\n  "
+        "DECOMPOSE the unit - not to estimate it harder. That is a TRIAGE decision, not\n  an "
+        "estimation one. A point is a stable unit of cost up to {ceiling} (22k-27k\n  tokens per "
+        "point, measured) and stops being one above it: the 13-point units in\n  the blind "
+        "re-estimation came in at 14,144 per point, 1.9x cheaper, and all three\n  estimators "
+        "returned them with LOW confidence saying they should be split. The one\n  sprint whose "
+        "forecast missed its band is the one that contained a 13.\n",
+        ceiling=ceiling,
+        to=sys.stderr)
+    outside_text.tell("  too big:", to=sys.stderr)
     print("\n".join(_oversized_detail(bd)), file=sys.stderr)
-    print(SPLIT_FIX.format(ceiling=ceiling), file=sys.stderr)
+    outside_text.tell("{fix}", fix=outside_text.own(SPLIT_FIX, ceiling=ceiling), to=sys.stderr)
 
 
 def _refuse_requests(requests: list[dict]) -> None:
@@ -6137,29 +6302,38 @@ def _refuse_requests(requests: list[dict]) -> None:
     is only useful if it says how to turn the discovery item into plannable work (a request is
     refined, an Issue triaged)."""
     n = len(requests)
-    print(f"sprint plan REFUSED: {n} unit(s) are DISCOVERY items, not deliverable work. "
-          f"NO PLAN WAS PRINTED.\n", file=sys.stderr)
-    print("  An RFC, a CR or an Issue is a DISCOVERY-backlog item, not a unit of work. It has\n"
-          "  no executable acceptance criteria to close on, so it can be neither sprinted nor\n"
-          "  verified Done. A sprint plans the DELIVERY backlog: stories and bugs.\n",
-          file=sys.stderr)
-    print("  discovery items:", file=sys.stderr)
+    outside_text.tell(
+        "sprint plan REFUSED: {n} unit(s) are DISCOVERY items, not deliverable work. NO PLAN "
+        "WAS PRINTED.\n",
+        n=n,
+        to=sys.stderr)
+    outside_text.tell(
+        "  An RFC, a CR or an Issue is a DISCOVERY-backlog item, not a unit of work. It has\n  no "
+        "executable acceptance criteria to close on, so it can be neither sprinted nor\n  "
+        "verified Done. A sprint plans the DELIVERY backlog: stories and bugs.\n",
+        to=sys.stderr)
+    outside_text.tell("  discovery items:", to=sys.stderr)
     for it in requests:
         print(f"    {it['id']:8} {it['type']:5} {it['path']}", file=sys.stderr)
-    print("\n  decompose each into the delivery units it produces, then plan THOSE:\n"
-          "    a request (RFC/CR):  refine.py apply --request <id> --epic-title ... --story ...\n"
-          "    an Issue:            triage.py apply --issue <ISxxxx> --bug 'title|points|severity'\n"
-          "  the discovery item's own status then becomes terminal by DERIVATION when its children\n"
-          "  are resolved (transition refuses to assert it). See `status backlog` for both backlogs.",
-          file=sys.stderr)
+    outside_text.tell(
+        "\n  decompose each into the delivery units it produces, then plan THOSE:\n    a request "
+        "(RFC/CR):  refine.py apply --request <id> --epic-title ... --story ...\n    an "
+        "Issue:            triage.py apply --issue <ISxxxx> --bug 'title|points|severity'\n  the "
+        "discovery item's own status then becomes terminal by DERIVATION when its children\n  are "
+        "resolved (transition refuses to assert it). See `status backlog` for both backlogs.",
+        to=sys.stderr)
 
 
 def _report_oversized(bd: dict, count: int) -> None:
     """The recorded opt-out still REPORTS an oversized unit; it just does not block."""
-    print(f"breakdown: {len(bd['oversized'])} of {count} unit(s) are above "
-          f"{bd['ceiling']} points and should be SPLIT - planning anyway "
-          f"(sprint.breakdown: judgement). Their forecast is outside the range the rate was "
-          f"measured in:", file=sys.stderr)
+    outside_text.tell(
+        "breakdown: {count} of {count2} unit(s) are above {ceiling} points and should be SPLIT - "
+        "planning anyway (sprint.breakdown: judgement). Their forecast is outside the range the "
+        "rate was measured in:",
+        count=len(bd['oversized']),
+        count2=count,
+        ceiling=bd['ceiling'],
+        to=sys.stderr)
     print("\n".join(_oversized_detail(bd)), file=sys.stderr)
 
 
@@ -6167,9 +6341,13 @@ def _report_ungroomed(bd: dict, count: int) -> None:
     """The recorded opt-out (`sprint.breakdown: judgement`): the lane still REPORTS, it just
     does not block. An opt-out that also went quiet would be the disease, not the cure."""
     n = len(bd["ungroomed"])
-    print(f"breakdown: {n} of {count} unit(s) are ungroomed - planning anyway "
-          f"(sprint.breakdown: judgement). They carry NO forecast at all - an unsized unit is "
-          f"left out of the batch total rather than priced at a stand-in:", file=sys.stderr)
+    outside_text.tell(
+        "breakdown: {n} of {count} unit(s) are ungroomed - planning anyway (sprint.breakdown: "
+        "judgement). They carry NO forecast at all - an unsized unit is left out of the batch "
+        "total rather than priced at a stand-in:",
+        n=n,
+        count=count,
+        to=sys.stderr)
     print("\n".join(_breakdown_detail(bd)), file=sys.stderr)
 
 
@@ -6185,13 +6363,17 @@ def _render_triage(data: dict) -> None:
     if not findings and not skipped:
         return
     if findings:
-        print(f"  backlog triage: {len(findings)} item(s) to resolve before planning FROM this "
-              f"batch (judgement calls - not a refusal):")
+        outside_text.tell(
+            "  backlog triage: {count} item(s) to resolve before planning FROM this batch "
+            "(judgement calls - not a refusal):",
+            count=len(findings))
         for f in findings:
             print(f"    [{f['lens']}] {f['detail']}")
     if skipped:
-        print(f"  backlog triage: {skipped} artefact(s) unreadable - not triaged "
-              f"(fix the header, then re-plan)")
+        outside_text.tell(
+            "  backlog triage: {skipped} artefact(s) unreadable - not triaged (fix the header, "
+            "then re-plan)",
+            skipped=skipped)
 
 
 def _render_phase_lessons(data: dict) -> None:
@@ -6248,26 +6430,31 @@ def _render_rate_provenance(tf: dict) -> None:
             tf["rate_source"],
             f"an unmapped rate source ({tf['rate_source']}) stands - its provenance sentence "
             f"is missing, which is a defect in this renderer, not in the forecast")
-        print(f"    the velocity record yields no usable rate - {tf['rate_refused']} "
-              f"Nothing is averaged across that boundary, so {instead}")
+        outside_text.tell(
+            "    the velocity record yields no usable rate - {rate_refused} Nothing is averaged "
+            "across that boundary, so {instead}",
+            rate_refused=tf['rate_refused'],
+            instead=instead)
     if tf["rate_source"] != RATE_SEED:
         return
-    print(f"    this project has measured no rate of its own yet: no VELOCITY.md row records "
-          f"both points delivered and a token total for one model"
-          + (f", and its per-unit evidence log holds {tf['rate_units']} unit(s) of the "
-             f"{RATE_MIN_UNITS} the finer-grained fallback needs" if tf["rate_units"]
-             else " and its per-unit evidence log is empty"))
+    outside_text.tell(
+        "    this project has measured no rate of its own yet: no VELOCITY.md row records both "
+        "points delivered and a token total for one model{value}",
+        value=outside_text.own(", and its per-unit evidence log holds {rate_units} unit(s) of the {rate_min_units} the finer-grained fallback needs", rate_units=tf['rate_units'], rate_min_units=outside_text.trusted(RATE_MIN_UNITS, "word")) if tf["rate_units"] else outside_text.own(" and its per-unit evidence log is empty"))
     rows = tf.get("rate_out_of_sample") or []
     if rows:
         shown = ", ".join(
             f"{r['id']} forecast {int(r['estimate']):,} vs actual {int(r['actual_tokens']):,} "
             f"({r['ratio']}x)" if r.get("estimate") and r.get("actual_tokens")
             else f"{r['id']} ({r['ratio']}x)" for r in rows[-3:])
-        print(f"    out-of-sample test of this seed: {shown} - the live evidence about this "
-              f"number, next to the number")
+        outside_text.tell(
+            "    out-of-sample test of this seed: {shown} - the live evidence about this number, "
+            "next to the number",
+            shown=shown)
     else:
-        print("    out-of-sample test of this seed: NONE recorded - nothing has yet tested it "
-              "on a sprint it was not fitted to")
+        outside_text.tell(
+            "    out-of-sample test of this seed: NONE recorded - nothing has yet tested it on a "
+            "sprint it was not fitted to")
 
 
 def _render_forecast_scope(tf: dict) -> None:
@@ -6278,23 +6465,31 @@ def _render_forecast_scope(tf: dict) -> None:
 """
     if not tf.get("scope"):
         return
-    print(f"    this prices the {tf['scope'].upper()} only. It excludes: "
-          f"{'; '.join(tf['excludes'])}")
+    outside_text.tell(
+        "    this prices the {value} only. It excludes: {value2}",
+        value=tf['scope'].upper(),
+        value2='; '.join(tf['excludes']))
     ex = tf.get("whole_sprint_excess") or {}
     if ex.get("measured"):
         shown = ", ".join(f"{o['id']} {o['multiple']}x" for o in ex["observations"][-4:])
         span = (f"{ex['low']}x" if ex["low"] == ex["high"]
                 else f"{ex['low']}x-{ex['high']}x")
-        print(f"    whole-sprint cost against the forecast that priced it, measured on "
-              f"{len(ex['observations'])} out-of-sample sprint(s): {span} ({shown}). So a "
-              f"~{int(tf['tokens'] * (ex['high'] or 1)):,} whole-sprint figure is the one to "
-              f"plan capacity against")
-        print("    that excess is NOT attributed to proving alone: it is proving plus any "
-              "under-estimate of the build, and the record carries no split between them")
+        outside_text.tell(
+            "    whole-sprint cost against the forecast that priced it, measured on {count} "
+            "out-of-sample sprint(s): {span} ({shown}). So a ~{value:,} whole-sprint figure is "
+            "the one to plan capacity against",
+            count=len(ex['observations']),
+            span=span,
+            shown=shown,
+            value=int(tf['tokens'] * (ex['high'] or 1)))
+        outside_text.tell(
+            "    that excess is NOT attributed to proving alone: it is proving plus any "
+            "under-estimate of the build, and the record carries no split between them")
     else:
-        print("    whole-sprint cost against the forecast: UNMEASURED - no out-of-sample row "
-              "records both a plan-time forecast and a sprint actual, and no multiplier is "
-              "assumed in place of one")
+        outside_text.tell(
+            "    whole-sprint cost against the forecast: UNMEASURED - no out-of-sample row "
+            "records both a plan-time forecast and a sprint actual, and no multiplier is assumed "
+            "in place of one")
 
 
 def exclusion_line(tf: dict) -> str:
@@ -6358,13 +6553,19 @@ def _render_cost_budget(data: dict) -> None:
         return
     if b["budget"] is None:
         why = b["basis"] if b["per_point"] is None else "the batch carries no Points"
-        print(f"  cost budget: UNMEASURED - {why}")
+        outside_text.tell("  cost budget: UNMEASURED - {why}", why=why)
         return
     import sprint_report  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
     usd = sprint_report._usd_text  # noqa: SLF001 - the page's own dollar format
-    print(f"  cost budget: {usd(b['budget'])} = {b['points']} point(s) x "
-          f"{b['ratio']} x {usd(b['per_point'])} per point")
-    print(f"    baseline: {b['basis']}; the close records a run over it as a known issue")
+    outside_text.tell(
+        "  cost budget: {value} = {points} point(s) x {ratio} x {value2} per point",
+        value=usd(b['budget']),
+        points=b['points'],
+        ratio=b['ratio'],
+        value2=usd(b['per_point']))
+    outside_text.tell(
+        "    baseline: {basis}; the close records a run over it as a known issue",
+        basis=b['basis'])
 
 
 #: The forecast rows the plan states beside its tokens: `(measure, total key, rate key)`.
@@ -6402,7 +6603,10 @@ def _render_cost_forecast(data: dict) -> None:
              "Priced cost": "~{:,} " + run_state.PRICED_LABEL, "Dollar cost": "~${:,.2f}"}
     for row in data.get("cost_forecast") or []:
         if row["value"] is None:
-            print(f"  {row['measure']}: not forecast: {row['basis']}")
+            outside_text.tell(
+                "  {measure}: not forecast: {basis}",
+                measure=row['measure'],
+                basis=row['basis'])
         else:
             print(f"  {row['measure']}: {shown[row['measure']].format(row['value'])} "
                   f"({row['basis']})")
@@ -6419,9 +6623,11 @@ def _render_token_forecast(data: dict) -> None:
     if tf.get("all_built"):
         # AC3: every unit is a close-candidate. Say so plainly and point at the close path
         # instead of pricing a build that has already happened.
-        print(f"  every unit in this batch is BUILT-NOT-CLOSED ({', '.join(built)}): its "
-              f"executable ACs already pass. This is a CLOSE, not a build - run `sprint close` "
-              f"(or transition each unit to Done), not a build plan.")
+        outside_text.tell(
+            "  every unit in this batch is BUILT-NOT-CLOSED ({value}): its executable ACs "
+            "already pass. This is a CLOSE, not a build - run `sprint close` (or transition each "
+            "unit to Done), not a build plan.",
+            value=', '.join(built))
         return
     if built:
         # AC1: some units are already built; they are flagged and excluded from the build
@@ -6443,22 +6649,33 @@ def _render_token_forecast(data: dict) -> None:
     hist = tf.get("history") or []
     if hist:
         shown = hist[-4:]
-        print("  batch history (what sprints ACTUALLY cost - the real planning input):")
+        outside_text.tell(
+            "  batch history (what sprints ACTUALLY cost - the real planning input):")
         for h in shown:
             src = h.get("source")
-            print(f"    {h['id']}: {h['units']} unit(s), {h['tokens']:,} tokens "
-                  f"({h['per_unit']:,}/unit, {h.get('basis', HISTORY_SPRINT_LEVEL)}"
-                  f"{', ' + src if src else ''})")
+            outside_text.tell(
+                "    {id}: {units} unit(s), {tokens:,} tokens ({per_unit:,}/unit, "
+                "{value}{value2})",
+                id=h['id'],
+                units=h['units'],
+                tokens=h['tokens'],
+                per_unit=h['per_unit'],
+                value=h.get('basis', HISTORY_SPRINT_LEVEL),
+                value2=', ' + src if src else "")
         # Only when one is on screen: a caveat printed over a block it is not about is noise,
         # and noise on a line that is usually fine is how a real caveat stops being read.
         if any(h.get("basis") == HISTORY_SPRINT_LEVEL for h in shown):
-            print(f"    a {HISTORY_SPRINT_LEVEL} row divides the sprint total by its units - "
-                  f"real cost, but the variance between units is hidden, so one unit may have "
-                  f"taken far more than the figure shown")
+            outside_text.tell(
+                "    a {history_sprint_level} row divides the sprint total by its units - real "
+                "cost, but the variance between units is hidden, so one unit may have taken far "
+                "more than the figure shown",
+                history_sprint_level=outside_text.trusted(HISTORY_SPRINT_LEVEL, "word"))
         if any(h.get("source") == HISTORY_TYPED_SOURCE for h in shown):
-            print(f"    a `{HISTORY_TYPED_SOURCE}` total was TYPED by an operator, not read off "
-                  f"a meter - a claim about what the sprint cost, and the only row kind here "
-                  f"that nothing measured")
+            outside_text.tell(
+                "    a `{history_typed_source}` total was TYPED by an operator, not read off a "
+                "meter - a claim about what the sprint cost, and the only row kind here that "
+                "nothing measured",
+                history_typed_source=outside_text.trusted(HISTORY_TYPED_SOURCE, "word"))
     cap = data.get("capacity") or {}
     fc = cap.get("forecast") or {}
     band = (f" (plausible {fc['low']:,}-{fc['high']:,})"
@@ -6466,26 +6683,41 @@ def _render_token_forecast(data: dict) -> None:
     if marginal_unmeasured:
         # The marginal term is UNMEASURED on this rung, so there is no `points x rate` to print -
         # naming a rate here would be the very borrowing the rung change exists to stop.
-        print(f"  token forecast: marginal term UNMEASURED on the `{tf.get('rung')}` rung - "
-              f"{tf['points']} point(s) are NOT priced as a build")
+        outside_text.tell(
+            "  token forecast: marginal term UNMEASURED on the `{value}` rung - {points} "
+            "point(s) are NOT priced as a build",
+            value=tf.get('rung'),
+            points=tf['points'])
     else:
-        print(f"  token forecast: ~{tf['tokens']:,} tokens = {tf['points']} point(s) x "
-              f"{tf['rate']:,} tokens per point{band}")
-    print(f"    rate ({tf['rate_source']}): {tf['rate_basis']}")
+        outside_text.tell(
+            "  token forecast: ~{tokens:,} tokens = {points} point(s) x {rate:,} tokens per "
+            "point{band}",
+            tokens=tf['tokens'],
+            points=tf['points'],
+            rate=tf['rate'],
+            band=band)
+    outside_text.tell(
+        "    rate ({rate_source}): {rate_basis}",
+        rate_source=tf['rate_source'],
+        rate_basis=tf['rate_basis'])
     _render_rate_provenance(tf)
     _render_forecast_scope(tf)
     if tf.get("unpriced"):
-        print(f"    NOT forecast (no Points, and nothing is invented for them): "
-              f"{', '.join(tf['unpriced'])}")
+        outside_text.tell(
+            "    NOT forecast (no Points, and nothing is invented for them): {value}",
+            value=', '.join(tf['unpriced']))
     rec = data.get("forecast_record")
     if rec and rec.get("preview"):
-        print("  forecast: a preview records nothing - the plan written with --write records "
-              "the forecast the retro judges")
+        outside_text.tell(
+            "  forecast: a preview records nothing - the plan written with --write records the "
+            "forecast the retro judges")
     elif rec and not rec.get("error"):
         n = len(rec.get("recorded", [])) + len(rec.get("already", []))
-        print(f"  forecast recorded: {n} unit(s) at plan time, with the points and the rate that "
-              f"produced them. The retro judges THIS number - it never re-derives one, and the "
-              f"points recorded here are what the NEXT rate is measured from")
+        outside_text.tell(
+            "  forecast recorded: {n} unit(s) at plan time, with the points and the rate that "
+            "produced them. The retro judges THIS number - it never re-derives one, and the "
+            "points recorded here are what the NEXT rate is measured from",
+            n=n)
 
 
 #: The status a unit of each type is heading for. A briefing about "the gates you will meet"
@@ -6553,8 +6785,11 @@ def _render_gate_briefing(data: dict) -> None:
     if not brief["units"]:
         return      # nothing owed: say nothing. A line that appears on every clean plan to
                     # report the default state is the noise this briefing must not become.
-    print(f"  gates: {n_checks} commit check(s). {len(brief['units'])} unit(s) carry an unmet "
-          f"close requirement - meet it as part of the work, not as a refusal after it:")
+    outside_text.tell(
+        "  gates: {n_checks} commit check(s). {count} unit(s) carry an unmet close requirement - "
+        "meet it as part of the work, not as a refusal after it:",
+        n_checks=n_checks,
+        count=len(brief['units']))
     for item in brief["units"]:
         for req in item["unmet"]:
             print(f"    {item['id']} -> {item['target']}: {req}")
@@ -6573,15 +6808,24 @@ def _render_capacity(data: dict) -> None:
     verdict = ("OVER BUDGET (" + ", ".join(cap["over"]) + ")") if cap["over"] else "within budget"
     if fc["tokens"] is None:
         verdict += " on units; this rung prices no tokens"
-    print(f"  capacity: units {units}, tokens {tokens} - {verdict}")
+    outside_text.tell(
+        "  capacity: units {units}, tokens {tokens} - {verdict}",
+        units=units,
+        tokens=tokens,
+        verdict=verdict)
     if cap["over"]:
-        print(f"  capacity: this batch does not fit. Cut it, or raise the appetite deliberately "
-              f"(--appetite-units / --appetite-minutes). This is a WARNING, not a gate - "
-              f"planning is never refused on a token estimate.", file=sys.stderr)
+        outside_text.tell(
+            "  capacity: this batch does not fit. Cut it, or raise the appetite deliberately "
+            "(--appetite-units / --appetite-minutes). This is a WARNING, not a gate - planning "
+            "is never refused on a token estimate.",
+            to=sys.stderr)
     elif cap["tokens_may_exceed"]:
-        print(f"  capacity: within budget on the point estimate, but the top of the plausible "
-              f"range ({fc['high']:,}) is over {b['tokens']:,} - the forecast is not that "
-              f"precise.", file=sys.stderr)
+        outside_text.tell(
+            "  capacity: within budget on the point estimate, but the top of the plausible range "
+            "({high:,}) is over {tokens:,} - the forecast is not that precise.",
+            high=fc['high'],
+            tokens=b['tokens'],
+            to=sys.stderr)
     # The Calibration line reports the OUT-OF-SAMPLE figure, or says plainly that it has none.
     # It once quoted the in-sample 1.09x back as the estimator's observed accuracy while the
     # live figure was 0.55x: a fit against its own training data cannot be wrong, which is
@@ -6596,18 +6840,27 @@ def _render_capacity(data: dict) -> None:
     enough = ("enough history to recalibrate - a human should re-read the trend"
               if cal["enough_history"]
               else f"not enough history to recalibrate (need {cal['recalibrate_after']})")
-    print(f"  capacity: the token half is a FORECAST, not a measurement - the model is "
-          f"points x a measured tokens-per-point rate, "
-          f"honest to about +/-50%. Calibration: {history}; {enough}. Nothing is re-fitted "
-          f"automatically.")
+    outside_text.tell(
+        "  capacity: the token half is a FORECAST, not a measurement - the model is points x a "
+        "measured tokens-per-point rate, honest to about +/-50%. Calibration: {history}; "
+        "{enough}. Nothing is re-fitted automatically.",
+        history=history,
+        enough=enough)
     floor = cap.get("unit_wall_minutes_floor")
     wall = (f", ~{floor} min/unit of worker time measured (a FLOOR on a "
             f"{cap['units']}-unit run, not a forecast of it)" if floor else "")
     spend = (f"spend {app['spend']:,} {run_state.PRICED_LABEL}" if app.get("spend")
              else "spend unbounded")
-    print(f"  capacity: the run BREAKER is wall-clock/unit-count/spend - appetite "
-          f"{app['minutes']:g} min ({app['minutes_source']}) / {app['units']} unit(s) "
-          f"({app['units_source']}) / {spend} ({app.get('spend_source')}){wall}")
+    outside_text.tell(
+        "  capacity: the run BREAKER is wall-clock/unit-count/spend - appetite {minutes:g} min "
+        "({minutes_source}) / {units} unit(s) ({units_source}) / {spend} ({value}){wall}",
+        minutes=app['minutes'],
+        minutes_source=app['minutes_source'],
+        units=app['units'],
+        units_source=app['units_source'],
+        spend=spend,
+        value=app.get('spend_source'),
+        wall=wall)
 
 
 def _small_change_line(data: dict, root) -> list[str]:
@@ -6650,7 +6903,12 @@ def _render_plan(args: argparse.Namespace, data: dict, queries: list, worklist, 
         return
     scope = f", epics {', '.join(sorted(epics))}" if epics else ""
     src = f"worklist {worklist}" if worklist else " + ".join(f"{k}s {s}" for k, s in queries)
-    print(f"batch: {data['count']} unit(s) ({src}){scope}, order={args.order}")
+    outside_text.tell(
+        "batch: {count} unit(s) ({src}){scope}, order={order}",
+        count=data['count'],
+        src=src,
+        scope=scope,
+        order=outside_text.trusted(args.order, "word"))
     _render_goal_review(data)
     _render_goal_trace(data)
     _render_persona_standard(data)
@@ -6687,7 +6945,9 @@ def _plan_authoring(args: argparse.Namespace) -> int:
     if args.format == "json":
         print(json.dumps(data, indent=2))
         return 0
-    print(f"authoring plan: bootstrap from {data['prd']} (PRD -> epics -> stories)")
+    outside_text.tell(
+        "authoring plan: bootstrap from {prd} (PRD -> epics -> stories)",
+        prd=data['prd'])
     _render_phase_lessons(data)
     return 0
 
@@ -6714,8 +6974,9 @@ def _plan_batch_source(args: argparse.Namespace) -> tuple[list, object, int | No
         queries.append(("story", status))
     worklist = getattr(args, "worklist", None)
     if worklist and queries:
-        print("--worklist is a complete batch source; do not combine it with "
-              "--bugs/--crs/--stories", file=sys.stderr)
+        outside_text.tell(
+            "--worklist is a complete batch source; do not combine it with --bugs/--crs/--stories",
+            to=sys.stderr)
         return queries, worklist, 2
     if not worklist and not queries:
         print(batch_selection_message(), file=sys.stderr)
@@ -6728,11 +6989,12 @@ def _validate_epic_scope(args: argparse.Namespace, worklist, kinds: list) -> tup
     units are named). error_code is 2 on misuse (message printed), else None."""
     epics = set(getattr(args, "epic", None) or []) or None
     if epics and worklist:
-        print("--epic does not filter a --worklist batch; list the story ids you want",
-              file=sys.stderr)
+        outside_text.tell(
+            "--epic does not filter a --worklist batch; list the story ids you want",
+            to=sys.stderr)
         return epics, 2
     if epics and "story" not in kinds:
-        print("--epic scopes a story batch; use it with --stories", file=sys.stderr)
+        outside_text.tell("--epic scopes a story batch; use it with --stories", to=sys.stderr)
         return epics, 2
     return epics, None
 
@@ -6766,24 +7028,32 @@ def cmd_breakdown(args: argparse.Namespace) -> int:
                  if worklist
                  else select_batches(root, queries, order="priority", skip_personas=skip))
     except (OSError, ValueError) as exc:
-        print(f"cannot read the batch: {exc}", file=sys.stderr)
+        outside_text.refused("batch", "cannot read the batch: {exc}", exc=exc, to=sys.stderr)
         return 2
     bd = breakdown(root, batch, skip_personas=skip)
     if args.format == "json":
         print(json.dumps(bd, indent=2))
         return 0
-    print(f"breakdown: {len(batch)} unit(s), {len(bd['ungroomed'])} ungroomed, "
-          f"{len(bd['oversized'])} above {bd['ceiling']} points, "
-          f"{len(bd['clusters'])} shared-file cluster(s) (mode={bd['mode']})")
+    outside_text.tell(
+        "breakdown: {count} unit(s), {count2} ungroomed, {count3} above {ceiling} points, "
+        "{count4} shared-file cluster(s) (mode={mode})",
+        count=len(batch),
+        count2=len(bd['ungroomed']),
+        count3=len(bd['oversized']),
+        ceiling=bd['ceiling'],
+        count4=len(bd['clusters']),
+        mode=bd['mode'])
     if bd["ungroomed"]:
-        print("  ungroomed - `sprint plan` refuses a batch holding any of these:")
+        outside_text.tell("  ungroomed - `sprint plan` refuses a batch holding any of these:")
         print("\n".join(_breakdown_detail(bd)))
         print(_breakdown_fix(bd, _selector_hint(args, queries, worklist)))
     if bd["oversized"]:
-        print(f"  too big to estimate - `sprint plan` refuses these; SPLIT them into units of "
-              f"{bd['ceiling']} points or fewer:")
+        outside_text.tell(
+            "  too big to estimate - `sprint plan` refuses these; SPLIT them into units of "
+            "{ceiling} points or fewer:",
+            ceiling=bd['ceiling'])
         print("\n".join(_oversized_detail(bd)))
-        print(SPLIT_FIX.format(ceiling=bd["ceiling"]))
+        outside_text.tell("{fix}", fix=outside_text.own(SPLIT_FIX, ceiling=bd["ceiling"]))
     _render_duplicates(bd)
     _render_clusters({"breakdown": bd})
     _render_affects_advisories({"breakdown": bd}, args.root)
@@ -6800,12 +7070,13 @@ def cmd_goal_verdict(args: argparse.Namespace) -> int:
     try:
         state = run_state.read(args.root)
     except run_state.RunStateError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        outside_text.tell("error: {exc}", exc=exc, to=sys.stderr)
         return 2
     if not (state or {}).get("sprint_goal"):
-        print("goal-verdict refused: no sprint goal recorded on this run - the plan set none, "
-              "so there is nothing to judge (set one at plan time with --sprint-goal)",
-              file=sys.stderr)
+        outside_text.tell(
+            "goal-verdict refused: no sprint goal recorded on this run - the plan set none, "
+            "so there is nothing to judge (set one at plan time with --sprint-goal)",
+            to=sys.stderr)
         return 2
     import file_finding  # noqa: PLC0415 - the shared prose-fields loader, as elsewhere
     try:
@@ -6813,19 +7084,26 @@ def cmd_goal_verdict(args: argparse.Namespace) -> int:
             getattr(args, "fields_file", None),
             {"verdict": args.verdict, "note": args.note}, allowed=("verdict", "note"))
     except ValueError as exc:
-        print(f"goal-verdict refused: {exc}", file=sys.stderr)
+        outside_text.refused("goal-verdict", f"goal-verdict refused: {exc}", to=sys.stderr)
         return 2
     verdict, note = fields.get("verdict"), str(fields.get("note", "")).strip()
     if verdict not in ("achieved", "partial", "missed"):
-        print("goal-verdict refused: --verdict (achieved|partial|missed) is required, via the "
-              "flag or the --fields-file", file=sys.stderr)
+        outside_text.tell(
+            "goal-verdict refused: --verdict (achieved|partial|missed) is required, via the "
+            "flag or the --fields-file",
+            to=sys.stderr)
         return 2
     if not note:                      # a whitespace-only note is no note - strip before testing
-        print("goal-verdict refused: a note is required - a bare verdict is an assertion, not a "
-              "review", file=sys.stderr)
+        outside_text.tell(
+            "goal-verdict refused: a note is required - a bare verdict is an assertion, not "
+            "a review",
+            to=sys.stderr)
         return 2
     run_state.record_goal_verdict(args.root, verdict, note)
-    print(f"sprint goal verdict recorded: {verdict} - {sdlc_md.shown(note)}")
+    outside_text.tell(
+        "sprint goal verdict recorded: {verdict} - {v2}",
+        verdict=outside_text.trusted(verdict, "word"),
+        v2=outside_text.trusted(sdlc_md.shown(note), "given"))
     return 0
 
 
@@ -6948,7 +7226,7 @@ def _close_retro_extract(root, retro_id, state):
         # The pass's summary is a status line, not a failure: printed for the operator, and kept
         # out of the failed step's detail, whose every line the close hands over as a known
         # issue - RPT0014 listed `lessons: 0 hit(s) from cited REJECTs` as a close gap.
-        print(f"close: {passed}")
+        outside_text.tell("close: {passed}", passed=passed)
     if rc != 0:
         return False, "\n".join([out, *errors]).strip(), \
             f"`retro.py extract --id {retro_id}` must succeed - see its output"
@@ -7019,7 +7297,7 @@ def _close_persona_memory(root, retro_id, state):
     record_close_output(root, _repo_rel(root, path), *written)
     lines = retro.learnings_lines(res)
     for line in lines[1:]:
-        print(f"close: persona learnings: {line}")
+        outside_text.tell("close: persona learnings: {line}", line=line)
     return True, f"persona learnings: {lines[0]}", ""
 
 
@@ -7120,8 +7398,11 @@ def record_close_output(root, *paths: str) -> list[str]:
         # Loud: an unrecorded write means the next attempt counts it as unreviewed work, which
         # is the very loop this exists to break, and it would look like a real review failure.
         sdlc_md.debug("sprint.record_close_output", exc)
-        print(f"warning: the close could not record its own output ({exc}) - a retry may "
-              f"count these artefacts as unreviewed changes against itself", file=sys.stderr)
+        outside_text.tell(
+            "warning: the close could not record its own output ({exc}) - a retry may count "
+            "these artefacts as unreviewed changes against itself",
+            exc=exc,
+            to=sys.stderr)
     return known
 
 
@@ -7138,8 +7419,12 @@ def record_close_finding(root, artefact_id: str, path: str) -> dict:
             run_state.update(root, **{CLOSE_FINDINGS_KEY: rows})
     except (run_state.RunStateError, OSError) as exc:
         sdlc_md.debug("sprint.record_close_finding", exc)
-        print(f"warning: {artefact_id} was filed during the close but could NOT be recorded as "
-              f"carried ({exc}) - name it in the retro's known issues by hand", file=sys.stderr)
+        outside_text.tell(
+            "warning: {artefact_id} was filed during the close but could NOT be recorded as "
+            "carried ({exc}) - name it in the retro's known issues by hand",
+            artefact_id=artefact_id,
+            exc=exc,
+            to=sys.stderr)
     record_close_output(root, row["path"])
     return row
 
@@ -7467,8 +7752,9 @@ def _close_lesson_repeats(root) -> bool:
         return False
     print()
     print(text)
-    print("  A lesson repeated after being carried is a missing guard: consider "
-          "`lessons.py propose` to turn it into work.")
+    outside_text.tell(
+        "  A lesson repeated after being carried is a missing guard: consider `lessons.py "
+        "propose` to turn it into work.")
     return True
 
 
@@ -7579,8 +7865,10 @@ def _close_review_coverage(root, retro, state):
         return True, covered, ""
     # The status line and the prose are printed for the operator and kept out of the detail,
     # whose every line the close hands over as a known issue: only the gap is a gap.
-    print(f"  {covered}\n  The close certifies that a review happened; it does not perform "
-          f"one.", file=sys.stderr)
+    outside_text.tell(
+        "  {covered}\n  The close certifies that a review happened; it does not perform one.",
+        covered=covered,
+        to=sys.stderr)
     detail = (f"  {len(missing)} unit(s) in this batch are covered by NO independent review: "
               f"{', '.join(missing)}")
     remedy = ("review each uncovered unit and record its delivery verdict - "
@@ -7866,8 +8154,12 @@ def _close_recompute_readiness(root, retro) -> None:
         ck = sprint_report.checklist(root, retro, read_root=root, live_gate=True)
         run_state.update(root, **{sprint_report.CLOSE_READINESS: sprint_report.readiness(ck)})
     except Exception as exc:  # noqa: BLE001 - the step's own verdict stands
-        print(f"close: the readiness verdict could not be re-read after the goal panel - "
-              f"{type(exc).__name__}: {exc}", file=sys.stderr)
+        outside_text.tell(
+            "close: the readiness verdict could not be re-read after the goal panel - "
+            "{__name__}: {exc}",
+            __name__=outside_text.trusted(type(exc).__name__, "word"),
+            exc=exc,
+            to=sys.stderr)
 
 
 def _close_checklist(root, retro, state, read_root=None):
@@ -8163,9 +8455,12 @@ def _resolve_retro(root, args, state, scaffolded: tuple[str, str] | None = None)
     rid = (args.retro or "").strip()
     if rid:
         if _retro_path(root, rid) is None:
-            print(f"close refused: retro {rid} not found. Omit --retro and close will scaffold "
-                  f"one for you (id + index row), or create it with `artifact.py new --type "
-                  f"retro`.", file=sys.stderr)
+            outside_text.refused(
+                "close",
+                "close refused: retro {rid} not found. Omit --retro and close will scaffold one "
+                "for you (id + index row), or create it with `artifact.py new --type retro`.",
+                rid=rid,
+                to=sys.stderr)
             return 2
         reconcile.apply_meta(root)  # B safety net: add the index row if a prior author skipped it
         return None
@@ -8174,11 +8469,20 @@ def _resolve_retro(root, args, state, scaffolded: tuple[str, str] | None = None)
     # re-run reuses it (the goal-verdict block below runs only once the retro is supplied).
     if args.goal_verdict and args.note and not state.get("sprint_goal_verdict"):
         run_state.record_goal_verdict(root, args.goal_verdict, args.note)
-        print(f"close: goal-verdict recorded ({args.goal_verdict}) - reused on the re-run")
+        outside_text.tell(
+            "close: goal-verdict recorded ({goal_verdict}) - reused on the re-run",
+            goal_verdict=outside_text.trusted(args.goal_verdict, "word"))
     verdict_hint = ("" if (args.goal_verdict or state.get("sprint_goal_verdict"))
-                    else " --goal-verdict <achieved|partial|missed> --note \"...\"")
-    print(f"close: retro {disp} {verb} -> {_retro_path(root, disp)}")
-    print(f"fill its sections, then re-run: sprint.py close --retro {disp}{verdict_hint}")
+                    else outside_text.own(" --goal-verdict <achieved|partial|missed> --note \"...\""))
+    outside_text.tell(
+        "close: retro {disp} {verb_} -> {value}",
+        disp=disp,
+        verb_=outside_text.trusted(verb, "text"),
+        value=_retro_path(root, disp))   # its name holds words of the goal: fenced
+    outside_text.tell(
+        "fill its sections, then re-run: sprint.py close --retro {disp}{verdict_hint}",
+        disp=disp,
+        verdict_hint=verdict_hint)
     return 1
 
 
@@ -8211,11 +8515,16 @@ def _print_test_strategy(args, data) -> None:
     # A TSD the operator chose not to write has no staleness to report.
     stale = {"known": True} if tsd_declined(root) else tsd_staleness(root)
     if stale.get("stale"):
-        print(f"  test strategy: the TSD is STALE - {stale['why']}. The areas below are derived "
-              f"from a document the code has moved past; re-read it before trusting them.",
-              file=sys.stderr)
+        outside_text.tell(
+            "  test strategy: the TSD is STALE - {why}. The areas below are derived from a "
+            "document the code has moved past; re-read it before trusting them.",
+            why=stale['why'],
+            to=sys.stderr)
     elif not stale.get("known"):
-        print(f"  test strategy: TSD staleness UNKNOWN - {stale.get('why')}", file=sys.stderr)
+        outside_text.tell(
+            "  test strategy: TSD staleness UNKNOWN - {value}",
+            value=stale.get('why'),
+            to=sys.stderr)
     # data["batch"] is a list of unit RECORDS (dicts with id/priority/...); test_strategy's
     # contract is a list of ids. Project to ids at the boundary - passing the records straight
     # through hands a dict to norm_id and crashes every `sprint plan` with a non-empty batch.
@@ -8245,8 +8554,12 @@ def _print_risk_classes(args, data) -> None:
     record = {"map_declared": rmap.declared, "units": {}, "flags": [], "notes": list(rmap.notes)}
     data["risk_classes"] = record
     if not rmap.declared:
-        print(f"  risk class: no component map is declared (`{risk_class.CONFIG_KEY}` in "
-              f"sdlc-studio/.config.yaml), so every unit is {risk_class.DEFAULT}", file=sys.stderr)
+        outside_text.tell(
+            "  risk class: no component map is declared (`{config_key}` in "
+            "sdlc-studio/.config.yaml), so every unit is {default}",
+            config_key=outside_text.trusted(risk_class.CONFIG_KEY, "word"),
+            default=outside_text.trusted(risk_class.DEFAULT, "word"),
+            to=sys.stderr)
         return
     for note in rmap.notes:
         print(f"  {note}", file=sys.stderr)
@@ -8265,8 +8578,13 @@ def _print_risk_classes(args, data) -> None:
         seat = second if cls == risk_class.CLASSES[-1] else None
         record["units"][uid] = {"class": cls, "source": source, "second_seat": seat}
         how = f"{risk_class.FIELD} tag" if source == "tag" else "from Affects"
-        print(f"  risk class: {uid} {cls} ({how})"
-              + (f", second review seat: {seat}" if seat else ""), file=sys.stderr)
+        outside_text.tell(
+            "  risk class: {uid} {cls} ({how}){value}",
+            uid=uid,
+            cls=cls,
+            how=how,
+            value=outside_text.own(", second review seat: {seat}", seat=seat) if seat else "",
+            to=sys.stderr)
         over = []
         for f in files:
             fcls, comps = rmap.classify([f])
@@ -8278,8 +8596,13 @@ def _print_risk_classes(args, data) -> None:
             record["flags"].extend(over)
             named = "; ".join(f"{o['file']} lies under {o['component']} ({o['class']})"
                               for o in over)
-            print(f"  risk class FLAG: {uid} is tagged {cls} but {named}; keep or re-tag it "
-                  f"when approving the plan", file=sys.stderr)
+            outside_text.tell(
+                "  risk class FLAG: {uid} is tagged {cls} but {named}; keep or re-tag it when "
+                "approving the plan",
+                uid=uid,
+                cls=cls,
+                named=named,
+                to=sys.stderr)
 
 
 def claimed_proof_gaps(root, batch: list[str]) -> list[str]:
@@ -8471,16 +8794,23 @@ def _accept_outside_reach(root, unit: str, verdict, rc: int, timeout: int,
     except run_state.RunStateError:
         uncarried = False  # coverage_state below reads an unreadable run record as unreviewed
     if uncarried:
-        print(f"{shown}: NOT moved to {target}: its REJECT is at the review cap and the unit "
-              f"was not carried (the carry failed), so that REJECT is not read as covering it. "
-              f"Carry it by hand: {critic.carry_by_hand(unit)}", file=sys.stderr)
+        outside_text.tell(
+            "{shown}: NOT moved to {target}: its REJECT is at the review cap and the unit was "
+            "not carried (the carry failed), so that REJECT is not read as covering it. Carry it "
+            "by hand: {value}",
+            shown=shown,
+            target=target,
+            value=critic.carry_by_hand(unit),
+            to=sys.stderr)
         return 1
     if critic.coverage_state(root, unit) != critic.COVERAGE_APPROVED:
         return rc
-    print(f"{shown}: its REJECT holds only [pre-existing] findings, which do not block, so it "
-          f"covers the unit. File each with its origin:")
+    outside_text.tell(
+        "{shown}: its REJECT holds only [pre-existing] findings, which do not block, so it "
+        "covers the unit. File each with its origin:",
+        shown=shown)
     for finding in critic.parse_findings(issues):
-        print(f"  to file: [pre-existing] {finding['text']}")
+        outside_text.tell("  to file: [pre-existing] {text}", text=finding['text'])
     owed = critic.second_seat_owed(root, unit)
     if owed:
         # A top-risk-class unit takes two independent seats: hold this REJECT so the second
@@ -8488,18 +8818,30 @@ def _accept_outside_reach(root, unit: str, verdict, rc: int, timeout: int,
         try:
             critic.hold_for_second_seat(root, unit)
         except (OSError, ValueError) as exc:
-            print(f"  WARNING the REJECT could not be held for the second seat ({exc}), so "
-                  f"that seat's verdict takes a round of its own", file=sys.stderr)
-        print(f"{shown}: NOT moved to {target}: its risk class is high, so it takes two "
-              f"independent seats and a second seat is owed ({owed}). That seat's APPROVE, "
-              f"accepted here, moves the unit")
+            outside_text.tell(
+                "  WARNING the REJECT could not be held for the second seat ({exc}), so that "
+                "seat's verdict takes a round of its own",
+                exc=exc,
+                to=sys.stderr)
+        outside_text.tell(
+            "{shown}: NOT moved to {target}: its risk class is high, so it takes two independent "
+            "seats and a second seat is owed ({owed}). That seat's APPROVE, accepted here, moves "
+            "the unit",
+            shown=shown,
+            target=target,
+            owed=owed)
         return 1
     ran = lanes._script(Path(root).resolve(), "verify_ac.py", "run", "--id", shown,
                         "--timeout", str(timeout),
                         timeout=lanes.criteria_bound(root, shown, timeout))
     if ran.returncode:
-        print(f"{shown}: NOT moved to {target}: `verify_ac.py run` exited {ran.returncode}, so "
-              f"a criterion is not green", file=sys.stderr)
+        outside_text.tell(
+            "{shown}: NOT moved to {target}: `verify_ac.py run` exited {returncode}, so a "
+            "criterion is not green",
+            shown=shown,
+            target=target,
+            returncode=ran.returncode,
+            to=sys.stderr)
         return 1
     rnd = str(critic.review_rounds(root, unit) or "UNKNOWN")
     return lanes._move_and_return(Path(root).resolve(), shown, target, rnd, timeout,
@@ -8616,7 +8958,10 @@ def _seal_units(root, state, moved: list | None = None) -> int:
         return sdlc_md.display_id(root, unit)
 
     for uid, status in _batch_abandoned_units(root, batch):
-        print(f"sign: {named(uid)} is {status} - ruled out, not built, so it is not moved")
+        outside_text.tell(
+            "sign: {value} is {status} - ruled out, not built, so it is not moved",
+            value=named(uid),
+            status=status)
     units = _batch_story_units(root, batch)
     # The carried rulings are read BEFORE the bar: a unit the close's retro carries under a usable
     # ruling (`ok` true) and that is not yet terminal is left unmoved below and not judged by the
@@ -8635,11 +8980,16 @@ def _seal_units(root, state, moved: list | None = None) -> int:
             if (sdlc_md.norm_id(unit) not in carried or _terminal(unit))
             and (unmet := seal_bar_unmet(root, unit))]
     for unit, unmet in owed:
-        print(f"sign STOPPED at {named(unit)}: it owes: {'; '.join(unmet)}", file=sys.stderr)
+        outside_text.tell(
+            "sign STOPPED at {value}: it owes: {value2}",
+            value=named(unit),
+            value2='; '.join(unmet),
+            to=sys.stderr)
     if owed:
-        print("  nothing was moved and the run is still open - record the review each unit owes "
-              "(`critic.py brief --unit <id> --seat qa`, then `critic.py record`), then sign "
-              "again", file=sys.stderr)
+        outside_text.tell(
+            "  nothing was moved and the run is still open - record the review each unit owes "
+            "(`critic.py brief --unit <id> --seat qa`, then `critic.py record`), then sign again",
+            to=sys.stderr)
         return 1
     pending, already, kept = [], 0, []
     # A unit the close's retro carries with a usable ruling was ruled on and left where it stands
@@ -8648,8 +8998,11 @@ def _seal_units(root, state, moved: list | None = None) -> int:
     # the filed page names, the one the close judged, never the latest that happens to mention
     # the run; a row the close reads as no ruling (`ok` false) carries nothing here either.
     if unread:
-        print(f"sign: the carried known issues could not be read ({unread}) - no unit is held "
-              f"back as carried", file=sys.stderr)
+        outside_text.tell(
+            "sign: the carried known issues could not be read ({unread}) - no unit is held back "
+            "as carried",
+            unread=unread,
+            to=sys.stderr)
     for unit in units:
         hit = sdlc_md.find_by_id(Path(root), unit)
         # Each unit's OWN type decides its terminal: a bug's is `Fixed`, not `Done`.
@@ -8664,8 +9017,12 @@ def _seal_units(root, state, moved: list | None = None) -> int:
         else:
             pending.append((unit, terminal))
     for unit, status in kept:
-        print(f"sign: {named(unit)} is carried as a known issue by {retro_id} - it stays "
-              f"{status}, not moved")
+        outside_text.tell(
+            "sign: {value} is carried as a known issue by {retro_id} - it stays {status}, not "
+            "moved",
+            value=named(unit),
+            retro_id=retro_id,
+            status=status)
     for unit, terminal in pending:
         try:
             if terminal == "Done":
@@ -8675,24 +9032,38 @@ def _seal_units(root, state, moved: list | None = None) -> int:
                 # Done-shaped `artifact.close`, so no route skips the checks its type demands.
                 transition.transition(root, unit, terminal)
         except Exception as exc:  # noqa: BLE001 - a red terminal gate must stop the walk loudly
-            print(f"sign STOPPED at {named(unit)}: {terminal} transition refused - {exc}",
-                  file=sys.stderr)
+            outside_text.tell(
+                "sign STOPPED at {value}: {terminal} transition refused - {exc}",
+                value=named(unit),
+                terminal=terminal,
+                exc=exc,
+                to=sys.stderr)
             return 1
         if moved is not None:
             moved.append(named(unit))
-        print(f"sign: {named(unit)} -> {terminal}")
+        outside_text.tell("sign: {value} -> {terminal}", value=named(unit), terminal=terminal)
     unfanned = _batch_unfanned_units(root, batch)
     if unfanned:
         # Named, never silently skipped, and stated beside the count so an outcome of
         # goal-reached cannot be read over a batch that is not done.
-        print(f"sign: {len(unfanned)} batch unit(s) NOT reached - these are not terminal:",
-              file=sys.stderr)
+        outside_text.tell(
+            "sign: {count} batch unit(s) NOT reached - these are not terminal:",
+            count=len(unfanned),
+            to=sys.stderr)
         for uid, kind, status in unfanned:
-            print(f"  {named(uid)} ({kind}) is {status} - transition it before the run is read as "
-                  f"delivered", file=sys.stderr)
-    print(f"sign: {len(pending)} moved to their terminal status, {already} already there"
-          + (f", {len(kept)} carried and left as they stand" if kept else "")
-          + (f", {len(unfanned)} NOT reached (see above)" if unfanned else ""))
+            outside_text.tell(
+                "  {value} ({kind}) is {status} - transition it before the run is read as "
+                "delivered",
+                value=named(uid),
+                kind=kind,
+                status=status,
+                to=sys.stderr)
+    outside_text.tell(
+        "sign: {count} moved to their terminal status, {already} already there{value}{value2}",
+        count=len(pending),
+        already=already,
+        value=outside_text.own(", {count} carried and left as they stand", count=len(kept)) if kept else "",
+        value2=outside_text.own(", {count} NOT reached (see above)", count=len(unfanned)) if unfanned else "")
     return 0
 
 
@@ -8748,9 +9119,14 @@ def _derive_parent_epics(root, units=None, who: str = "close") -> list[str]:
             continue                                   # not this run's epic - not our claim
         resolved = list(reconcile._breakdown_units(root, text))
         if len(resolved) != len(declared):
-            print(f"{who}: {eid} not derived - {len(declared) - len(resolved)} of "
-                  f"{len(declared)} breakdown unit(s) could not be read (no file, or no "
-                  f"Status); an unreadable child is unknown, not done", file=sys.stderr)
+            outside_text.tell(
+                "{who}: {eid} not derived - {value} of {count} breakdown unit(s) could not be "
+                "read (no file, or no Status); an unreadable child is unknown, not done",
+                who=who,
+                eid=eid,
+                value=len(declared) - len(resolved),
+                count=len(declared),
+                to=sys.stderr)
             continue
         if not all(sdlc_md.is_terminal_status(utype, canon)
                    for _ln, _ticked, _uid, utype, canon in resolved):
@@ -8761,7 +9137,13 @@ def _derive_parent_epics(root, units=None, who: str = "close") -> list[str]:
             transition.transition(root, eid, target)
             moved.append(eid)
         except (ValueError, OSError) as exc:
-            print(f"{who}: {eid} not derived {target} ({exc})", file=sys.stderr)
+            outside_text.tell(
+                "{who}: {eid} not derived {target} ({exc})",
+                who=who,
+                eid=eid,
+                target=target,
+                exc=exc,
+                to=sys.stderr)
     return moved
 
 
@@ -8796,8 +9178,12 @@ def _derive_parent_requests(root, scope_ids=None, who: str = "close") -> list[st
             transition.transition(root, d["id"], target)
             done.append(d["id"])
         except (ValueError, FileNotFoundError) as exc:  # a refusal is information, not a crash
-            print(f"{who}: {d['id']} not derived terminal ({str(exc).splitlines()[0]})",
-                  file=sys.stderr)
+            outside_text.tell(
+                "{who}: {id} not derived terminal ({value})",
+                who=who,
+                id=d['id'],
+                value=str(exc).splitlines()[0],
+                to=sys.stderr)
     return done
 
 
@@ -8807,15 +9193,20 @@ def _derive_close_parents(root, units, who: str) -> list[str]:
     skipped, so the reconcile step and the tail may both call it. Returns the ids derived."""
     derived = _derive_parent_epics(root, units, who)
     if derived:
-        print(f"{who}: derived {', '.join(derived)} terminal (all children terminal)")
+        outside_text.tell(
+            "{who}: derived {value} terminal (all children terminal)",
+            who=who,
+            value=', '.join(derived))
     # A request ABOVE those epics reaches its terminal by derivation too - run it AFTER the epics,
     # so a CR/RFC whose last child was an epic just marked Done is now itself derivable and the
     # close no longer leaves it for a manual `reconcile apply`. Scoped to this run's units plus the
     # epics just derived, so the close never sweeps unrelated requests.
     requests = _derive_parent_requests(root, scope_ids=list(units or []) + derived, who=who)
     if requests:
-        print(f"{who}: derived parent request(s) {', '.join(requests)} terminal "
-              f"(all children resolved)")
+        outside_text.tell(
+            "{who}: derived parent request(s) {value} terminal (all children resolved)",
+            who=who,
+            value=', '.join(requests))
     return derived + requests
 
 
@@ -8846,25 +9237,30 @@ def _apply_signoff_tail(root, state, units=None, retro_arg: str | None = None) -
         if rc == 0:
             for line in out.splitlines():
                 if line.startswith("token actual"):
-                    print(f"close: {line}")
-            print(f"close: velocity row recorded for {retro_id}")
+                    outside_text.tell("close: {line}", line=line)
+            outside_text.tell("close: velocity row recorded for {retro_id}", retro_id=retro_id)
         else:
-            print(f"close: velocity not recorded ({out.splitlines()[-1] if out else 'see retro'})")
+            outside_text.tell(
+                "close: velocity not recorded ({value})",
+                value=out.splitlines()[-1] if out else outside_text.own("see retro"))
     else:
-        print("close: velocity NOT recorded - no retro id on the run state or the "
-              "command line; record it with `retro.py accuracy --id RETROxxxx --write`",
-              file=sys.stderr)
+        outside_text.tell(
+            "close: velocity NOT recorded - no retro id on the run state or the command line; "
+            "record it with `retro.py accuracy --id RETROxxxx --write`",
+            to=sys.stderr)
     unconformant = _post_transition_conformance(root, units)
     if unconformant:
         # REPORTED, never a refusal. The harm this fixes is SILENCE - the next committer
         # inheriting a red gate they did not cause and having to prove it was not theirs. Naming
         # it here, attributed to this close, ends that. Failing instead would strand a completed
         # and signed-off delivery behind ceremony debt the sign-off did not depend on.
-        print(f"close: the tree is NOT conformant after the transitions - "
-              f"{', '.join(unconformant)}. The close's earlier gate judged these at Review, "
-              f"where the evidence they now owe was not required. Clear them (`verify_ac` then "
-              f"back-annotate `- **Verified:**`) - otherwise the next commit inherits this.",
-              file=sys.stderr)
+        outside_text.tell(
+            "close: the tree is NOT conformant after the transitions - {value}. The close's "
+            "earlier gate judged these at Review, where the evidence they now owe was not "
+            "required. Clear them (`verify_ac` then back-annotate `- **Verified:**`) - otherwise "
+            "the next commit inherits this.",
+            value=', '.join(unconformant),
+            to=sys.stderr)
     rc, _ = _run_cli(reconcile.main, ["detect", "--root", str(root)])
     if rc != 0:
         # Same exemption as the close's reconcile step, and for the same reason: a derivable
@@ -8872,19 +9268,25 @@ def _apply_signoff_tail(root, state, units=None, retro_arg: str | None = None) -
         # blocking on it strands the sign-off behind a decision nobody in this run can make.
         blocked = [d for d in reconcile.derivable_request_drift(root) if d.get("blocked_by")]
         if blocked and _only_blocked_derivable_drift(root, blocked):
-            print(f"close: {len(blocked)} request(s) awaiting another gate "
-                  f"({', '.join(d['id'] for d in blocked)}) - reported, not clearable by apply")
+            outside_text.tell(
+                "close: {count} request(s) awaiting another gate ({value}) - reported, not "
+                "clearable by apply",
+                count=len(blocked),
+                value=', '.join(d['id'] for d in blocked))
         else:
             # ... and any other item carrying `blocked_by`, as the reconcile step exempts it.
             drift = reconcile.detect_all(root)[1]
             owned = [d for d in drift if d.get("blocked_by")]
             if not owned or len(owned) != len(drift):
-                print("close: final reconcile reports drift - run `reconcile.py apply`",
-                      file=sys.stderr)
+                outside_text.tell(
+                    "close: final reconcile reports drift - run `reconcile.py apply`",
+                    to=sys.stderr)
                 return 1
-            print(f"close: {len(owned)} item(s) awaiting a decision "
-                  f"({', '.join(d['id'] or d['type'] for d in owned)}) - reported, not "
-                  f"clearable by apply")
+            outside_text.tell(
+                "close: {count} item(s) awaiting a decision ({value}) - reported, not clearable "
+                "by apply",
+                count=len(owned),
+                value=', '.join(d['id'] or d['type'] for d in owned))
     # THE GATE MUST JUDGE THE STATE THE CLOSE LEAVES BEHIND, not the one it started from. The
     # chain runs `gate` at step 4, while every unit still sits at Review; this cascade then moves
     # them to Done, and conformance requires evidence at Done that Review does not. So a close
@@ -8968,8 +9370,11 @@ def _finalise_outcome(root, state) -> None:
     try:
         run_state.close_run(root, run_state.GOAL_REACHED, handoff=live.get("handoff"))
     except (OSError, ValueError) as exc:   # never lose a completed ceremony to its own bookkeeping
-        print(f"outcome not stamped goal-reached ({exc}) - the close itself completed; "
-              f"re-stamp with `run_state.close_run`", file=sys.stderr)
+        outside_text.tell(
+            "outcome not stamped goal-reached ({exc}) - the close itself completed; re-stamp "
+            "with `run_state.close_run`",
+            exc=exc,
+            to=sys.stderr)
         return
     if ended_at:
         # Reported separately from the stamp above: a failure HERE leaves the outcome
@@ -8978,9 +9383,12 @@ def _finalise_outcome(root, state) -> None:
             run_state.update(root, ended_at=ended_at)
             run_state.archive(root, run_state.read(root))   # keep the archive in step
         except (OSError, ValueError) as exc:
-            print(f"outcome stamped goal-reached, but `ended_at` was left at the re-stamped "
-                  f"time ({exc}) - the archived elapsed span reads long", file=sys.stderr)
-    print("close: run outcome recorded goal-reached")
+            outside_text.tell(
+                "outcome stamped goal-reached, but `ended_at` was left at the re-stamped time "
+                "({exc}) - the archived elapsed span reads long",
+                exc=exc,
+                to=sys.stderr)
+    outside_text.tell("close: run outcome recorded goal-reached")
 
 
 def _tell_the_operator(root, deferred: list | None = None) -> None:
@@ -9035,8 +9443,11 @@ def _tell_the_operator(root, deferred: list | None = None) -> None:
             "deferred": deferred or [],
         }))
     except Exception as exc:  # noqa: BLE001 - advisory: the close outranks its own report
-        print(f"close: close report not emitted ({type(exc).__name__}: {exc}) - the close is "
-              f"unaffected", file=sys.stderr)
+        outside_text.tell(
+            "close: close report not emitted ({__name__}: {exc}) - the close is unaffected",
+            __name__=outside_text.trusted(type(exc).__name__, "word"),
+            exc=exc,
+            to=sys.stderr)
 
 
 def _close_cost(root, state: dict, shipped: list) -> dict:
@@ -9098,8 +9509,13 @@ def _draw_report(root, retro_id) -> None:
         print(sprint_report.render(sprint_report.report(root, retro_id)))
         print()
     except Exception as exc:  # noqa: BLE001 - advisory: the close outranks its own report
-        print(f"close: sprint report not drawn ({type(exc).__name__}: {exc}) - the close is "
-              f"unaffected; draw it with `sprint.py report --id {retro_id}`", file=sys.stderr)
+        outside_text.tell(
+            "close: sprint report not drawn ({__name__}: {exc}) - the close is unaffected; draw "
+            "it with `sprint.py report --id {retro_id}`",
+            __name__=outside_text.trusted(type(exc).__name__, "word"),
+            exc=exc,
+            retro_id=retro_id,
+            to=sys.stderr)
 
 
 def _pre_delivery_status(root, unit: str) -> str:
@@ -10181,8 +10597,10 @@ def _report_preflight(root, retro_id: str | None, goal_verdict: str | None = Non
     pre = close_preflight(root, retro_id, goal_verdict=goal_verdict,
                           writes_anchor=writes_anchor)
     if not pre["ready"]:
-        print(f"close pre-flight: {preflight_headline(pre['blockers'])} - this is ALL "
-              f"of them, not the first:", file=sys.stderr)
+        outside_text.tell(
+            "close pre-flight: {value} - this is ALL of them, not the first:",
+            value=outside_text.trusted(preflight_headline(pre['blockers']), "word"),
+            to=sys.stderr)
         for b in pre["blockers"]:
             # `_blocker_label`, not `_stage_label`: the first says "reported not blocking" and
             # the second cannot. A page that renders an advisory row identically to a refusal
@@ -10194,7 +10612,7 @@ def _report_preflight(root, retro_id: str | None, goal_verdict: str | None = Non
         # NOT run - the rung-skipped delivery gates are the case in hand - and suppressing it
         # here is what makes a skipped gate read exactly like a satisfied one. Printed on the
         # ready path too, or "reported, never silent" is true only of the failing path.
-        print("close pre-flight: ready. Recorded, not checked:", file=sys.stderr)
+        outside_text.tell("close pre-flight: ready. Recorded, not checked:", to=sys.stderr)
         for b in pre["blockers"]:
             if not b.get("blocking", True):
                 print(f"  [{_blocker_label(b)}] {b['detail']}", file=sys.stderr)
@@ -10560,10 +10978,16 @@ def _print_close_strategy(root, state: dict) -> dict:
         got = close_test_strategy(root, (state or {}).get("batch") or [])
     except Exception as exc:  # noqa: BLE001 - a close never dies on a plan read
         sdlc_md.debug("sprint._print_close_strategy", exc)
-        print(f"close: the recorded test strategy could NOT be read ({exc}) - this close is "
-              f"judging against no agreed strategy", file=sys.stderr)
+        outside_text.tell(
+            "close: the recorded test strategy could NOT be read ({exc}) - this close is judging "
+            "against no agreed strategy",
+            exc=exc,
+            to=sys.stderr)
         return {"strategy": {}, "source": "unreadable", "why": str(exc)}
-    print(f"close: test strategy {got['source']} - {got['why']}")
+    outside_text.tell(
+        "close: test strategy {source} - {why}",
+        source=trusted(got["source"], "word"),
+        why=got['why'])
     for line in render_execution_policy((got["strategy"] or {}).get("execution") or {}):
         print(line)
     return got
@@ -10589,20 +11013,31 @@ def _file_and_close(root, args, state: dict, pre: dict) -> int:
     # which is the fact that proves a filing happened rather than a string that implies it.
     outcome = (state.get("outcome") or run_state.RUNNING)
     if outcome in (run_state.GOAL_REACHED, run_state.CLOSED_OUTSTANDING):
-        print(f"file-and-close REFUSED: this run's close already completed (outcome "
-              f"`{outcome}`) - re-running would duplicate the filing. Open the next run with "
-              f"`sprint plan --write`", file=sys.stderr)
+        outside_text.refused(
+            "file-and-close",
+            "file-and-close REFUSED: this run's close already completed (outcome `{outcome}`) - "
+            "re-running would duplicate the filing. Open the next run with `sprint plan --write`",
+            outcome=outcome,
+            to=sys.stderr)
         return 2
     if state.get("deferred_blockers"):
         already = ", ".join(d.get("id", "?") for d in state["deferred_blockers"])
-        print(f"file-and-close REFUSED: this run already filed its blockers ({already}) - "
-              f"a re-run would duplicate them", file=sys.stderr)
+        outside_text.refused(
+            "file-and-close",
+            "file-and-close REFUSED: this run already filed its blockers ({already}) - a re-run "
+            "would duplicate them",
+            already=already,
+            to=sys.stderr)
         return 2
     blockers = pre["blockers"]
     hard = hard_blockers(blockers)
     if hard:
-        print(f"file-and-close REFUSED: {len(hard)} hard blocker(s) - a correctness gate is "
-              f"never filed away:", file=sys.stderr)
+        outside_text.refused(
+            "file-and-close",
+            "file-and-close REFUSED: {count} hard blocker(s) - a correctness gate is never filed "
+            "away:",
+            count=len(hard),
+            to=sys.stderr)
         for b in hard:
             print(f"  [{b['stage']}] {b['detail']}\n      -> {b['remedy']}", file=sys.stderr)
         return 2
@@ -10615,30 +11050,44 @@ def _file_and_close(root, args, state: dict, pre: dict) -> int:
     try:
         ua = unanswered_units(root, state, retro_id or None)
     except Exception as exc:  # noqa: BLE001 - a hold that cannot be computed must not pass
-        print(f"file-and-close refused: the unanswered-unit hold could not be computed: "
-              f"{type(exc).__name__}: {exc}", file=sys.stderr)
+        outside_text.refused(
+            "file-and-close",
+            "file-and-close refused: the unanswered-unit hold could not be computed: {__name__}: "
+            "{exc}",
+            __name__=outside_text.trusted(type(exc).__name__, "word"),
+            exc=exc,
+            to=sys.stderr)
         return 2
     held = ua["unanswered"]
     if held:
-        print(f"file-and-close REFUSED: unanswered stop-ship question(s) on {len(held)} batch "
-              f"unit(s): " + unanswered_rows(held), file=sys.stderr)
+        outside_text.refused(
+            "file-and-close",
+            "file-and-close REFUSED: unanswered stop-ship question(s) on {count} batch unit(s): "
+            "{value}",
+            count=len(held),
+            value=unanswered_rows(held),
+            to=sys.stderr)
         # The answering paths first, `stop --force` last and named as the override it is. A
         # ruling is the operator's to make: printed to an agent as a bare instruction, it is
         # the session writing the row that releases its own unit.
-        print(f"  {unanswered_ways_out(held, ua['rulings_from'], state.get('run_id'))}; a "
-              f"ruling there is the operator's act at the close, never the session's. "
-              f"file-and-close files ceremony debt - a stop-ship question is answered, never "
-              f"filed; `stop --force` ends the run over them and records them as waived - it "
-              f"answers none", file=sys.stderr)
+        outside_text.tell(
+            "  {value}; a ruling there is the operator's act at the close, never the session's. "
+            "file-and-close files ceremony debt - a stop-ship question is answered, never filed; "
+            "`stop --force` ends the run over them and records them as waived - it answers none",
+            value=unanswered_ways_out(held, ua['rulings_from'], state.get('run_id')),
+            to=sys.stderr)
         return 2
     if not blockers:
-        print("file-and-close: nothing outstanding - run the close without --file-and-close",
-              file=sys.stderr)
+        outside_text.tell(
+            "file-and-close: nothing outstanding - run the close without --file-and-close",
+            to=sys.stderr)
         return 2
     retro_path = retro_mod.find_retro(root, retro_id) if retro_id else None
     if retro_path is None:
-        print("file-and-close refused: --retro RETROxxxx is required - the deferrals are "
-              "named IN the retro, so there must be one", file=sys.stderr)
+        outside_text.tell(
+            "file-and-close refused: --retro RETROxxxx is required - the deferrals are named IN "
+            "the retro, so there must be one",
+            to=sys.stderr)
         return 2
     run_id = (state.get("run_id") or "unopened run")
     filed: list[tuple[str, dict]] = []
@@ -10677,11 +11126,17 @@ def _file_and_close(root, args, state: dict, pre: dict) -> int:
     # SAY what the fan-out was, at the moment it happened. One owed sign-off arriving as 23
     # identical change requests is discovered later, in the backlog, by someone who has to work
     # out that they are one thing - and by then the cost has been paid twice.
-    print(f"file-and-close: filed {len(filed)} artefact(s) for {len(blockers)} blocker(s) "
-          f"across {len(groups)} distinct cause(s).")
+    outside_text.tell(
+        "file-and-close: filed {count} artefact(s) for {count2} blocker(s) across {count3} "
+        "distinct cause(s).",
+        count=len(filed),
+        count2=len(blockers),
+        count3=len(groups))
     if len(filed) < len(blockers):
-        print(f"  {len(blockers) - len(filed)} blocker(s) shared a cause with another and are "
-              f"listed inside the artefact that covers them, rather than filed again.")
+        outside_text.tell(
+            "  {value} blocker(s) shared a cause with another and are listed inside the artefact "
+            "that covers them, rather than filed again.",
+            value=len(blockers) - len(filed))
     text = retro_path.read_text(encoding="utf-8")
     text = (text.rstrip("\n")
             + "\n\n## Deferred at close\n\n"
@@ -10705,13 +11160,19 @@ def _file_and_close(root, args, state: dict, pre: dict) -> int:
         {"id": fid, "stage": b["stage"], "detail": b["detail"]} for fid, b in filed],
         **unanswered_record(ua))
     run_state.close_run(root, run_state.CLOSED_OUTSTANDING, handoff=state.get("handoff"))
-    print(f"file-and-close: {len(filed)} blocker(s) filed ({', '.join(f for f, _ in filed)}) "
-          f"and named in the {anchor_note}.")
+    outside_text.tell(
+        "file-and-close: {count} blocker(s) filed ({value}) and named in the {anchor_note}.",
+        count=len(filed),
+        value=', '.join(f for f, _ in filed),
+        anchor_note=anchor_note)
     carried = carried_findings_line(carried_close_findings(root, run_state.read(root) or {}))
     if carried:
         print(carried)
-    print(f"{run_id} closed with known outstanding work - outcome "
-          f"`{run_state.CLOSED_OUTSTANDING}`, nothing waived.")
+    outside_text.tell(
+        "{run_id} closed with known outstanding work - outcome `{closed_outstanding}`, nothing "
+        "waived.",
+        run_id=run_id,
+        closed_outstanding=outside_text.trusted(run_state.CLOSED_OUTSTANDING, "word"))
     # The report, on THIS route too. It was emitted from `cmd_close`'s success path and the
     # `--apply-signoff` tail, and this route returns before both - so the one exit designed for
     # a close that could not complete cleanly was the one that reported least, though it is
@@ -10795,7 +11256,10 @@ def cmd_appetite(args: argparse.Namespace) -> int:
     """
     root = Path(args.root)
     if args.action != "resize":
-        print(f"sprint appetite: unknown action {args.action}", file=sys.stderr)
+        outside_text.tell(
+            "sprint appetite: unknown action {action}",
+            action=outside_text.trusted(args.action, "word"),
+            to=sys.stderr)
         return 2
     try:
         state = run_state.resize_appetite(
@@ -10806,7 +11270,11 @@ def cmd_appetite(args: argparse.Namespace) -> int:
             spend_usd=getattr(args, "spend_usd", None),
             spend_usd_default=resolve_appetite(root)["spend_usd"])
     except run_state.RunStateError as exc:
-        print(f"sprint appetite resize REFUSED: {exc}", file=sys.stderr)
+        outside_text.refused(
+            "sprint appetite resize",
+            "sprint appetite resize REFUSED: {exc}",
+            exc=exc,
+            to=sys.stderr)
         return 2
     ap = state.get("appetite") or {}
     if getattr(args, "format", "text") == "json":
@@ -10818,8 +11286,14 @@ def cmd_appetite(args: argparse.Namespace) -> int:
     if ap.get("spend_usd") is not None:
         spend += (f", dollar ceiling ${ap['spend_usd']:,.2f}" if ap["spend_usd"] else
                   ", dollar ceiling unbounded")
-    print(f"appetite resized to {ap.get('minutes'):g}min/{ap.get('units')}units "
-          f"(standing: {ap.get('standing_minutes'):g}min/{ap.get('standing_units')}units){spend}.")
+    outside_text.tell(
+        "appetite resized to {value:g}min/{value2}units (standing: "
+        "{value3:g}min/{value4}units){spend}.",
+        value=ap.get('minutes'),
+        value2=ap.get('units'),
+        value3=ap.get('standing_minutes'),
+        value4=ap.get('standing_units'),
+        spend=outside_text.trusted(spend, "text"))
     over = appetite_overage_line(root)
     if over:
         # The raise is reported AS an over-commitment straight away, not discovered at the
@@ -10838,7 +11312,7 @@ def _cmd_batch_add_epic(args: argparse.Namespace, root: Path) -> int:
     epic = sdlc_md.norm_id(getattr(args, "epic", "") or "")
     status = (getattr(args, "status", None) or "Ready").strip()
     if not epic:
-        print("sprint batch add-epic: --epic EPxxxx is required", file=sys.stderr)
+        outside_text.tell("sprint batch add-epic: --epic EPxxxx is required", to=sys.stderr)
         return 2
     # Without --reason the epic itself is why the units joined, so that is what is recorded.
     reason = ((getattr(args, "reason", None) or "").strip()
@@ -10846,17 +11320,21 @@ def _cmd_batch_add_epic(args: argparse.Namespace, root: Path) -> int:
     try:
         state = run_state.read(root) or {}
     except run_state.RunStateError as exc:
-        print(f"sprint batch add-epic: {exc}", file=sys.stderr)
+        outside_text.refused("sprint batch add-epic", "sprint batch add-epic: {exc}", exc=exc, to=sys.stderr)
         return 1
     if not state.get("run_id"):
-        print("sprint batch add-epic: no run is open to add to", file=sys.stderr)
+        outside_text.tell("sprint batch add-epic: no run is open to add to", to=sys.stderr)
         return 2
     units = _epic_units(root, epic, status)
     if not units:
         # LOUD, and nothing written. Silently adding nothing reads exactly like adding
         # everything, and the operator would only find out at the close.
-        print(f"sprint batch add-epic: {epic} has no stories at status {status!r} - nothing "
-              f"was added. Check the status, or the epic id.", file=sys.stderr)
+        outside_text.tell(
+            "sprint batch add-epic: {epic} has no stories at status {status} - nothing was "
+            "added. Check the status, or the epic id.",
+            epic=epic,
+            status=repr(status),
+            to=sys.stderr)
         return 2
     already = [u for u in units if u in {sdlc_md.norm_id(b) for b in (state.get("batch") or [])}]
     fresh = [u for u in units if u not in already]
@@ -10879,15 +11357,20 @@ def _cmd_batch_add_epic(args: argparse.Namespace, root: Path) -> int:
             # The same census, said in this verb's own name. Reusing `plan`'s refusal verbatim
             # printed "sprint plan REFUSED" for a `batch add-epic` call, which sends the reader
             # to the wrong command.
-            print(f"sprint batch add-epic REFUSED: {len(bd['ungroomed'])} of {len(fresh)} "
-                  f"unit(s) are ungroomed. NOTHING was added to the batch.\n", file=sys.stderr)
+            outside_text.tell(
+                "sprint batch add-epic REFUSED: {v1} of {v2} unit(s) are ungroomed. NOTHING "
+                "was added to the batch.\n",
+                v1=len(bd['ungroomed']),
+                v2=len(fresh),
+                to=sys.stderr)
             print("\n".join(_breakdown_detail(bd)), file=sys.stderr)
             print(_breakdown_fix(bd, f"--epic {epic}"), file=sys.stderr)
             return 2
     external, refusal = _external_gate(root, fresh, args)
     if refusal:
-        print(f"sprint batch add-epic REFUSED: {refusal}\nNOTHING was added to the batch.",
-              file=sys.stderr)
+        outside_text.refused(
+            "sprint batch add-epic",
+            f"sprint batch add-epic REFUSED: {refusal}\nNOTHING was added to the batch.", to=sys.stderr)
         return 2
     for uid in fresh:
         state = run_state.add_to_batch(root, uid, reason=reason)
@@ -10898,13 +11381,21 @@ def _cmd_batch_add_epic(args: argparse.Namespace, root: Path) -> int:
                           "already": already, "points": points,
                           "batch": state.get("batch") or []}, indent=2))
         return 0
-    print(f"added {len(fresh)} unit(s) from {epic} at {status} ({points}pts): "
-          f"{', '.join(fresh) or 'none'}; batch is now "
-          f"{len(state.get('batch') or [])} unit(s).")
+    outside_text.tell(
+        "added {v1} unit(s) from {epic} at {status} ({points}pts): {v5}; batch is now {v6} "
+        "unit(s).",
+        v1=len(fresh),
+        epic=epic,
+        status=outside_text.trusted(status, "given"),
+        points=points,
+        v5=', '.join(fresh) or outside_text.own("none"),
+        v6=len(state.get('batch') or []))
     if already:
         # NAMED, not silently skipped - and their points are not counted again, or the number
         # the appetite is judged against would grow without the batch growing.
-        print(f"  already in the batch, not added again: {', '.join(already)}")
+        outside_text.tell(
+            "  already in the batch, not added again: {value}",
+            value=', '.join(already))
     return 0
 
 
@@ -10921,30 +11412,38 @@ def _cmd_batch_swap(args: argparse.Namespace, root: Path) -> int:
     """
     reason = (getattr(args, "reason", None) or "").strip()
     if not reason:
-        print("sprint batch swap: --reason is required - a swap is a recorded decision about "
-              "what this run is for, not a silent edit", file=sys.stderr)
+        outside_text.tell(
+            "sprint batch swap: --reason is required - a swap is a recorded decision about "
+            "what this run is for, not a silent edit",
+            to=sys.stderr)
         return 2
     out_ids = sdlc_md.split_id_list(getattr(args, "out_units", None))
     in_ids = sdlc_md.split_id_list(getattr(args, "in_units", None))
     if not out_ids or not in_ids:
-        print("sprint batch swap: give both --out and --in - a swap with one side is a drop "
-              "or an add, and those record themselves as such", file=sys.stderr)
+        outside_text.tell(
+            "sprint batch swap: give both --out and --in - a swap with one side is a drop or an "
+            "add, and those record themselves as such",
+            to=sys.stderr)
         return 2
     try:
         state = run_state.read(root) or {}
     except run_state.RunStateError as exc:
-        print(f"sprint batch swap: {exc}", file=sys.stderr)
+        outside_text.refused("sprint batch swap", "sprint batch swap: {exc}", exc=exc, to=sys.stderr)
         return 1
     batch = [sdlc_md.norm_id(u) for u in (state.get("batch") or [])]
     absent = [u for u in out_ids if sdlc_md.norm_id(u) not in batch]
     if absent:
-        print(f"sprint batch swap: {', '.join(absent)} is not in this run's batch - refusing "
-              f"before anything is written, because a half-applied swap leaves the batch in a "
-              f"state nobody chose", file=sys.stderr)
+        outside_text.tell(
+            "sprint batch swap: {v1} is not in this run's batch - refusing before anything "
+            "is written, because a half-applied swap leaves the batch in a state nobody chose",
+            v1=', '.join(absent),
+            to=sys.stderr)
         return 2
     external, refusal = _external_gate(root, [u for u in in_ids if u not in out_ids], args)
     if refusal:
-        print(f"sprint batch swap REFUSED: {refusal}\nNOTHING was swapped.", file=sys.stderr)
+        outside_text.refused(
+            "sprint batch swap",
+            f"sprint batch swap REFUSED: {refusal}\nNOTHING was swapped.", to=sys.stderr)
         return 2
     out_pts, in_pts = _swap_points(root, out_ids), _swap_points(root, in_ids)
     try:
@@ -10954,7 +11453,7 @@ def _cmd_batch_swap(args: argparse.Namespace, root: Path) -> int:
             state = run_state.add_to_batch(root, uid, reason=f"swap: {reason}")
         _record_external(root, external)
     except run_state.RunStateError as exc:
-        print(f"sprint batch swap: {exc}", file=sys.stderr)
+        outside_text.refused("sprint batch swap", "sprint batch swap: {exc}", exc=exc, to=sys.stderr)
         return 1
     # ONE swap record beside the individual changes, so the ledger carries the intent as well
     # as the mechanics.
@@ -10968,13 +11467,20 @@ def _cmd_batch_swap(args: argparse.Namespace, root: Path) -> int:
     if getattr(args, "format", "text") == "json":
         print(json.dumps({"batch": state.get("batch") or [], "swap": swaps[-1]}, indent=2))
         return 0
-    print(f"swapped out {', '.join(out_ids)} ({out_pts}pts) for {', '.join(in_ids)} "
-          f"({in_pts}pts); batch is now {len(state.get('batch') or [])} unit(s).")
+    outside_text.tell(
+        "swapped out {v1} ({out_pts}pts) for {v3} ({in_pts}pts); batch is now {v5} unit(s).",
+        v1=', '.join(out_ids),
+        out_pts=out_pts,
+        v3=', '.join(in_ids),
+        in_pts=in_pts,
+        v5=len(state.get('batch') or []))
     if delta:
         # WARNS and applies. The operator asked for this trade; refusing it would make the
         # command useless for the case it exists for - a swap is rarely balanced to the point.
-        print(f"  note: this swap is NOT balanced - {delta:+d} points against the plan. "
-              f"Applied as asked; the appetite is what decides whether that is affordable.")
+        outside_text.tell(
+            "  note: this swap is NOT balanced - {delta:+d} points against the plan. Applied as "
+            "asked; the appetite is what decides whether that is affordable.",
+            delta=delta)
     return 0
 
 
@@ -11012,10 +11518,13 @@ def _standing_cap_reject(root: Path, change: dict) -> str | None:
             return None
     except run_state.RunStateError:
         return None
-    return (f"warning: {uid}'s REJECT at the review cap still stands: this drop's reason does "
-            f"not carry it, so `transition.py` refuses {uid} Done or Fixed until that "
-            f"reviewer approves a later round. Only the reason "
-            f"`{critic.CARRIED_REASON}: <bug id>`, naming a bug on disk, carries it")
+    return (outside_text.own(
+            "warning: {uid}'s REJECT at the review cap still stands: this drop's reason does not "
+            "carry it, so `transition.py` refuses {uid} Done or Fixed until that reviewer "
+            "approves a later round. Only the reason `{carried_reason}: <bug id>`, naming a bug "
+            "on disk, carries it",
+            uid=uid,
+            carried_reason=outside_text.trusted(critic.CARRIED_REASON, "word")))
 
 
 def cmd_batch(args: argparse.Namespace) -> int:
@@ -11033,20 +11542,25 @@ def cmd_batch(args: argparse.Namespace) -> int:
     if action == "add-epic":
         return _cmd_batch_add_epic(args, root)
     if action == "drop" and not (getattr(args, "reason", None) or "").strip():
-        print("sprint batch drop: --reason is required - a drop is recorded, not silent",
-              file=sys.stderr)
+        outside_text.tell(
+            "sprint batch drop: --reason is required - a drop is recorded, not silent",
+            to=sys.stderr)
         return 2
     if action == "add" and not (getattr(args, "reason", None) or "").strip():
-        print("sprint batch add: --reason is required - an add is recorded with why, so "
-              "nothing was added", file=sys.stderr)
+        outside_text.tell(
+            "sprint batch add: --reason is required - an add is recorded with why, so "
+            "nothing was added",
+            to=sys.stderr)
         return 2
     # An id no artefact file carries is refused before the write: added, it is a unit nothing
     # can build or gate, and the add would report it as joining the batch.
     if action == "add" and sdlc_md.find_by_id(root, args.id) is None:
         # display_id: no file carries the id, so it prints as typed, never as the norm_id key
-        print(f"sprint batch add REFUSED {sdlc_md.display_id(root, args.id)}: no artefact file "
-              f"carries that id. NOTHING was added - file the unit first, or correct the id.",
-              file=sys.stderr)
+        outside_text.tell(
+            "sprint batch add REFUSED {v1}: no artefact file carries that id. NOTHING was "
+            "added - file the unit first, or correct the id.",
+            v1=sdlc_md.display_id(root, args.id),
+            to=sys.stderr)
         return 2
     # REFUSED BEFORE THE WRITE. The check used to run after `add_to_batch`, so the operator was
     # told "refused" about a unit the done-gate could already see - a refusal that is a message
@@ -11057,21 +11571,31 @@ def cmd_batch(args: argparse.Namespace) -> int:
         if offenders:
             for it in offenders:
                 if it.get("unresolvable"):
-                    print(f"  {it['id']}: Affects declares path(s) not on disk - "
-                          f"{_not_on_disk(it['unresolvable'], creates=False)}", file=sys.stderr)
+                    outside_text.tell(
+                        "  {id}: Affects declares path(s) not on disk - {value}",
+                        id=it['id'],
+                        value=_not_on_disk(it['unresolvable'], creates=False),
+                        to=sys.stderr)
                 if it.get("undeclared"):
-                    print(f"  {it['id']}: targeted by its own Verify lines but undeclared - "
-                          f"{', '.join(it['undeclared'])}", file=sys.stderr)
-            print(f"sprint batch add REFUSED {sdlc_md.norm_id(args.id)}: "
+                    outside_text.tell(
+                        "  {id}: targeted by its own Verify lines but undeclared - {value}",
+                        id=it['id'],
+                        value=', '.join(it['undeclared']),
+                        to=sys.stderr)
+            outside_text.refused(
+                "sprint batch add",
+                f"sprint batch add REFUSED {sdlc_md.norm_id(args.id)}: "
                   f"sprint.affects_check is `block`. The unit was NOT added - declare the path "
-                  f"or correct the Verify line.", file=sys.stderr)
+                  f"or correct the Verify line.", to=sys.stderr)
             return 2
     external: dict[str, str] = {}
     if action == "add":
         external, refusal = _external_gate(root, [args.id], args)
         if refusal:
-            print(f"sprint batch add REFUSED {sdlc_md.display_id(root, args.id)}: {refusal}\n"
-                  f"NOTHING was added.", file=sys.stderr)
+            outside_text.refused(
+                "sprint batch add",
+                f"sprint batch add REFUSED {sdlc_md.display_id(root, args.id)}: {refusal}\n"
+                  f"NOTHING was added.", to=sys.stderr)
             return 2
     try:
         if action == "drop":
@@ -11081,19 +11605,27 @@ def cmd_batch(args: argparse.Namespace) -> int:
             _promote_out_of_batch_base(root, args.id)
         _record_external(root, external)
     except run_state.RunStateError as exc:
-        print(f"sprint batch {action}: {exc}", file=sys.stderr)
+        outside_text.refused("sprint batch", "sprint batch {action}: {exc}", action=action, exc=exc, to=sys.stderr)
         return 1
     change = (state.get("batch_changes") or [])[-1]
     if getattr(args, "format", "text") == "json":
         print(json.dumps({"batch": state.get("batch") or [], "change": change}, indent=2))
     elif action == "drop":
-        print(f"dropped {change['id']} from the batch (reason: {sdlc_md.shown(change['reason'])}); "
-              f"batch is now {len(state.get('batch') or [])} unit(s). The done-gate no longer "
-              f"demands it - this is not Deferred, which would leave it gated.")
+        outside_text.tell(
+            "dropped {id} from the batch (reason: {v2}); batch is now {v3} unit(s). The "
+            "done-gate no longer demands it - this is not Deferred, which would leave it "
+            "gated.",
+            id=change['id'],
+            v2=outside_text.trusted(sdlc_md.shown(args.reason), "given"),
+            v3=len(state.get('batch') or []))
     else:
         note = " (already present)" if change.get("note") else ""
-        print(f"added {change['id']} to the batch{note}; batch is now "
-              f"{len(state.get('batch') or [])} unit(s), held to the same gates as the rest.")
+        outside_text.tell(
+            "added {id} to the batch{note}; batch is now {v3} unit(s), held to the same "
+            "gates as the rest.",
+            id=change['id'],
+            note=outside_text.trusted(note, "text"),
+            v3=len(state.get('batch') or []))
         # The SAME check the plan ran over the original batch. Without it, joining a batch after
         # the plan was printed is a way past a gate every other unit in that batch passed.
         # The `block` refusal happens BEFORE the write, above - reaching here means the mode is
@@ -11101,11 +11633,18 @@ def cmd_batch(args: argparse.Namespace) -> int:
         anyway = "added anyway under `sprint.affects_check: warn`"
         for it in affects_findings(root, [change["id"]]):
             if it.get("unresolvable"):
-                print(f"  warning: {it['id']}: Affects declares path(s) not on disk - "
-                      f"{_not_on_disk(it['unresolvable'])} - {anyway}")
+                outside_text.tell(
+                    "  warning: {id}: Affects declares path(s) not on disk - {value} - {anyway}",
+                    id=it['id'],
+                    value=_not_on_disk(it['unresolvable']),
+                    anyway=anyway)
             if it.get("undeclared"):
-                print(f"  warning: {it['id']}: targeted by its own Verify lines but undeclared - "
-                      f"{', '.join(it['undeclared'])} - {anyway}")
+                outside_text.tell(
+                    "  warning: {id}: targeted by its own Verify lines but undeclared - {value} "
+                    "- {anyway}",
+                    id=it['id'],
+                    value=', '.join(it['undeclared']),
+                    anyway=anyway)
     if action == "drop" and (standing := _standing_cap_reject(root, change)):
         print(standing, file=sys.stderr)
     if action == "add" and (missing := _unspecified_criteria(root, change["id"])):
@@ -11154,10 +11693,12 @@ def _worktree_behind(root) -> str:
     if not behind or behind.returncode != 1:
         return ""
     head, tip = (_git(root, "rev-parse", "--short", r) for r in ("HEAD", ref))
-    return (f"WARNING this worktree's HEAD {head.stdout.strip()} is not a descendant of "
-                f"{tip.stdout.strip()}, the main worktree's tip, so the unit briefed here may be "
-                f"older than the one there: run `git merge --ff-only {tip.stdout.strip()}` in "
-                f"this worktree, then brief it again")
+    return (outside_text.own(
+            "WARNING this worktree's HEAD {value} is not a descendant of {value2}, the main "
+            "worktree's tip, so the unit briefed here may be older than the one there: run `git "
+            "merge --ff-only {value2}` in this worktree, then brief it again",
+            value=head.stdout.strip(),
+            value2=tip.stdout.strip()))
 
 
 def _lane_unit_ids(args: argparse.Namespace) -> list[str]:
@@ -11180,9 +11721,9 @@ def _lane_positive_int(raw: str) -> int:
     try:
         value = int(raw)
     except ValueError:
-        raise argparse.ArgumentTypeError(f"expects a positive integer, got {raw!r}") from None
+        raise argparse.ArgumentTypeError(outside_text.own("expects a positive integer, got {raw}", raw=repr(raw))) from None
     if value <= 0:
-        raise argparse.ArgumentTypeError(f"expects a positive integer, got {raw!r}")
+        raise argparse.ArgumentTypeError(outside_text.own("expects a positive integer, got {raw}", raw=repr(raw)))
     return value
 
 
@@ -11191,9 +11732,9 @@ def _lane_positive_minutes(raw: str) -> float:
     try:
         value = float(raw)
     except ValueError:
-        raise argparse.ArgumentTypeError(f"expects a positive number, got {raw!r}") from None
+        raise argparse.ArgumentTypeError(outside_text.own("expects a positive number, got {raw}", raw=repr(raw))) from None
     if not math.isfinite(value) or value <= 0:
-        raise argparse.ArgumentTypeError(f"expects a positive finite number, got {raw!r}")
+        raise argparse.ArgumentTypeError(outside_text.own("expects a positive finite number, got {raw}", raw=repr(raw)))
     return value
 
 
@@ -11310,17 +11851,24 @@ def _lane_agent_totals(root: Path, args: argparse.Namespace, results: list[dict]
     if tokens is None and minutes is None and agent is None:
         return
     if tokens is None and agent is None:
-        print("WARNING --minutes was not recorded: an agent's minutes are recorded with its "
-              "token total, so pass the builder's --tokens beside them", file=sys.stderr)
+        outside_text.tell(
+            "WARNING --minutes was not recorded: an agent's minutes are recorded with its token "
+            "total, so pass the builder's --tokens beside them",
+            to=sys.stderr)
         return
     flag = "--tokens" if tokens is not None else "--agent"
     weights = None
     if len(results) != 1:
         weights, why = _lane_points(root, [res["unit"] for res in results])
         if why:
-            print(f"WARNING {flag} was not recorded: one total for {len(results)} units is split "
-                  f"between them by their Points, and {why} - size it, or return each unit "
-                  f"with its own builder's total", file=sys.stderr)
+            outside_text.tell(
+                "WARNING {flag} was not recorded: one total for {count} units is split between "
+                "them by their Points, and {why} - size it, or return each unit with its own "
+                "builder's total",
+                flag=flag,
+                count=len(results),
+                why=why,
+                to=sys.stderr)
             return
     reading = None
     if agent is not None:
@@ -11328,15 +11876,22 @@ def _lane_agent_totals(root: Path, args: argparse.Namespace, results: list[dict]
         if reading.get("priced") is None:
             whose = (f"{results[0]['unit']}'s return records" if len(results) == 1 else
                      f"the returns of {', '.join(res['unit'] for res in results)} record")
-            print(f"WARNING --agent {agent} was not priced: {reading['reason']}, so "
-                  f"{whose} no priced cost", file=sys.stderr)
+            outside_text.tell(
+                "WARNING --agent {agent} was not priced: {reason}, so {whose} no priced cost",
+                agent=agent,
+                reason=reading['reason'],
+                whose=whose,
+                to=sys.stderr)
             reading = None
         elif reading.get(run_state.ELSEWHERE):
             # Found outside the lane repository's own folder of the harness's store: a builder
             # spawned from a session in another project. Said on stderr, so `--format json`
             # stays one document.
-            print(f"--agent {agent} was read from another project's transcripts, in "
-                  f"{reading[run_state.ELSEWHERE]}", file=sys.stderr)
+            outside_text.tell(
+                "--agent {agent} was read from another project's transcripts, in {value}",
+                agent=agent,
+                value=reading[run_state.ELSEWHERE],
+                to=sys.stderr)
     shares = None
     if reading is not None and tokens is None and len(results) == 1 and not land:
         kept = _lane_landed_share(root, results[0]["unit"], reading)
@@ -11355,8 +11910,10 @@ def _lane_agent_totals(root: Path, args: argparse.Namespace, results: list[dict]
                             f"({part['points']} of {part['of']})")
             if model is not None:
                 said.append(f"model {model}")
-            print(f"{results[0]['unit']}: the kept split records this return's "
-                  f"{', and '.join(said)}")
+            outside_text.tell(
+                "{unit}: the kept split records this return's {value}",
+                unit=results[0]['unit'],
+                value=', and '.join(said))
             minutes = minutes if minutes is not None else kept.get("minutes")
             model = model if model is not None else kept.get("model")
             shares = [(kept["tokens"], _lane_kept_reading(kept), minutes,
@@ -11367,17 +11924,28 @@ def _lane_agent_totals(root: Path, args: argparse.Namespace, results: list[dict]
     if shares is None and reading is not None and minutes is None:
         minutes, why = _lane_transcript_minutes(Path(reading["source"]))
         if minutes is None and land:
-            print(f"WARNING no minutes were recorded beside the tokens: {why}", file=sys.stderr)
+            outside_text.tell(
+                "WARNING no minutes were recorded beside the tokens: {why}",
+                why=why,
+                to=sys.stderr)
     if tokens is None and reading is None:
         if minutes is not None:
-            print("WARNING --minutes was not recorded: no token total was supplied or read "
-                  "beside them", file=sys.stderr)
+            outside_text.tell(
+                "WARNING --minutes was not recorded: no token total was supplied or read beside "
+                "them",
+                to=sys.stderr)
         return
     whole = tokens if tokens is not None else reading["tokens"]
     shares = shares or _lane_shares(whole, reading, minutes, weights)
     if shares is None:
-        print(f"WARNING {flag} was not recorded: its {whole:,} tokens are too few to split "
-              f"between {len(results)} units by their {sum(weights)} points", file=sys.stderr)
+        outside_text.tell(
+            "WARNING {flag} was not recorded: its {whole:,} tokens are too few to split between "
+            "{count} units by their {value} points",
+            flag=flag,
+            whole=whole,
+            count=len(results),
+            value=sum(weights),
+            to=sys.stderr)
         return
     for res, (share, read, mins, mark) in zip(results, shares):
         unreadable = object()
@@ -11395,8 +11963,10 @@ def _lane_agent_totals(root: Path, args: argparse.Namespace, results: list[dict]
             f"so its tokens and minutes will not reach the page")
         res["agent_total"] = None if got is unreadable else got
         if got is None:
-            print("WARNING --tokens was not recorded: no run is open, so there is no run to "
-                  "count the builder's total against", file=sys.stderr)
+            outside_text.tell(
+                "WARNING --tokens was not recorded: no run is open, so there is no run to count "
+                "the builder's total against",
+                to=sys.stderr)
             return
         if got is not unreadable and got.get("unit") not in _lane_run_state(
                 # the page's own unit set (planned, added or dropped), so a unit dropped at the
@@ -11404,9 +11974,11 @@ def _lane_agent_totals(root: Path, args: argparse.Namespace, results: list[dict]
                 "agent_total_batch", lambda: _page_units(run_state.read(root)), [],
                 "the run state could not be read, so whether the total is on the batch is "
                 "UNKNOWN"):
-            print(f"WARNING --tokens was recorded off the batch: {got.get('unit')} was never in "
-                  f"the open run's batch, so the total counts in the run's but no per-unit row "
-                  f"shows it", file=sys.stderr)
+            outside_text.tell(
+                "WARNING --tokens was recorded off the batch: {value} was never in the open "
+                "run's batch, so the total counts in the run's but no per-unit row shows it",
+                value=got.get('unit'),
+                to=sys.stderr)
 
 
 def _lane_counted_elsewhere(root: Path, agent: str, reading: dict, units: list[str]) -> bool:
@@ -11437,9 +12009,13 @@ def _lane_counted_elsewhere(root: Path, agent: str, reading: dict, units: list[s
     if not strays:
         for r in held:
             if r.get("unit") in mine:
-                print(f"{r['unit']}: agent-{agent}'s transcript is already recorded against "
-                      f"{r['unit']} as {r.get('note')!r}, so this reading replaces that record "
-                      f"rather than adding to it", file=sys.stderr)
+                outside_text.tell(
+                    "{unit}: agent-{agent}'s transcript is already recorded against {unit} as "
+                    "{value}, so this reading replaces that record rather than adding to it",
+                    unit=r['unit'],
+                    agent=agent,
+                    value=repr(r.get('note')),
+                    to=sys.stderr)
         return False
     places = ", and ".join(
         f"{'against ' + r['unit'] if r.get('unit') else 'with no unit'} as {r.get('note')!r}"
@@ -11450,10 +12026,15 @@ def _lane_counted_elsewhere(root: Path, agent: str, reading: dict, units: list[s
         together = ",".join(sorted({*(r["unit"] for r in held if r.get("unit")), *mine}))
         hint = (f"; if one builder built them all, return them together (--units {together} "
                 f"--agent {agent}), which splits it between them by points")
-    print(f"WARNING --agent {agent} was not recorded: its transcript "
-          f"{Path(reading['source']).name} is already recorded in the run {places}, and a "
-          f"transcript counts once in the run, so this return does not count it again{hint}",
-          file=sys.stderr)
+    outside_text.tell(
+        "WARNING --agent {agent} was not recorded: its transcript {name} is already recorded in "
+        "the run {places}, and a transcript counts once in the run, so this return does not "
+        "count it again{hint}",
+        agent=agent,
+        name=Path(reading['source']).name,
+        places=places,
+        hint=hint,
+        to=sys.stderr)
     return True
 
 
@@ -11510,14 +12091,25 @@ def _lane_landed_share(root: Path, unit: str, reading: dict) -> dict | None:
     if kept is None:
         return None
     part = kept[run_state.APPORTIONED]
-    print(f"{unit}: kept the split already recorded from {reading['source']}: "
-          f"{kept.get('tokens'):,} tokens, {part.get('points')} of {part.get('of')} points of "
-          f"{part.get('tokens'):,}; the whole transcript is not charged to it again")
+    outside_text.tell(
+        "{unit}: kept the split already recorded from {source}: {value:,} tokens, {value2} of "
+        "{value3} points of {value4:,}; the whole transcript is not charged to it again",
+        unit=unit,
+        source=reading['source'],
+        value=kept.get('tokens'),
+        value2=part.get('points'),
+        value3=part.get('of'),
+        value4=part.get('tokens'))
     if part.get("tokens") != reading.get("tokens"):
-        print(f"WARNING {unit}'s builder transcript now reads {reading.get('tokens'):,} tokens, "
-              f"not the {part.get('tokens'):,} split between {part.get('units')} units when "
-              f"its share was recorded, so the share kept is the one recorded then",
-              file=sys.stderr)
+        outside_text.tell(
+            "WARNING {unit}'s builder transcript now reads {value:,} tokens, not the {value2:,} "
+            "split between {value3} units when its share was recorded, so the share kept is the "
+            "one recorded then",
+            unit=unit,
+            value=reading.get('tokens'),
+            value2=part.get('tokens'),
+            value3=part.get('units'),
+            to=sys.stderr)
     return kept
 
 
@@ -11627,7 +12219,7 @@ def _lane_run_totals(root: Path, args: argparse.Namespace, results: list[dict]) 
                 for got in lanes.run_readings(root, res["unit"], run_id)]
     for res, (reading, why) in sessions:
         if why:
-            print(f"WARNING {why}", file=sys.stderr)
+            outside_text.tell("WARNING {why}", why=why, to=sys.stderr)
         if reading is None:
             continue
         reading["priced"] = run_state.price(reading["components"])
@@ -11655,8 +12247,11 @@ def _lane_run_totals(root: Path, args: argparse.Namespace, results: list[dict]) 
             {"agent_total": None if got is unreadable else got,
              "lane_run_cost": {"usd": usd, "unpriced": note, "model": reading["model"]}})
         if got is None:
-            print(f"WARNING {res['unit']}'s lane run usage was not recorded: no run is open, so "
-                  f"there is no run to count it against", file=sys.stderr)
+            outside_text.tell(
+                "WARNING {unit}'s lane run usage was not recorded: no run is open, so there is "
+                "no run to count it against",
+                unit=res['unit'],
+                to=sys.stderr)
 
 
 def _page_units(state: dict) -> list[str]:
@@ -11671,10 +12266,16 @@ def _lane_pairs(values: list[str] | None, flag: str) -> dict:
     out: dict = {}
     for raw in values or []:
         if "=" not in raw:
-            raise ValueError(f"{flag} expects `obligation=text`, got {raw!r}")
+            raise ValueError(outside_text.own(
+                    "{flag} expects `obligation=text`, got {raw}",
+                    flag=flag,
+                    raw=repr(raw)))
         band, text = raw.split("=", 1)
         if not band.strip() or not text.strip():
-            raise ValueError(f"{flag} expects `obligation=text` with both sides set, got {raw!r}")
+            raise ValueError(outside_text.own(
+                    "{flag} expects `obligation=text` with both sides set, got {raw}",
+                    flag=flag,
+                    raw=repr(raw)))
         out[band.strip()] = text.strip()
     return out
 
@@ -11707,7 +12308,7 @@ def record_content_review(repo_root: Path | str, phase: str, goal: str, answer: 
     panel, which is the difference between a review and a recollection.
     """
     if phase not in ("plan", "close"):
-        raise ValueError(f"phase must be 'plan' or 'close', got {phase!r}")
+        raise ValueError(outside_text.own("phase must be 'plan' or 'close', got {phase}", phase=repr(phase)))
     # REFUSED with no run open. `run_state.open_run` treats a state carrying no `run_id` as
     # spent and blanks it, so a review recorded before the plan is written lands on a record
     # the very next call replaces - silently, and `prediction_miss` is then permanently None.
@@ -11715,9 +12316,10 @@ def record_content_review(repo_root: Path | str, phase: str, goal: str, answer: 
     # direction: a review nobody can read later was not recorded, whatever the file said.
     if not (run_state.read(repo_root) or {}).get("run_id"):
         raise ValueError(
-            "no run is open, so this review would be written where the next `sprint plan "
-            "--write` destroys it. Open the run first - the review belongs to a run, and one "
-            "recorded against no run cannot be scored at its close")
+            outside_text.own(
+                    "no run is open, so this review would be written where the next `sprint plan "
+                    "--write` destroys it. Open the run first - the review belongs to a run, and "
+                    "one recorded against no run cannot be scored at its close"))
     # ...and refused with no GOAL, for the same reason. A bookend answer detached from the
     # question it answered cannot be scored against anything at the close, which is the entire
     # purpose of recording it. This is not hypothetical: replacing the goal with `""` at the
@@ -11725,17 +12327,23 @@ def record_content_review(repo_root: Path | str, phase: str, goal: str, answer: 
     # `prediction_miss` would compare an answer with no question.
     if not str(goal or "").strip():
         raise ValueError(
-            "a content review must name the GOAL it answers - an answer with no question "
-            "cannot be scored at the close, and a review recorded about nothing reads exactly "
-            "like one about the sprint")
+            outside_text.own(
+                    "a content review must name the GOAL it answers - an answer with no question "
+                    "cannot be scored at the close, and a review recorded about nothing reads "
+                    "exactly like one about the sprint"))
     a = str(answer or "").strip().lower()
     if a not in CONTENT_ANSWERS:
-        raise ValueError(f"answer must be one of {', '.join(CONTENT_ANSWERS)}, got {answer!r}")
+        raise ValueError(outside_text.own(
+                "answer must be one of {value}, got {answer}",
+                value=outside_text.trusted(', '.join(CONTENT_ANSWERS), "word"),
+                answer=repr(answer)))
     if a in ("partial", "no") and not str(missing or "").strip():
         raise ValueError(
-            f"a {a!r} answer must NAME what is missing - the value of this question is the "
-            f"list of what the content does not cover, and an unexplained doubt is one nobody "
-            f"can act on and the close cannot score against")
+            outside_text.own(
+                    "a {a} answer must NAME what is missing - the value of this question is the "
+                    "list of what the content does not cover, and an unexplained doubt is one "
+                    "nobody can act on and the close cannot score against",
+                    a=repr(a)))
     entry = {"phase": phase, "goal": goal, "answer": a, "missing": str(missing or "").strip(),
              "shortfall": shortfall or {}, "recorded_at": sdlc_md.now_iso8601()}
     state = run_state.read(repo_root) or {}
@@ -12063,7 +12671,7 @@ def _lane_run_state(label: str, call, fallback, warning: str):
         return call()
     except Exception as exc:  # noqa: BLE001 - bookkeeping never fails the command it serves
         sdlc_md.debug(f"sprint.cmd_lane.{label}", exc)
-        print(f"WARNING {warning}", file=sys.stderr)
+        outside_text.tell("WARNING {warning}", warning=warning, to=sys.stderr)
         return fallback
 
 
@@ -12103,17 +12711,25 @@ def cmd_spend_correction(args: argparse.Namespace) -> int:
             if author is None:
                 author = (run_state.git_identity() or {}).get("name") or ""
                 if not author.strip():
-                    raise sc.CorrectionError("--author is not given and git names no user - "
-                                             "pass --author NAME")
+                    raise sc.CorrectionError(outside_text.own(
+                            "--author is not given and git names no user - pass --author NAME"))
             row = sc.record(root, args.run, args.usd, args.priced, args.basis, args.reason,
                             author)
-            print(f"recorded a spend correction for {row['run']} in "
-                  f"{sc.LEDGER_REL.as_posix()}: ${row['usd']:,.2f}, {row['priced']:,} priced "
-                  f"tokens - the sealed report and its signature are unchanged")
+            outside_text.tell(
+                "recorded a spend correction for {run} in {value}: ${usd:,.2f}, {priced:,} "
+                "priced tokens - the sealed report and its signature are unchanged",
+                run=row['run'],
+                value=sc.LEDGER_REL.as_posix(),
+                usd=row['usd'],
+                priced=row['priced'])
             return 0
         view = sc.show(root, args.run)
     except sc.CorrectionError as exc:
-        print(f"spend-correction {args.sccmd}: {exc}. Nothing was written.", file=sys.stderr)
+        outside_text.tell(
+            "spend-correction {sccmd}: {exc}. Nothing was written.",
+            sccmd=outside_text.trusted(args.sccmd, "word"),
+            exc=exc,
+            to=sys.stderr)
         return 2
     print(json.dumps(view, indent=2) if args.format == "json" else sc.render(view))
     return 0
@@ -12129,7 +12745,9 @@ def cmd_cost(args: argparse.Namespace) -> int:
     reading (`run_state.session_tokens`) is printed as one total under `other`, its counts and
     contexts not available."""
     if not args.anatomy:
-        print("sprint cost: name --anatomy, the one view this command prints", file=sys.stderr)
+        outside_text.tell(
+            "sprint cost: name --anatomy, the one view this command prints",
+            to=sys.stderr)
         return 2
     from lib import cost_anatomy  # noqa: PLC0415 - only this command needs it
     root = Path(args.root)
@@ -12139,9 +12757,11 @@ def cmd_cost(args: argparse.Namespace) -> int:
         reading = (run_state.session_tokens(root)
                    if not exc.store and not args.transcripts else {"tokens": None})
         if reading.get("tokens") is None or reading.get("harness") in (None, "claude"):
-            print(f"sprint cost --anatomy: no reading: {exc}"
-                  + (f"; the meter: {reading['reason']}" if reading.get("reason") else ""),
-                  file=sys.stderr)
+            outside_text.tell(
+                "sprint cost --anatomy: no reading: {exc}{value}",
+                exc=exc,
+                value=outside_text.own("; the meter: {reason}", reason=reading['reason']) if reading.get("reason") else "",
+                to=sys.stderr)
             return 1
         got = cost_anatomy.from_reading(reading, run_state.price_table(root)[0])
     print(json.dumps(got, indent=2) if args.format == "json" else cost_anatomy.render(got))
@@ -12155,11 +12775,15 @@ def _identity_refusal(root, verb: str) -> str | None:
     drift = run_state.identity_drift(root)
     if not drift:
         return None
-    return (f"{verb} refused: the global git identity has changed since run {drift['run_id']} "
-            f"opened: recorded {run_state.identity_line(drift['recorded'])}, found "
-            f"{run_state.identity_line(drift['found'])} in {drift['file']}. An agent that "
-            f"redirects HOME and runs `git config --global` writes this file; restore the "
-            f"identity there, then re-run.")
+    return (outside_text.own(
+            "{verb_} refused: the global git identity has changed since run {run_id} opened: "
+            "recorded {value}, found {value2} in {file}. An agent that redirects HOME and runs "
+            "`git config --global` writes this file; restore the identity there, then re-run.",
+            verb_=verb,
+            run_id=drift['run_id'],
+            value=run_state.identity_line(drift['recorded']),
+            value2=run_state.identity_line(drift['found']),
+            file=drift['file']))
 
 
 def _briefed_seats(root, unit: str) -> list[str]:
@@ -12243,8 +12867,13 @@ def _lane_carried_reviewer(root, unit: str | None, reviewer: str | None,
     if not owed:
         return None, None
     if not reviewer or not reviewer.strip():
-        print(f"{unit} was carried at the review cap ({bug} holds the findings): --reviewer "
-              f"defaults to {owed[0]}, whose REJECT it carried", file=sys.stderr)
+        outside_text.tell(
+            "{unit} was carried at the review cap ({bug} holds the findings): --reviewer "
+            "defaults to {value}, whose REJECT it carried",
+            unit=unit,
+            bug=bug,
+            value=owed[0],
+            to=sys.stderr)
         return owed[0], None
     named = next((w for w in owed for given in (reviewer, cell)
                   if given and critic.same_identity(w, given)), None)
@@ -12278,11 +12907,14 @@ def _lane_unspecified_refusal(root, unit: str | None, verdict) -> str | None:
     missing = _unspecified_criteria(root, unit)
     if not missing:
         return None
-    return (f"sprint lane accept refused: {unit}'s {', '.join(missing)} "
-            f"{'has' if len(missing) == 1 else 'have'} no Verify line, so the APPROVE would move "
-            f"it and its lane return would then report it blocked, the criterion counted "
-            f"unspecified; nothing was recorded or moved. Give each one a Verify line, then "
-            f"accept again.")
+    return (outside_text.own(
+            "sprint lane accept refused: {unit}'s {value} {value2} no Verify line, so the "
+            "APPROVE would move it and its lane return would then report it blocked, the "
+            "criterion counted unspecified; nothing was recorded or moved. Give each one a "
+            "Verify line, then accept again.",
+            unit=unit,
+            value=', '.join(missing),
+            value2=outside_text.own("has") if len(missing) == 1 else outside_text.own("have")))
 
 
 def _lane_author(root, unit: str | None, author: str | None) -> str | None:
@@ -12455,6 +13087,9 @@ def review_dispatch_text(root, batches: list[dict]) -> str:
         lines += [say("  the reviewer must be none of the authors in this block:"),
                   outside_text.fence(authors)]
         for r in rows:
+            # why the unit has no brief, when something tried to cut one and could not
+            uncut = "" if r["brief"] or r["seats"] is not None else sdlc_md.read_text_safe(
+                Path(root) / lanes.BRIEFS / lanes.NO_BRIEF.format(unit=r["unit"])).strip()
             if r["brief"] and not r["seats"] and not lanes.fenced_brief(
                     Path(root), r["unit"], sdlc_md.read_text_safe(Path(root) / r["brief"]) or ""):
                 # saved without fences and answered already, so it was not cut again
@@ -12463,7 +13098,8 @@ def review_dispatch_text(root, batches: list[dict]) -> str:
             else:
                 nobrief = (say("NOT SAVED (see the seats below)") if r["seats"]
                            else say("none owed") if r["seats"] == [] else
-                           say("NOT WRITTEN (`lane land` writes it)"))
+                           say("NOT WRITTEN, for the reason in the fenced block below")
+                           if uncut else say("NOT WRITTEN (`lane land` writes it)"))
             lines.append(say("  {unit}: brief {brief}; verdict file {verdict}; record it against "
                              "its own author ({author})", unit=r["unit"],
                              brief=trusted(r["brief"], "place") if r["brief"] else nobrief,
@@ -12471,6 +13107,8 @@ def review_dispatch_text(root, batches: list[dict]) -> str:
                              else say("NONE NAMED"),
                              author=say("named in the block above") if r["author"]
                              else say("UNKNOWN")))
+            if uncut:
+                lines.append(outside_text.fence(uncut))
             if r["seats"] is None:
                 lines.append(say("    scratch folder, the only one its reviewer writes in: "
                                  "{scratch}", scratch=trusted(critic.scratch_folder(
@@ -12521,8 +13159,10 @@ def _lane_review(args: argparse.Namespace, units: list[str]) -> int:
     batches = review_batches(root, units)
     missing = [r["unit"] for b in batches for r in b["units"] if not r["found"]]
     if missing:
-        print(f"sprint lane review: no artefact carries the id {', '.join(missing)}, so no "
-              f"dispatch was made", file=sys.stderr)
+        outside_text.tell(
+            "sprint lane review: no artefact carries the id {value}, so no dispatch was made",
+            value=', '.join(missing),
+            to=sys.stderr)
         return 2
     if lanes.refence(root, [r["unit"] for b in batches for r in b["units"]]):
         batches = review_batches(root, units)
@@ -12545,10 +13185,13 @@ def _lane_self_review(root, unit: str | None, cell: str | None, author: str | No
                  if a and critic.same_identity(cell, a)), None)
     if not same:
         return None
-    return (f"sprint lane accept refused: the reviewer {cell!r} reads as an author of {unit}, "
-            f"{same!r}, so the verdict would be recorded as a self-review and nothing was "
-            f"recorded. Name the reviewer's own instance, as in --reviewer "
-            f"\"<seat>-seat-{unit}-r1 (<seat>)\".")
+    return (outside_text.own(
+            "sprint lane accept refused: the reviewer {cell} reads as an author of {unit}, "
+            "{same}, so the verdict would be recorded as a self-review and nothing was recorded. "
+            'Name the reviewer\'s own instance, as in --reviewer "<seat>-seat-{unit}-r1 (<seat>)".',
+            cell=repr(cell),
+            unit=unit,
+            same=repr(same)))
 
 
 def _stale_markers(root: Path, rows: list[dict]) -> dict[str, str]:
@@ -12571,8 +13214,9 @@ def _lane_clear(args: argparse.Namespace, root: Path) -> int:
     Exit 2 where any named unit's marker is kept: a live lane, or one that cannot be told."""
     from lib import lanes  # noqa: PLC0415 - only the clear and its readers need it
     if not getattr(args, "units", None):
-        print("sprint lane clear: name the units with --units; a whole batch is never cleared",
-              file=sys.stderr)
+        outside_text.tell(
+            "sprint lane clear: name the units with --units; a whole batch is never cleared",
+            to=sys.stderr)
         return 2
     rows = _lane_run_state("in_flight", lambda: run_state.lanes_in_flight(root), None,
                            "the run state could not be read, so no marker is known or cleared")
@@ -12583,7 +13227,9 @@ def _lane_clear(args: argparse.Namespace, root: Path) -> int:
     for unit in _lane_unit_ids(args):
         row = marked.get(sdlc_md.norm_id(unit))
         if row is None:
-            print(f"{unit}: no in-flight marker, so there is nothing to clear")
+            outside_text.tell(
+                "{unit}: no in-flight marker, so there is nothing to clear",
+                unit=unit)
             continue
         hit = sdlc_md.find_by_id(root, unit)
         stale, fact = lanes.marker_verdict(
@@ -12591,13 +13237,25 @@ def _lane_clear(args: argparse.Namespace, root: Path) -> int:
             home=bool(hit) and lane_home_isolated(sdlc_md.read_text_safe(hit[0])))
         if stale:
             run_state.record_lane_return(root, unit)
-            print(f"{unit}: in-flight marker cleared - {fact}")
+            outside_text.tell("{unit}: in-flight marker cleared - {fact}", unit=unit, fact=fact)
         else:
             kept = True
-            print(f"sprint lane clear: {unit}'s marker is kept: {fact}. `sprint.py lane return "
-                  f"--units {unit}` runs its criteria and clears it once its lane is back",
-                  file=sys.stderr)
+            outside_text.tell(
+                "sprint lane clear: {unit}'s marker is kept: {fact}. `sprint.py lane return "
+                "--units {unit}` runs its criteria and clears it once its lane is back",
+                unit=unit,
+                fact=fact,
+                to=sys.stderr)
     return 2 if kept else 0
+
+
+def _print_refused(refusal: str) -> None:
+    """`REFUSED` and one unit's refusal on stderr. A refusal that has been out through `said`
+    keeps its first line outside the fence; any other is printed in one."""
+    if isinstance(refusal, outside_text.Released):
+        print(outside_text.joined(trusted("REFUSED ", "text"), refusal), file=sys.stderr)
+    else:
+        outside_text.refused("sprint", "REFUSED {refusal}", refusal=refusal, to=sys.stderr)
 
 
 def cmd_lane(args: argparse.Namespace) -> int:
@@ -12617,7 +13275,7 @@ def cmd_lane(args: argparse.Namespace) -> int:
         # Before the landing commits anything or moves main: a commit made now would carry an
         # identity an agent wrote, and pushed history cannot be re-attributed.
         if refusal := _identity_refusal(args.root, "sprint lane land"):
-            print(refusal, file=sys.stderr)
+            outside_text.refused("sprint lane land", refusal, to=sys.stderr)
             return 2
         from lib import lanes  # noqa: PLC0415 - only the landing needs it
         # the named ids split on commas as `lane brief` splits them; none named stays none
@@ -12655,7 +13313,7 @@ def cmd_lane(args: argparse.Namespace) -> int:
         refusal = (refusal or _lane_self_review(args.root, unit, reviewer, author)
                    or _lane_unspecified_refusal(args.root, unit, getattr(args, "verdict", None)))
         if refusal:
-            print(refusal, file=sys.stderr)
+            outside_text.refused("sprint lane accept", refusal, to=sys.stderr)
             return 2
         timeout = args.timeout or _lane_verify_timeout()
         rc = lanes.accept(args.root, unit, getattr(args, "verdict", None), reviewer,
@@ -12667,32 +13325,39 @@ def cmd_lane(args: argparse.Namespace) -> int:
     root = Path(args.root)
     units = _lane_unit_ids(args)
     if not units:
-        print("sprint lane: no units - name them with --units, or open a run whose batch has "
-              "some. An empty lane is reported, never treated as a lane with nothing to do.",
-              file=sys.stderr)
+        outside_text.tell(
+            "sprint lane: no units - name them with --units, or open a run whose batch has some. "
+            "An empty lane is reported, never treated as a lane with nothing to do.",
+            to=sys.stderr)
         return 2
     if args.action == "review":
         return _lane_review(args, units)
     if args.action == "clear":
         return _lane_clear(args, root)
     if args.action == "run" and (refusal := _lane_run_refusal(args, units)):
-        print(f"sprint lane run: {refusal}", file=sys.stderr)
+        outside_text.refused("sprint lane run", "sprint lane run: {refusal}", refusal=refusal, to=sys.stderr)
         return 2
     if args.action in ("brief", "run"):
         for flag in ("tokens", "minutes"):
             if getattr(args, flag, None) is not None:
-                print(f"WARNING --{flag} was not recorded: a brief records no agent total - "
-                      f"pass the builder's total to `sprint lane return`", file=sys.stderr)
+                outside_text.tell(
+                    "WARNING --{flag} was not recorded: a brief records no agent total - pass "
+                    "the builder's total to `sprint lane return`",
+                    flag=outside_text.trusted(flag, "given"),
+                    to=sys.stderr)
         # A REPAIR brief is issued only for a unit with something to repair, and refused before
         # anything is recorded for one without: an empty repair brief reads as a repair owed.
         repairs = None
         if args.action == "brief" and getattr(args, "repair", False):
             repairs = {sdlc_md.norm_id(u): lane_repair_scope(root, u) for u in units}
             if idle := [u for u in units if repairs[sdlc_md.norm_id(u)] is None]:
-                print(f"sprint lane brief --repair: nothing to repair for {', '.join(idle)} - no "
-                      f"refused landing and no unanswered REJECT is recorded, so no repair brief "
-                      f"is issued. `sprint.py lane brief --units {' '.join(idle)}` issues the "
-                      f"ordinary brief.", file=sys.stderr)
+                outside_text.tell(
+                    "sprint lane brief --repair: nothing to repair for {value} - no refused "
+                    "landing and no unanswered REJECT is recorded, so no repair brief is issued. "
+                    "`sprint.py lane brief --units {value2}` issues the ordinary brief.",
+                    value=', '.join(idle),
+                    value2=' '.join(idle),
+                    to=sys.stderr)
                 return 2
         # A build is never briefed for a unit whose dependencies are open; a repair is of work
         # already built. `lane run` has refused already (`_lane_run_refusal`).
@@ -12702,7 +13367,11 @@ def cmd_lane(args: argparse.Namespace) -> int:
             waiting = {u: why for u in units if not lane_repair_scope(root, u)
                        and (why := drive.open_dependencies(root, u))}
             for unit, why in waiting.items():
-                print(f"REFUSED {unit} waits on {why}, so no build is briefed", file=sys.stderr)
+                outside_text.tell(
+                    "REFUSED {unit} waits on {why}, so no build is briefed",
+                    unit=unit,
+                    why=why,
+                    to=sys.stderr)
             units = [u for u in units if u not in waiting]
             if not units:
                 return 2
@@ -12718,18 +13387,23 @@ def cmd_lane(args: argparse.Namespace) -> int:
             return 2
         if args.action == "run" and dispatch["refused"]:
             for ref in dispatch["refused"]:
-                print(f"REFUSED {ref['refusal']}", file=sys.stderr)
+                _print_refused(ref["refusal"])
             return 2
         if args.action == "run" and (home := [b["id"] for b in dispatch["briefs"]
                                               if b.get("home_isolated")]):
             # `lane run` always runs its CLI in a worktree, which this unit's lane is not
-            print(f"sprint lane run: {', '.join(home)} declares `{LANE_ISOLATION_FIELD}: "
-                  f"{LANE_HOME}`: its tests set a temporary HOME, which a worktree-isolated "
-                  f"agent's command check refuses, so its lane is the main checkout and a "
-                  f"headless lane run, which always runs in a worktree, cannot build it. "
-                  f"Brief it with `sprint.py lane brief --units {' '.join(home)}` and build it "
-                  f"in the main checkout as the wave's last lane. Nothing was started.",
-                  file=sys.stderr)
+            outside_text.tell(
+                "sprint lane run: {value} declares `{lane_isolation_field}: {lane_home}`: its "
+                "tests set a temporary HOME, which a worktree-isolated agent's command check "
+                "refuses, so its lane is the main checkout and a headless lane run, which always "
+                "runs in a worktree, cannot build it. Brief it with `sprint.py lane brief "
+                "--units {value2}` and build it in the main checkout as the wave's last lane. "
+                "Nothing was started.",
+                value=', '.join(home),
+                lane_isolation_field=outside_text.trusted(LANE_ISOLATION_FIELD, "word"),
+                lane_home=outside_text.trusted(LANE_HOME, "word"),
+                value2=' '.join(home),
+                to=sys.stderr)
             return 2
         # An IN-FLIGHT marker per briefed unit, taken at dispatch and cleared at return. A lane
         # that dies mid-flight leaves real code in the working tree behind a unit still marked
@@ -12760,22 +13434,31 @@ def cmd_lane(args: argparse.Namespace) -> int:
                                       if sdlc_md.norm_id(r["unit"]) not in briefed
                                       or _at_terminal_status(root, r["unit"])])
         for unit, fact in stale.items():
-            print(f"stale lane marker: {unit} - {fact}; clear it with `sprint.py lane clear "
-                  f"--units {unit}`", file=sys.stderr)
+            outside_text.tell(
+                "stale lane marker: {unit} - {fact}; clear it with `sprint.py lane clear --units "
+                "{unit}`",
+                unit=unit,
+                fact=fact,
+                to=sys.stderr)
         in_flight = [r for r in in_flight if r["unit"] not in stale
                      and not _at_terminal_status(root, r["unit"])]
         for row in in_flight:
             if sdlc_md.norm_id(row["unit"]) not in briefed:
                 continue
-            print(f"WARNING {row['unit']} was briefed at {row['started_at']} and never "
-                  f"returned - the working tree MAY ALREADY CARRY its work. Check the diff "
-                  f"before starting: a lane redoing a repair that is already present is how "
-                  f"a partial edit reached a commit.", file=sys.stderr)
+            outside_text.tell(
+                "WARNING {unit} was briefed at {started_at} and never returned - the working "
+                "tree MAY ALREADY CARRY its work. Check the diff before starting: a lane redoing "
+                "a repair that is already present is how a partial edit reached a commit.",
+                unit=row['unit'],
+                started_at=row['started_at'],
+                to=sys.stderr)
         siblings = [r["unit"] for r in in_flight if sdlc_md.norm_id(r["unit"]) not in briefed]
         if siblings:
-            print(f"in flight: {', '.join(siblings)} - briefed and not yet returned; a lane "
-                  f"that died leaves its work in the tree, so check the diff before restarting "
-                  f"one", file=sys.stderr)
+            outside_text.tell(
+                "in flight: {value} - briefed and not yet returned; a lane that died leaves its "
+                "work in the tree, so check the diff before restarting one",
+                value=', '.join(siblings),
+                to=sys.stderr)
         def start_lane(b: dict) -> None:
             _lane_run_state(
                 "record_lane_start",
@@ -12862,29 +13545,29 @@ def cmd_lane(args: argparse.Namespace) -> int:
                 shown = (share_lessons_with(brief, dispatch["briefs"][0]) if i
                          else brief)
                 print(lane_repair_brief_text(shown, brief.get("repair"), brief.get("worktree")))
-                if brief.get("agent"):
-                    print(brief["agent"]["line"])
+                if brief.get("agent"):     # minutes, a time and the unit's id
+                    outside_text.tell("{line}", line=brief["agent"]["line"])
                 print("")
-            if total := lane_total_line(dispatch["briefs"]):
-                print(total)
+            if total := lane_total_line(dispatch["briefs"]):    # ids and numbers
+                outside_text.tell("{total}", total=trusted(total, "text"))
             for ref in dispatch["refused"]:
-                print(f"REFUSED {ref['refusal']}", file=sys.stderr)
+                _print_refused(ref["refusal"])
         return 2 if dispatch["refused"] or waiting else 0
     try:
         proof = _lane_pairs(getattr(args, "proof", None), "--proof")
         gaps = _lane_pairs(getattr(args, "gap", None), "--gap")
     except ValueError as exc:
-        print(f"sprint lane return: {exc}", file=sys.stderr)
+        outside_text.refused("sprint lane return", "sprint lane return: {exc}", exc=exc, to=sys.stderr)
         return 2
     worktree, named = None, getattr(args, "worktree", None)
     if named is not None:
         from lib import lanes  # noqa: PLC0415 - it reads git's worktrees
         try:
             if len(named) > 1:
-                raise lanes.LandError("name one --worktree; nothing was run or recorded", 2)
+                raise lanes.LandError(outside_text.own("name one --worktree; nothing was run or recorded"), 2)
             worktree = lanes.linked_worktree(root, named[0])
         except lanes.LandError as exc:
-            print(f"sprint lane return: {exc}", file=sys.stderr)
+            outside_text.refused("sprint lane return", "sprint lane return: {exc}", exc=exc, to=sys.stderr)
             return exc.code
     # A unit whose latest landing the commit hook refused has no landed delivery to return: its
     # criteria would pass on the worktree's uncommitted work, and the return would accept it.
@@ -12892,10 +13575,14 @@ def cmd_lane(args: argparse.Namespace) -> int:
     if worktree is None and (refused := [(uid, got) for uid in units
                                          if (got := _landing_refusal(root, uid))]):
         for uid, got in refused:
-            print(f"sprint lane return: {uid}'s latest landing ({got['landing']}) was refused by "
-                  f"the commit hook ({got['log']}), so it has no landed delivery to return; "
-                  f"repair it (`sprint lane brief --repair --units {uid}`) and land it first",
-                  file=sys.stderr)
+            outside_text.tell(
+                "sprint lane return: {uid}'s latest landing ({landing}) was refused by the "
+                "commit hook ({log}), so it has no landed delivery to return; repair it (`sprint "
+                "lane brief --repair --units {uid}`) and land it first",
+                uid=uid,
+                landing=got['landing'],
+                log=got['log'],
+                to=sys.stderr)
         return 2
     results = [lane_return(root, uid, claimed=args.claimed, proof=proof, proof_gaps=gaps,
                            timeout=args.timeout or _lane_verify_timeout(),
@@ -12904,8 +13591,11 @@ def cmd_lane(args: argparse.Namespace) -> int:
         # a look before the landing: reported, and nothing about the unit is recorded
         if given := [f"--{flag}" for flag in ("agent", "tokens", "minutes", "model")
                      if getattr(args, flag, None) is not None]:
-            print(f"WARNING {', '.join(given)} not recorded: a return from a worktree records "
-                  f"nothing - give them to the return at the root", file=sys.stderr)
+            outside_text.tell(
+                "WARNING {value} not recorded: a return from a worktree records nothing - give "
+                "them to the return at the root",
+                value=', '.join(given),
+                to=sys.stderr)
         return _report_lane_returns(args, root, results)
     from lib import lanes as _moved  # noqa: PLC0415 - whether the move has been made
     for res in results:
@@ -12949,8 +13639,10 @@ def cmd_lane(args: argparse.Namespace) -> int:
     # a unit already at a terminal status is past its landing, so no worktree is offered for it
     if any(r["outcome"] == "blocked" and not _moved.at_terminal(root, r["unit"])
            for r in results):
-        print("to judge work that is not yet landed, name the worktree that holds it: "
-              "`sprint.py lane return --units <id> --worktree <path>`", file=sys.stderr)
+        outside_text.tell(
+            "to judge work that is not yet landed, name the worktree that holds it: `sprint.py "
+            "lane return --units <id> --worktree <path>`",
+            to=sys.stderr)
     return rc
 
 
@@ -13020,17 +13712,19 @@ def _print_lane_return(root: Path | str, res: dict) -> None:
               for gap in res["proof"]["undischarged"]]
     if not res["proof"]["available"] and res["proof"]["why"]:
         proof.append(f"proof obligations UNDERIVABLE: {res['proof']['why']}")
+    # ids, the tool's own states and the checkout it ran in: the line is the tool's
     head = f"{res['unit']}: {res['outcome']} (claimed {res['claimed']})"
     ran = (f"ran at {res['ran_in']}" if res["ran_in"] == "the root" else
            f"ran in {res['ran_in']}, a look before the landing: nothing recorded")
     if res["outcome"] != "blocked":
-        print(head + " - " + (", ".join(f"{crit['ac']}: {crit['state']}" for crit in criteria)
-                              or "no criteria") + f"; {ran}")
+        states = (", ".join(f"{crit['ac']}: {crit['state']}" for crit in criteria)
+                  or "no criteria")
+        outside_text.tell("{line}", line=trusted(f"{head} - {states}; {ran}", "text"))
         rest = said + proof + ([res["why"]] if res["why"] else [])
         if rest:
             print(outside_text.mark(root, "  " + "; ".join(rest)))
         return
-    print(f"{head}, {ran}")
+    outside_text.tell("{line}", line=trusted(f"{head}, {ran}", "text"))
     lines = [f"  {line}" for line in said]
     for crit in criteria:
         lines.append(f"  {crit['ac']}: {crit['state']} (exit {crit['exit_code']}) <- "
@@ -13051,29 +13745,37 @@ def cmd_drive(args: argparse.Namespace) -> int:
     from lib import drive  # noqa: PLC0415 - only drive needs it
     if args.action == "step":
         if not (args.after or "").strip():
-            print("sprint drive step: name the agent whose hand-back this is with --after",
-                  file=sys.stderr)
+            outside_text.tell(
+                "sprint drive step: name the agent whose hand-back this is with --after",
+                to=sys.stderr)
             return 2
         named = [f"--{flag}" for flag in ("harness", "model")
                  if getattr(args, flag, None) is not None]
         if named:
-            print(f"sprint drive step: {', '.join(named)} belong to the walk; a step runs no "
-                  f"session of its own", file=sys.stderr)
+            outside_text.tell(
+                "sprint drive step: {v1} belong to the walk; a step runs no session of its "
+                "own",
+                v1=outside_text.trusted(', '.join(named), "word"),
+                to=sys.stderr)
             return 2
     else:
         named = [f"--{flag.replace('_', '-')}" for flag in ("after", "unit", "cannot_restart")
                  if getattr(args, flag, None)]
         if named:
-            print(f"sprint drive: {', '.join(named)} belong to `drive step`", file=sys.stderr)
+            outside_text.tell(
+                "sprint drive: {v1} belong to `drive step`",
+                v1=outside_text.trusted(', '.join(named), "word"),
+                to=sys.stderr)
             return 2
         if not args.harness:
-            print("sprint drive: name the CLI each build and review runs in with --harness",
-                  file=sys.stderr)
+            outside_text.tell(
+                "sprint drive: name the CLI each build and review runs in with --harness",
+                to=sys.stderr)
             return 2
     # Before anything commits: a landing or a paperwork commit made now would carry an identity
     # an agent wrote, and pushed history cannot be re-attributed.
     if refusal := _identity_refusal(args.root, "sprint drive"):
-        print(refusal, file=sys.stderr)
+        outside_text.refused("sprint drive", refusal)
         return 2
     if args.action == "step":
         return drive.step(args.root, args.after, getattr(args, "unit", None),
@@ -13152,27 +13854,38 @@ def _file_awaiting_record(root) -> None:
     except run_state.RunStateError:
         existing = {}
     if len(existing.get("reopened") or []) > len(state.get("reopened") or []):
-        print(f"close: {state['run_id']}'s tracked record records more reopens than this copy, "
-              f"so it is newer and is left as it is", file=sys.stderr)
+        outside_text.tell(
+            "close: {run_id}'s tracked record records more reopens than this copy, so it is "
+            "newer and is left as it is",
+            run_id=state['run_id'],
+            to=sys.stderr)
         return
     if existing.get("signature"):
         if (existing.get("outcome") in run_state.CLOSED
                 and len(state.get("reopened") or []) <= len(existing.get("reopened") or [])):
-            print(f"close: {state['run_id']}'s tracked record is sealed and no reopen here "
-                  f"supersedes it, so it is left as it is", file=sys.stderr)
+            outside_text.tell(
+                "close: {run_id}'s tracked record is sealed and no reopen here supersedes it, so "
+                "it is left as it is",
+                run_id=state['run_id'],
+                to=sys.stderr)
             return
         state = {**state, "signature": existing["signature"]}
     try:
         path = run_state.file_tracked(root, state)
     except OSError as exc:
-        print(f"close: the run record could not be filed at "
-              f"{run_state.tracked_path(root, state['run_id'])} ({exc}) - no other checkout "
-              f"can see that {state['run_id']} awaits its signature until it is",
-              file=sys.stderr)
+        outside_text.tell(
+            "close: the run record could not be filed at {value} ({exc}) - no other checkout can "
+            "see that {run_id} awaits its signature until it is",
+            value=run_state.tracked_path(root, state['run_id']),
+            exc=exc,
+            run_id=state['run_id'],
+            to=sys.stderr)
         return
-    print(f"close: {state['run_id']} awaits its signature - commit "
-          f"{path.relative_to(root).as_posix()} with the close's paperwork, so every "
-          f"checkout sees the run is open")
+    outside_text.tell(
+        "close: {run_id} awaits its signature - commit {value} with the close's paperwork, so "
+        "every checkout sees the run is open",
+        run_id=state['run_id'],
+        value=path.relative_to(root).as_posix())
 
 
 def _newer_record(root, state: dict) -> dict:
@@ -13208,8 +13921,11 @@ def _take_up_signature(root, state: dict, verb: str) -> dict | None:
     if not rec:
         return None
     adopted = run_state.adopt_tracked(root, rec)
-    print(f"{verb}: {_newer_record_line(rec, state)}; this checkout's copy of it is now its "
-          f"tracked record", file=sys.stderr)
+    outside_text.tell(
+        "{verb_}: {value}; this checkout's copy of it is now its tracked record",
+        verb_=verb,
+        value=_newer_record_line(rec, state),
+        to=sys.stderr)
     return adopted
 
 
@@ -13226,18 +13942,21 @@ def _run_held_elsewhere(root) -> str:
         if (taken := _take_up_signature(root, state, "plan")) is not None:
             state = taken
     except run_state.RunStateError as exc:
-        return f"plan REFUSED: {exc}"
+        return outside_text.own("plan REFUSED: {exc}", exc=exc)
     try:
         waiting = run_state.awaiting_signature(root)
     except run_state.RunStateError as exc:
-        return f"plan REFUSED: {exc}"
+        return outside_text.own("plan REFUSED: {exc}", exc=exc)
     many = len(waiting) > 1
     for r in waiting:
-        print(f"plan: {r.get('run_id')} awaits a signature on {r.get('report')} "
-              f"({run_state.tracked_path(root, r['run_id']).relative_to(root).as_posix()}) - "
-              f"sign it, from any checkout that holds the record: "
-              f"{_sign_hint('<the operator who signs>', r.get('report') or '', many)}",
-              file=sys.stderr)
+        outside_text.tell(
+            "plan: {value} awaits a signature on {value2} ({value3}) - sign it, from any "
+            "checkout that holds the record: {value4}",
+            value=r.get('run_id'),
+            value2=r.get('report'),
+            value3=run_state.tracked_path(root, r['run_id']).relative_to(root).as_posix(),
+            value4=_sign_hint('<the operator who signs>', r.get('report') or '', many),
+            to=sys.stderr)
     return ""
 
 
@@ -13264,7 +13983,7 @@ def _committed_run_to_sign(root, state: dict, report_id: str | None) -> tuple[di
     try:
         waiting = run_state.awaiting_signature(root)
     except run_state.RunStateError as exc:
-        return state, f"sign: {exc}", False
+        return state, outside_text.own("sign: {exc}", exc=exc), False
     if report_id:
         waiting = [r for r in waiting
                    if sdlc_md.norm_id(str(r.get("report") or "")) == sdlc_md.norm_id(report_id)]
@@ -13325,9 +14044,12 @@ def _close_forward_port(root, pre: dict) -> list[dict]:
                       + f" - the installed copy is not in sync; run `{status.DRIFT_REMEDY}`")
             break
     else:
-        print("close: installed copy forward-ported - in sync")
+        outside_text.tell("close: installed copy forward-ported - in sync")
         return []
-    print(f"close: installed-copy: known issue - {detail}", file=sys.stderr)
+    outside_text.tell(
+        "close: installed-copy: known issue - {detail}",
+        detail=detail,
+        to=sys.stderr)
     return [{"source": "installed-copy", "detail": detail}]
 
 
@@ -13349,9 +14071,12 @@ def close_is_a_noop(root, state: dict) -> str:
     now = tree_digest(root)
     if not now or now != recorded:
         return ""
-    return (f"close: {state.get('run_id') or 'this run'} is already accounted for - its close "
-            f"completed (outcome `{state.get('outcome')}`) and the tree has not moved since "
-            f"({recorded[:12]}). Nothing re-derived, nothing written.")
+    return (outside_text.own(
+            "close: {value} is already accounted for - its close completed (outcome `{value2}`) "
+            "and the tree has not moved since ({value3}). Nothing re-derived, nothing written.",
+            value=state.get('run_id') or outside_text.own("this run"),
+            value2=state.get('outcome'),
+            value3=recorded[:12]))
 
 
 def batch_repair_in_tree(root, state: dict) -> list:
@@ -13452,6 +14177,13 @@ def _refuse_batch_repair(root, state: dict, verb: str) -> str:
     return "\n".join(lines)
 
 
+def _say_step(name: str) -> None:
+    """Name the dry run's step as it starts, flushed so that a slow one is seen to be running."""
+    outside_text.tell("close --dry-run: running {name}", name=outside_text.trusted(name, "word"),
+                      to=sys.stderr)
+    print(end="", file=sys.stderr, flush=True)
+
+
 def cmd_close(args: argparse.Namespace) -> int:
     """The sprint close ceremony as one deterministic, resumable chain."""
     _HELD_ROLES.clear()   # no earlier close's reading is this one's
@@ -13459,11 +14191,13 @@ def cmd_close(args: argparse.Namespace) -> int:
     try:
         state = run_state.read(root)
     except run_state.RunStateError as exc:
-        print(f"close refused: {exc}", file=sys.stderr)
+        outside_text.refused("sprint close", f"close refused: {exc}", to=sys.stderr)
         return 2
     if not state:
-        print("close refused: no run state - `sprint plan --write` opens the run this "
-              "close would end", file=sys.stderr)
+        outside_text.tell(
+            "close refused: no run state - `sprint plan --write` opens the run this close "
+            "would end",
+            to=sys.stderr)
         return 2
     # MOVED ON IN ANOTHER CHECKOUT: signed there, or reopened and re-closed there, since this
     # copy last wrote the record. A close here would file a second page for a sealed run, or
@@ -13476,9 +14210,13 @@ def cmd_close(args: argparse.Namespace) -> int:
         sealed = rec.get("outcome") in run_state.CLOSED
         nxt = ("To change it, `sprint.py reopen --reason ...`" if sealed else
                f"Sign it: {_sign_hint('<the operator who signs>', rec.get('report') or '')}")
-        print(f"close refused: {_newer_record_line(rec, state)}, so this copy is older than it"
-              + ("" if dry else "; this checkout's copy of it is now its tracked record")
-              + f". {nxt}", file=sys.stderr)
+        outside_text.refused(
+            "close",
+            "close refused: {value}, so this copy is older than it{value2}. {nxt}",
+            value=_newer_record_line(rec, state),
+            value2="" if dry else outside_text.own("; this checkout's copy of it is now its tracked record"),
+            nxt=nxt,
+            to=sys.stderr)
         return 2
     # EVERYTHING OWED, BEFORE ANY REFUSAL CAN SHORT-CIRCUIT IT. This sits above the sprint-goal,
     # retro and goal-verdict refusals deliberately: each of those returns early, so a pre-flight
@@ -13495,21 +14233,20 @@ def cmd_close(args: argparse.Namespace) -> int:
         # would make the attempt trend report the tool being used carefully as a tool failing.
         # Each step is named on stderr as it starts: the preview can run for many minutes, and
         # with nothing printed until the verdict a slow one cannot be told from a hung one.
-        result = close_dry_run(root, args.retro, goal_verdict=supplied, progress=lambda name: print(
-            f"close --dry-run: running {name}", file=sys.stderr, flush=True))
+        result = close_dry_run(root, args.retro, goal_verdict=supplied, progress=_say_step)
         print(dry_run_report(result))
         # The identity and batch-repair stops are steps of the result, so `clean` carries them.
         return 0 if result["clean"] else 1
     # A CHANGED GIT IDENTITY, before anything is written: the run's commits since the change
     # carry an identity an agent wrote, so the run stays open until the identity is restored.
     if refusal := _identity_refusal(root, "close"):
-        print(refusal, file=sys.stderr)
+        outside_text.refused("close", refusal, to=sys.stderr)
         return 2
     # THE FIXED POINT, before anything is written. A repair to a batch unit sitting in the tree
     # will land after this close's account and re-open the ledger it is about to satisfy, so the
     # ceremony refuses rather than producing an account with a known expiry.
     if refusal := _refuse_batch_repair(root, state, "close"):
-        print(refusal, file=sys.stderr)
+        outside_text.refused("close", refusal, to=sys.stderr)
         return 2
     # IDEMPOTENT over an unchanged tree. Checked after the repair guard, so a dirty tree is
     # still refused rather than reported as already-accounted.
@@ -13519,8 +14256,11 @@ def cmd_close(args: argparse.Namespace) -> int:
     if getattr(args, "apply_signoff", False):
         # Refused before anything runs: the flag signs nothing, and `sign` is the one verb that
         # writes a signature.
-        print("close: `--apply-signoff` no longer signs anything.", file=sys.stderr)
-        print(f"  Sign the run with: {_sign_hint('<name>', state.get('report') or '')}", file=sys.stderr)
+        outside_text.tell("close: `--apply-signoff` no longer signs anything.", to=sys.stderr)
+        outside_text.tell(
+            "  Sign the run with: {value}",
+            value=_sign_hint('<name>', state.get('report') or ''),
+            to=sys.stderr)
         return 2
     # A BARE CLOSE SCAFFOLDS ITS RETRO FIRST, ahead of the pre-flight, which on a large
     # repository runs for many minutes: a close stopped during it still leaves the retro and
@@ -13534,7 +14274,7 @@ def cmd_close(args: argparse.Namespace) -> int:
     # Placed above every refusal so a close that stops later still states it.
     overage = appetite_overage_line(root)
     if overage:
-        print(f"close: {overage}")
+        outside_text.tell("close: {overage}", overage=overage)
     # WHICH strategy this close is judging against, stated above every refusal so a close
     # that stops later has still said it. `recorded` means the plan's own agreed strategy;
     # `re-derived` means nobody agreed this one and the close says so rather than letting it
@@ -13557,16 +14297,19 @@ def cmd_close(args: argparse.Namespace) -> int:
         # The filing path records no verdict, so a supplied one is refused here, before anything
         # is filed, rather than dropped and then refused as an unjudged goal.
         if args.goal_verdict:
-            print(f"close refused: --goal-verdict is ignored with --file-and-close, so nothing "
+            outside_text.refused(
+                "sprint close",
+                f"close refused: --goal-verdict is ignored with --file-and-close, so nothing "
                   f"was filed. Record it first with `sprint.py goal-verdict --verdict "
                   f"{args.goal_verdict} --note \"...\"`, then re-run the close with "
-                  f"--file-and-close and without --goal-verdict", file=sys.stderr)
+                  f"--file-and-close and without --goal-verdict", to=sys.stderr)
             return 2
         return _file_and_close(root, args, state, pre)
     if not state.get("sprint_goal"):
-        print("close refused: no sprint goal recorded on this run - set one at plan time "
-              "with --sprint-goal; a close cannot invent what the run aimed at",
-              file=sys.stderr)
+        outside_text.tell(
+            "close refused: no sprint goal recorded on this run - set one at plan time with "
+            "--sprint-goal; a close cannot invent what the run aimed at",
+            to=sys.stderr)
         return 2
     # Resolve the retro through the deterministic path: scaffold + stop when omitted,
     # heal a missing index row when present, refuse a named-but-missing id. Runs BEFORE the
@@ -13578,19 +14321,26 @@ def cmd_close(args: argparse.Namespace) -> int:
     # neither - a defaulted verdict would be invented alignment.
     if args.goal_verdict:
         if not args.note:
-            print("close refused: --goal-verdict needs --note - a bare verdict is an "
-                  "assertion, not a review", file=sys.stderr)
+            outside_text.tell(
+                "close refused: --goal-verdict needs --note - a bare verdict is an "
+                "assertion, not a review",
+                to=sys.stderr)
             return 2
         run_state.record_goal_verdict(root, args.goal_verdict, args.note)
         state = run_state.read(root)
-        print(f"close: goal-verdict recorded ({args.goal_verdict})")
+        outside_text.tell(
+            "close: goal-verdict recorded ({v1})",
+            v1=outside_text.trusted(args.goal_verdict, "word"))
     elif state.get("sprint_goal_verdict"):
-        print(f"close: goal-verdict already judged "
-              f"({state['sprint_goal_verdict'].get('verdict')}) - reused")
+        outside_text.tell(
+            "close: goal-verdict already judged ({value}) - reused",
+            value=state['sprint_goal_verdict'].get('verdict'))
     else:
-        print("close STOPPED at goal-verdict: the Sprint Goal is unjudged - run "
-              "`sprint.py goal-verdict --verdict achieved|partial|missed --note \"...\"` "
-              "(or pass --goal-verdict/--note here), then re-run close", file=sys.stderr)
+        outside_text.tell(
+            "close STOPPED at goal-verdict: the Sprint Goal is unjudged - run `sprint.py "
+            'goal-verdict --verdict achieved|partial|missed --note "..."` (or pass '
+            "--goal-verdict/--note here), then re-run close",
+            to=sys.stderr)
         return 1
     # THE ATTEMPT IS COUNTED HERE, after every early refusal: a close refused for a missing
     # goal, retro or verdict has not attempted anything.
@@ -13606,12 +14356,17 @@ def cmd_close(args: argparse.Namespace) -> int:
     if settled := run_state.settle_open_spans(
             root, [u for u in _batch_story_units(root, state.get("batch") or [])
                    if u not in unreturned]):
-        print(f"close: measured to the close the open span of {', '.join(settled)}")
+        outside_text.tell(
+            "close: measured to the close the open span of {value}",
+            value=', '.join(settled))
         state = run_state.read(root) or state
     for uid in sorted(unreturned & set(_batch_story_units(root, state.get("batch") or []))):
         if ((state.get(run_state.UNIT_ACTUALS) or {}).get(uid) or {}).get("open"):
-            print(f"close: {uid}'s lane was briefed and never returned - its span is left "
-                  f"open and reads NOT MEASURED{_lane_return_hint(root, uid)}")
+            outside_text.tell(
+                "close: {uid}'s lane was briefed and never returned - its span is left open and "
+                "reads NOT MEASURED{value}",
+                uid=uid,
+                value=_lane_return_hint(root, uid))
     # THE COST CHECK, before the chain: its retro-validate step reads the run's cost issue to
     # decide whether the retro owes a `## Cost` cause, so the record holds this close's finding,
     # never the last one's. A known issue, never a refusal: the close completes either way.
@@ -13656,16 +14411,25 @@ def cmd_close(args: argparse.Namespace) -> int:
         step = getattr(module, "_close_" + name.replace("-", "_"))
         ok, detail, remedy = step(root, args.retro, state)
         if ok:
-            print(f"close [{i}/{len(_CLOSE_CHAIN)}] {name}: ok - "
-                  f"{detail.splitlines()[-1] if detail else 'ok'}")
+            outside_text.tell(
+                "close [{i}/{count}] {name}: ok - {value}",
+                i=i,
+                count=len(_CLOSE_CHAIN),
+                name=name,
+                value=detail.splitlines()[-1] if detail else outside_text.own("ok"))
         else:
             issues = close_known_issues_from(name, detail)
             known += issues
-            print(f"close [{i}/{len(_CLOSE_CHAIN)}] {name}: {len(issues)} known issue(s), "
-                  f"carried to the report", file=sys.stderr)
-            print(detail or "    failed with no detail", file=sys.stderr)
+            outside_text.tell(
+                "close [{i}/{count}] {name}: {count2} known issue(s), carried to the report",
+                i=i,
+                count=len(_CLOSE_CHAIN),
+                name=name,
+                count2=len(issues),
+                to=sys.stderr)
+            print(detail or outside_text.own("    failed with no detail"), file=sys.stderr)
             if remedy:
-                print(f"  remedy: {remedy}", file=sys.stderr)
+                outside_text.tell("  remedy: {remedy}", remedy=remedy, to=sys.stderr)
     # A carried lesson violated anyway is reported HERE, on both close paths, before the brief or
     # the sign-off fan-out: the operator is about to decide, and a repeat is evidence for that
     # decision. Never blocking - see `_close_lesson_repeats`.
@@ -13680,7 +14444,9 @@ def cmd_close(args: argparse.Namespace) -> int:
                                   missing=getattr(args, "content_missing", "") or "",
                                   shortfall=_close_shortfall(root, state))
         except ValueError as exc:
-            print(f"close: the content review was NOT recorded - {exc}", file=sys.stderr)
+            outside_text.refused(
+                "sprint close",
+                f"close: the content review was NOT recorded - {exc}", to=sys.stderr)
     import sprint_report  # noqa: PLC0415 - deferred sibling, as everywhere else in this module
     # The judgement is RECORDED as well as printed, before the page is derived: the report the
     # signer is told to read carries it, and a later re-derivation reads the record, not today.
@@ -13699,8 +14465,11 @@ def cmd_close(args: argparse.Namespace) -> int:
         unpriced = sprint_report.unpriced_units(root, run_state.read(root) or state)
     except Exception as exc:  # noqa: BLE001 - advisory: the close outranks its own reading
         unpriced = []
-        print(f"close: unpriced units: UNMEASURED - they could not be read "
-              f"({type(exc).__name__}: {exc})", file=sys.stderr)
+        outside_text.tell(
+            "close: unpriced units: UNMEASURED - they could not be read ({__name__}: {exc})",
+            __name__=outside_text.trusted(type(exc).__name__, "word"),
+            exc=exc,
+            to=sys.stderr)
     try:
         other = sprint_report.metered_by_other(root, run_state.read(root) or state)
     except Exception:  # noqa: BLE001 - advisory: the Claude wording stands
@@ -13709,7 +14478,10 @@ def cmd_close(args: argparse.Namespace) -> int:
         detail = (f"{uid}: its cost is NOT MEASURED - no agent returned for it was priced from "
                   f"its own transcript; {sprint_report.unpriced_remedy(uid, other)}")
         known.append({"source": "unpriced", "detail": detail})
-        print(f"close: unpriced unit: known issue - {detail}", file=sys.stderr)
+        outside_text.tell(
+            "close: unpriced unit: known issue - {detail}",
+            detail=detail,
+            to=sys.stderr)
     # What this close itself cost, on BOTH paths and before the decision, so the next reduction
     # is measured against a number rather than an impression. Read from the execution ledger:
     # an unrecorded component reads as UNMEASURED, never as zero seconds.
@@ -13720,14 +14492,21 @@ def cmd_close(args: argparse.Namespace) -> int:
         # The index-drift hold reads the same sweep the reconcile step carried item by item;
         # carrying it as well would hand one drift item over twice.
         if h["hold"] == "index-drift" and any(k["source"] == "reconcile" for k in known):
-            print(f"close: report hold [index-drift]: carried by the reconcile step above - "
-                  f"{h['detail']}", file=sys.stderr)
+            outside_text.tell(
+                "close: report hold [index-drift]: carried by the reconcile step above - {detail}",
+                detail=h['detail'],
+                to=sys.stderr)
             continue
         known.append({"source": f"report-hold:{h['hold']}", "detail": h["detail"]})
-        print(f"close: report hold [{h['hold']}]: known issue - {h['detail']}", file=sys.stderr)
+        outside_text.tell(
+            "close: report hold [{hold}]: known issue - {detail}",
+            hold=h['hold'],
+            detail=h['detail'],
+            to=sys.stderr)
     for name in _REPORT_HOLDS:
         if name not in {h["hold"] for h in held}:
-            print(f"close: report hold {name}: passed")
+            outside_text.tell("close: report hold {name}: passed",
+                              name=outside_text.trusted(name, "word"))
     # The tail is PREPARE's, not SEAL's. The velocity row and the final
     # reconcile both CHANGE FACTS the report states, so they run BEFORE the page is derived and
     # long before anyone signs it. They rode inside `--apply-signoff` before, which is precisely
@@ -13741,8 +14520,10 @@ def cmd_close(args: argparse.Namespace) -> int:
     rc_tail = _apply_signoff_tail(root, state, units=list(state.get("batch") or []),
                                   retro_arg=getattr(args, "retro", None))
     if rc_tail != 0:
-        print("close: the tail could not complete at PREPARE time - the velocity row counts "
-              "delivered units by status and no unit is terminal until `sign`", file=sys.stderr)
+        outside_text.tell(
+            "close: the tail could not complete at PREPARE time - the velocity row counts "
+            "delivered units by status and no unit is terminal until `sign`",
+            to=sys.stderr)
     # The gate verdict is RECORDED, not left to be re-derived. Under D0213 no unit is terminal
     # until SEAL, so the page cannot say Done and must not: what is true of every unit here is
     # that its terminal gate cleared, and the report says that instead. Written before the
@@ -13766,13 +14547,18 @@ def cmd_close(args: argparse.Namespace) -> int:
     record_close_tree(root)
     _file_awaiting_record(root)
     if report_id and (untracked := bound_untracked(root)):
-        print(f"close: the signature binds the tree as it stands, with {len(untracked)} "
-              f"untracked file(s): {', '.join(untracked)} - leave each as it is until the run "
-              f"is signed; `sign` refuses a tree changed since the close")
+        outside_text.tell(
+            "close: the signature binds the tree as it stands, with {v1} untracked file(s): "
+            "{v2} - leave each as it is until the run is signed; `sign` refuses a tree "
+            "changed since the close",
+            v1=len(untracked),
+            v2=', '.join(untracked))
     if known:
-        print(f"close: finished with {len(known)} known issue(s), recorded on the run and "
-              + (f"handed over on the report {report_id}" if report_id else
-                 "NOT handed over - no report was filed"))
+        outside_text.tell(
+            "close: finished with {count} known issue(s), recorded on the run and {handed}",
+            count=len(known), handed=outside_text.said(
+                "handed over on the report {report}", report=report_id) if report_id else
+            outside_text.trusted("NOT handed over - no report was filed", "text"))
     # The sign-off BRIEF is gone from this path, and its absence is the point of US0832 AC5.
     # It was a second account of the run - per-unit rows and a cost block of its own, derived
     # from a different root object than the page being signed - and its closing instruction was
@@ -13783,10 +14569,13 @@ def cmd_close(args: argparse.Namespace) -> int:
     # AC1: the last line names the ONLY action left. Printed here rather than inside
     # `_file_the_report`, so nothing can be appended after it without moving this line.
     if report_id:
-        print(f"\nsign it with the skill command: /sdlc-studio sprint sign "
-              f"\"<the operator who signs>\"")
-        print(f"sign it with: sprint.py sign \"<the operator who signs>\"  "
-              f"(seals {report_id}; a harness without the skill command)")
+        outside_text.tell(
+            '\nsign it with the skill command: /sdlc-studio sprint sign "<the operator who '
+            'signs>"')
+        outside_text.tell(
+            'sign it with: sprint.py sign "<the operator who signs>"  (seals {report_id}; a '
+            "harness without the skill command)",
+            report_id=report_id)
     return 0
 
 
@@ -13934,7 +14723,7 @@ def _file_the_report(root, retro_id):
         sprint_report.freeze_review_rows(root)
         sprint_report.freeze_lane_yield(root, window_end=first_end)
     except sprint_report.ReportError as exc:
-        print(f"close: the run cannot be reported yet - {exc}", file=sys.stderr)
+        outside_text.refused("close", "close: the run cannot be reported yet - {exc}", exc=exc, to=sys.stderr)
         return "", ""
     # THE REPORT-TIME STAMP, taken here because here is the only place it can be. `open_run`
     # takes the `open` reading; without a closing one from the same session no delta exists,
@@ -13954,15 +14743,17 @@ def _file_the_report(root, retro_id):
                 run_state.stamp_cost_roles(root, roles=held)
                 floor = run_state.run_token_total(run_state.read(root)).get("floor")
                 if floor:
-                    print(f"close: the run's cost is {floor}")
+                    outside_text.tell("close: the run's cost is {floor}", floor=floor)
                 if reopened:
                     run_state.update(root, **{sprint_report.METER_REREAD: {
                         "reopened_at": reopened, "read_at": stamp.get("at")}})
             else:
                 print(run_state.unmeasured_close_warning(root), file=sys.stderr)
     except sdlc_md.AllocationLockTimeout as exc:   # the close goes on; the missing stamp is said
-        print(f"warning: the report-time token stamp was not recorded - {exc.reason}",
-              file=sys.stderr)
+        outside_text.tell(
+            "warning: the report-time token stamp was not recorded - {reason}",
+            reason=exc.reason,
+            to=sys.stderr)
         unread = exc.reason
     except Exception as exc:               # noqa: BLE001 - an unreadable meter is not a failed close
         sdlc_md.debug("sprint.file_the_report.stamp", exc)
@@ -13978,7 +14769,9 @@ def _file_the_report(root, retro_id):
                 "reopened_at": reopened, "read_at": None, "missing": unread,
                 "window_end": kept}})
         except sprint_report.ReportError as exc:
-            print(f"close: the run cannot be reported yet - {exc}", file=sys.stderr)
+            outside_text.refused("close", "close: the run cannot be reported yet - {exc}",
+                exc=exc,
+                to=sys.stderr)
             return "", ""
     try:
         now = sdlc_md.now_iso8601() if first_end else None
@@ -13996,22 +14789,28 @@ def _file_the_report(root, retro_id):
         # figure whose deriver produced no source. PREPARE reports the refusal and its reason
         # and leaves the run open: an operator with nothing to sign is the correct outcome,
         # and a report invented around the gap would be the wrong one.
-        print(f"close: the run cannot be reported yet - {exc}", file=sys.stderr)
+        outside_text.refused("close", "close: the run cannot be reported yet - {exc}", exc=exc, to=sys.stderr)
         return "", ""
     except AttributeError as exc:          # composer not yet shipped - say so, never pretend
-        print(f"close: the report composer is not available ({exc}) - the run is prepared but "
-              f"carries no report to sign", file=sys.stderr)
+        outside_text.tell(
+            "close: the report composer is not available ({exc}) - the run is prepared but "
+            "carries no report to sign",
+            exc=exc,
+            to=sys.stderr)
         return "", ""
     fingerprint = report.get("fingerprint", "")
     run_state.update(root, report=report_id, report_fingerprint=fingerprint,
                      **{REPORT_WINDOW_END: first_end or report.get("window_end")})
-    print(f"\nreport filed: {report_id} (fingerprint {fingerprint})")
+    outside_text.tell(
+        "\nreport filed: {report_id} (fingerprint {fingerprint})",
+        report_id=report_id,
+        fingerprint=fingerprint)
     # The page is put in front of the operator before the sign command asks for a signature:
     # the Markdown twin as filed, and its HTML rendering under the ignored `.local/reports/`, so
     # no rendered page churns in git and the tree `sprint sign` checks is the one the close left.
     reports = sprint_report.report_dir(root)
     for twin in sorted(reports.glob(f"{report_id}-*.md")):
-        print(f"  read it before signing: {_repo_rel(root, twin)}")
+        outside_text.tell("  read it before signing: {value}", value=_repo_rel(root, twin))
     _write_html_twin(root, report_id)
     return report_id, fingerprint
 
@@ -14026,9 +14825,9 @@ def _write_html_twin(root, report_id) -> None:
         sdlc_md.atomic_write(html, sprint_report.render_html(
             sprint_report.read_report(root, report_id), ready=ready))
     except (sprint_report.ReportError, OSError) as exc:
-        print(f"  the HTML twin was not written - {exc}", file=sys.stderr)
+        outside_text.tell("  the HTML twin was not written - {exc}", exc=exc, to=sys.stderr)
     else:
-        print(f"  read it before signing: {_repo_rel(root, html)}")
+        outside_text.tell("  read it before signing: {value}", value=_repo_rel(root, html))
 
 
 #: A ratio as written: a number and x, X or the multiplication sign. The page writes its own
@@ -14133,19 +14932,25 @@ def _cascade_after_signature(root, state, units, retro_arg: str | None = None) -
     """
     derived = _derive_parent_epics(root, units, "sign")
     if derived:
-        print(f"sign: derived {', '.join(derived)} terminal (all children terminal)")
+        outside_text.tell(
+            "sign: derived {value} terminal (all children terminal)",
+            value=', '.join(derived))
     derived_requests = _derive_parent_requests(root, scope_ids=list(units or []) + derived,
                                                who="sign")
     if derived_requests:
-        print(f"sign: derived parent request(s) {', '.join(derived_requests)} terminal")
+        outside_text.tell(
+            "sign: derived parent request(s) {value} terminal",
+            value=', '.join(derived_requests))
     # The velocity row joins the cascade for the same reason the epics do: it counts DELIVERED
     # units by status, and those statuses exist only because this signature wrote them. Filing
     # it at PREPARE would count zero. It is one row, upserted by retro id, and it is the last
     # thing the signature entails - not the tail, whose reconcile still belongs before the page.
     if not (retro_id := _sign_retro(state, retro_arg)):
-        print("sign: velocity row NOT recorded - this run names no retro (the close recorded "
-              "none); write it with `retro.py accuracy --id RETROxxxx --write`, or pass "
-              "`sign --retro RETROxxxx`", file=sys.stderr)
+        outside_text.tell(
+            "sign: velocity row NOT recorded - this run names no retro (the close recorded "
+            "none); write it with `retro.py accuracy --id RETROxxxx --write`, or pass `sign "
+            "--retro RETROxxxx`",
+            to=sys.stderr)
         return
     try:
         import retro as _retro  # noqa: PLC0415
@@ -14156,16 +14961,20 @@ def _cascade_after_signature(root, state, units, retro_arg: str | None = None) -
             # attributed and from which session, which is the half a summary always drops
             for line in out.splitlines():
                 if line.startswith("token actual"):
-                    print(f"sign: {line}")
-            print("sign: velocity row recorded")
+                    outside_text.tell("sign: {line}", line=line)
+            outside_text.tell("sign: velocity row recorded")
         else:
             # the exit and the command's own words, so a refused write is never silent
-            print(f"sign: velocity row NOT recorded - `retro.py accuracy --id {retro_id} "
-                  f"--write` exited {rc}:", file=sys.stderr)
+            outside_text.tell(
+                "sign: velocity row NOT recorded - `retro.py accuracy --id {retro_id} --write` "
+                "exited {rc}:",
+                retro_id=retro_id,
+                rc=rc,
+                to=sys.stderr)
             for line in out.splitlines():
                 print(f"  {line}", file=sys.stderr)
     except Exception as exc:  # noqa: BLE001 - a missing row must not lose a written signature
-        print(f"sign: velocity row NOT recorded ({exc})", file=sys.stderr)
+        outside_text.tell("sign: velocity row NOT recorded ({exc})", exc=exc, to=sys.stderr)
 
 
 def _principal_refusals(root, state, principal: str | None, author_default: str | None) -> list:
@@ -14352,12 +15161,17 @@ def _positional_principal(args: argparse.Namespace) -> str:
         return ""
     stem_id = sdlc_md.stem_record_id(name.strip()) or ""
     if _ARTEFACT_ID_NAME.match(name.strip()) or _ARTEFACT_ID_NAME.match(stem_id):
-        return (f"sign REFUSED: {name!r} is an artefact id, not a person - name the operator "
-                f"who signs, and give a report with --report; nothing is signed")
+        return (outside_text.own(
+                "sign REFUSED: {name} is an artefact id, not a person - name the operator who "
+                "signs, and give a report with --report; nothing is signed",
+                name=repr(name)))
     flag = getattr(args, "principal", None)
     if flag is not None and flag != name:
-        return (f"sign REFUSED: {name!r} was given as the signer and --principal names "
-                f"{flag!r} - name the operator once, nothing is signed")
+        return (outside_text.own(
+                "sign REFUSED: {name} was given as the signer and --principal names {flag} - "
+                "name the operator once, nothing is signed",
+                name=repr(name),
+                flag=repr(flag)))
     args.principal = name
     return ""
 
@@ -14386,7 +15200,7 @@ def cmd_sign(args: argparse.Namespace) -> int:
     (D0213, RUN-01M2JA6J's own two hours).
     """
     if clash := _positional_principal(args):
-        print(clash, file=sys.stderr)
+        outside_text.refused("sign", clash, to=sys.stderr)
         return 2
     root = Path(args.root)
     live = run_state.read(root) or {}
@@ -14394,32 +15208,43 @@ def cmd_sign(args: argparse.Namespace) -> int:
         live = taken                     # sealed elsewhere: refused below as already sealed
     state, refused, take_up = _committed_run_to_sign(root, live, getattr(args, "report", None))
     if refused:
-        print(refused, file=sys.stderr)
+        outside_text.refused("sign", refused, to=sys.stderr)
         return 2
     if state.get("outcome") in run_state.CLOSED:
-        print(f"sign: {state.get('run_id')} is already sealed ({state.get('outcome')}) - "
-              f"`sprint.py reopen --reason ...` to break the seal", file=sys.stderr)
+        outside_text.tell(
+            "sign: {v1} is already sealed ({v2}) - `sprint.py reopen --reason ...` to break "
+            "the seal",
+            v1=state.get('run_id'),
+            v2=outside_text.trusted(state.get('outcome'), "word"),
+            to=sys.stderr)
         return 2
     report_id = getattr(args, "report", None) or state.get("report") or ""
     if not report_id:
-        print("sign: this run names no report - run `sprint.py close --retro RETROxxxx` "
-              "first, which prepares the run and files the page you are signing",
-              file=sys.stderr)
+        outside_text.tell(
+            "sign: this run names no report - run `sprint.py close --retro RETROxxxx` first, "
+            "which prepares the run and files the page you are signing",
+            to=sys.stderr)
         return 2
     # A SIGNATURE SEALS THE RUN'S OWN REPORT, over the tree the close left.
     recorded = state.get("report") or ""
     if sdlc_md.norm_id(report_id) != sdlc_md.norm_id(recorded):
-        print(f"sign REFUSED: {report_id} is not this run's report - {state.get('run_id')} "
-              f"records {recorded or 'no report'}. Sign the page the close filed.",
-              file=sys.stderr)
+        outside_text.tell(
+            "sign REFUSED: {report_id} is not this run's report - {v2} records {v3}. Sign "
+            "the page the close filed.",
+            report_id=report_id,
+            v2=state.get('run_id'),
+            v3=recorded or outside_text.trusted('no report', "text"),
+            to=sys.stderr)
         return 2
     # A NAMED RETRO IS CHECKED BEFORE THE SEAL: its accuracy block and velocity row are written
     # after it, where a mistyped id could only be reported once the run was already sealed.
     named = (getattr(args, "retro", None) or "").strip()
     if named and _retro_path(root, named) is None:
-        print(f"sign REFUSED: retro {named} not found, so nothing is sealed - name the run's "
-              f"own retro with --retro, or omit it to write the one the close recorded",
-              file=sys.stderr)
+        outside_text.tell(
+            "sign REFUSED: retro {named} not found, so nothing is sealed - name the run's "
+            "own retro with --retro, or omit it to write the one the close recorded",
+            named=named,
+            to=sys.stderr)
         return 2
     # ONCE HEAD HAS MOVED PAST THE CLOSE COMMIT, or a later run open here goes on changing the
     # tree, the waiting run is judged against its committed close instead (D0524). While HEAD
@@ -14428,38 +15253,49 @@ def cmd_sign(args: argparse.Namespace) -> int:
     later = _later_run_here(live, state, take_up)
     commit, why, refusal = _committed_close(root, state, report_id, later)
     if refusal:
-        print(f"sign REFUSED: {refusal}", file=sys.stderr)
+        outside_text.refused("sprint sign", f"sign REFUSED: {refusal}", to=sys.stderr)
         return 2
     moved = None if commit else tree_moved_since_close(root, state)
     if commit:
-        print(f"sign: {why}, so {state.get('run_id')} is judged against {commit[:12]}, the "
-              f"commit that filed its close, not the working tree", file=sys.stderr)
+        outside_text.tell(
+            "sign: {why}, so {value} is judged against {value2}, the commit that filed its "
+            "close, not the working tree",
+            why=why,
+            value=state.get('run_id'),
+            value2=commit[:12],
+            to=sys.stderr)
         if refusal := _uncommitted_declared_refusal(root, state, later):
-            print(refusal, file=sys.stderr)
+            outside_text.refused("sign", refusal, to=sys.stderr)
             return 2
     elif moved:
-        print(f"sign REFUSED: {len(moved)} file(s) changed since the close, so "
+        outside_text.refused(
+            "sprint sign",
+            f"sign REFUSED: {len(moved)} file(s) changed since the close, so "
               f"{report_id} no longer describes this tree: {', '.join(moved)}. Re-run the "
-              f"close, or restore the files.", file=sys.stderr)
+              f"close, or restore the files.", to=sys.stderr)
         return 2
     elif moved is None:
-        print("sign: the close recorded no tree to compare with - signing on the report alone",
-              file=sys.stderr)
+        outside_text.tell(
+            "sign: the close recorded no tree to compare with - signing on the report alone",
+            to=sys.stderr)
     # THE PAGE IS JUDGED BEFORE THE SEAL IS WRITTEN, by `sprint_report check`'s own reading: an
     # unchanged tree says nothing of the run state the page is derived from.
     stale = _page_no_longer_matches(root, report_id, commit)
     if stale:
-        print(f"sign REFUSED: {report_id} no longer matches what it re-derives to, so it is not "
-              f"sealed - {stale}", file=sys.stderr)
+        outside_text.refused(
+            "sprint sign", f"sign REFUSED: {report_id} no longer matches what it re-derives to, "
+            f"so it is not sealed - {stale}")
         return 2
     # A RUN THAT IS NOT READY IS NOT SEALED: the close carries an unwaived
     # checklist item onto the report, and the sign holds it, naming each one.
     if unready := _unready_refusal(state):
         for line in unready:
-            print(f"sign REFUSED: {line}", file=sys.stderr)
-        print("  nothing is sealed and the run is still open - answer each item or waive it "
-              "(`decisions.py waive --subject rule:sprint-checklist:<item> ...`), then re-run "
-              "`sprint.py close`", file=sys.stderr)
+            outside_text.refused("sprint sign", f"sign REFUSED: {line}", to=sys.stderr)
+        outside_text.tell(
+            "  nothing is sealed and the run is still open - answer each item or waive it "
+            "(`decisions.py waive --subject rule:sprint-checklist:<item> ...`), then re-run "
+            "`sprint.py close`",
+            to=sys.stderr)
         return 2
     verdict = (state.get("sprint_goal_verdict") or {}).get("verdict")
     outcome = SIGNED_OUTCOMES.get(verdict, run_state.STOPPED)
@@ -14470,23 +15306,27 @@ def cmd_sign(args: argparse.Namespace) -> int:
                                   getattr(args, "author", None))
     if refused:
         for line in refused:
-            print(f"sign REFUSED: {line}", file=sys.stderr)
-        print("  the run is untouched and still open - sign as an operator outside "
-              "the authoring session's control", file=sys.stderr)
+            outside_text.refused("sprint sign", f"sign REFUSED: {line}", to=sys.stderr)
+        outside_text.tell(
+            "  the run is untouched and still open - sign as an operator outside the authoring "
+            "session's control",
+            to=sys.stderr)
         return 2
     # A DELEGATED SIGNATURE NAMES ITS AUTHORITY, judged before anything is written like the
     # principal: an accepted decision in the log, recorded in the signature block beside them.
     decision, refusal = _delegation(root, args)
     if refusal:
-        print(f"sign REFUSED: {refusal}", file=sys.stderr)
-        print("  the run is untouched and still open", file=sys.stderr)
+        outside_text.refused("sprint sign", f"sign REFUSED: {refusal}", to=sys.stderr)
+        outside_text.tell("  the run is untouched and still open", to=sys.stderr)
         return 2
     strikes, refused = _sign_strikes(root, state, args)
     if refused:
         for line in refused:
-            print(f"sign REFUSED: --strike {line}", file=sys.stderr)
-        print("  nothing is sealed and no memory file is changed - strike only learnings this "
-              "run's close listed on the retro", file=sys.stderr)
+            outside_text.refused("sprint sign", f"sign REFUSED: --strike {line}", to=sys.stderr)
+        outside_text.tell(
+            "  nothing is sealed and no memory file is changed - strike only learnings this "
+            "run's close listed on the retro",
+            to=sys.stderr)
         return 2
     beside = None   # a later run held open here, set aside while the waiting run is sealed
     if take_up:
@@ -14498,22 +15338,30 @@ def cmd_sign(args: argparse.Namespace) -> int:
             state = run_state.adopt_tracked(root, state)
         except run_state.RunStateError as exc:
             run_state.put_back(root, beside)
-            print(f"sign REFUSED: {exc}", file=sys.stderr)
+            outside_text.refused("sprint sign", f"sign REFUSED: {exc}", to=sys.stderr)
             return 2
-        print(f"sign: {state.get('run_id')} was closed "
-              + (f"before {beside['run_id']} opened here" if beside else "in another checkout")
-              + f" - taken up from "
-              f"{run_state.tracked_path(root, state['run_id']).relative_to(root).as_posix()}",
-              file=sys.stderr)
+        outside_text.tell(
+            "sign: {value} was closed {value2} - taken up from {value3}",
+            value=state.get('run_id'),
+            value2=outside_text.own("before {run_id} opened here", run_id=beside['run_id']) if beside else outside_text.own("in another checkout"),
+            value3=run_state.tracked_path(root, state['run_id']).relative_to(root).as_posix(),
+            to=sys.stderr)
     # A STOP-SHIP RULING DOES NOT REFUSE THE SEAL (D0257): the signer decides, and so is shown
     # every one before the seal is written.
     stop_ship = [g for g in state.get(run_state.CLOSE_KNOWN_ISSUES) or []
                  if isinstance(g, dict) and g.get("stop_ship")]
     for g in stop_ship:
-        print(f"sign: STOP-SHIP known issue on {report_id}: {g.get('detail')}")
+        outside_text.tell(
+            "sign: STOP-SHIP known issue on {report_id}: {value}",
+            report_id=report_id,
+            value=g.get('detail'))
     if stop_ship:
-        print(f"sign: sealing over {len(stop_ship)} STOP-SHIP known issue(s), listed first on "
-              f"{report_id}, on {args.principal}'s decision")
+        outside_text.tell(
+            "sign: sealing over {count} STOP-SHIP known issue(s), listed first on {report_id}, "
+            "on {principal}'s decision",
+            count=len(stop_ship),
+            report_id=report_id,
+            principal=args.principal)
     moved: list[str] = []   # the units the seal moves, each a `Refs:` trailer for the commit
     try:
         rc = _seal_units(root, state, moved)
@@ -14536,31 +15384,44 @@ def cmd_sign(args: argparse.Namespace) -> int:
             # re-recorded, so the seal commit carries it and the tree check never counts it.
             run_state.file_tracked(root, sealed)
         except OSError as exc:
-            print(f"sign: the sealed run record could not be filed at "
-                  f"{run_state.tracked_path(root, sealed['run_id'])} ({exc}) - the report "
-                  f"checks only in this clone until it is", file=sys.stderr)
+            outside_text.tell(
+                "sign: the sealed run record could not be filed at {value} ({exc}) - the report "
+                "checks only in this clone until it is",
+                value=run_state.tracked_path(root, sealed['run_id']),
+                exc=exc,
+                to=sys.stderr)
         try:
             # The anchor the close stamped said the signature was owed; it now says it landed.
             refresh_review_anchor(root, state.get("run_id") or "(unknown run)", outcome,
                                   len(state.get("batch") or []), False, run_rung(state))
         except OSError as exc:
-            print(f"sign: the review anchor could not be re-stamped ({exc}) - it still says "
-                  f"the signature is owed", file=sys.stderr)
+            outside_text.tell(
+                "sign: the review anchor could not be re-stamped ({exc}) - it still says the "
+                "signature is owed",
+                exc=exc,
+                to=sys.stderr)
     finally:
         # What the signature wrote is its own, so a resumed sign is judged against this tree.
         record_close_tree(root)
         # The later run set aside above goes back exactly as it was, whatever the seal did.
         run_state.put_back(root, beside)
-    print(f"sealed {state.get('run_id')} {outcome}: signed by {args.principal} over "
-          f"{report_id}" + (f" (fingerprint {signature.get('fingerprint')})"
-                            if signature.get("fingerprint") else "")
-          + (f", delegated under {decision}" if decision else ""))
+    fingerprint = (outside_text.said(" (fingerprint {digest})",
+                                     digest=signature.get("fingerprint"))
+                   if signature.get("fingerprint") else outside_text.trusted("", "text"))
+    outside_text.tell(
+        "sealed {run} {outcome}: signed by {principal} over {report}{fingerprint}{delegated}",
+        run=state.get("run_id"), outcome=outside_text.trusted(outcome, "word"),
+        principal=outside_text.trusted(args.principal, "given"), report=report_id,
+        fingerprint=fingerprint,
+        delegated=outside_text.own(", delegated under {decision}", decision=decision)
+        if decision else "")
     if moved:
         # The paperwork commit stages each moved unit's file; naming them as trailers states the
         # attribution the commit-msg hook would otherwise flag once per unit.
-        print("sign: name the units this seal moved in the paperwork commit, one trailer each:")
+        outside_text.tell(
+            "sign: name the units this seal moved in the paperwork commit, one trailer each:")
         for unit in moved:
-            print(f"Refs: {unit}")
+            outside_text.tell("Refs: {unit}", unit=unit)
     return 0
 
 
@@ -14668,9 +15529,12 @@ def _tree_of(root, commit: str):
         except (OSError, subprocess.SubprocessError) as exc:
             made = subprocess.CompletedProcess([], 1, "", str(exc))
         if made.returncode != 0:
-            print(f"sign: {commit[:12]} could not be checked out to re-derive the page from "
-                  f"({made.stderr.strip() or 'git refused'}), so it is re-derived from the "
-                  f"working tree", file=sys.stderr)
+            outside_text.tell(
+                "sign: {value} could not be checked out to re-derive the page from ({value2}), "
+                "so it is re-derived from the working tree",
+                value=commit[:12],
+                value2=made.stderr.strip() or outside_text.own("git refused"),
+                to=sys.stderr)
             yield Path(root)
             return
         local = GOAL_REVIEW_REL.parent
@@ -14680,8 +15544,12 @@ def _tree_of(root, commit: str):
                                 dirs_exist_ok=True,
                                 ignore=shutil.ignore_patterns("lane", "worktrees"))
         except OSError as exc:
-            print(f"sign: {local} could not be copied into the scratch tree ({exc}), so the "
-                  f"page is re-derived without it", file=sys.stderr)
+            outside_text.tell(
+                "sign: {local} could not be copied into the scratch tree ({exc}), so the page is "
+                "re-derived without it",
+                local=local,
+                exc=exc,
+                to=sys.stderr)
         yield tree
     finally:
         sys.path[:] = saved_path
@@ -14715,8 +15583,11 @@ def _page_no_longer_matches(root, report_id: str, commit: str = "") -> str:
         with _tree_of(root, commit) as tree:
             state = sprint_report.revalidate(tree, report_id)
     except (sprint_report.ReportError, OSError) as exc:
-        print(f"sign: {report_id} could not be re-derived ({exc}) - signing on the report alone",
-              file=sys.stderr)
+        outside_text.tell(
+            "sign: {report_id} could not be re-derived ({exc}) - signing on the report alone",
+            report_id=report_id,
+            exc=exc,
+            to=sys.stderr)
         return ""
     if state.get("valid") or state.get("predates"):
         return ""
@@ -14757,8 +15628,13 @@ def _write_the_signature(root, report_id: str, principal: str,
     except (sprint_report.ReportError, AttributeError, OSError) as exc:
         # The run is signed either way - the operator said yes, and that fact is not contingent
         # on a file write succeeding. What is NOT done is pretend it landed on the page.
-        print(f"sign: the signature was recorded on the run but could not be written onto "
-              f"{report_id} ({type(exc).__name__}: {exc})", file=sys.stderr)
+        outside_text.tell(
+            "sign: the signature was recorded on the run but could not be written onto "
+            "{report_id} ({__name__}: {exc})",
+            report_id=report_id,
+            __name__=outside_text.trusted(type(exc).__name__, "word"),
+            exc=exc,
+            to=sys.stderr)
     run_state.update(root, signature=signature)
     return signature
 
@@ -14815,8 +15691,13 @@ def goal_length_refusal(goal: str | None, refusing: str = "plan refused",
     words = sum(1 for tok in (goal or "").split() if any(c.isalnum() for c in tok))
     if words <= GOAL_WORD_LIMIT:
         return None
-    return (f"{refusing}: the Sprint Goal is {words} words and the limit is {GOAL_WORD_LIMIT}. "
-            f"Say the user value in one sentence somebody can repeat. {unwritten}")
+    return (outside_text.own(
+            "{refusing}: the Sprint Goal is {words} words and the limit is {goal_word_limit}. "
+            "Say the user value in one sentence somebody can repeat. {unwritten}",
+            refusing=refusing,
+            words=words,
+            goal_word_limit=outside_text.trusted(GOAL_WORD_LIMIT, "word"),
+            unwritten=unwritten))
 
 
 # ---------------------------------------------------------------------------
@@ -15094,8 +15975,10 @@ def _render_persona_standard(data: dict) -> None:
             print(_refused_line(b["card"], b["held"], b["remedy"],
                                 "advice: the plan is not refused", state="breaks"))
     if std["owed"]:
-        print(f"persona reviews owed: {std['owed']} - `persona_review.py owed` lists them "
-              "(advice: the plan is not refused)")
+        outside_text.tell(
+            "persona reviews owed: {owed} - `persona_review.py owed` lists them (advice: the "
+            "plan is not refused)",
+            owed=std['owed'])
 
 
 def _render_goal_trace(data: dict) -> None:
@@ -15105,21 +15988,29 @@ def _render_goal_trace(data: dict) -> None:
         return
     if not trace["flagged"]:
         for s in trace["serves"]:
-            print(f"goal serves: {_trace_label(s)}")
+            outside_text.tell("goal serves: {value}", value=_trace_label(s))
         for r in trace.get("refused") or []:
             print(_refused_line(r["card"], r["held"], r["remedy"],
                                 f"the Sprint Goal traces to {r['name']}, so none of its End "
                                 "goals is read"))
         check = _goal_check_line(trace)
         if check:
-            print(f"goal check: {check} (advice: the plan is not refused)")
+            outside_text.tell(
+                "goal check: {check} (advice: the plan is not refused)",
+                check=check)
     else:
-        print(f"goal serves: NONE - {_trace_none_why(trace)}. Name one with "
-              f"--serves <O-id|persona> or in the goal (advice: the plan is not refused)")
+        outside_text.tell(
+            "goal serves: NONE - {value}. Name one with --serves <O-id|persona> or in the goal "
+            "(advice: the plan is not refused)",
+            value=_trace_none_why(trace))
     for value in trace["unknown"]:
         what = (f"the PRD lists no outcome {value.upper()}" if re.fullmatch(r"[Oo]\d+", value)
                 else f"no persona card is named {value}")
-        print(f"  --serves {value}: {what}")
+        outside_text.tell("  --serves {value}: {what}", value=value, what=what)
+
+
+SPRINT_GOAL_PROMPT = ("Sprint Goal (one sentence of user value, 20 words or fewer; blank for "
+                      "none): ")
 
 
 def _resolve_sprint_goal(args: argparse.Namespace) -> str | None:
@@ -15130,8 +16021,11 @@ def _resolve_sprint_goal(args: argparse.Namespace) -> str | None:
         return raw.strip() or None
     if getattr(args, "write", False) and sys.stdin.isatty():
         try:
-            return input("Sprint Goal (one sentence of user value, 20 words or fewer; blank "
-                         "for none): ").strip() or None
+            if not outside_text.held():
+                return input(SPRINT_GOAL_PROMPT).strip() or None
+            # a held stream writes whole lines, so the prompt is one of its own
+            outside_text.tell(SPRINT_GOAL_PROMPT)
+            return input().strip() or None
         except (EOFError, KeyboardInterrupt):
             return None
     return None
@@ -15251,35 +16145,44 @@ def cmd_plan(args: argparse.Namespace) -> int:
     err = policy_error(getattr(args, "cycles", None), getattr(args, "sprint_goal", None),
                        getattr(args, "worklist", None), getattr(args, "prd", None))
     if err:
-        print(f"policy refused: {err}", file=sys.stderr)
+        outside_text.refused("sprint plan", f"policy refused: {err}", to=sys.stderr)
         return 2
     # THE EFFORT SETTING is policy too, refused before anything is selected or written.
     try:
         effort = effort_setting(Path(args.root))
     except EffortError as exc:
-        print(f"plan refused: {exc}", file=sys.stderr)
+        outside_text.refused("sprint plan", f"plan refused: {exc}", to=sys.stderr)
         return 2
     try:
         tiers = role_tiers(Path(args.root))
     except RoleTierError as exc:
-        print(f"plan refused: {exc}", file=sys.stderr)
+        outside_text.refused("sprint plan", f"plan refused: {exc}", to=sys.stderr)
         return 2
     if tiers["below"]:
-        print(f"tier: the reviewer's {tiers['below'][1]} is below its builder's "
-              f"{tiers['below'][0]}, accepted under {tiers['reviewer_below_builder']}",
-              file=sys.stderr)
+        outside_text.tell(
+            "tier: the reviewer's {value} is below its builder's {value2}, accepted under "
+            "{reviewer_below_builder}",
+            value=tiers['below'][1],
+            value2=tiers['below'][0],
+            reviewer_below_builder=tiers['reviewer_below_builder'],
+            to=sys.stderr)
     for kind, builder, reviewer in effort["below"]:
-        print(f"effort: the reviewer's {reviewer} is below its builder's {builder}"
-              f"{f' for the {kind} kind' if kind else ''}, accepted under "
-              f"{effort['reviewer_below_builder']}", file=sys.stderr)
+        outside_text.tell(
+            "effort: the reviewer's {reviewer} is below its builder's {builder}{value}, accepted "
+            "under {reviewer_below_builder}",
+            reviewer=reviewer,
+            builder=builder,
+            value=outside_text.own(" for the {kind} kind", kind=kind) if kind else "",
+            reviewer_below_builder=effort['reviewer_below_builder'],
+            to=sys.stderr)
     if refusal := (negative_spend(args.root, getattr(args, "appetite_spend", None))
                    or negative_spend_usd(args.root, getattr(args, "appetite_spend_usd", None))):
-        print(f"plan refused: {refusal}", file=sys.stderr)
+        outside_text.refused("sprint plan", f"plan refused: {refusal}", to=sys.stderr)
         return 2
     # ONE RUN AT A TIME, ACROSS CHECKOUTS. Whether a run is open was a fact about the machine
     # that closed it; the tracked run records make it one every clone holds.
     if getattr(args, "write", False) and (held := _run_held_elsewhere(args.root)):
-        print(held, file=sys.stderr)
+        outside_text.refused("plan", held, to=sys.stderr)
         return 2
     if getattr(args, "prd", None):  # greenfield authoring - the batch is a PRD
         return _plan_authoring(args)
@@ -15288,7 +16191,7 @@ def cmd_plan(args: argparse.Namespace) -> int:
     # absent and non-interactive records none.
     sprint_goal = _resolve_sprint_goal(args)
     if refusal := goal_length_refusal(sprint_goal):
-        print(refusal, file=sys.stderr)
+        outside_text.refused("plan", refusal, to=sys.stderr)
         return 2
     queries, worklist, rc = _plan_batch_source(args)
     if rc is not None:
@@ -15304,9 +16207,12 @@ def cmd_plan(args: argparse.Namespace) -> int:
     # it proposes Blocked -> Ready candidates; the gated transition stays the actor (never auto).
     sweep = pre_plan_blocker_sweep(Path(args.root))
     if sweep["now_unblocked"]:
-        print(f"blocker sweep: {len(sweep['now_unblocked'])} newly-unblocked unit(s) "
-              f"({', '.join(sweep['now_unblocked'])}) - propose Blocked -> Ready via the gated "
-              f"transition, then re-plan to include them", file=sys.stderr)
+        outside_text.tell(
+            "blocker sweep: {count} newly-unblocked unit(s) ({value}) - propose Blocked -> Ready "
+            "via the gated transition, then re-plan to include them",
+            count=len(sweep['now_unblocked']),
+            value=', '.join(sweep['now_unblocked']),
+            to=sys.stderr)
     # The last run's tail, surfaced where the next batch is chosen: what its signed report
     # handed over, and what a forced stop waived. An UNREADABLE run state stops the plan rather
     # than being shrugged off: `--write` would otherwise overwrite the wreckage with a blank
@@ -15314,7 +16220,7 @@ def cmd_plan(args: argparse.Namespace) -> int:
     try:
         notice = last_run_notice(Path(args.root))
     except run_state.RunStateError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        outside_text.tell("error: {exc}", exc=exc, to=sys.stderr)
         return 2
     for line in notice:
         if not (worklist and str(worklist).strip().upper() in line):
@@ -15333,7 +16239,7 @@ def cmd_plan(args: argparse.Namespace) -> int:
                           appetite_spend_usd=getattr(args, "appetite_spend_usd", None),
                           test_reach=True)
     except ValueError as exc:  # dependency cycle / bad status / unknown worklist id
-        print(f"cannot order the batch: {exc}", file=sys.stderr)
+        outside_text.refused("batch order", "cannot order the batch: {exc}", exc=exc, to=sys.stderr)
         return 2
     # THE DISCOVERY GATE (G1). A sprint plans the DELIVERY backlog - stories and bugs. An RFC, CR
     # or Issue is a DISCOVERY-backlog item: it has no executable ACs to close on, so it can neither
@@ -15348,8 +16254,11 @@ def cmd_plan(args: argparse.Namespace) -> int:
         _refuse_requests(requests)
         return 2
     if waits := _bar_self_references(args.root, data["batch"]):
-        print("plan refused: a criterion waits on its own unit:\n" + "\n".join(waits),
-              file=sys.stderr)
+        outside_text.refused(
+            "plan",
+            "plan refused: a criterion waits on its own unit:\n{value}",
+            value="\n".join(waits),
+            to=sys.stderr)
         return 2
     # THE BREAKDOWN GATE. Before anything is printed, written, or opened: is this batch groomed
     # enough to plan, and is any unit too big to have been estimated at all? Either failure is
@@ -15389,9 +16298,11 @@ def cmd_plan(args: argparse.Namespace) -> int:
             if ungroomed_blocks or bd["oversized"]:
                 return 2
             if bd["ungroomed"]:
-                print(f"design rung: {len(bd['ungroomed'])} ungroomed unit(s) ACCEPTED - this "
-                      f"rung exists to groom them. The close reports what it actually produced.",
-                      file=sys.stderr)
+                outside_text.tell(
+                    "design rung: {count} ungroomed unit(s) ACCEPTED - this rung exists to groom "
+                    "them. The close reports what it actually produced.",
+                    count=len(bd['ungroomed']),
+                    to=sys.stderr)
         if bd["ungroomed"]:
             _report_ungroomed(bd, data["count"])
         if bd["oversized"]:
@@ -15407,11 +16318,13 @@ def cmd_plan(args: argparse.Namespace) -> int:
     # leaves no trace. `batch add`, `swap`, `add-epic` and `boundary` ask the same gate.
     external, refusal = _external_gate(args.root, [u["id"] for u in data["batch"]], args)
     if refusal and getattr(args, "write", False):
-        print(f"plan refused: {refusal}", file=sys.stderr)
+        outside_text.refused("sprint plan", f"plan refused: {refusal}", to=sys.stderr)
         return 2
     if refusal:
-        print(f"external provenance (a preview; --write would refuse):\n{refusal}",
-              file=sys.stderr if args.format == "json" else sys.stdout)
+        outside_text.tell(
+            "external provenance (a preview; --write would refuse):\n{refusal}",
+            refusal=refusal,
+            to=sys.stderr if args.format == "json" else sys.stdout)
     data["sprint_goal"] = sprint_goal
     # THE TEST BUDGET ADVISES too: each unit's tests by tier, their predicted check cost and two
     # warnings, kept in the plan's own data so the text, the JSON and the written plan agree.
@@ -15445,21 +16358,30 @@ def cmd_plan(args: argparse.Namespace) -> int:
         # every write, so the run state and the plan are left as they were.
         if raised := run_state.replan_spend_raise(args.root, data["capacity"]["appetite"]["spend"],
                                                   resolve_appetite(args.root)["spend"]):
-            print(f"plan refused: the re-plan raises the open run's spend ({raised[0]:,} to "
-                  f"{raised[1]:,}) with no decision on the record. Raise it with `sprint "
-                  f"appetite resize --spend {raised[1]} --decision <id> --reason <why>`, which "
-                  f"the re-plan then keeps, or re-plan within the run's spend", file=sys.stderr)
+            outside_text.tell(
+                "plan refused: the re-plan raises the open run's spend ({v1:,} to {v2:,}) "
+                "with no decision on the record. Raise it with `sprint appetite resize "
+                "--spend {v3} --decision <id> --reason <why>`, which the re-plan then keeps, "
+                "or re-plan within the run's spend",
+                v1=raised[0],
+                v2=raised[1],
+                v3=raised[1],
+                to=sys.stderr)
             return 2
         # The dollar ceiling is guarded the same way (US1398): a raise needs the same decision.
         if raised := run_state.replan_spend_usd_raise(
                 args.root, data["capacity"]["appetite"]["spend_usd"],
                 resolve_appetite(args.root)["spend_usd"]):
             usd = lambda v: f"${v:,.2f}" if v else "unbounded"   # 0 is unbounded, never $0.00
-            print(f"plan refused: the re-plan raises the open run's dollar spend ({usd(raised[0])} "
-                  f"to {usd(raised[1])}) with no decision on the record. Raise it with `sprint "
-                  f"appetite resize --spend-usd {raised[1]:g} --decision <id> --reason <why>`, "
-                  f"which the re-plan then keeps, or re-plan within the run's dollar ceiling",
-                  file=sys.stderr)
+            outside_text.tell(
+                "plan refused: the re-plan raises the open run's dollar spend ({v1} to {v2}) "
+                "with no decision on the record. Raise it with `sprint appetite resize "
+                "--spend-usd {v3:g} --decision <id> --reason <why>`, which the re-plan then "
+                "keeps, or re-plan within the run's dollar ceiling",
+                v1=outside_text.trusted(usd(raised[0]), "text"),
+                v2=outside_text.trusted(usd(raised[1]), "text"),
+                v3=raised[1],
+                to=sys.stderr)
             return 2
     write = getattr(args, "write", False)
     out = Path(args.root) / "sdlc-studio" / ".local" / "sprint-plan.json"
@@ -15500,9 +16422,12 @@ def cmd_plan(args: argparse.Namespace) -> int:
                                    else {"recorded": [], "already": [], "preview": True})
     except OSError as exc:
         data["forecast_record"] = {"recorded": [], "already": [], "error": str(exc)}
-        print(f"warning: the plan's token forecast could NOT be recorded ({exc}). This batch "
-              f"will be UNFORECAST at retro time and can say nothing about the estimator - "
-              f"the retro will NOT re-derive an estimate for it.", file=sys.stderr)
+        outside_text.tell(
+            "warning: the plan's token forecast could NOT be recorded ({exc}). This batch will "
+            "be UNFORECAST at retro time and can say nothing about the estimator - the retro "
+            "will NOT re-derive an estimate for it.",
+            exc=exc,
+            to=sys.stderr)
     if write:  # persist the sprint-plan artifact for review, now the run exists
         # EVERY WRITE AFTER `open_run` IS GUARDED, and a failure TEARS THE RUN DOWN.
         # Opening the run first is what lets a disjoint batch be refused before anything is
@@ -15515,11 +16440,16 @@ def cmd_plan(args: argparse.Namespace) -> int:
             out.write_text(json.dumps(data, indent=2), encoding="utf-8")
         except OSError as exc:
             _abandon_open_run(args.root, state)
-            print(f"plan refused: the sprint plan could not be written ({exc}). The run that "
+            outside_text.refused(
+                "sprint plan",
+                f"plan refused: the sprint plan could not be written ({exc}). The run that "
                   f"had just been opened was removed, so nothing is left half-opened and the "
-                  f"next plan is not refused against it.", file=sys.stderr)
+                  f"next plan is not refused against it.", to=sys.stderr)
             return 2
-        print(f"wrote sprint plan -> {out}", file=human)
+        outside_text.tell(
+            "wrote sprint plan -> {out}",
+            out=outside_text.trusted(out, "place"),
+            to=human)
         # Record the RESOLVED appetite and the token forecast - additive fields on the
         # run-state object, merged, never touching its schema. The appetite was resolved once,
         # from the sprint capacity (flag > appetite.* > capacity.*), and the plan has already
@@ -15555,10 +16485,14 @@ def cmd_plan(args: argparse.Namespace) -> int:
             appetite = prior["appetite"]
             kept_spend = ("" if appetite.get("spend") is None else f"/spend {appetite['spend']:,}"
                           if appetite["spend"] else "/spend unbounded")
-            print("sprint plan: keeping the appetite set by `appetite resize` "
-                  f"({appetite.get('minutes'):g}min/{appetite.get('units')}units{kept_spend}) - a "
-                  "recorded resize outranks a re-resolution from the standing capacity",
-                  file=human)
+            outside_text.tell(
+                "sprint plan: keeping the appetite set by `appetite resize` "
+                "({value:g}min/{value2}units{kept_spend}) - a recorded resize outranks a "
+                "re-resolution from the standing capacity",
+                value=appetite.get('minutes'),
+                value2=appetite.get('units'),
+                kept_spend=kept_spend,
+                to=human)
         # The digest of the plan this write left, on every write: a re-plan rewrites the file,
         # so a digest kept from the open would name a plan that no longer exists.
         extra: dict = {"appetite": appetite, run_state.PLAN_DIGEST: run_state.content_digest(out)}
@@ -15618,7 +16552,7 @@ def cmd_plan(args: argparse.Namespace) -> int:
             # progress.
             for line in (spent.get("output") or "").splitlines():
                 if line.strip():
-                    print(f"    transition: {line.strip()}", file=human)
+                    outside_text.tell("    transition: {value}", value=line.strip(), to=human)
             if not spent["ok"] and spent.get("attempted"):
                 # NON-ZERO, loudly, and ONLY for a write that was attempted and did not take:
                 # that is the state the bug describes - the run open, the charter still Queued,
@@ -15627,8 +16561,10 @@ def cmd_plan(args: argparse.Namespace) -> int:
                 # CANNOT re-offer this charter, are already reported in terms, and keep the
                 # shipped contract of not failing a run that opened correctly.
                 charter_refused = spent["detail"]
-                print(f"plan: the run is OPEN but the charter was NOT spent - {charter_refused}",
-                      file=sys.stderr)
+                outside_text.tell(
+                    "plan: the run is OPEN but the charter was NOT spent - {charter_refused}",
+                    charter_refused=charter_refused,
+                    to=sys.stderr)
         # BG0385: the PLAN end of the bookend goal review. `goal-review record` asks whether the
         # goal looks achievable; this asks the different question US0545 specifies - will THIS
         # content deliver it - and records the answer so the close can score its own judgement
@@ -15639,14 +16575,18 @@ def cmd_plan(args: argparse.Namespace) -> int:
                 record_content_review(args.root, "plan", state.get("sprint_goal") or "",
                                       args.content_review,
                                       missing=getattr(args, "content_missing", "") or "")
-                print(f"  content review (plan): {args.content_review}", file=human)
+                outside_text.tell(
+                    "  content review (plan): {content_review}",
+                    content_review=args.content_review,
+                    to=human)
             except ValueError as exc:
-                print(f"  content review NOT recorded: {exc}", file=sys.stderr)
+                outside_text.tell("  content review NOT recorded: {exc}", exc=exc, to=sys.stderr)
         elif state.get("sprint_goal"):
-            print("  content review (plan): UNANSWERED - will this content deliver the goal? "
-                  "Record it with --content-review yes|partial|no (a partial or no must name "
-                  "what is missing), so the close can score its judgement against the prediction",
-                  file=human)
+            outside_text.tell(
+                "  content review (plan): UNANSWERED - will this content deliver the goal? "
+                "Record it with --content-review yes|partial|no (a partial or no must name what "
+                "is missing), so the close can score its judgement against the prediction",
+                to=human)
         if policy:
             _render_policy(policy, human)
     _render_plan(args, data, queries, worklist, epics)
@@ -15654,18 +16594,25 @@ def cmd_plan(args: argparse.Namespace) -> int:
     if export_dir:
         lp = data.get("lane_partition") or {"lanes": [], "unplaceable": []}
         files = _write_lane_worklists(lp["lanes"], export_dir, args.root)
-        print(f"exported {len(files)} lane worklist(s) to {export_dir}: "
-              + ", ".join(Path(f).name for f in files), file=human)
+        outside_text.tell(
+            "exported {count} lane worklist(s) to {export_dir}: {value}",
+            count=len(files),
+            export_dir=export_dir,
+            value=", ".join(Path(f).name for f in files),
+            to=human)
         if lp["unplaceable"]:
-            print("  not exported (declared no Affects, cannot be placed in a disjoint lane): "
-                  + ", ".join(lp["unplaceable"]), file=human)
+            outside_text.tell(
+                "  not exported (declared no Affects, cannot be placed in a disjoint lane): "
+                "{value}",
+                value=", ".join(lp["unplaceable"]),
+                to=human)
     if getattr(args, "write", False):
         # The run is open, so the plan's last word is where the build starts: a fresh session
         # resumed from the brief, not this planning context carried into wave 1. On stderr
         # under --format json, so it adds nothing to the JSON on stdout. The session check
         # only warns here, on stderr: `handoff` needs this run open to write a brief.
         fresh_session_check(Path(args.root), "plan")
-        print(PLAN_NEXT_STEP, file=sys.stderr if args.format == "json" else sys.stdout)
+        outside_text.tell(PLAN_NEXT_STEP, to=sys.stderr if args.format == "json" else sys.stdout)
     if charter_refused:
         # 3, not 2: the plan itself was not refused - it ran and the run is open - so this must
         # not read as "nothing happened". A caller that treats any non-zero as "re-plan" would
@@ -15748,12 +16695,22 @@ def build_policy(args: argparse.Namespace, data: dict, queries: list,
 def _render_policy(policy: dict, stream) -> None:
     """Print the rolling policy to `stream`: stdout for the text plan, stderr under
     --format json."""
-    print(f"rolling policy: {policy['cycles']} cycle(s), goal \"{policy['sprint_goal']}\", "
-          f"order={policy['order']}, capacity {policy['capacity']['minutes']:g}min/"
-          f"{policy['capacity']['units']}units", file=stream)
-    print(f"  stop conditions: {', '.join(policy['stop_conditions'])}", file=stream)
-    print("  the plan is regenerated from the live backlog at each boundary "
-          "(`sprint.py boundary`)", file=stream)
+    outside_text.tell(
+        'rolling policy: {cycles} cycle(s), goal "{sprint_goal}", order={order}, capacity '
+        "{minutes:g}min/{units}units",
+        cycles=policy['cycles'],
+        sprint_goal=policy['sprint_goal'],
+        order=policy['order'],
+        minutes=policy['capacity']['minutes'],
+        units=policy['capacity']['units'],
+        to=stream)
+    outside_text.tell(
+        "  stop conditions: {value}",
+        value=', '.join(policy['stop_conditions']),
+        to=stream)
+    outside_text.tell(
+        "  the plan is regenerated from the live backlog at each boundary (`sprint.py boundary`)",
+        to=stream)
 
 
 def _boundary_stop(root, cause: str, detail: str, remedy: str) -> int:
@@ -15768,8 +16725,10 @@ def _boundary_stop(root, cause: str, detail: str, remedy: str) -> int:
     left unanswered, and the run ends recorded. No handoff is written: the next `sprint plan`
     reads the unanswered units from the run record (`last_run_notice`)."""
     if cause not in STOP_CAUSES:
-        raise ValueError(f"unknown boundary stop cause {cause!r} - expected one of "
-                         f"{', '.join(STOP_CAUSES)}")
+        raise ValueError(outside_text.own(
+                "unknown boundary stop cause {cause} - expected one of {value}",
+                cause=repr(cause),
+                value=outside_text.trusted(', '.join(STOP_CAUSES), "word")))
     state = run_state.read(root)
     cycle = state.get("cycle") or {}
     index, unrun = int(cycle.get("index") or 1), int(cycle.get("remaining") or 0)
@@ -15781,8 +16740,11 @@ def _boundary_stop(root, cause: str, detail: str, remedy: str) -> int:
         ua = unanswered_units(root, run_state.read(root))
     except Exception as exc:  # noqa: BLE001 - the stop is recorded whatever this raises
         ua_error = f"{type(exc).__name__}: {exc}"
-        print(f"warning: the unanswered-unit set could NOT be computed ({ua_error}) - the stop "
-              f"records it as unknown, never as none", file=sys.stderr)
+        outside_text.tell(
+            "warning: the unanswered-unit set could NOT be computed ({ua_error}) - the stop "
+            "records it as unknown, never as none",
+            ua_error=ua_error,
+            to=sys.stderr)
     held = ua["unanswered"] if ua else None
     run_state.update(root, stop={"cause": cause, "detail": detail, "remedy": remedy,
                                  "cycle": index, "cycles_unrun": unrun,
@@ -15795,12 +16757,20 @@ def _boundary_stop(root, cause: str, detail: str, remedy: str) -> int:
         run_state.close_run(root, run_state.BLOCKED)
     else:
         run_state.archive(root)          # re-archive so the stop is in the kept record
-    print(f"boundary STOPPED ({cause}) after cycle {index}: {detail}", file=sys.stderr)
-    print(f"  {unrun} cycle(s) of the policy were not run", file=sys.stderr)
+    outside_text.tell(
+        "boundary STOPPED ({cause}) after cycle {index}: {detail}",
+        cause=cause,
+        index=index,
+        detail=detail,
+        to=sys.stderr)
+    outside_text.tell("  {unrun} cycle(s) of the policy were not run", unrun=unrun, to=sys.stderr)
     if held:
-        print(f"  {len(held)} stop-ship question(s) left unanswered: {unanswered_rows(held)}",
-              file=sys.stderr)
-    print(f"remedy: {remedy}", file=sys.stderr)
+        outside_text.tell(
+            "  {count} stop-ship question(s) left unanswered: {value}",
+            count=len(held),
+            value=unanswered_rows(held),
+            to=sys.stderr)
+    outside_text.tell("remedy: {remedy}", remedy=remedy, to=sys.stderr)
     return 1
 
 
@@ -15815,7 +16785,7 @@ def _boundary_close_down(root, index: int, args: argparse.Namespace) -> tuple[in
         argv += ["--goal-verdict", args.goal_verdict, "--note", getattr(args, "note", "") or ""]
     rc, out = _run_cli(main, argv)
     for line in out.splitlines():
-        print(f"cycle {index} | {line}")
+        outside_text.tell("cycle {index} | {line}", index=index, line=line)
     return rc, out
 
 
@@ -15840,10 +16810,15 @@ def _regenerate_plan(root, policy: dict) -> dict:
 
 def _render_preview(data: dict, index: int) -> None:
     """The dry-run preview of the regenerated plan, printed BEFORE the cycle executes."""
-    print(f"preview of cycle {index} (dry run - nothing has executed yet):")
+    outside_text.tell(
+        "preview of cycle {index} (dry run - nothing has executed yet):",
+        index=index)
     ids = [u["id"] for u in data["batch"]]
-    print(f"  batch ({data['count']} unit(s), order={data['order']}): "
-          f"{', '.join(ids) if ids else '(empty)'}")
+    outside_text.tell(
+        "  batch ({count} unit(s), order={order}): {value}",
+        count=data['count'],
+        order=data['order'],
+        value=', '.join(ids) if ids else outside_text.own("(empty)"))
     _render_token_forecast(data)
     _render_cost_budget(data)
     _render_cost_forecast(data)
@@ -15864,8 +16839,11 @@ def _open_next_cycle(root, policy: dict, data: dict, prev: dict,
     try:
         record_forecast(root, data)
     except OSError as exc:
-        print(f"warning: this cycle's token forecast was NOT recorded ({exc}) - it will be "
-              f"UNFORECAST at retro time", file=sys.stderr)
+        outside_text.tell(
+            "warning: this cycle's token forecast was NOT recorded ({exc}) - it will be "
+            "UNFORECAST at retro time",
+            exc=exc,
+            to=sys.stderr)
     prev_cycle = prev.get("cycle") or {}
     index = int(prev_cycle.get("index") or 1) + 1
     remaining = max(int(prev_cycle.get("remaining") or 0) - 1, 0)
@@ -15891,8 +16869,14 @@ def _open_next_cycle(root, policy: dict, data: dict, prev: dict,
         extra["external_confirmed"] = external_confirmed
     run_state.update(root, **extra)
     state = record_plan_snapshot(root, data["batch"])
-    print(f"opened cycle {index} of {policy['cycles']} as run {state['run_id']} "
-          f"({data['count']} unit(s), {remaining} cycle(s) left after this one)")
+    outside_text.tell(
+        "opened cycle {index} of {cycles} as run {run_id} ({count} unit(s), {remaining} cycle(s) "
+        "left after this one)",
+        index=index,
+        cycles=policy['cycles'],
+        run_id=state['run_id'],
+        count=data['count'],
+        remaining=remaining)
     return state
 
 
@@ -15905,13 +16889,15 @@ def cmd_boundary(args: argparse.Namespace) -> int:
     try:
         state = run_state.read(root)
     except run_state.RunStateError as exc:
-        print(f"boundary refused: {exc}", file=sys.stderr)
+        outside_text.refused("boundary", "boundary refused: {exc}", exc=exc, to=sys.stderr)
         return 2
     policy = state.get("policy")
     if not policy:
-        print("boundary refused: this run carries no rolling policy - open one with "
-              "`sprint.py plan --write --cycles N --sprint-goal \"...\"`. A single sprint "
-              "closes with `sprint.py close`.", file=sys.stderr)
+        outside_text.tell(
+            "boundary refused: this run carries no rolling policy - open one with `sprint.py "
+            'plan --write --cycles N --sprint-goal "..."`. A single sprint closes with '
+            "`sprint.py close`.",
+            to=sys.stderr)
         return 2
     cycle = state.get("cycle") or {"index": 1, "remaining": max(policy["cycles"] - 1, 0)}
     index, remaining = int(cycle.get("index") or 1), int(cycle.get("remaining") or 0)
@@ -15919,7 +16905,11 @@ def cmd_boundary(args: argparse.Namespace) -> int:
 
     # [1/4] CLOSE DOWN. The next cycle must plan on judged, reconciled state, so the cycle
     # that just ran is properly closed first - retro, lessons, gate - or the run halts here.
-    print(f"boundary [1/4] {BOUNDARY_STEPS[0]}: closing cycle {index} of {policy['cycles']}")
+    outside_text.tell(
+        "boundary [1/4] {value}: closing cycle {index} of {cycles}",
+        value=outside_text.trusted(BOUNDARY_STEPS[0], "word"),
+        index=index,
+        cycles=policy['cycles'])
     rc, out = _boundary_close_down(root, index, args)
     if rc != 0:
         return _boundary_stop(
@@ -15954,12 +16944,12 @@ def cmd_boundary(args: argparse.Namespace) -> int:
                             run_state.GOAL_REACHED if verdict == "achieved"
                             else run_state.STOPPED)
     closed = run_state.archive(root)
-    print(f"cycle {index} closed and archived -> {closed}")
+    outside_text.tell("cycle {index} closed and archived -> {closed}", index=index, closed=closed)
 
     # [2/4] FETCH. At EVERY boundary, not just the first plan: a long unattended run spends
     # hours between boundaries, which is exactly enough time for the team to move past this
     # checkout.
-    print(f"boundary [2/4] {BOUNDARY_STEPS[1]}: comparing against origin")
+    outside_text.tell("boundary [2/4] {value}: comparing against origin", value=outside_text.trusted(BOUNDARY_STEPS[1], "word"))
     fetched = not getattr(args, "no_fetch", False)
     drift = origin_drift(root, do_fetch=fetched)
     # The result is reported per cycle on EVERY path, not only the clean one: "no news" from
@@ -15974,10 +16964,14 @@ def cmd_boundary(args: argparse.Namespace) -> int:
         outcome = f"{drift['behind']} commit(s) behind origin/{drift['branch']}"
     else:
         outcome = f"level with origin/{drift['branch']}"
-    print(f"cycle {index} | fetch: {how} - {outcome}")
+    outside_text.tell(
+        "cycle {index} | fetch: {how} - {outcome}",
+        index=index,
+        how=how,
+        outcome=outcome)
     if drift.get("behind") or drift.get("unverified"):
         warn = _drift_warning(drift, _batch_paths(root, state.get("batch") or []))
-        print(f"cycle {index} | {warn}", file=sys.stderr)
+        outside_text.tell("cycle {index} | {warn}", index=index, warn=warn, to=sys.stderr)
         if getattr(args, "strict", False):
             reason = (f"local is {drift['behind']} commit(s) behind origin/{drift['branch']}"
                       if drift.get("behind")
@@ -15988,12 +16982,16 @@ def cmd_boundary(args: argparse.Namespace) -> int:
                 "continue against this checkout)")
 
     if remaining < 1:
-        print(f"policy complete: {policy['cycles']} cycle(s) run, none remaining")
+        outside_text.tell(
+            "policy complete: {cycles} cycle(s) run, none remaining",
+            cycles=policy['cycles'])
         return 0
 
     # [3/4] REGENERATE. From the live backlog, under the standing policy.
-    print(f"boundary [3/4] {BOUNDARY_STEPS[2]}: selecting cycle {index + 1} from the live "
-          f"backlog")
+    outside_text.tell(
+        "boundary [3/4] {value}: selecting cycle {value2} from the live backlog",
+        value=outside_text.trusted(BOUNDARY_STEPS[2], "word"),
+        value2=index + 1)
     if refusal := negative_spend(root):
         return _boundary_stop(root, "refused-plan", refusal,
                               "correct the config key the message names")
@@ -16007,13 +17005,16 @@ def cmd_boundary(args: argparse.Namespace) -> int:
         detail = (f"{len(bd['ungroomed'])} ungroomed and {len(bd['oversized'])} oversized "
                   f"unit(s) in the regenerated batch")
         for line in _breakdown_detail(bd) + _oversized_detail(bd):
-            print(f"cycle {index + 1} | {line}", file=sys.stderr)
+            outside_text.tell("cycle {value} | {line}", value=index + 1, line=line, to=sys.stderr)
         return _boundary_stop(root, "refused-plan", detail,
                               "groom or split the units named above, then re-run "
                               "`sprint.py boundary`")
     if not data["batch"] and "empty-backlog" in (policy.get("stop_conditions") or []):
-        print(f"policy complete: the backlog is empty at cycle {index + 1} - "
-              f"{remaining} cycle(s) were not needed")
+        outside_text.tell(
+            "policy complete: the backlog is empty at cycle {value} - {remaining} cycle(s) were "
+            "not needed",
+            value=index + 1,
+            remaining=remaining)
         return 0
 
     # [4/4] PREVIEW, then open. The preview is printed BEFORE the cycle exists, so the record
@@ -16029,14 +17030,17 @@ def cmd_boundary(args: argparse.Namespace) -> int:
                                                          or []), external_held):
         owed = [u for u in external if u not in external_held and u not in said]
         for line in refusal.splitlines():
-            print(f"cycle {index + 1} | {line}", file=sys.stderr)
+            outside_text.tell("cycle {value} | {line}", value=index + 1, line=line, to=sys.stderr)
         return _boundary_stop(
             root, "refused-plan",
             f"the regenerated batch holds external unit(s) nobody confirmed: "
             f"{', '.join(sdlc_md.display_id(root, u) for u in owed)}",
             "admit each by name with `sprint.py boundary --retro <RETROxxxx> --confirm-external "
             "<id>`, or take it out of the backlog, then re-run the boundary")
-    print(f"boundary [4/4] {BOUNDARY_STEPS[3]}: cycle {index + 1}")
+    outside_text.tell(
+        "boundary [4/4] {value}: cycle {value2}",
+        value=outside_text.trusted(BOUNDARY_STEPS[3], "word"),
+        value2=index + 1)
     _render_preview(data, index + 1)
     _open_next_cycle(root, policy, data, run_state.read(root),
                      external_confirmed=_confirmed_record(root, carried, external,
@@ -16187,12 +17191,17 @@ def _render_stop_cost(out: dict) -> None:
     """What the stop cost, named unit by unit. A count would let the operator stop a batch
     without ever seeing what they were stopping."""
     if out["unblocked"]:
-        print(f"stop: {len(out['unblocked'])} unit(s) that NOTHING pending blocks are being "
-              f"parked with it: {', '.join(out['unblocked'])} (work parked, not a stop-ship "
-              f"question)", file=sys.stderr)
+        outside_text.tell(
+            "stop: {count} unit(s) that NOTHING pending blocks are being parked with it: {value} "
+            "(work parked, not a stop-ship question)",
+            count=len(out['unblocked']),
+            value=', '.join(out['unblocked']),
+            to=sys.stderr)
     if out["blocked"]:
-        print(f"stop: blocked by the pending question(s): {', '.join(out['blocked'])}",
-              file=sys.stderr)
+        outside_text.tell(
+            "stop: blocked by the pending question(s): {value}",
+            value=', '.join(out['blocked']),
+            to=sys.stderr)
 
 
 def cmd_reopen(args) -> int:
@@ -16210,11 +17219,13 @@ def cmd_reopen(args) -> int:
     try:
         state = run_state.reopen_run(root, args.reason)
     except ValueError as exc:
-        print(f"reopen refused: {exc}", file=sys.stderr)
+        outside_text.refused("reopen", "reopen refused: {exc}", exc=exc, to=sys.stderr)
         return 2
-    print(f"reopened {state.get('run_id')} - outcome is `running` again and the end time is "
-          f"cleared. The archived close record is unchanged; the reason is recorded on the run.")
-    print(f"  reason: {args.reason}")
+    outside_text.tell(
+        "reopened {value} - outcome is `running` again and the end time is cleared. The archived "
+        "close record is unchanged; the reason is recorded on the run.",
+        value=state.get('run_id'))
+    outside_text.tell("  reason: {reason}", reason=args.reason)
     return 0
 
 
@@ -16230,15 +17241,15 @@ def cmd_stop(args) -> int:
     try:
         state = run_state.read(root)
     except run_state.RunStateError as exc:
-        print(f"stop refused: {exc}", file=sys.stderr)
+        outside_text.refused("stop", "stop refused: {exc}", exc=exc, to=sys.stderr)
         return 2
     if not run_state.is_open(root):
-        print("stop refused: no open run - there is nothing to stop", file=sys.stderr)
+        outside_text.tell("stop refused: no open run - there is nothing to stop", to=sys.stderr)
         return 2
     # A STOP writes the same account a close does, and the last run was STOPPED rather than
     # closed - so a gate covering only `close` would leave ungated the route actually taken.
     if refusal := _refuse_batch_repair(root, state, "stop"):
-        print(refusal, file=sys.stderr)
+        outside_text.refused("stop", refusal, to=sys.stderr)
         return 2
     out = blocked_by_pending(root)
     forced = bool(getattr(args, "force", False))
@@ -16248,18 +17259,27 @@ def cmd_stop(args) -> int:
     try:
         ua = unanswered_units(root, state)
     except Exception as exc:  # noqa: BLE001 - a hold that cannot be computed must not pass
-        print(f"stop refused: the unanswered-unit hold could not be computed: "
-              f"{type(exc).__name__}: {exc}", file=sys.stderr)
+        outside_text.refused(
+            "stop",
+            "stop refused: the unanswered-unit hold could not be computed: {__name__}: {exc}",
+            __name__=outside_text.trusted(type(exc).__name__, "word"),
+            exc=exc,
+            to=sys.stderr)
         return 2
     held = ua["unanswered"]
     if held and not forced:
-        print(f"stop REFUSED: {len(held)} unit(s) remain unanswered: "
-              + "; ".join(f"{h['unit']} ({h['status']}) - {h['why']}" for h in held),
-              file=sys.stderr)
-        print(f"  build them. One undecidable unit costs one unit of progress, not the batch. "
-              f"Park the undecidable one with `sprint decision defer --unit <id> --question "
-              f"\"...\" --option \"a|...\" --option \"b|...\"`, or stop deliberately with "
-              f"--force, which records what could have proceeded.", file=sys.stderr)
+        outside_text.refused(
+            "stop",
+            "stop REFUSED: {count} unit(s) remain unanswered: {value}",
+            count=len(held),
+            value="; ".join(f"{h['unit']} ({h['status']}) - {h['why']}" for h in held),
+            to=sys.stderr)
+        outside_text.tell(
+            "  build them. One undecidable unit costs one unit of progress, not the batch. Park "
+            'the undecidable one with `sprint decision defer --unit <id> --question "..." '
+            '--option "a|..." --option "b|..."`, or stop deliberately with --force, which '
+            "records what could have proceeded.",
+            to=sys.stderr)
         print(f"  {unanswered_ways_out(held, ua['rulings_from'], state.get('run_id'))}",
               file=sys.stderr)
         return 1
@@ -16273,8 +17293,12 @@ def cmd_stop(args) -> int:
     # was left open - so each is printed under its own label. A field of the run record beside
     # `stop`, so every route that ends a run records it alike.
     if held:
-        print(f"stop: forced over {len(held)} unanswered stop-ship question(s), recorded as "
-              f"waived: {unanswered_rows(held)}", file=sys.stderr)
+        outside_text.tell(
+            "stop: forced over {count} unanswered stop-ship question(s), recorded as waived: "
+            "{value}",
+            count=len(held),
+            value=unanswered_rows(held),
+            to=sys.stderr)
     run_state.update(root, stop=stop, **unanswered_record(ua))
     if out["pending"]:
         # The run is now WAITING, and the clock says so. This gap opens at the same instant
@@ -16287,19 +17311,30 @@ def cmd_stop(args) -> int:
     _render_stop_cost(out)
     stopped = run_state.close_run(root, run_state.STOPPED)
     if stopped.get("run_id") and run_state.tracked_path(root, stopped["run_id"]).is_file():
-        print(f"stop: commit "
-              f"{run_state.tracked_path(root, stopped['run_id']).relative_to(Path(root)).as_posix()}"
-              f", so no other checkout still reads {stopped['run_id']} as awaiting its signature")
+        outside_text.tell(
+            "stop: commit {value}, so no other checkout still reads {run_id} as awaiting its "
+            "signature",
+            value=run_state.tracked_path(root, stopped['run_id']).relative_to(Path(root)).as_posix(),
+            run_id=stopped['run_id'])
     el = run_elapsed(root)
-    print(f"run stopped ({cause}): {stop['detail'] or 'no reason given'}; "
-          f"{len(out['blocked'])} blocked, {len(out['unblocked'])} could have proceeded, "
-          f"{len(held)} stop-ship question(s) waived")
+    outside_text.tell(
+        "run stopped ({cause}): {value}; {count} blocked, {count2} could have proceeded, "
+        "{count3} stop-ship question(s) waived",
+        cause=cause,
+        value=stop['detail'] or outside_text.own("no reason given"),
+        count=len(out['blocked']),
+        count2=len(out['unblocked']),
+        count3=len(held))
     if el["hours"] is not None:
         outside = round(el["recorded_idle_hours"] - el["idle_hours"], 3)
-        print(f"  elapsed {el['hours']}h working ({el['raw_hours']}h wall-clock less "
-              f"{el['idle_hours']}h idle INSIDE it, from {len(el['gaps'])} recorded gap(s))"
-              + (f"; a further {outside}h of recorded idle falls outside the run and is "
-                 f"deducted from nothing" if outside > 0 else ""))
+        outside_text.tell(
+            "  elapsed {hours}h working ({raw_hours}h wall-clock less {idle_hours}h idle INSIDE "
+            "it, from {count} recorded gap(s)){value}",
+            hours=el['hours'],
+            raw_hours=el['raw_hours'],
+            idle_hours=el['idle_hours'],
+            count=len(el['gaps']),
+            value=outside_text.own("; a further {outside}h of recorded idle falls outside the run and is deducted from nothing", outside=outside) if outside > 0 else "")
     return 0
 
 
@@ -16311,8 +17346,10 @@ def _seat_from_dict(d: object) -> dict:
     needs = "'seat', " + ", ".join(repr(k) for k in GOAL_REVIEW_FIELDS[:-1]) + \
         f" and {GOAL_REVIEW_FIELDS[-1]!r}"
     if not isinstance(d, dict):
-        raise ValueError(f"seat entry {d!r} in --fields-file is not an object - a seat object "
-                         f"needs {needs}")
+        raise ValueError(outside_text.own(
+                "seat entry {d} in --fields-file is not an object - a seat object needs {needs}",
+                d=repr(d),
+                needs=needs))
     out = {"seat": str(d.get("seat") or "").strip()}
     for f in GOAL_REVIEW_FIELDS:
         # PRESENCE first, then coerce, then test the COERCED value. `str(x or "")` collapses a
@@ -16326,8 +17363,11 @@ def _seat_from_dict(d: object) -> dict:
         # refuse an incomplete verdict would start passing three of them. Both halves are
         # needed, which is why the emptiness test moved rather than being deleted.
         if f not in d:
-            raise ValueError(f"seat {out['seat'] or '(unnamed)'!r} in --fields-file is missing "
-                             f"{f!r} - a seat object needs {needs}")
+            raise ValueError(outside_text.own(
+                    "seat {value} in --fields-file is missing {f} - a seat object needs {needs}",
+                    value=repr(out['seat'] or '(unnamed)'),
+                    f=repr(f),
+                    needs=needs))
         # A verdict field is a STRING or a BOOLEAN, and nothing else. Coercing whatever
         # arrives with `str()` admitted every falsey shape except the empty string - `0`, `0.0`,
         # `[]` and `{}` were all refused at the base ref and would have started recording as
@@ -16340,17 +17380,25 @@ def _seat_from_dict(d: object) -> dict:
         elif raw is None or isinstance(raw, str):
             val = (raw or "").strip()
         else:
-            raise ValueError(f"seat {out['seat'] or '(unnamed)'!r} in --fields-file gives "
-                             f"{f!r} as {type(raw).__name__}, which is neither a verdict word "
-                             f"nor a boolean - `false` and `no` both read as no")
+            raise ValueError(outside_text.own(
+                    "seat {value} in --fields-file gives {f} as {__name__}, which is neither a "
+                    "verdict word nor a boolean - `false` and `no` both read as no",
+                    value=repr(out['seat'] or '(unnamed)'),
+                    f=repr(f),
+                    __name__=outside_text.trusted(type(raw).__name__, "word")))
         if not val:
-            raise ValueError(f"seat {out['seat'] or '(unnamed)'!r} in --fields-file has "
-                             f"{f!r} present but carrying no verdict - a blank is not an "
-                             f"answer. `false` and `no` are both accepted and both read `no`")
+            raise ValueError(outside_text.own(
+                    "seat {value} in --fields-file has {f} present but carrying no verdict - a "
+                    "blank is not an answer. `false` and `no` are both accepted and both read "
+                    "`no`",
+                    value=repr(out['seat'] or '(unnamed)'),
+                    f=repr(f)))
         out[f] = val
     if not out["seat"]:
-        raise ValueError(f"a seat verdict in --fields-file has no 'seat' (the seat's name) - "
-                         f"a seat object needs {needs}")
+        raise ValueError(outside_text.own(
+                "a seat verdict in --fields-file has no 'seat' (the seat's name) - a seat object "
+                "needs {needs}",
+                needs=needs))
     note = str(d.get("note") or "").strip()
     if note:
         out["note"] = note
@@ -16372,6 +17420,10 @@ def _plan_path(root: Path) -> Path:
     return Path(root) / "sdlc-studio" / ".local" / "sprint-plan.json"
 
 
+#: The orders a batch can be planned in.
+ORDERS = ("priority", "wsjf", "manual")
+
+
 def _compose_seat_brief(plan: dict, goal: str | None, injected: dict | None = None,
                         served: list[str] | None = None) -> str:
     """The seat brief text, composed PURELY from the planner's output, the goal, what the
@@ -16384,7 +17436,8 @@ def _compose_seat_brief(plan: dict, goal: str | None, injected: dict | None = No
     end = plan.get("reachable_end_state") or {}
     goal_line = say("Sprint Goal: {goal}", goal=goal or say('(none set)'))
     lines = [say("Batch: {count} unit(s), order={order}", count=plan.get('count', 0),
-                 order=trusted(plan.get('order', '?'), "given"))]
+                 order=trusted(plan["order"], "word") if plan.get("order") in ORDERS
+                 else plan.get("order", "?"))]
     if ungroomed:
         ids = ", ".join(str(u.get("id", "?")) for u in ungroomed)
         lines.append(say("Placeholder/ungroomed ACs: {ids} - unauthored acceptance criteria the "
@@ -16611,7 +17664,10 @@ def _rereview_answer(raw: object, seat: str) -> str | None:
         return None
     if val in ("yes", "no"):
         return val
-    raise ValueError(f"seat {seat or '(unnamed)'!r} gives rereview as {raw!r} - it is yes or no")
+    raise ValueError(outside_text.own(
+            "seat {value} gives rereview as {raw} - it is yes or no",
+            value=repr(seat or '(unnamed)'),
+            raw=repr(raw)))
 
 
 def _parse_seat_verdict(spec: str) -> dict:
@@ -16628,8 +17684,10 @@ def _parse_seat_verdict(spec: str) -> dict:
     parts = [p.strip() for p in (spec or "").split("|")]
     if len(parts) < 4 or not all(parts[:4]):
         raise ValueError(
-            f"--seat must be 'role|achievable|what done means|one increment[|note[|rereview]]', "
-            f"got {spec!r}")
+            outside_text.own(
+                    "--seat must be 'role|achievable|what done means|one "
+                    "increment[|note[|rereview]]', got {spec}",
+                    spec=repr(spec)))
     out = {"seat": parts[0], "achievable": parts[1], "done_means": parts[2],
            "one_increment": parts[3]}
     tail = parts[4:]
@@ -16655,14 +17713,17 @@ def cmd_goal_review(args) -> int:
         # a second value or a record spec is refused rather than one of them dropped.
         seats = getattr(args, "seat", None) or []
         if len(seats) > 1 or any("|" in s for s in seats):
-            print(f"goal-review brief refused: --seat names one role per brief (got "
-                  f"{', '.join(repr(s) for s in seats)}); run the brief once for each seat",
-                  file=sys.stderr)
+            outside_text.refused(
+                "goal-review brief",
+                "goal-review brief refused: --seat names one role per brief (got {value}); run "
+                "the brief once for each seat",
+                value=', '.join(repr(s) for s in seats),
+                to=sys.stderr)
             return 2
         # A goal no plan can take is refused before any seat reads it.
         if refusal := goal_length_refusal(getattr(args, "goal", None),
                                           "goal-review brief refused", "No brief is issued."):
-            print(refusal, file=sys.stderr)
+            outside_text.refused("goal-review brief", refusal, to=sys.stderr)
             return 2
         # The CLI's --goal reaches the brief. It never did, which is the whole of BG0381:
         # the flag was accepted, documented and silently discarded.
@@ -16687,18 +17748,27 @@ def cmd_goal_review(args) -> int:
             return 0
         rounds = goal_review_rounds(rec)
         if not rounds:
-            print("no goal review recorded - `sprint.py goal-review record --goal ... "
-                  "--seat ...`")
+            outside_text.tell(
+                "no goal review recorded - `sprint.py goal-review record --goal ... --seat ...`")
             return 0
         # Every round, so a goal accepted first time is told from one rewritten after a REJECT.
         for i, rnd in enumerate(rounds, 1):
             tag = f"round {i} of {len(rounds)}" if len(rounds) > 1 else "reviewed"
-            print(f"goal review ({tag}, {rnd.get('reviewed_at') or 'undated'}): "
-                  f"\"{rnd.get('goal')}\"")
+            outside_text.tell(
+                'goal review ({tag}, {value}): "{value2}"',
+                tag=tag,
+                value=rnd.get('reviewed_at') or outside_text.own("undated"),
+                value2=rnd.get('goal'))
             for s in rnd.get("seats") or []:
                 mark = " NOT ACHIEVABLE" if verdict_polarity(s.get("achievable")) == "no" else ""
-                print(f"  {s.get('seat')}: achievable={s.get('achievable')}{mark}, one increment="
-                      f"{s.get('one_increment')}, done means \"{s.get('done_means')}\"")
+                outside_text.tell(
+                    "  {value}: achievable={value2}{mark}, one increment={value3}, done means "
+                    '"{value4}"',
+                    value=s.get('seat'),
+                    value2=s.get('achievable'),
+                    mark=mark,
+                    value3=s.get('one_increment'),
+                    value4=s.get('done_means'))
         return 0
     # A --fields-file supplies the goal, seats and brief without any of it crossing a shell, so a
     # seat note quoting a command in backticks is stored verbatim. An explicit flag wins.
@@ -16709,29 +17779,42 @@ def cmd_goal_review(args) -> int:
             from_file = file_finding.load_fields_file(
                 args.fields_file, allowed=("goal", "seats", "brief"))
         except ValueError as exc:
-            print(f"goal-review record refused: {exc}", file=sys.stderr)
+            outside_text.refused(
+                "goal-review record",
+                "goal-review record refused: {exc}",
+                exc=exc,
+                to=sys.stderr)
             return 2
     goal = (args.goal or "").strip() or str(from_file.get("goal") or "").strip()
     if not goal:
-        print("goal-review record refused: --goal must name the Sprint Goal the seats "
-              "reviewed - a verdict with no goal attached reviews nothing", file=sys.stderr)
+        outside_text.tell(
+            "goal-review record refused: --goal must name the Sprint Goal the seats reviewed - a "
+            "verdict with no goal attached reviews nothing",
+            to=sys.stderr)
         return 2
     # Every round's goal, from --goal or --fields-file, a first round's and an amendment's new
     # wording alike, is held to the plan's limit before anything is written, so no seat judges
     # wording the plan can never take.
     if refusal := goal_length_refusal(goal, "goal-review record refused", "Nothing is written."):
-        print(refusal, file=sys.stderr)
+        outside_text.refused("goal-review record", refusal, to=sys.stderr)
         return 2
     try:
         seats = [_parse_seat_verdict(s) for s in (args.seat or [])]
         listed = from_file.get("seats") or []
         if not isinstance(listed, list):
             # Iterated, a string or an object would be refused by its first character or key.
-            raise ValueError(f"--fields-file seats must be a list of seat objects, got a "
-                             f"{type(listed).__name__}: {listed!r}")
+            raise ValueError(outside_text.own(
+                    "--fields-file seats must be a list of seat objects, got a {__name__}: "
+                    "{listed}",
+                    __name__=outside_text.trusted(type(listed).__name__, "word"),
+                    listed=repr(listed)))
         seats += [_seat_from_dict(s) for s in listed]
     except ValueError as exc:
-        print(f"goal-review record refused: {exc}", file=sys.stderr)
+        outside_text.refused(
+            "goal-review record",
+            "goal-review record refused: {exc}",
+            exc=exc,
+            to=sys.stderr)
         return 2
     brief = args.brief if args.brief is not None else from_file.get("brief")
     prior_rounds = goal_review_rounds(goal_review(root))
@@ -16747,23 +17830,30 @@ def cmd_goal_review(args) -> int:
     carried: list[dict] = []
     moves_run: dict | None = None
     if by_operator and (not amend_from or args.material or req):
-        print("goal-review record refused: --requested-by operator declares who asked for an "
-              "amendment - pass it with --amend-from, without --material and without "
-              "--requesting-seat (one requester per round)", file=sys.stderr)
+        outside_text.tell(
+            "goal-review record refused: --requested-by operator declares who asked for an "
+            "amendment - pass it with --amend-from, without --material and without "
+            "--requesting-seat (one requester per round)",
+            to=sys.stderr)
         return 2
     if amend_from:
         change_type = "material" if args.material else "amendment"
         prior = next((r for r in reversed(prior_rounds)
                       if _norm_goal(r.get("goal")) == _norm_goal(amend_from)), None)
         if prior is None:
-            print(f"goal-review record refused: --amend-from {amend_from!r} matches no recorded "
-                  f"round; the prior goal must be one already reviewed", file=sys.stderr)
+            outside_text.refused(
+                "goal-review record",
+                "goal-review record refused: --amend-from {amend_from} matches no recorded "
+                "round; the prior goal must be one already reviewed",
+                amend_from=repr(amend_from),
+                to=sys.stderr)
             return 2
         if change_type == "amendment":
             if not req and not by_operator:
-                print("goal-review record refused: an amendment needs --requesting-seat (the "
-                      "seat that asked for the rewording) or --requested-by operator",
-                      file=sys.stderr)
+                outside_text.tell(
+                    "goal-review record refused: an amendment needs --requesting-seat (the seat "
+                    "that asked for the rewording) or --requested-by operator",
+                    to=sys.stderr)
                 return 2
             fresh_roles = {str(s.get("seat") or "").strip() for s in seats}
             standing = [s for s, _rnd in seat_verdicts_on_wording(prior_rounds, amend_from)]
@@ -16773,10 +17863,14 @@ def cmd_goal_review(args) -> int:
             # needs a fresh verdict - a self-contradictory, dishonest trail. Refuse it. The
             # operator is no seat, so it needs no prior verdict.
             if req and req not in prior_roles and req not in fresh_roles:
-                print(f"goal-review record refused: --requesting-seat {req!r} has no verdict on "
-                      f"{amend_from!r}, so there is nothing to carry forward - either it reviewed "
-                      f"the prior goal (an amendment) or supply its fresh --seat verdict on the "
-                      f"new goal", file=sys.stderr)
+                outside_text.refused(
+                    "goal-review record",
+                    "goal-review record refused: --requesting-seat {req} has no verdict on "
+                    "{amend_from}, so there is nothing to carry forward - either it reviewed the "
+                    "prior goal (an amendment) or supply its fresh --seat verdict on the new goal",
+                    req=repr(req),
+                    amend_from=repr(amend_from),
+                    to=sys.stderr)
                 return 2
             for s in standing:
                 role = str(s.get("seat") or "").strip()
@@ -16786,21 +17880,27 @@ def cmd_goal_review(args) -> int:
             try:
                 moves_run = _run_goal_to_amend(root, amend_from)
             except (run_state.RunStateError, ValueError) as exc:
-                print(f"goal-review record refused: {exc}", file=sys.stderr)
+                outside_text.refused(
+                    "goal-review record",
+                    "goal-review record refused: {exc}",
+                    exc=exc,
+                    to=sys.stderr)
                 return 2
     elif args.material:
-        print("goal-review record refused: --material declares a change FROM a prior goal - pass "
-              "--amend-from with it (a material change of nothing is just a new goal)",
-              file=sys.stderr)
+        outside_text.tell(
+            "goal-review record refused: --material declares a change FROM a prior goal - pass "
+            "--amend-from with it (a material change of nothing is just a new goal)",
+            to=sys.stderr)
         return 2
     seats = seats + carried
     # A material change may be declared before any seat has read the new wording: every seat
     # then owes a verdict, and the plan names them.
     if not seats and change_type != "material":
-        print("goal-review record refused: at least one seat verdict is required - "
-              + ("the --fields-file 'seats' list holds none and no --seat was given"
-                 if from_file else "pass --seat or a --fields-file 'seats' list"),
-              file=sys.stderr)
+        outside_text.refused(
+            "goal-review record",
+            "goal-review record refused: at least one seat verdict is required - {value}",
+            value=outside_text.own("the --fields-file 'seats' list holds none and no --seat was given") if from_file else outside_text.own("pass --seat or a --fields-file 'seats' list"),
+            to=sys.stderr)
         return 2
     path = root / GOAL_REVIEW_REL
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -16841,8 +17941,15 @@ def cmd_goal_review(args) -> int:
                  f"refuse the plan")
     carried_note = (f", carried {', '.join(s['seat'] for s in carried)} forward from "
                     f"\"{amend_from}\"" if carried else "")
-    print(f"recorded {len(seats)} seat verdict(s) on \"{goal}\" (round {len(rounds)})"
-          f"{carried_note}{tail} -> {path}")
+    outside_text.tell(
+        'recorded {count} seat verdict(s) on "{goal}" (round {count2}){carried_note}{tail} -> '
+        "{path}",
+        count=len(seats),
+        goal=goal,
+        count2=len(rounds),
+        carried_note=carried_note,
+        tail=tail,
+        path=path)
     if moves_run is not None:
         # The requester as the round records it: a seat by its role, apart from the operator.
         asked = {"requesting_seat": req} if req else {"requested_by": "operator"}
@@ -16850,11 +17957,17 @@ def cmd_goal_review(args) -> int:
             *(moves_run.get("sprint_goal_amendments") or []),
             {"from": moves_run.get("sprint_goal"), "to": goal, **asked,
              "at": rnd["reviewed_at"]}])
-        print(f"run {state.get('run_id')}: the close now judges \"{goal}\", amended from "
-              f"\"{moves_run.get('sprint_goal')}\"; the plan keeps the goal as planned "
-              f"-> {run_state.path(root)}")
+        outside_text.tell(
+            'run {value}: the close now judges "{goal}", amended from "{value2}"; the plan keeps '
+            "the goal as planned -> {value3}",
+            value=state.get('run_id'),
+            goal=goal,
+            value2=moves_run.get('sprint_goal'),
+            value3=run_state.path(root))
     elif change_type == "amendment":
-        print(f"no open run's goal is \"{amend_from}\", so no run's goal moved")
+        outside_text.tell(
+            'no open run\'s goal is "{amend_from}", so no run\'s goal moved',
+            amend_from=amend_from)
     return 0
 
 
@@ -16872,10 +17985,14 @@ def _run_goal_to_amend(root: Path, amend_from: str) -> dict | None:
     verdict = state.get("sprint_goal_verdict") or {}
     if verdict:
         raise ValueError(
-            f"run {state.get('run_id')}'s goal verdict is already recorded "
-            f"({verdict.get('verdict')}: {verdict.get('note') or 'no note'}) on "
-            f"\"{state.get('sprint_goal')}\" - an amendment now would leave that verdict judging "
-            f"wording the run no longer has. Nothing is written.")
+            outside_text.own(
+                    "run {value}'s goal verdict is already recorded ({value2}: {value3}) on "
+                    '"{value4}" - an amendment now would leave that verdict judging wording the '
+                    "run no longer has. Nothing is written.",
+                    value=state.get('run_id'),
+                    value2=verdict.get('verdict'),
+                    value3=verdict.get('note') or outside_text.own("no note"),
+                    value4=state.get('sprint_goal')))
     return state
 
 
@@ -16884,7 +18001,11 @@ def _parse_labelled(spec: str, what: str) -> tuple[str, str]:
     consequence (or a recommendation with no reason) is prose wearing a flag."""
     label, _, text = (spec or "").partition("|")
     if not label.strip() or not text.strip():
-        raise ValueError(f"{what} must be 'label|{'consequence' if what == '--option' else 'reason'}', got {spec!r}")
+        raise ValueError(outside_text.own(
+                "{what} must be 'label|{value}', got {spec}",
+                what=what,
+                value=outside_text.own("consequence") if what == '--option' else outside_text.own("reason"),
+                spec=repr(spec)))
     return label.strip(), text.strip()
 
 
@@ -16911,8 +18032,10 @@ def _render_pending_decisions(pending: list[dict], root: Path | None = None) -> 
     consequences, the recommendation marked with its reason. Given `root`, each unit is shown
     with its own status, and as BLOCKED when `defer --block` held it on the run state."""
     shown_as = sdlc_md.shown
-    print(f"pending operator decisions: {len(pending)} - asked together, one stop, "
-          f"not one stop per decision:")
+    outside_text.tell(
+        "pending operator decisions: {count} - asked together, one stop, not one stop per "
+        "decision:",
+        count=len(pending))
     for i, p in enumerate(_decision_rows(root, pending) if root else pending, 1):
         shown = ""
         if root:
@@ -16923,7 +18046,8 @@ def _render_pending_decisions(pending: list[dict], root: Path | None = None) -> 
             mark = (f"   <- RECOMMENDED: {shown_as(rec['reason'])}"
                     if rec.get("label") == o["label"] else "")
             print(f"    - {shown_as(o['label'])}: {shown_as(o['consequence'])}{mark}")
-    print("\nrecord each answer: `sprint decision resolve --index N --choice <label>`")
+    outside_text.tell(
+        "\nrecord each answer: `sprint decision resolve --index N --choice <label>`")
 
 
 def cmd_decision(args) -> int:
@@ -16933,31 +18057,45 @@ def cmd_decision(args) -> int:
     try:
         run_state.read(root)   # a corrupt state must refuse with the repair guidance,
     except run_state.RunStateError as exc:  # never escape as a traceback mid-triage
-        print(f"decision {args.action} refused: {exc}", file=sys.stderr)
+        outside_text.tell(
+            "decision {action} refused: {exc}",
+            action=outside_text.trusted(args.action, "word"),
+            exc=exc,
+            to=sys.stderr)
         return 2
     if args.action == "defer":
         if not run_state.is_open(root):
-            print("decision defer refused: no open run - a deferred decision belongs to a "
-                  "run (`sprint plan --write` opens one)", file=sys.stderr)
+            outside_text.tell(
+                "decision defer refused: no open run - a deferred decision belongs to a run "
+                "(`sprint plan --write` opens one)",
+                to=sys.stderr)
             return 2
         if not args.unit or not args.question:
-            print("decision defer refused: --unit and --question are required", file=sys.stderr)
+            outside_text.tell(
+                "decision defer refused: --unit and --question are required",
+                to=sys.stderr)
             return 2
         try:
             options = [dict(zip(("label", "consequence"), _parse_labelled(s, "--option")))
                        for s in (args.option or [])]
             if len(options) < 2:
-                raise ValueError("a decision needs at least two named options - one option "
-                                 "is not a decision, and none is prose")
+                raise ValueError(outside_text.own(
+                        "a decision needs at least two named options - one option is not a "
+                        "decision, and none is prose"))
             recommend = None
             if args.recommend:
                 label, reason = _parse_labelled(args.recommend, "--recommend")
                 if label not in {o["label"] for o in options}:
-                    raise ValueError(f"--recommend names {label!r}, which is not one of the "
-                                     f"options")
+                    raise ValueError(outside_text.own(
+                            "--recommend names {label}, which is not one of the options",
+                            label=repr(label)))
                 recommend = {"label": label, "reason": reason}
         except ValueError as exc:
-            print(f"decision defer refused: {exc}", file=sys.stderr)
+            outside_text.refused(
+                "decision defer",
+                "decision defer refused: {exc}",
+                exc=exc,
+                to=sys.stderr)
             return 2
         state = run_state.read(root)
         pending = list(state.get("pending_decisions") or [])
@@ -17011,8 +18149,13 @@ def cmd_decision(args) -> int:
         with_units = (f" with {', '.join(cont['unblocked'])}" if cont["unblocked"]
                       else " with nothing - every remaining unit is deferred or a declared "
                            "dependant of one, so the run can now stop honestly")
-        print(f"decision deferred for {args.unit}{blocked} - the batch continues{with_units}; "
-              f"{len(pending)} pending, asked together at the stop (`sprint decision list`)")
+        outside_text.tell(
+            "decision deferred for {unit}{blocked} - the batch continues{with_units}; {count} "
+            "pending, asked together at the stop (`sprint decision list`)",
+            unit=args.unit,
+            blocked=blocked,
+            with_units=with_units,
+            count=len(pending))
         return 0
 
     state = run_state.read(root)
@@ -17022,7 +18165,7 @@ def cmd_decision(args) -> int:
             print(json.dumps(_decision_rows(root, pending), indent=2))
             return 0
         if not pending:
-            print("no pending operator decisions")
+            outside_text.tell("no pending operator decisions")
             return 0
         _render_pending_decisions(pending, root)
         return 0
@@ -17030,12 +18173,19 @@ def cmd_decision(args) -> int:
     # resolve: the ONLY path that writes an answer - autonomous runs never reach it
     idx = (args.index or 0) - 1
     if idx < 0 or idx >= len(pending):
-        print(f"decision resolve refused: --index must be 1..{len(pending)}", file=sys.stderr)
+        outside_text.refused(
+            "decision resolve",
+            "decision resolve refused: --index must be 1..{count}",
+            count=len(pending),
+            to=sys.stderr)
         return 2
     entry = pending[idx]
     if args.choice not in {o["label"] for o in entry["options"]}:
-        print(f"decision resolve refused: --choice must name one of the recorded options "
-              f"({', '.join(o['label'] for o in entry['options'])})", file=sys.stderr)
+        outside_text.refused(
+            "decision resolve",
+            "decision resolve refused: --choice must name one of the recorded options ({value})",
+            value=', '.join(o['label'] for o in entry['options']),
+            to=sys.stderr)
         return 2
     entry["resolution"] = {"choice": args.choice, "note": args.note,
                            "resolved_at": sdlc_md.now_iso8601()}
@@ -17077,8 +18227,12 @@ def cmd_decision(args) -> int:
             try:
                 transition.transition(root, entry["unit"], restore)
             except (ValueError, OSError) as exc:
-                print(f"{entry['unit']} left Blocked: its status could not return to "
-                      f"{restore} ({exc})", file=sys.stderr)
+                outside_text.tell(
+                    "{unit} left Blocked: its status could not return to {restore} ({exc})",
+                    unit=entry['unit'],
+                    restore=restore,
+                    exc=exc,
+                    to=sys.stderr)
     # The operator answered a question the run could not, so it is counted as an operator
     # ruling, as `decisions.py add --by operator` counts one; the report's Rulings read it.
     run_state.record_ruling(root, None, "operator",
@@ -17093,8 +18247,12 @@ def cmd_decision(args) -> int:
                                f"operator decision on {entry['unit']}: {args.choice}",
                                rationale=args.note or entry["question"])
     except (OSError, ValueError) as exc:   # the ruling is on the run state either way
-        print(f"ledger not appended ({exc})", file=sys.stderr)
-    print(f"decision for {entry['unit']} resolved: {args.choice} ({len(pending)} pending)")
+        outside_text.tell("ledger not appended ({exc})", exc=exc, to=sys.stderr)
+    outside_text.tell(
+        "decision for {unit} resolved: {choice} ({count} pending)",
+        unit=entry['unit'],
+        choice=args.choice,
+        count=len(pending))
     return 0
 
 
@@ -17103,12 +18261,18 @@ def cmd_call(args: argparse.Namespace) -> int:
     try:
         res = call_it_here(args.root, args.reason)
     except (ValueError, run_state.RunStateError) as exc:
-        print(f"sprint call refused: {exc}", file=sys.stderr)
+        outside_text.refused("sprint call", "sprint call refused: {exc}", exc=exc, to=sys.stderr)
         return 2
-    print(f"called {res['run_id']}: {len(res['delivered'])} delivered, "
-          f"{len(res['descoped'])} descoped")
+    outside_text.tell(
+        "called {run_id}: {count} delivered, {count2} descoped",
+        run_id=res['run_id'],
+        count=len(res['delivered']),
+        count2=len(res['descoped']))
     for u in res["descoped"]:
-        print(f"  descoped {u['id']} ({u['status']}) - back in the backlog, unchanged")
+        outside_text.tell(
+            "  descoped {id} ({status}) - back in the backlog, unchanged",
+            id=u['id'],
+            status=u['status'])
     print(f"  {res['detail']}")
     # AC1 is the whole distinction from `stop`: a called sprint is CLOSED against its goal, not
     # abandoned.
@@ -17126,7 +18290,8 @@ def cmd_call(args: argparse.Namespace) -> int:
     if getattr(args, "goal_verdict", None):
         argv += ["--goal-verdict", args.goal_verdict,
                  "--note", getattr(args, "note", "") or ""]
-    print("  closing against the Sprint Goal - `call` finishes the run, it does not abandon it")
+    outside_text.tell(
+        "  closing against the Sprint Goal - `call` finishes the run, it does not abandon it")
     return main(argv)
 
 
@@ -17136,42 +18301,57 @@ def cmd_queue(args: argparse.Namespace) -> int:
         if args.qcmd == "show":
             res = queue_show(args.root, skip_personas=getattr(args, "skip_personas", False))
             if not res["queue"]:
-                print("queue: empty - no Queued charter")
+                outside_text.tell("queue: empty - no Queued charter")
                 return 0
-            print(f"queue: {len(res['queue'])} charter(s), head first")
+            outside_text.tell("queue: {count} charter(s), head first", count=len(res['queue']))
             for i, c in enumerate(res["queue"]):
                 mark = "->" if i == 0 else "  "
                 rank = f"rank={c['rank']}" if c["rank"] is not None else "unranked"
                 print(f"  {mark} {c['id']} [{rank}] {c['title']}")
             head, hr = res["queue"][0], res["head"]
-            print(f"\nhead {head['id']}")
-            print(f"  goal:     {head['goal'] or '(none)'}")
-            print(f"  scope:    {head['scope'] or '(none)'}")
-            print(f"  appetite: {head['appetite'] or 'default'}")
+            outside_text.tell("\nhead {id}", id=head['id'])
+            outside_text.tell(
+                "  goal:     {value}",
+                value=head['goal'] or outside_text.own("(none)"))
+            outside_text.tell(
+                "  scope:    {value}",
+                value=head['scope'] or outside_text.own("(none)"))
+            outside_text.tell(
+                "  appetite: {value}",
+                value=head['appetite'] or outside_text.own("default"))
             if hr and hr.get("ok"):
-                print(f"  goal review: {hr['review']['detail']}")
-                print(f"  resolves to {len(hr['ids'])} unit(s) against the backlog as it stands "
-                      f"now: {', '.join(hr['ids'])}")
+                outside_text.tell("  goal review: {detail}", detail=hr['review']['detail'])
+                outside_text.tell(
+                    "  resolves to {count} unit(s) against the backlog as it stands now: {value}",
+                    count=len(hr['ids']),
+                    value=', '.join(hr['ids']))
                 if hr.get("discovery"):
                     print(_discovery_left_out(hr["discovery"]))
             elif hr:
-                print(f"  resolves to NOTHING runnable: {hr['detail']}")
+                outside_text.tell("  resolves to NOTHING runnable: {detail}", detail=hr['detail'])
             return 0
         if args.qcmd == "reorder":
             r = queue_reorder(args.root, args.charter, args.rank)
-            print(f"queue: {r['charter']} rank={r['rank']}")
+            outside_text.tell(
+                "queue: {charter} rank={rank}",
+                charter=r['charter'],
+                rank=r['rank'])
             return 0
         if args.qcmd == "cancel":
             r = queue_cancel(args.root, args.charter, args.reason)
-            print(f"queue: {r['charter']} Withdrawn - {r['reason']}")
+            outside_text.tell(
+                "queue: {charter} Withdrawn - {reason}",
+                charter=r['charter'],
+                reason=r['reason'])
             return 0
         if args.qcmd == "clear":
             done = queue_clear(args.root, args.reason)
-            print(f"queue: {len(done)} charter(s) Withdrawn - {args.reason}"
-                  if done else "queue: already empty")
+            outside_text.tell(
+                "{value}",
+                value=outside_text.own("queue: {count} charter(s) Withdrawn - {reason}", count=len(done), reason=args.reason) if done else outside_text.own("queue: already empty"))
             return 0
     except ValueError as exc:
-        print(f"queue refused: {exc}", file=sys.stderr)
+        outside_text.refused("queue", "queue refused: {exc}", exc=exc, to=sys.stderr)
         return 2
     return 2
 
@@ -17188,21 +18368,27 @@ def cmd_next(args: argparse.Namespace) -> int:
                            skip_personas=getattr(args, "skip_personas", False),
                            runner=getattr(args, "runner", None))
     if not res["ok"]:
-        print(f"sprint next: {res['detail']}", file=sys.stderr)
+        outside_text.tell("sprint next: {detail}", detail=res['detail'], to=sys.stderr)
         return 2
-    print(f"charter {res['charter']}: {res['title']}")
-    print(f"  scope query: {res['query']}")
-    print(f"  goal review: {res['review']['detail']}")
-    print(f"  materialised {len(res['ids'])} unit(s) against the backlog as it stands now: "
-          f"{', '.join(res['ids'])}")
+    outside_text.tell("charter {charter}: {title}", charter=res['charter'], title=res['title'])
+    outside_text.tell("  scope query: {query}", query=res['query'])
+    outside_text.tell("  goal review: {detail}", detail=res['review']['detail'])
+    outside_text.tell(
+        "  materialised {count} unit(s) against the backlog as it stands now: {value}",
+        count=len(res['ids']),
+        value=', '.join(res['ids']))
     if res.get("discovery"):
         print(_discovery_left_out(res["discovery"]))
     if args.dry_run:
-        print(f"  dry run - nothing opened, {res['charter']} stays Queued "
-              f"({res['queued']} charter(s) in the queue)")
+        outside_text.tell(
+            "  dry run - nothing opened, {charter} stays Queued ({queued} charter(s) in the "
+            "queue)",
+            charter=res['charter'],
+            queued=res['queued'])
         return 0
-    print(f"  open it with: sprint.py plan --worklist <file> --write --sprint-goal "
-          f"\"{res['goal'][:60]}...\"" if res["goal"] else "")
+    outside_text.tell(
+        "{value}",
+        value=outside_text.own('  open it with: sprint.py plan --worklist <file> --write --sprint-goal "{value}..."', value=res['goal'][:60]) if res["goal"] else "")
     return 0
 
 
@@ -17244,25 +18430,43 @@ def fresh_session_check(root: Path, entry: str) -> bool:
     context = got["context"]
     if context is None:
         if mode == "block":
-            print(f"{entry}: `sprint.fresh_session: block`: the session's size is not available "
-                  f"({got['reason']}), so it was not checked against the "
-                  f"{FRESH_SESSION_THRESHOLD:,}-token threshold", file=sys.stderr)
+            outside_text.tell(
+                "{entry}: `sprint.fresh_session: block`: the session's size is not available "
+                "({reason}), so it was not checked against the {fresh_session_threshold:,}-token "
+                "threshold",
+                entry=entry,
+                reason=got['reason'],
+                fresh_session_threshold=outside_text.trusted(FRESH_SESSION_THRESHOLD, "word"),
+                to=sys.stderr)
         return False
     if context <= FRESH_SESSION_THRESHOLD:
         return False
     weight = run_state.TOKEN_WEIGHTS["cache_read"]
-    cost = (f"each further call re-reads it as a cache read, about {round(context * weight):,} "
-            f"input-equivalent tokens a call and "
-            f"{round(context * weight * FRESH_SESSION_PROJECTED_CALLS):,} over the next "
-            f"{FRESH_SESSION_PROJECTED_CALLS} calls (about one wave)")
-    held = (f"this session holds {context:,} tokens of context (its newest call's input + cache "
-            f"write + cache read), over the {FRESH_SESSION_THRESHOLD:,}-token threshold")
+    cost = outside_text.own(
+        "each further call re-reads it as a cache read, about {call:,} input-equivalent tokens a "
+        "call and {wave:,} over the next {calls} calls (about one wave)",
+        call=round(context * weight), calls=FRESH_SESSION_PROJECTED_CALLS,
+        wave=round(context * weight * FRESH_SESSION_PROJECTED_CALLS))
+    held = outside_text.own(
+        "this session holds {context:,} tokens of context (its newest call's input + cache write "
+        "+ cache read), over the {threshold:,}-token threshold",
+        context=context, threshold=FRESH_SESSION_THRESHOLD)
     if mode == "block" and entry == "resume":
-        print(f"resume REFUSED under `sprint.fresh_session: block`: {held}; {cost}. Start a "
-              f"fresh session and run `sprint.py resume` there.", file=sys.stderr)
+        outside_text.refused(
+            "resume",
+            "resume REFUSED under `sprint.fresh_session: block`: {held}; {cost}. Start a fresh "
+            "session and run `sprint.py resume` there.",
+            held=held,
+            cost=cost,
+            to=sys.stderr)
         return True
-    print(f"{entry}: WARNING `sprint.fresh_session`: {held}; {cost}. Hand off with `sprint.py "
-          f"handoff`, then run `sprint.py resume` in a fresh session.", file=sys.stderr)
+    outside_text.tell(
+        "{entry}: WARNING `sprint.fresh_session`: {held}; {cost}. Hand off with `sprint.py "
+        "handoff`, then run `sprint.py resume` in a fresh session.",
+        entry=entry,
+        held=held,
+        cost=cost,
+        to=sys.stderr)
     return False
 
 
@@ -17291,21 +18495,28 @@ def cmd_handoff(args: argparse.Namespace) -> int:
     from lib import lanes, resume_brief  # noqa: PLC0415 - read by these two verbs alone
     agents, refusal = _handoff_agents(getattr(args, "agent", None))
     if refusal:
-        print(f"handoff: {refusal}. Nothing was written.", file=sys.stderr)
+        outside_text.refused(
+            "sprint handoff",
+            f"handoff: {refusal}. Nothing was written.", to=sys.stderr)
         return 2
     root = Path(args.root)
     lanes.refence(root, resume_brief.batch(root))
     try:
         text = resume_brief.build(root, agents, list(getattr(args, "issue", None) or []))
     except resume_brief.ResumeError as exc:
-        print(f"handoff: {exc}. Nothing was written.", file=sys.stderr)
+        outside_text.refused(
+            "sprint handoff",
+            f"handoff: {exc}. Nothing was written.", to=sys.stderr)
         return 2
     path = root / RESUME_BRIEF_REL
     sdlc_md.atomic_write(path, text)
-    print(f"handoff: wrote {path} (an estimated {resume_brief.estimate_tokens(text):,} tokens "
-          f"of the {resume_brief.BUDGET_TOKENS:,} budget)")
+    outside_text.tell(
+        "handoff: wrote {path} (an estimated {v2:,} tokens of the {v3:,} budget)",
+        path=outside_text.trusted(path, "place"),
+        v2=resume_brief.estimate_tokens(text),
+        v3=resume_brief.BUDGET_TOKENS)
     print(resume_brief.action_line(root, "handoff"))
-    print("handoff: resume it in a fresh session with `sprint.py resume`")
+    outside_text.tell("handoff: resume it in a fresh session with `sprint.py resume`")
     return 0
 
 
@@ -17318,30 +18529,40 @@ def cmd_resume(args: argparse.Namespace) -> int:
     root = Path(args.root)
     path = root / RESUME_BRIEF_REL
     if not path.is_file():
-        print(f"resume: no resume brief at {path}; write one with `sprint.py handoff` in the "
-              f"session that hands the run off", file=sys.stderr)
+        outside_text.tell(
+            "resume: no resume brief at {path}; write one with `sprint.py handoff` in the "
+            "session that hands the run off",
+            path=outside_text.trusted(path, "place"),
+            to=sys.stderr)
         return 2
     text = sdlc_md.read_text_safe(path) or ""
     try:
         brief = resume_brief.parse(text)
     except resume_brief.ResumeError as exc:
-        print(f"resume: {path}: {exc}", file=sys.stderr)
+        outside_text.refused("sprint resume", f"resume: {path}: {exc}", to=sys.stderr)
         return 2
     state = run_state.read(root) or {}
     open_id = str(state.get("run_id") or "") if state.get("outcome") == run_state.RUNNING else ""
     if not open_id:
-        print(f"resume: the brief names {brief['run_id']} and there is no open run at "
-              f"{run_state.path(root)}", file=sys.stderr)
+        outside_text.tell(
+            "resume: the brief names {run_id} and there is no open run at {v2}",
+            run_id=brief['run_id'],
+            v2=outside_text.trusted(run_state.path(root), "place"),
+            to=sys.stderr)
         return 2
     if brief["run_id"] != open_id:
-        print(f"resume: the brief names {brief['run_id']}, not the open run {open_id}; write "
-              f"this run's with `sprint.py handoff`", file=sys.stderr)
+        outside_text.tell(
+            "resume: the brief names {run_id}, not the open run {open_id}; write this run's "
+            "with `sprint.py handoff`",
+            run_id=brief['run_id'],
+            open_id=open_id,
+            to=sys.stderr)
         return 2
     lanes.refence(root, resume_brief.batch(root))
     try:
         step = resume_brief.next_action(root)
     except resume_brief.ResumeError as exc:
-        print(f"resume: {exc}", file=sys.stderr)
+        outside_text.refused("sprint resume", f"resume: {exc}", to=sys.stderr)
         return 2
     if fresh_session_check(root, "resume"):
         return 2
@@ -17349,12 +18570,14 @@ def cmd_resume(args: argparse.Namespace) -> int:
         try:
             text = resume_brief.again(root, text)
         except resume_brief.ResumeError as exc:
-            print(f"resume: {exc}", file=sys.stderr)
+            outside_text.refused("sprint resume", f"resume: {exc}", to=sys.stderr)
             return 2
         brief = resume_brief.parse(text)
-        print("resume: the saved brief has no fences, as an earlier version wrote it, so it is "
-              "composed again here", file=sys.stderr)
-    print(text, end="" if text.endswith("\n") else "\n")
+        outside_text.tell(
+            "resume: the saved brief has no fences, as an earlier version wrote it, so it is "
+            "composed again here",
+            to=sys.stderr)
+    print(outside_text.relayed(text), end="" if text.endswith("\n") else "\n")
     print()
     print(resume_brief.action_line(root, "resume"))
     if (step.rung, step.kind, step.text) != (brief["rung"], brief["kind"], brief["next_action"]):
@@ -17390,7 +18613,7 @@ def build_parser() -> argparse.ArgumentParser:
                         "(each `sprint plan --worklist`-readable, with the undeclared-file caveat)")
     p.add_argument("--epic", action="append", metavar="EPxxxx",
                    help="scope a story batch to one or more epics (repeatable; with --stories)")
-    p.add_argument("--order", choices=("priority", "wsjf", "manual"), default="priority")
+    p.add_argument("--order", choices=ORDERS, default="priority")
     p.add_argument("--goal", choices=GOALS,
                    help="the goal rung this run is driven to; recorded on the run state "
                         "(with --write) so the close can say what the run aimed at")
@@ -17624,7 +18847,7 @@ def build_parser() -> argparse.ArgumentParser:
     nx = sub.add_parser("next",
                         help="Materialise the head sprint charter against the backlog AS IT IS "
                              "now - a queue holds intent, not a frozen batch.")
-    nx.add_argument("--order", choices=("priority", "wsjf", "manual"), default="priority")
+    nx.add_argument("--order", choices=ORDERS, default="priority")
     nx.add_argument("--dry-run", action="store_true",
                     help="say so explicitly in the output; `next` resolves and reports either "
                          "way, and opening the run is `sprint plan --write`")
@@ -18072,8 +19295,11 @@ def _retired_verb(argv: list[str] | None) -> str | None:
 def main(argv: list[str] | None = None) -> int:
     retired = _retired_verb(argv)
     if retired:
-        print(f"error: `sprint.py {retired}` is retired - {RETIRED_VERBS[retired]}. Nothing "
-              f"was written.", file=sys.stderr)
+        outside_text.tell(
+            "error: `sprint.py {retired}` is retired - {value}. Nothing was written.",
+            retired=retired,
+            value=outside_text.trusted(RETIRED_VERBS[retired], "word"),
+            to=sys.stderr)
         return 2
     args = build_parser().parse_args(argv)
     # Resolve the root ONCE and write it back, so every verb below anchors on the tree the
@@ -18083,15 +19309,15 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return args.func(args)
     except (sdlc_md.AllocationLockTimeout, sdlc_md.AllocationLockError) as exc:  # wrote nothing
-        print(f"error: {exc}", file=sys.stderr)
+        outside_text.tell("error: {exc}", exc=exc, to=sys.stderr)
         return 1
     except run_state.RunStateError as exc:      # its message names the file and the repair
-        print(f"error: {exc}", file=sys.stderr)
+        outside_text.tell("error: {exc}", exc=exc, to=sys.stderr)
         return 2
     except (TypeError, AttributeError, ValueError, LookupError):
         if (why := run_state.misshapen(args.root)) is None:
             raise       # no fault of the run state's
-        print(f"error: {why}", file=sys.stderr)
+        outside_text.tell("error: {why}", why=why, to=sys.stderr)
         return 2
 
 
@@ -18545,9 +19771,11 @@ def record_execution_run(root, *, moment: str, mode: str, seconds: float | None,
                         encoding="utf-8")
     except OSError as exc:
         sdlc_md.debug("sprint.record_execution_run", exc)
-        print(f"warning: the test-execution event could NOT be recorded ({exc}) - this "
-              f"sprint's retro will report its test cost as UNCAPTURED, not as zero",
-              file=sys.stderr)
+        outside_text.tell(
+            "warning: the test-execution event could NOT be recorded ({exc}) - this sprint's "
+            "retro will report its test cost as UNCAPTURED, not as zero",
+            exc=exc,
+            to=sys.stderr)
         return {**row, "error": str(exc)}
     return row
 
@@ -18665,12 +19893,14 @@ def close_test_strategy(root, batch) -> dict:
     rec = recorded_test_strategy(root)
     if rec is not None:
         return {"strategy": rec, "source": "recorded",
-                "why": f"read back from {PLAN_REL}, as agreed at plan time"}
+                "why": outside_text.own("read back from {plan}, as agreed at plan time",
+                                        plan=trusted(PLAN_REL, "word"))}
     ids = [b.get("id") if isinstance(b, dict) else b for b in (batch or [])]
     return {"strategy": test_strategy(root, [i for i in ids if i]), "source": "re-derived",
-            "why": (f"no strategy is recorded in {PLAN_REL} (the run was planned before the "
-                    f"plan carried one, or no plan was written), so this was RE-DERIVED now "
-                    f"and is not what was agreed at plan time")}
+            "why": outside_text.own(
+                "no strategy is recorded in {plan} (the run was planned before the plan carried "
+                "one, or no plan was written), so this was RE-DERIVED now and is not what was "
+                "agreed at plan time", plan=trusted(PLAN_REL, "word"))}
 
 
 def render_execution_policy(pol: dict) -> list[str]:
@@ -18756,4 +19986,4 @@ def tsd_staleness(root) -> dict:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(outside_text.run(main, catch=False))

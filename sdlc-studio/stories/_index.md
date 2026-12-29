@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 80 |
-| Ready | 2 |
+| Ready | 0 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1151 |
+| Done | 1153 |
 | Won't Implement | 156 |
 | Deferred | 0 |
 | Superseded | 102 |
@@ -276,8 +276,8 @@
 | [US1486](US1486-refine-and-sprint-plan-print-each-story-s.md) | Refine and sprint plan print each story's test budget by tier and its predicted check cost | Done | EP0422 | 2026-12-28 | 2026-12-28 |
 | [US1487](US1487-refine-and-sprint-plan-warn-on-one-end.md) | Refine and sprint plan warn on one end-to-end test per criterion and on open criteria sharing a selector | Done | EP0422 | 2026-12-28 | 2026-12-28 |
 | [US1488](US1488-every-brief-marks-project-text-as-data-in.md) | Every brief marks project text as data in every project, stamped or not | Done | EP0423 | 2026-12-28 | 2026-12-28 |
-| [US1489](US1489-every-command-prints-through-one-gateway-that-marks.md) | Every command prints through one gateway that marks what it was not told is the tool's own | Ready | EP0423 | 2026-12-28 | 2026-12-28 |
-| [US1490](US1490-the-sprint-commands-own-next-steps-and-verdicts.md) | The sprint commands' own next steps and verdicts stand outside the fence | Ready | EP0423 | 2026-12-28 | 2026-12-28 |
+| [US1489](US1489-every-command-prints-through-one-gateway-that-marks.md) | Every command prints through one gateway that marks what it was not told is the tool's own | Done | EP0423 | 2026-12-28 | 2026-12-28 |
+| [US1490](US1490-the-sprint-commands-own-next-steps-and-verdicts.md) | The sprint commands' own next steps and verdicts stand outside the fence | Done | EP0423 | 2026-12-28 | 2026-12-28 |
 | [US1491](US1491-no-brief-depends-on-a-search-of-the.md) | No brief depends on a search of the history for a stamp | Done | EP0423 | 2026-12-28 | 2026-12-28 |
 
 ## Archived Releases

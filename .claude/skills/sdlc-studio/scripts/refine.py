@@ -33,6 +33,8 @@ import changelog
 import file_finding
 import persona_resolve
 
+from lib import outside_text  # noqa: E402
+
 
 # The T-shirt Size an epic is born with, from the story-point total it decomposes into. A coarse
 # read-off, never a measurement: the epic's real size is its `Derived Point Total`, which reconcile
@@ -1570,4 +1572,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(outside_text.run(main, catch=False))

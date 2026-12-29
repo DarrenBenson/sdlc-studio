@@ -30,7 +30,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import conventions, sdlc_md  # noqa: E402
+from lib import conventions, outside_text, sdlc_md  # noqa: E402
 import config  # noqa: E402  (sibling - merged defaults + project override)
 import next_id  # noqa: E402
 # file_finding is imported lazily inside _new_consolidation_cr: file_finding imports this
@@ -391,4 +391,4 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(outside_text.run(main, catch=False))

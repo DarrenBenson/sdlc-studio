@@ -16,6 +16,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import brief_text  # noqa: E402 - output without its fence lines
 SCRIPTS = Path(__file__).resolve().parents[1]
 SKILL = SCRIPTS.parent
 DEFAULTS = SKILL / "templates" / "config-defaults.yaml"
@@ -30,9 +32,12 @@ except ImportError:  # pragma: no cover - config is read through PyYAML
 
 
 def _show(root: Path, *flags: str) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, "-B", str(SCRIPTS / "config.py"), "show", *flags,
+    """`config.py show`, its lines read out of their fence."""
+    proc = subprocess.run([sys.executable, "-B", str(SCRIPTS / "config.py"), "show", *flags,
                            "--root", str(root)], capture_output=True, text=True, check=False,
                           timeout=120)
+    proc.stdout = brief_text.joined(proc.stdout)
+    return proc
 
 
 def _constants(tree: ast.Module) -> dict:

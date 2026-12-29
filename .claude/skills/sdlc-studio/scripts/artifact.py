@@ -19,7 +19,7 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import conventions, link_refs, sdlc_md, tiers  # noqa: E402
+from lib import conventions, link_refs, outside_text, sdlc_md, tiers  # noqa: E402
 import file_finding  # noqa: E402  (reuse _slug, _next_number, append_index_row, the one row appender)
 import reconcile  # noqa: E402
 import triage_noise  # noqa: E402  (v3 triage noise controls; dormant on v2)
@@ -2620,10 +2620,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    try:
-        sys.exit(main())
-    except KeyboardInterrupt:
-        sys.exit(130)
-    except Exception as exc:  # noqa: BLE001
-        print(f"error: {exc}", file=sys.stderr)
-        sys.exit(1)
+    raise SystemExit(outside_text.run(main))

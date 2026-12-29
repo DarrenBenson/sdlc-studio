@@ -29,7 +29,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import sdlc_md, tiers  # noqa: E402
+from lib import outside_text, sdlc_md, tiers  # noqa: E402
 import reconcile  # noqa: E402  (sibling scripts; scripts dir is on sys.path)
 import critic  # noqa: E402
 import decisions  # noqa: E402  (the recorded waivers: a rule the project waived is not a finding)
@@ -1236,4 +1236,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(outside_text.run(main, catch=False))

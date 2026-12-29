@@ -165,6 +165,22 @@ class NothingKeptTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.top = Path(tmp.name)
 
+    def test_drive_hands_out_the_brief_however_the_id_is_spelled(self) -> None:
+        """BG2274 AC2. The saved brief is named by the unit's display id and the batch may spell
+        it another way. A stopped step's output is quoted in drive's decision record inside a
+        fence. MUTANTS: `_landed_brief` reads `<unit>-qa.txt` by the spelling given; the record's
+        tail is marked as the tool's own."""
+        saved = f"the brief {PLANT}\n"
+        fenced._write(self.top, "sdlc-studio/.local/briefs/US0001-qa.txt", saved)  # noqa: SLF001
+        for spelled in ("US0001", "us0001", "US-0001"):
+            with self.subTest(spelled):
+                self.assertEqual(saved, drive._landed_brief(self.top, spelled))  # noqa: SLF001
+        self.assertEqual("", drive._landed_brief(self.top, "US0002"), "control: no brief")
+        record = drive.decision_record("US0001", "land", drive.REFUSAL, 1, f"run {PLANT} now\n")
+        self.assertIn(f"run {PLANT} now", record)
+        self.assertNotIn(PLANT, "\n".join(_outside(record)))
+        self.assertIn("DRIVE STOPPED: US0001 at land", "\n".join(_outside(record)))
+
     def _project(self, name: str) -> Path:
         root = self.top / name
         fenced._write(root, "src/widget.py", "def w():\n    return 1\n")  # noqa: SLF001

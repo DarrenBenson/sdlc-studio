@@ -212,8 +212,9 @@ class ResumeTests(_Spied):
 
 class DriveStepAcceptResumeTests(stepped._StepFixture):  # noqa: SLF001
 
-    def _warned(self) -> str:
-        """A's APPROVE accepted under a WARNING; the resume its record names."""
+    def _warned(self) -> tuple[str, str]:
+        """A's APPROVE accepted under a WARNING; what its record says is done first, the
+        paperwork commit, and the command it resumes with."""
         self.builder("a1", A, "A = 2\n")
         rc, out, err = self.step("a1")
         self.assertEqual(0, rc, out + err)
@@ -225,7 +226,8 @@ class DriveStepAcceptResumeTests(stepped._StepFixture):  # noqa: SLF001
         self.assertIn(WARNING, text)
         self.assertEqual(1, len(self.rows(A)), "the APPROVE was not recorded")
         self.assertEqual(self.STATUS, self.status_at(A), "the move was committed past the warning")
-        return re.search(r"^  resume: (.+)$", text, re.M).group(1)
+        return (re.search(r"^  first: (.+)$", text, re.M).group(1),
+                re.search(r"^  resume: (.+)$", text, re.M).group(1))
 
     def _run(self, part: str) -> tuple[int, str, str]:
         """One command of a resume, as the operator runs it: a `sprint.py` command through its
@@ -248,8 +250,7 @@ class DriveStepAcceptResumeTests(stepped._StepFixture):  # noqa: SLF001
             self.assertEqual(0, rc, out + err)
 
     def test_the_printed_resume_resumes_from_the_recorded_accept(self) -> None:
-        resume = self._warned()
-        step, again = resume.split(", then ")
+        step, again = self._warned()
         self._by_hand(step)
         rc, out, err = self._run(again)
         self.assertEqual(0, rc, f"`{again}` failed:\n{out}{err}")
@@ -286,9 +287,8 @@ class DriveStepAcceptResumeTests(stepped._StepFixture):  # noqa: SLF001
         self.assertEqual(("review", None), (entry["stage"], entry["reviewer"]), entry)
 
     def test_a_rerun_before_the_paperwork_commit_holds_as_drive_does(self) -> None:
-        resume = self._warned()
-        command = resume.split(", then ")[0]
-        self.assertTrue(command.startswith(f"commit {A}'s paperwork by hand: "), resume)
+        command, _again = self._warned()
+        self.assertTrue(command.startswith(f"commit {A}'s paperwork by hand: "), command)
         # the step alone, the warning unanswered: it holds, records nothing again
         rc, out, err = self.step("ra")
         self.assertEqual(1, rc, out + err)

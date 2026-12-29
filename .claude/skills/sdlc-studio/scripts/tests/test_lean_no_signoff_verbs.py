@@ -21,6 +21,8 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import brief_text  # noqa: E402 - output without its fence lines
 SCRIPTS = HERE.parent
 SKILL = SCRIPTS.parent
 sys.path.insert(0, str(HERE))
@@ -161,7 +163,7 @@ class SignoffVerbsGoneTests(unittest.TestCase):
                              "--root", str(root))
                     self.assertEqual(0, r.returncode, r.stdout + r.stderr)
                     self.assertIn(f"{ceremony} amigo panel", r.stdout)
-                    self.assertIn(f"({lead})", r.stdout.split(":", 1)[1].split(",")[0])
+                    self.assertIn(f"({lead})", brief_text.joined(r.stdout).split(":", 1)[1].split(",")[0])
 
     def test_review_signoff_has_no_reader(self) -> None:
         """AC3. MUTANTS: HEAD's plan-time panel assignment, which records `signoff_panel` on the

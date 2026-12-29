@@ -40,7 +40,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import run_state, sdlc_md  # noqa: E402
+from lib import outside_text, run_state, sdlc_md  # noqa: E402
 import config  # noqa: E402  (sibling - appetite.* project defaults)
 # The family root resolver, not a second path-joining idiom: `resolve_root` honours a root
 # the caller NAMED and discovers upward from the family default `.`, `under_root` anchors a
@@ -470,4 +470,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(outside_text.run(main, catch=False))

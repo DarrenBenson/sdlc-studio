@@ -38,6 +38,8 @@ CAUSE = ("The review approved a checkout total never tested at the empty basket,
 #: The four releases AC1 counts, each settled by 2026-03-31.
 AC1_RELEASES = (("1.0.0", "2026-01-05"), ("1.1.0", "2026-02-02"), ("1.2.0", "2026-03-02"),
                 ("1.3.0", "2026-03-16"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import brief_text  # noqa: E402 - output without its fence lines
 WINDOW = ("--since", "2026-01-01", "--until", "2026-03-31")
 
 
@@ -149,7 +151,7 @@ class ChangeFailureRateTests(unittest.TestCase):
                           "until": "2026-03-31", "settle_days": 14, "not_measured": None},
                          _json(self.root))
         # the script itself, as the operator runs it
-        proc = subprocess.run([sys.executable, str(loader.SCRIPTS_DIR / "escape.py"),
+        proc = brief_text.run([sys.executable, str(loader.SCRIPTS_DIR / "escape.py"),
                                "failure-rate", "--root", str(self.root), *WINDOW],
                               capture_output=True, text=True, timeout=60,
                               env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})

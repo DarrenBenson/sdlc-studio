@@ -43,7 +43,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import model_family, prices, run_state, sdlc_md  # noqa: E402
+from lib import model_family, outside_text, prices, run_state, sdlc_md  # noqa: E402
 import retro  # noqa: E402
 
 
@@ -61,7 +61,11 @@ def _flow_summary(root: Path) -> dict | None:
         return {"median_cycle_days": round(flow._median(cycles), 1), "weeks": w["weeks"],
                 "per_week": round(sum(rep["throughput"]["weekly"].values()) / max(1, w["weeks"]), 1)}
     except Exception as exc:  # noqa: BLE001 - advisory garnish, never breaks the report
-        print(f"note: flow summary unavailable ({type(exc).__name__}: {exc})", file=sys.stderr)
+        outside_text.tell(
+            "note: flow summary unavailable ({__name__}: {exc})",
+            __name__=outside_text.trusted(type(exc).__name__, "word"),
+            exc=exc,
+            to=sys.stderr)
         return None
 
 
@@ -234,7 +238,11 @@ def _mutation_summary(root: Path, unit_ids: list[str]) -> dict:
         import mutation
         rows = mutation.series_rows(root)
     except Exception as exc:  # noqa: BLE001 - the report never fails on its evidence being absent
-        print(f"note: mutation series unavailable ({type(exc).__name__}: {exc})", file=sys.stderr)
+        outside_text.tell(
+            "note: mutation series unavailable ({__name__}: {exc})",
+            __name__=outside_text.trusted(type(exc).__name__, "word"),
+            exc=exc,
+            to=sys.stderr)
         return {"current": None, "trailing": [], "attribution": None, "unstamped": 0}
     if not rows:
         return {"current": None, "trailing": [], "attribution": None, "unstamped": 0}
@@ -538,8 +546,11 @@ def _execution_actuals(root: Path, unit_ids: list[str]) -> dict:
         import sprint  # noqa: PLC0415 - deferred; the report never pays for the plan graph
         rows = sprint.read_execution_ledger(root)
     except Exception as exc:  # noqa: BLE001 - the report never fails on its evidence
-        print(f"note: test-execution ledger unavailable ({type(exc).__name__}: {exc})",
-              file=sys.stderr)
+        outside_text.tell(
+            "note: test-execution ledger unavailable ({__name__}: {exc})",
+            __name__=outside_text.trusted(type(exc).__name__, "word"),
+            exc=exc,
+            to=sys.stderr)
         return {**empty, "why": f"the test-execution ledger could not be read ({exc}), so what "
                                 f"the suites cost is UNKNOWN, not zero"}
     window = _run_window(Path(root), unit_ids)
@@ -2926,9 +2937,10 @@ def cmd_show(args: argparse.Namespace) -> int:
     # design - json data remains available so a tool or a later read still gets the composed
     # report - and measurement is never gated either way.
     if not rendering_enabled(root) and args.format != "json":
-        print("sprint report: text page rendering disabled (report.enabled=false); json data "
-              "remains available via `--format json`. Telemetry is unaffected - measurement "
-              "keeps recording; re-enable to draw the page.")
+        outside_text.tell(
+            "sprint report: text page rendering disabled (report.enabled=false); json data "
+            "remains available via `--format json`. Telemetry is unaffected - measurement keeps "
+            "recording; re-enable to draw the page.")
         return 0
     rep = report(root, args.id, sprint_tokens=args.tokens, elapsed_hours=args.elapsed_hours)
     print(json.dumps(rep, indent=2) if args.format == "json" else render(rep))
@@ -3181,7 +3193,7 @@ def _run_state_for(root: Path, run_id: str | None,
     try:
         live = run_state.read(root) or {}
     except run_state.RunStateError as exc:
-        raise ReportError(f"the run record at {rel} could not be read: {exc}") from exc
+        raise ReportError(outside_text.own("the run record at {rel} could not be read: {exc}", rel=rel, exc=exc)) from exc
     if not run_id or sdlc_md.norm_id(str(live.get("run_id") or "")) == sdlc_md.norm_id(run_id):
         if live.get("run_id"):
             return live, rel
@@ -3197,8 +3209,11 @@ def _run_state_for(root: Path, run_id: str | None,
         if str(archived.get("run_id") or "") == run_id:
             return archived, _rel(root, run_state.archive_path(root, run_id))
     looked = f"{_rel(root, tracked)}, " if tracked is not None else ""
-    raise ReportError(f"no run record names {run_id or 'a run'} - looked in {rel}, {looked}"
-                      f"and the run archive beside it")
+    raise ReportError(outside_text.own(
+            "no run record names {value} - looked in {rel}, {looked}and the run archive beside it",
+            value=run_id or outside_text.own("a run"),
+            rel=rel,
+            looked=looked))
 
 
 def _cited_record(root: Path, state: dict, read_rel: str) -> str:
@@ -3231,8 +3246,9 @@ def _retro_for_run(root: Path, state: dict) -> str:
         if cover and (best is None or cover > best[0]):
             best = (cover, sdlc_md.any_record_id(p.stem))
     if best is None:
-        raise ReportError(f"no retro under sdlc-studio/retros/ names any unit of "
-                          f"{state.get('run_id')}'s batch")
+        raise ReportError(outside_text.own(
+                "no retro under sdlc-studio/retros/ names any unit of {value}'s batch",
+                value=state.get('run_id')))
     return best[1]
 
 
@@ -3295,7 +3311,7 @@ def freeze_ci_runs(root: Path) -> dict:
                   "runs": [r for r in rows if _in_window(r.get("createdAt"), start, None)]}
         run_state.update(root, **{CI_RUNS: frozen})
     except (run_state.RunStateError, OSError) as exc:
-        raise ReportError(f"the CI runs could not be frozen on the run record: {exc}") from exc
+        raise ReportError(outside_text.own("the CI runs could not be frozen on the run record: {exc}", exc=exc)) from exc
     return frozen
 
 
@@ -3821,7 +3837,9 @@ def freeze_review_rows(root: Path) -> dict:
         run_state.update(root, **{REVIEW_ROWS: frozen, DISCHARGED: discharged,
                                   SOLUTION_ROWS: solution})
     except (run_state.RunStateError, OSError) as exc:
-        raise ReportError(f"the review rows could not be frozen on the run record: {exc}"
+        raise ReportError(outside_text.own(
+                "the review rows could not be frozen on the run record: {exc}",
+                exc=exc)
                           ) from exc
     return frozen
 
@@ -5509,8 +5527,10 @@ def cache_read_baseline(root, run_id: str | None, before: str) -> dict:
     filed with. A role no such page states a figure for is absent, never 0."""
     bound = _at(before)
     if bound is None:
-        raise ReportError(f"the cache-read baseline needs a moment to look back from, and "
-                          f"{before!r} is not one")
+        raise ReportError(outside_text.own(
+                "the cache-read baseline needs a moment to look back from, and {before} is not "
+                "one",
+                before=repr(before)))
     got: dict[str, list] = {}
     for rep in reversed(_signed_reports(root)):
         if rep.get("run_id") == run_id or _at(rep["signature"]["signed_at"]) >= bound:
@@ -5940,8 +5960,10 @@ def _baseline_pages(root, run_id: str | None, before: str) -> list[dict]:
     contributes nothing, even where an older page of it states one."""
     bound = _at(before)
     if bound is None:
-        raise ReportError(f"the dollars per point look-back needs a moment to look back from, "
-                          f"and {before!r} is not one")
+        raise ReportError(outside_text.own(
+                "the dollars per point look-back needs a moment to look back from, and {before} "
+                "is not one",
+                before=repr(before)))
     latest: dict[str, dict] = {}
     for rep in _signed_reports(root):
         if rep.get("run_id") == run_id or _at(rep["signature"]["signed_at"]) >= bound:
@@ -6710,8 +6732,11 @@ def build_report(root, retro_id: str, as_of: str | None = None,
     goal = state.get("sprint_goal") or state.get("goal")
     if not goal or not str(goal).strip():
         raise ReportError(
-            f"{state.get('run_id')} records no sprint goal in {read_rel}, and a report cannot "
-            f"invent what the run aimed at - nothing was written")
+            outside_text.own(
+                    "{value} records no sprint goal in {read_rel}, and a report cannot invent "
+                    "what the run aimed at - nothing was written",
+                    value=state.get('run_id'),
+                    read_rel=read_rel))
 
     verdict = state.get("sprint_goal_verdict") or {}
     if isinstance(verdict, str):
@@ -6989,18 +7014,29 @@ def _refuse_sourceless(report: dict, root: Path | None = None) -> None:
     """
     for section, key, f in leaf_figures(report):
         if not isinstance(f, dict) or "value" not in f:
-            raise ReportError(f"{section}.{key} is not a figure: it carries no value")
+            raise ReportError(outside_text.own(
+                    "{section}.{key} is not a figure: it carries no value",
+                    section=section,
+                    key=key))
         src = f.get("source")
         if not isinstance(src, str) or not src.strip():
             raise ReportError(
-                f"the figure {key!r} in the {section!r} section carries no source, so it cannot "
-                f"be re-derived - a figure with no source is a defect in this report, not a "
-                f"fact, and nothing was written")
+                outside_text.own(
+                        "the figure {key} in the {section} section carries no source, so it "
+                        "cannot be re-derived - a figure with no source is a defect in this "
+                        "report, not a fact, and nothing was written",
+                        key=repr(key),
+                        section=repr(section)))
         if root is not None and not _source_resolves(root, src):
             raise ReportError(
-                f"the figure {key!r} in the {section!r} section names the source {src!r}, which "
-                f"resolves to nothing under {root} - a source a reader cannot go to is not a "
-                f"source, and nothing was written")
+                outside_text.own(
+                        "the figure {key} in the {section} section names the source {src}, which "
+                        "resolves to nothing under {root} - a source a reader cannot go to is "
+                        "not a source, and nothing was written",
+                        key=repr(key),
+                        section=repr(section),
+                        src=repr(src),
+                        root=root))
 
 
 def _waivers_in_force(root: Path | str, window_end: str | None,
@@ -7420,7 +7456,9 @@ def freeze_lane_yield(root: Path, window_end: str | None = None) -> dict | None:
         frozen = _lane_yield_tally(root, state, _at(state.get("started_at")), end)
         run_state.update(root, **{LANE_YIELD: frozen})
     except (run_state.RunStateError, OSError) as exc:
-        raise ReportError(f"the lane yield could not be frozen on the run record: {exc}"
+        raise ReportError(outside_text.own(
+                "the lane yield could not be frozen on the run record: {exc}",
+                exc=exc)
                           ) from exc
     return frozen
 
@@ -7576,8 +7614,9 @@ def disclose(root, report_id: str, decision: str | None) -> tuple[bool, str]:
     rid = sdlc_md.norm_id(report_id)
     sig = stored.get("signature") if isinstance(stored.get("signature"), dict) else {}
     if not str(sig.get("principal") or "").strip():
-        raise ReportError(f"{rid} is not signed, so it has no signature to disclose a "
-                          f"delegation on")
+        raise ReportError(outside_text.own(
+                "{rid} is not signed, so it has no signature to disclose a delegation on",
+                rid=rid))
     did, why = authorising_decision(root, decision)
     if why:
         raise ReportError(f"{rid}: {why}")
@@ -7585,9 +7624,11 @@ def disclose(root, report_id: str, decision: str | None) -> tuple[bool, str]:
     if held == did:
         return False, did
     if held is not None:
-        raise ReportError(f"{rid}'s signature already records a delegation under "
-                          f"{f'decision {held}' if held else 'no recorded decision'}; a "
-                          f"disclosure never replaces what a signature records")
+        raise ReportError(outside_text.own(
+                "{rid}'s signature already records a delegation under {value}; a disclosure "
+                "never replaces what a signature records",
+                rid=rid,
+                value=outside_text.own("decision {held}", held=held) if held else outside_text.own("no recorded decision")))
     write_report(root, {**stored, "signature": {**sig, "delegated": True, "decision": did}},
                  index=False)
     return True, did
@@ -7630,12 +7671,14 @@ def _parse_blocks(template: str) -> list:
             stack.append([])
         else:
             if not kinds:
-                raise ReportError("the template closes a block that was never opened")
+                raise ReportError(outside_text.own("the template closes a block that was never opened"))
             kind, name = kinds.pop()
             children = stack.pop()
             stack[-1].append((kind, name, children))
     if kinds:
-        raise ReportError(f"the template leaves the block {kinds[-1][1]!r} unclosed")
+        raise ReportError(outside_text.own(
+                "the template leaves the block {value} unclosed",
+                value=repr(kinds[-1][1])))
     if pos < len(template):
         stack[-1].append(template[pos:])
     return stack[0]
@@ -7840,8 +7883,11 @@ def _render(report: dict, template: str, revalidation: dict | None,
         # emptied: a page carrying `{{unit_count}}` is a defect a reader sees, and a page
         # carrying a blank where a figure should be is one nobody sees.
         raise ReportError(
-            f"the template names {len(seen)} placeholder(s) this report has no figure for: "
-            f"{', '.join(sorted(seen))} - nothing was rendered")
+            outside_text.own(
+                    "the template names {count} placeholder(s) this report has no figure for: "
+                    "{value} - nothing was rendered",
+                    count=len(seen),
+                    value=', '.join(sorted(seen))))
     return out
 
 
@@ -7952,7 +7998,7 @@ def write_report(root, report: dict, *, index: bool = True) -> Path:
     root = Path(root)
     rid = sdlc_md.norm_id(report.get("report_id") or "")
     if not rid:
-        raise ReportError("a report cannot be written without its id")
+        raise ReportError(outside_text.own("a report cannot be written without its id"))
     d = report_dir(root)
     d.mkdir(parents=True, exist_ok=True)
     path = d / f"{rid}.json"
@@ -8090,11 +8136,14 @@ def _sync_report_index(root: Path, d: Path, rid: str, md: Path, report: dict) ->
 def read_report(root, report_id: str) -> dict:
     p = report_dir(root) / f"{sdlc_md.norm_id(report_id)}.json"
     if not p.is_file():
-        raise ReportError(f"no report of record at {_rel(Path(root), p)}")
+        raise ReportError(outside_text.own("no report of record at {value}", value=_rel(Path(root), p)))
     try:
         return json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
-        raise ReportError(f"{_rel(Path(root), p)} could not be read: {exc}") from exc
+        raise ReportError(outside_text.own(
+                "{value} could not be read: {exc}",
+                value=_rel(Path(root), p),
+                exc=exc)) from exc
 
 
 def _legacy_window_end(root, stored: dict, record: dict | None = None) -> str | None:
@@ -8331,16 +8380,20 @@ def revalidate(root, report_id: str, record: dict | None = None) -> dict:
     if stored.get("schema") != SCHEMA:
         # A page of another shape re-derives to different sections, so every figure would read
         # as moved. Said as what it is instead; the page and its signature stand as filed.
-        raise ReportError(f"{stored.get('report_id') or report_id} was filed under report "
-                          f"schema {stored.get('schema')} and this builder derives schema "
-                          f"{SCHEMA}, so it cannot be re-derived - the page stands as filed")
+        raise ReportError(outside_text.own(
+                "{value} was filed under report schema {value2} and this builder derives schema "
+                "{schema}, so it cannot be re-derived - the page stands as filed",
+                value=stored.get('report_id') or report_id,
+                value2=stored.get('schema'),
+                schema=outside_text.trusted(SCHEMA, "word")))
     # A DEPTH-LIMITED CLONE CANNOT JUDGE. The run's window and the signing commit are history
     # it does not hold, so re-deriving there reads figures as moved that never moved.
     if (_git(root, "rev-parse", "--is-shallow-repository") or "").strip() == "true":
-        raise ReportError(f"{stored.get('report_id') or report_id} cannot be judged in this "
-                          f"clone: its history is shallow, so the run's commits and the "
-                          f"signing commit are not here to re-derive from - fetch the full "
-                          f"history (`git fetch --unshallow`) and check again")
+        raise ReportError(outside_text.own(
+                "{value} cannot be judged in this clone: its history is shallow, so the run's "
+                "commits and the signing commit are not here to re-derive from - fetch the full "
+                "history (`git fetch --unshallow`) and check again",
+                value=stored.get('report_id') or report_id))
     # THE SIGNED PAGE COMES FROM HISTORY, NOT FROM THE FILE. Its readings of moving sources are
     # replayed, so taking them from the file would let an edited page, fingerprint recomputed
     # and twin re-rendered, certify itself.
@@ -8763,8 +8816,10 @@ def cmd_build(args: argparse.Namespace) -> int:
         state, state_rel = _run_state_for(root, getattr(args, "run", None))
         archived = state_rel != _rel(root, run_state.path(root))
         if args.write:
-            print(f"error: {_filed_by_close_only(state, args.id or 'RETROxxxx', archived)}",
-                  file=sys.stderr)
+            outside_text.tell(
+                "error: {value}",
+                value=_filed_by_close_only(state, args.id or 'RETROxxxx', archived),
+                to=sys.stderr)
             return 2
         # A run other than the live one is built from the record `_run_state_for` resolved for
         # it: unnamed, `build_report` reads the live run, which in a clean clone does not exist.
@@ -8775,7 +8830,7 @@ def cmd_build(args: argparse.Namespace) -> int:
                               run_id=getattr(args, "run", None) if archived else None,
                               built_checklist=composed_checklist(root, retro_id))
     except ReportError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        outside_text.tell("error: {exc}", exc=exc, to=sys.stderr)
         return 2
     if args.format == "json":
         print(json.dumps(report, indent=2, ensure_ascii=False))
@@ -8792,10 +8847,13 @@ def _filed_twin(root: Path, report: dict, asked: str, to: str) -> str:
            f"re-derived by this builder (schema {SCHEMA})")
     twins = sorted(report_dir(root).glob(f"{rid}-*.md"))
     if to == "html":
-        raise ReportError(f"{why}, so it has no HTML render - `render --report {rid}` prints "
-                          f"its filed Markdown")
+        raise ReportError(outside_text.own(
+                "{why}, so it has no HTML render - `render --report {rid}` prints its filed "
+                "Markdown",
+                why=why,
+                rid=rid))
     if not twins:
-        raise ReportError(f"{why}, and no filed Markdown twin was found beside it")
+        raise ReportError(outside_text.own("{why}, and no filed Markdown twin was found beside it", why=why))
     return (f"> {why}; this is the page as it was filed.\n\n"
             + twins[0].read_text(encoding="utf-8"))
 
@@ -8807,21 +8865,26 @@ def cmd_render(args: argparse.Namespace) -> int:
         if args.out:
             out = Path(args.out).resolve()
             if report_dir(root).resolve() in out.parents or out.parent == report_dir(root).resolve():
-                print(f"error: {out} is inside {REPORTS_REL}/, and {D2A}", file=sys.stderr)
+                outside_text.tell(
+                    "error: {out} is inside {reports_rel}/, and {d2a}",
+                    out=out,
+                    reports_rel=outside_text.trusted(REPORTS_REL, "word"),
+                    d2a=outside_text.trusted(D2A, "word"),
+                    to=sys.stderr)
                 return 2
         if report.get("schema") != SCHEMA:
             page = _filed_twin(root, report, args.report, args.to)
         else:
             state = revalidate(root, args.report)
             if state.get("predates"):
-                print(f"note: {state['predates']}", file=sys.stderr)
+                outside_text.tell("note: {predates}", predates=state['predates'], to=sys.stderr)
             # The readiness is what the close filed with the report: read from it, never
             # re-judged against today's live checklist (minutes of work, and a signed page
             # would read DRAFT).
             page = (render_html(report, revalidation=state) if args.to == "html"
                     else render_markdown(report, revalidation=state))
     except ReportError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        outside_text.tell("error: {exc}", exc=exc, to=sys.stderr)
         return 2
     if args.out:
         sdlc_md.atomic_write(Path(args.out), page)
@@ -8834,16 +8897,21 @@ def cmd_disclose(args: argparse.Namespace) -> int:
     try:
         changed, did = disclose(Path(args.root), args.report, args.decision)
     except ReportError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        outside_text.tell("error: {exc}", exc=exc, to=sys.stderr)
         return 2
     rid = sdlc_md.norm_id(args.report)
     if not changed:
-        print(f"disclose: {rid} already records a delegation under decision {did}; nothing "
-              f"changed")
+        outside_text.tell(
+            "disclose: {rid} already records a delegation under decision {did}; nothing changed",
+            rid=rid,
+            did=did)
         return 0
-    print(f"disclose: {rid}'s signature now says it was entered under delegation, authorised by "
-          f"decision {did}; the twin is re-rendered, and the fingerprint, the run record and the "
-          f"reports index are unchanged")
+    outside_text.tell(
+        "disclose: {rid}'s signature now says it was entered under delegation, authorised by "
+        "decision {did}; the twin is re-rendered, and the fingerprint, the run record and the "
+        "reports index are unchanged",
+        rid=rid,
+        did=did)
     return 0
 
 
@@ -8851,30 +8919,40 @@ def cmd_check(args: argparse.Namespace) -> int:
     try:
         state = revalidate(Path(args.root), args.report)
     except ReportError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        outside_text.tell("error: {exc}", exc=exc, to=sys.stderr)
         return 2
     rid = state["report_id"]
     if state.get("predates"):
-        print(f"NOT JUDGED: {state['predates']}")
+        outside_text.tell("NOT JUDGED: {predates}", predates=state['predates'])
         return 2
     if state["valid"]:
-        print(f"VALID: {rid} re-derives to the fingerprint it records ({state['fingerprint']})")
+        outside_text.tell("VALID: {rid} re-derives to the fingerprint it records ({digest})",
+                          rid=rid, digest=state["fingerprint"])
         if state.get("twin_note"):
-            print(f"  note: {state['twin_note']}")
+            outside_text.tell("  note: {twin_note}", twin_note=state['twin_note'])
         return 0
     if state["edited"]:
-        print(f"INVALID: {rid} as filed is not the page that was written - edited:")
+        outside_text.tell("INVALID: {rid} as filed is not the page that was written - edited:",
+                          rid=rid)
         for e in state["edited"]:
             print(f"  {e['page']} {e['figure']}: {e['detail']}")
-        print("restore the filed page from version control - a report is re-derived, never "
-              "edited")
+        outside_text.tell(
+            "restore the filed page from version control - a report is re-derived, never edited")
         if state["signed_fingerprint"] == state["fingerprint"]:
             return 1
-    print(f"INVALIDATED: {rid} records fingerprint {state['signed_fingerprint']}; re-deriving "
-          f"it from the tree now yields {state['fingerprint']}")
+    outside_text.tell(
+        "INVALIDATED: {rid} records fingerprint {signed_fingerprint}; re-deriving it from the "
+        "tree now yields {fingerprint}",
+        rid=rid,
+        signed_fingerprint=state['signed_fingerprint'],
+        fingerprint=state['fingerprint'])
     for change in state["changes"]:
-        print(f"  {change['key']}: signed {change['signed']!r}, now {change['current']!r}")
-    print(f"to re-file it, {_refile_remedy(state)}")
+        outside_text.tell(
+            "  {key}: signed {signed}, now {current}",
+            key=change['key'],
+            signed=repr(change['signed']),
+            current=repr(change['current']))
+    outside_text.tell("to re-file it, {value}", value=_refile_remedy(state))
     return 1
 
 
@@ -8923,7 +9001,10 @@ def _signed_reports(root) -> list[dict]:
         try:
             rep = json.loads(p.read_text(encoding="utf-8"))
         except (OSError, ValueError) as exc:
-            raise ReportError(f"{_rel(Path(root), p)} could not be read: {exc}") from exc
+            raise ReportError(outside_text.own(
+                    "{value} could not be read: {exc}",
+                    value=_rel(Path(root), p),
+                    exc=exc)) from exc
         sig = rep.get("signature") or {}
         if sig.get("principal") and _at(sig.get("signed_at")):
             out.append(rep)
@@ -9029,21 +9110,28 @@ def cmd_evidence(args: argparse.Namespace) -> int:
     root = Path(args.root)
     page = Path(args.out) if Path(args.out).is_absolute() else root / args.out
     if not page.is_file():
-        print(f"error: no page at {args.out} - create it with {docgen.BEGIN} and {docgen.END} "
-              f"around the table first", file=sys.stderr)
+        outside_text.tell(
+            "error: no page at {out} - create it with {begin} and {end} around the table first",
+            out=args.out,
+            begin=outside_text.trusted(docgen.BEGIN, "word"),
+            end=outside_text.trusted(docgen.END, "word"),
+            to=sys.stderr)
         return 2
     text = page.read_text(encoding="utf-8")
     try:
         reports = _signed_reports(root)
         start, end = docgen.find_region(text, args.out)
     except (ReportError, docgen.MarkerError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        outside_text.tell("error: {exc}", exc=exc, to=sys.stderr)
         return 2
     if not args.check:
         new = docgen.splice(text, render_evidence(reports), args.out)
         if new != text:
             sdlc_md.atomic_write(page, new)
-        print(f"evidence: {'wrote' if new != text else 'no change to'} {args.out}")
+        outside_text.tell(
+            "evidence: {value} {out}",
+            value=outside_text.own("wrote") if new != text else outside_text.own("no change to"),
+            out=args.out)
         return 0
     region = text[start:end]
     named = {line.split("|")[2].strip() for line in _page_rows(region).values()}
@@ -9058,19 +9146,29 @@ def cmd_evidence(args: argparse.Namespace) -> int:
         have, need = _page_rows(region), dict(_evidence_row(r) for r in covered)
         runs = sorted(run for run in set(have) | set(need) if have.get(run) != need.get(run))
         for run in runs:
-            print(f"evidence: {args.out} differs from the reports for {run}")
+            outside_text.tell(
+                "evidence: {out} differs from the reports for {run}",
+                out=args.out,
+                run=run)
         if not runs:
             rows_moved = [ln.strip() for ln in region.splitlines() if ln.startswith("|")] != \
                 [ln for ln in want.splitlines() if ln.startswith("|")]
             where = "in the order or number of its table rows" if rows_moved else \
                 "outside the table rows"
-            print(f"evidence: {args.out} differs from the reports {where}")
+            outside_text.tell(
+                "evidence: {out} differs from the reports {where}",
+                out=args.out,
+                where=where)
     for rep in newer:
-        print(f"evidence: {rep.get('run_id')} ({rep.get('report_id')}, signed "
-              f"{rep['signature']['signed_at']}) is not yet on the page; regenerate with "
-              f"`sprint_report.py evidence --out {args.out}`")
+        outside_text.tell(
+            "evidence: {value} ({value2}, signed {signed_at}) is not yet on the page; regenerate "
+            "with `sprint_report.py evidence --out {out}`",
+            value=rep.get('run_id'),
+            value2=rep.get('report_id'),
+            signed_at=rep['signature']['signed_at'],
+            out=args.out)
     if not drift:
-        print(f"evidence: {args.out} matches the signed reports it names")
+        outside_text.tell("evidence: {out} matches the signed reports it names", out=args.out)
     return 1 if drift else 0
 
 
@@ -9168,14 +9266,20 @@ for _item in CHECKLIST:
     _fn = globals().get(_name)
     if _fn is None:
         raise RuntimeError(
-            f"checklist item {_item.get('id')!r} names resolver {_name!r}, which this module "
-            f"does not define - the close would fail on that item and nowhere earlier")
+            outside_text.own(
+                    "checklist item {value} names resolver {_name}, which this module does not "
+                    "define - the close would fail on that item and nowhere earlier",
+                    value=repr(_item.get('id')),
+                    _name=repr(_name)))
     if not callable(_fn):
         raise RuntimeError(
-            f"checklist item {_item.get('id')!r} names resolver {_name!r}, which exists but is "
-            f"not callable - an attribute that merely EXISTS satisfies a presence test and "
-            f"still cannot resolve the item")
+            outside_text.own(
+                    "checklist item {value} names resolver {_name}, which exists but is not "
+                    "callable - an attribute that merely EXISTS satisfies a presence test and "
+                    "still cannot resolve the item",
+                    value=repr(_item.get('id')),
+                    _name=repr(_name)))
 del _item, _name, _fn
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(outside_text.run(main, catch=False))

@@ -11,14 +11,17 @@ writes its verdict to the file its prompt names. `lane land`, `critic.py`, `lane
 # test-census-subject: .claude/skills/sdlc-studio/scripts/lib/drive.py
 from __future__ import annotations
 
+import ast
 import contextlib
 import io
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 import unittest.mock
 from pathlib import Path
@@ -28,6 +31,7 @@ import gitutil
 import test_meter_reads_true as meter
 import test_sprint_drive as walk
 from lib import drive, run_state, sdlc_md
+from lib.outside_text import unfenced as unfenced
 
 A, B, C, D = walk.A, walk.B, walk.C, "US0104"
 APPROVE = "VERDICT: APPROVE\nISSUES: none\nBLOCKING: none\n"
@@ -131,6 +135,111 @@ class _StepFixture(walk._DriveFixture):  # noqa: SLF001
 class _CapOfOne(_StepFixture):
     def config(self) -> str:
         return "review:\n  author_self_check: block\n  max_rounds: 1\n"
+
+
+def resumes(case: unittest.TestCase, record: str) -> list[str]:
+    """The one command a stop's record ends on, as argv, once its own script's parser takes it."""
+    last = [ln for ln in record.splitlines() if ln.startswith("  resume: ")]
+    case.assertEqual(1, len(last), record)
+    script, *argv = shlex.split(last[0].removeprefix("  resume: "))
+    parser = {"sprint.py": walk.sprint, "critic.py": walk.critic}[script].build_parser()
+    parser.parse_args(argv)
+    return [script, *argv]
+
+
+class StopTests(_StepFixture):
+    """BG2274. Every stop names a command that resumes it, and a brief that could not be cut is
+    named with why."""
+
+    def test_a_stop_owing_many_paths_says_how_to_list_them_all(self) -> None:
+        """BG2274. A record holds eight paths; a stop owing more names, outside every fence, the
+        command that lists them all. MUTANTS: the paths dropped from the record; the `and N more`
+        line dropped; the fenced block named as holding every path it does not."""
+        for count in (3, 11):
+            with self.subTest(count=count), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                gitutil.git(["init", "-q"], root)
+                folder = root / "sdlc-studio" / "notes"
+                folder.mkdir(parents=True)
+                owed = [f"sdlc-studio/notes/owed-{n:02d}.md" for n in range(count)]
+                for rel in owed:
+                    (root / rel).write_text("x\n", encoding="utf-8")
+                record = drive.decision_record("US0001", "accept", drive.WARNED, 0,
+                                               resume="sprint.py drive",
+                                               **drive._still_to_commit(root, "US0001"))  # noqa: SLF001
+                outside = "\n".join(unfenced(record))
+                fenced = [ln.strip() for ln in record.splitlines()
+                          if ln not in outside.split("\n")]
+                for rel in owed[:8]:
+                    self.assertIn(rel, fenced, record)
+                    self.assertNotIn(rel, outside, record)
+                listing = "git status --short -uall -- sdlc-studio"
+                if count > 8:
+                    self.assertIn(f"and {count - 8} more", fenced, record)
+                    self.assertIn(listing, outside, record)
+                else:
+                    self.assertIn("naming the paths in the fenced block", outside, record)
+                    self.assertNotIn(listing, outside, record)
+
+    def test_every_stop_prints_a_command_that_resumes(self) -> None:
+        """BG2274 AC1. MUTANTS: a stop's resume left as prose or with a placeholder; `lane
+        review` printing NOT WRITTEN and not the reason."""
+        # a refused landing: the command it names, run as printed once the hook lets it by
+        self.refuse.write_text("on\n", encoding="utf-8")
+        self.builder("a1", A, "A = 2\n")
+        rc, out, err = self.step("a1")
+        self.assertNotEqual(0, rc, out + err)
+        command = resumes(self, out)
+        self.refuse.unlink()
+        rc, out, err = self.run_sprint(*command[1:])
+        self.assertEqual(0, rc, out + err)
+        # a REJECT at the round cap
+        self.verdict(A, REJECT, by="ra")
+        rc, out, err = self.step("ra")
+        self.assertEqual(0, rc, out + err)
+        self.builder("a2", A, "A = 3\n")
+        rc, out, err = self.step("a2")
+        self.assertEqual(0, rc, out + err)
+        self.verdict(A, REJECT, by="ra")
+        rc, out, err = self.step("ra")
+        self.assertNotEqual(0, rc, out + err)
+        self.assertEqual(["sprint.py", "lane", "brief"], resumes(self, out)[:3])
+        self.every_call_site_names_one()
+        self.an_uncut_brief_is_named_with_why()
+
+    def every_call_site_names_one(self) -> None:
+        """Each call that builds a stop passes a command of a shipped script, or the one its
+        caller was given."""
+        tree = ast.parse(Path(drive.__file__).read_text(encoding="utf-8"))
+        command = r"f?['\"](sprint|critic)\.py "
+        ends = rf"^((w\.)?again if warned else )?(' '\.join\(\[)?({command}|resume$|again$|w\.again$)"
+        seen = 0
+        for call in ast.walk(tree):
+            name = getattr(call.func, "id", "") if isinstance(call, ast.Call) else ""
+            if name not in ("decision_record", "_stop_for"):
+                continue
+            given = [k.value for k in call.keywords if k.arg == "resume"]
+            given += call.args[4:5] if name == "_stop_for" else []
+            if not given and any(k.arg is None for k in call.keywords):
+                continue    # `**owed`, the arguments `_stop_for` gave it, resume among them
+            seen += 1
+            with self.subTest(line=call.lineno):
+                self.assertEqual(1, len(given), ast.unparse(call))
+                self.assertRegex(ast.unparse(given[0]), ends)
+        self.assertGreater(seen, 10, "no call was read")
+
+    def an_uncut_brief_is_named_with_why(self) -> None:
+        saved = f"You are the qa review seat for {B}.\n"
+        briefs = self.root / drive.lanes.BRIEFS
+        briefs.mkdir(parents=True, exist_ok=True)
+        (briefs / f"{B}-qa.txt").write_text(saved, encoding="utf-8")
+        refused = subprocess.CompletedProcess([], 2, "", "the cutter is out of paper\n")
+        with unittest.mock.patch.object(drive.lanes, "_critic", return_value=refused):
+            rc, out, err = self.run_sprint("lane", "review", "--units", B)
+        self.assertEqual(0, rc, out + err)
+        self.assertFalse((briefs / f"{B}-qa.txt").exists())
+        self.assertIn("NOT WRITTEN, for the reason in the fenced block below", out)
+        self.assertIn("the cutter is out of paper", out)
 
 
 class ChangedCriterionTests(_StepFixture):

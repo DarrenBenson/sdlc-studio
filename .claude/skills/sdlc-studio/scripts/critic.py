@@ -493,23 +493,33 @@ def _clean(value: str) -> str:
     if unclosed and sum(len(m.group(0)) for m in _TICK_RUN.finditer(text)) % 2:
         at = unclosed[0]
         raise ValueError(
-            f"refused: the value carries an odd number of backticks, so its last code span "
-            f"never closes and markdownlint refuses the file it is written into. Close the "
-            f"span or drop the stray backtick - it is not balanced here, because rewriting "
-            f"what a reviewer wrote is worse than refusing it. The stray is at character "
-            f"{at} of {len(text)}, here: {_excerpt(text, at)!r}")
+            outside_text.own(
+                    "refused: the value carries an odd number of backticks, so its last code "
+                    "span never closes and markdownlint refuses the file it is written into. "
+                    "Close the span or drop the stray backtick - it is not balanced here, "
+                    "because rewriting what a reviewer wrote is worse than refusing it. The "
+                    "stray is at character {at} of {count}, here: {value}",
+                    at=at,
+                    count=len(text),
+                    value=repr(_excerpt(text, at))))
     text = text.replace("|", "/").translate(_LINE_BREAKS).strip()
     # Judged AFTER the line-break substitution: a span broken across lines renders the break as a
     # space, so its edge is only visible once the row's own shape has been applied.
     if (found := _edge_whitespace_span(text)) is not None:
         at, span, edge = found
         raise ValueError(
-            f"refused: the code span {span!r} carries whitespace on its {edge}, and "
-            f"markdownlint (MD038) refuses the file it is written into. Padding cannot carry "
-            f"that space either: CommonMark strips one space from each side of a padded span, "
-            f"so no code span holds a value whose first or last character is whitespace. "
-            f"Quote the value without the space and say in prose that it has one, or move the "
-            f"literal out of the span. The span starts at character {at} of {len(text)}.")
+            outside_text.own(
+                    "refused: the code span {span} carries whitespace on its {edge}, and "
+                    "markdownlint (MD038) refuses the file it is written into. Padding cannot "
+                    "carry that space either: CommonMark strips one space from each side of a "
+                    "padded span, so no code span holds a value whose first or last character is "
+                    "whitespace. Quote the value without the space and say in prose that it has "
+                    "one, or move the literal out of the span. The span starts at character {at} "
+                    "of {count}.",
+                    span=repr(span),
+                    edge=edge,
+                    at=at,
+                    count=len(text)))
     return _escape_outside_spans(text)
 
 
@@ -599,9 +609,15 @@ def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, br
     gains `self-review:<path>` in its `Source` cell and a warning naming the file, and
     `independence` reads it as no independent review. Nothing is refused for it."""
     if str(verdict or "").upper() not in VERDICTS:
-        raise ValueError(f"{verdict!r} is not a verdict - expected one of {', '.join(VERDICTS)}")
+        raise ValueError(outside_text.own(
+                "{verdict} is not a verdict - expected one of {value}",
+                verdict=repr(verdict),
+                value=outside_text.trusted(', '.join(VERDICTS), "word")))
     if phase not in PHASES:
-        raise ValueError(f"unknown critic phase {phase!r} - expected one of {PHASES}")
+        raise ValueError(outside_text.own(
+                "unknown critic phase {phase} - expected one of {phases}",
+                phase=repr(phase),
+                phases=outside_text.trusted(PHASES, "word")))
     if why := git_user_author_refusal(repo_root, author):
         raise ValueError(why)
     path = verdicts_path(repo_root, phase)
@@ -622,7 +638,10 @@ def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, br
     # log as well as refused by the predicate - a reader can see the cell is blank rather than
     # meeting a row that merely looks unremarkable.
     if phase == "delivery" and tier is not None and tier not in TIERS:
-        raise ValueError(f"unknown review tier {tier!r} - expected one of {', '.join(TIERS)}")
+        raise ValueError(outside_text.own(
+                "unknown review tier {tier} - expected one of {value}",
+                tier=repr(tier),
+                value=outside_text.trusted(', '.join(TIERS), "word")))
     # ABSENT is `-`, not a defaulted `full`. A verdict recorded without a tier genuinely cannot
     # say at what depth it was taken, and reading absence as `full` would let every historical
     # row claim a depth nobody recorded - the exact over-claim the Brief column was added to
@@ -672,23 +691,34 @@ def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, br
         if past_cap or extends:
             _append_ruling(path, unit, ruling, reviewer, extends or None)
         elif ruling:
-            print(f"note: {sdlc_md.norm_id(unit)} was below the review cap, so ruling "
-                  f"{str(ruling).strip().upper()} was not needed and is not recorded",
-                  file=sys.stderr)
+            outside_text.tell(
+                "note: {value} was below the review cap, so ruling {value2} was not needed and "
+                "is not recorded",
+                value=sdlc_md.norm_id(unit),
+                value2=str(ruling).strip().upper(),
+                to=sys.stderr)
     if edited:
-        print(f"WARNING: {sdlc_md.norm_id(unit)}'s verdict came from "
-              f"{verdict_provenance._words(edited['context'])}, which edited {edited['path']} "
-              f"before it was briefed: the row is recorded as a self-review "
-              f"({verdict_provenance.SELF_REVIEW}:{edited['path']}), so the close's review "
-              f"coverage and the signature's review bar do not count it as independent",
-              file=sys.stderr)
+        outside_text.tell(
+            "WARNING: {value}'s verdict came from {value2}, which edited {path} before it was "
+            "briefed: the row is recorded as a self-review ({self_review}:{path}), so the "
+            "close's review coverage and the signature's review bar do not count it as "
+            "independent",
+            value=sdlc_md.norm_id(unit),
+            value2=verdict_provenance._words(edited['context']),
+            path=edited['path'],
+            self_review=outside_text.trusted(verdict_provenance.SELF_REVIEW, "word"),
+            to=sys.stderr)
     if crossed:
-        print(f"WARNING: {sdlc_md.norm_id(unit)}: {crossed}", file=sys.stderr)
+        outside_text.tell(
+            "WARNING: {value}: {crossed}",
+            value=sdlc_md.norm_id(unit),
+            crossed=crossed,
+            to=sys.stderr)
     # Here, so every delivery writer warns alike (`record`, `transition set --verdict`,
     # `artifact.py close --verdict`); after the write, because an author naming no seat is
     # recorded as given and never refused.
     if phase == "delivery" and (seatless := _seatless_author_warning(repo_root, author)):
-        print(f"WARNING: {seatless}", file=sys.stderr)
+        outside_text.tell("WARNING: {seatless}", seatless=seatless, to=sys.stderr)
     if phase == "delivery":
         # the reviewer's work ended with this verdict: its cache is read from here by the next
         # round's brief (`lanes.cache_decision`)
@@ -724,8 +754,13 @@ def _family_setting(value, key: str, default: str, allowed: tuple, place: str | 
     if value not in allowed:
         # with a `place`, the value is named by it: a brief prints no settings text
         said = f"is set in {place} to a value" if place else f"is {value!r},"
-        raise ValueError(f"{key} {said} not one of {', '.join(allowed)}: refused rather "
-                         f"than read as {default}, which would turn the check off unseen")
+        raise ValueError(outside_text.own(
+                "{key} {said} not one of {value}: refused rather than read as {default}, which "
+                "would turn the check off unseen",
+                key=key,
+                said=said,
+                value=', '.join(allowed),
+                default=default))
     return value
 
 
@@ -832,7 +867,7 @@ def _with_models(source: str, author_model: str | None, reviewer_model: str | No
 def warn_unknown_model(unit: str, source: str) -> None:
     """Say so on stderr when the row just kept for `unit` reads its reviewer model as unknown."""
     if warning := verdict_provenance.unknown_model_warning(sdlc_md.norm_id(unit), source):
-        print(f"WARNING: {warning}", file=sys.stderr)
+        outside_text.tell("WARNING: {warning}", warning=warning, to=sys.stderr)
 
 
 def model_flags_refusal(args) -> str | None:
@@ -942,7 +977,7 @@ def provisional_verdict(repo_root: Path | str, unit: str, verdict: str, reviewer
                 if bug := _carry_if_capped(repo_root, unit, verdict, path):
                     print(carried_notice(unit, bug), file=sys.stderr)
             except CarryFailed as exc:
-                print(f"error: {exc}", file=sys.stderr)
+                outside_text.tell("error: {exc}", exc=exc, to=sys.stderr)
             raise
         try:
             with _ledger_lock(path):
@@ -956,10 +991,15 @@ def provisional_verdict(repo_root: Path | str, unit: str, verdict: str, reviewer
                     sdlc_md.atomic_write(path, text)
         except sdlc_md.AllocationLockTimeout as exc:
             # the refusal below is the reason; the row it leaves behind is the damage to name
-            print(f"error: the provisional {verdict.upper()} row for {sdlc_md.norm_id(unit)} "
-                  f"could not be withdrawn and still stands; remove that row from {path} "
-                  f"once the lock is free - {exc.reason}",
-                  file=sys.stderr)
+            outside_text.refused(
+                "error",
+                "error: the provisional {value} row for {value2} could not be withdrawn and "
+                "still stands; remove that row from {path} once the lock is free - {reason}",
+                value=verdict.upper(),
+                value2=sdlc_md.norm_id(unit),
+                path=path,
+                reason=exc.reason,
+                to=sys.stderr)
         raise
     if bug := _carry_if_capped(repo_root, unit, verdict, path):
         print(carried_notice(unit, bug), file=sys.stderr)
@@ -1117,8 +1157,14 @@ def _parse_verdicts(repo_root: Path | str, phase: str) -> list[dict]:
             # signal at the gate. Report and skip, never swallow. By its line number alone: a row
             # may quote text from outside the project, and briefs print this warning too.
             shapes = "9, 8, 7, 6 or 5" if phase == "delivery" else "8, 7, 6 or 5"
-            print(f"warning: malformed row at line {number} of {path} ({len(cells)} cells, "
-                  f"expected {shapes}), skipped", file=sys.stderr)
+            outside_text.tell(
+                "warning: malformed row at line {number} of {path} ({count} cells, expected "
+                "{shapes}), skipped",
+                number=number,
+                path=path,
+                count=len(cells),
+                shapes=shapes,
+                to=sys.stderr)
     if phase == "delivery":
         for row in out:
             # absent on a row written before the column: it names no file, so it reads as
@@ -1220,7 +1266,7 @@ def hold_for_depth(repo_root: Path | str, unit: str) -> str:
     uid = sdlc_md.norm_id(unit)
     rows = [r for r in read_verdicts(repo_root) if sdlc_md.norm_id(r.get("unit", "")) == uid]
     if not rows:
-        raise ValueError(f"{uid} has no delivery verdict to hold")
+        raise ValueError(outside_text.own("{uid} has no delivery verdict to hold", uid=uid))
     key = _row_keys(rows)[-1]
     path = Path(repo_root) / SEAT_HOLDS_REL
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -1239,7 +1285,7 @@ def hold_for_second_seat(repo_root: Path | str, unit: str) -> str:
     uid = sdlc_md.norm_id(unit)
     rows = [r for r in read_verdicts(repo_root) if sdlc_md.norm_id(r.get("unit", "")) == uid]
     if not rows:
-        raise ValueError(f"{uid} has no delivery verdict to hold")
+        raise ValueError(outside_text.own("{uid} has no delivery verdict to hold", uid=uid))
     key = _row_keys(rows)[-1]
     path = Path(repo_root) / SEAT_HOLDS_REL
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -1279,7 +1325,7 @@ def mark_parallel(repo_root: Path | str, unit: str) -> str:
     uid = sdlc_md.norm_id(unit)
     rows = [r for r in read_verdicts(repo_root) if sdlc_md.norm_id(r.get("unit", "")) == uid]
     if not rows:
-        raise ValueError(f"{uid} has no delivery verdict to mark")
+        raise ValueError(outside_text.own("{uid} has no delivery verdict to mark", uid=uid))
     key = _row_keys(rows)[-1]
     path = Path(repo_root) / SEAT_PARALLEL_REL
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -2208,18 +2254,23 @@ def record_supersession(repo_root: Path | str, unit: str, date: str, reason: str
     - no reason.
     """
     if phase not in PHASES:
-        raise ValueError(f"unknown critic phase {phase!r} - expected one of {PHASES}")
+        raise ValueError(outside_text.own(
+                "unknown critic phase {phase} - expected one of {phases}",
+                phase=repr(phase),
+                phases=outside_text.trusted(PHASES, "word")))
     if not (reason or "").strip():
-        raise ValueError("a supersession needs a --reason - retiring a recorded event "
-                         "without stating why is the quiet rewrite this log exists to prevent")
+        raise ValueError(outside_text.own(
+                "a supersession needs a --reason - retiring a recorded event without stating why "
+                "is the quiet rewrite this log exists to prevent"))
     if not (authorised_by or "").strip():
-        raise ValueError("a supersession needs --authorised-by naming who authorised it - "
-                         "an unauthorised correction to an append-only log is a hand edit "
-                         "with extra steps")
+        raise ValueError(outside_text.own(
+                "a supersession needs --authorised-by naming who authorised it - an unauthorised "
+                "correction to an append-only log is a hand edit with extra steps"))
     if not (boundary or "").strip():
-        raise ValueError("a supersession needs --boundary naming the separate trust boundary "
-                         "its authoriser acted in - superseding can retire an independence "
-                         "attribution, so it is held to the signature's own rule")
+        raise ValueError(outside_text.own(
+                "a supersession needs --boundary naming the separate trust boundary its "
+                "authoriser acted in - superseding can retire an independence attribution, so it "
+                "is held to the signature's own rule"))
     target, want_date = sdlc_md.norm_id(unit), (date or "").strip()
     candidates = [v for v in read_verdicts(repo_root, phase)
                   if sdlc_md.norm_id(v["unit"]) == target and v["date"] == want_date]
@@ -2234,9 +2285,13 @@ def record_supersession(repo_root: Path | str, unit: str, date: str, reason: str
         dates = sorted({v["date"] for v in read_verdicts(repo_root, phase)
                         if sdlc_md.norm_id(v["unit"]) == target})
         seen = f"rows dated {', '.join(dates)}" if dates else "no rows at all"
-        raise ValueError(f"no {phase} verdict row for {target} dated {want_date!r} "
-                         f"(that unit has {seen}) - a supersession that points at nothing "
-                         f"is a false erratum; nothing written")
+        raise ValueError(outside_text.own(
+                "no {phase} verdict row for {target} dated {want_date} (that unit has {seen}) - "
+                "a supersession that points at nothing is a false erratum; nothing written",
+                phase=phase,
+                target=target,
+                want_date=repr(want_date),
+                seen=seen))
     if len(candidates) > 1:
         unused = [flag for flag, given in (("--reviewer", reviewer), ("--verdict", verdict),
                                            ("--brief", (brief or "").strip())) if not given]
@@ -2245,20 +2300,32 @@ def record_supersession(repo_root: Path | str, unit: str, date: str, reason: str
                 "of them alone")
         briefs = ", ".join(str(v.get("brief") or "").strip() or "-" for v in candidates)
         raise ValueError(
-            f"{len(candidates)} {phase} verdict rows match {target} dated {want_date}, with "
-            f"brief fingerprints {briefs} - {hint}; retiring an unspecified one of several is "
-            f"not a correction")
+            outside_text.own(
+                    "{count} {phase} verdict rows match {target} dated {want_date}, with brief "
+                    "fingerprints {briefs} - {hint}; retiring an unspecified one of several is "
+                    "not a correction",
+                    count=len(candidates),
+                    phase=phase,
+                    target=target,
+                    want_date=want_date,
+                    briefs=briefs,
+                    hint=hint))
     row = candidates[0]
     if _id(authorised_by) == _id(row["author"]):
         raise ValueError(
-            f"authoriser {authorised_by!r} is the row's own author - the party that wrote "
-            f"the row cannot authorise retiring it; name an authoriser outside it")
+            outside_text.own(
+                    "authoriser {authorised_by} is the row's own author - the party that wrote "
+                    "the row cannot authorise retiring it; name an authoriser outside it",
+                    authorised_by=repr(authorised_by)))
     if _id(authorised_by) in _adversarial_worker_ids(repo_root, unit, exclude_row=row):
         raise ValueError(
-            f"authoriser {authorised_by!r} did in-session review work on {target} (a reviewer "
-            f"on another verdict or sprint-review row) - a party the author "
-            f"controls cannot authorise retiring the review, on the sign-off's independence "
-            f"rule; name a principal in a separate trust boundary")
+            outside_text.own(
+                    "authoriser {authorised_by} did in-session review work on {target} (a "
+                    "reviewer on another verdict or sprint-review row) - a party the author "
+                    "controls cannot authorise retiring the review, on the sign-off's "
+                    "independence rule; name a principal in a separate trust boundary",
+                    authorised_by=repr(authorised_by),
+                    target=target))
     path = verdicts_path(repo_root, phase)
     row_brief = (_supersede_value(str(row.get("brief") or "").strip() or "-", escape=False)
                  if (brief or "").strip() else "")
@@ -2594,21 +2661,26 @@ def goal_panel(repo_root: Path | str, clauses: list[str], seats: list[str], auth
     """
     clauses = [c.strip() for c in (clauses or []) if str(c).strip()]
     if not clauses:
-        raise ValueError("a goal panel needs at least one clause to judge - a goal nobody broke "
-                         "into clauses is judged as one clause, never as none")
+        raise ValueError(outside_text.own(
+                "a goal panel needs at least one clause to judge - a goal nobody broke into "
+                "clauses is judged as one clause, never as none"))
     panel = [s.strip() for s in (seats or []) if str(s).strip()]
     if not panel:
-        raise ValueError("a goal panel needs at least one seat - an empty panel returns a "
-                         "verdict nobody gave")
+        raise ValueError(outside_text.own(
+                "a goal panel needs at least one seat - an empty panel returns a verdict nobody "
+                "gave"))
     if not (author or "").strip():
-        raise ValueError("a goal panel needs the AUTHOR named, so it can prove the author is "
-                         "not on it - an unnamed author cannot be excluded")
+        raise ValueError(outside_text.own(
+                "a goal panel needs the AUTHOR named, so it can prove the author is not on it - "
+                "an unnamed author cannot be excluded"))
     conflicted = [s for s in panel if _id(s) == _id(author)]
     if conflicted:
         raise ValueError(
-            f"goal panel refused: {', '.join(conflicted)} is the author - a panel including the "
-            f"author is the author marking their own homework, which is the one thing this "
-            f"judgement exists to prevent. Convene seats outside the authoring context")
+            outside_text.own(
+                    "goal panel refused: {value} is the author - a panel including the author is "
+                    "the author marking their own homework, which is the one thing this "
+                    "judgement exists to prevent. Convene seats outside the authoring context",
+                    value=', '.join(conflicted)))
     supplied = verdicts or {}
     # A key matching no clause is REFUSED, not dropped. `supplied.get(clause)` is keyed by the
     # stripped clause text, so a key differing by case or a trailing space took a seat's
@@ -2617,9 +2689,12 @@ def goal_panel(repo_root: Path | str, clauses: list[str], seats: list[str], auth
     unmatched = [k for k in supplied if k not in clauses]
     if unmatched:
         raise ValueError(
-            f"goal panel refused: verdict key(s) {unmatched!r} match no clause of this goal "
-            f"({clauses!r}) - a key that matches nothing drops the verdict behind it without "
-            f"a word, which is how a `missed` becomes a `partial`")
+            outside_text.own(
+                    "goal panel refused: verdict key(s) {unmatched} match no clause of this goal "
+                    "({clauses}) - a key that matches nothing drops the verdict behind it "
+                    "without a word, which is how a `missed` becomes a `partial`",
+                    unmatched=repr(unmatched),
+                    clauses=repr(clauses)))
     out: list[dict] = []
     for clause in clauses:
         given = supplied.get(clause) or {}
@@ -2634,8 +2709,13 @@ def goal_panel(repo_root: Path | str, clauses: list[str], seats: list[str], auth
             v = str(entry.get("verdict", "")).strip().lower()
             if v not in GOAL_VERDICTS:
                 raise ValueError(
-                    f"{seat} returned {entry.get('verdict')!r} for {clause!r} - a clause verdict "
-                    f"must be one of {', '.join(GOAL_VERDICTS)}")
+                    outside_text.own(
+                            "{seat} returned {value} for {clause} - a clause verdict must be one "
+                            "of {value2}",
+                            seat=seat,
+                            value=repr(entry.get('verdict')),
+                            clause=repr(clause),
+                            value2=outside_text.trusted(', '.join(GOAL_VERDICTS), "word")))
             rows.append({"seat": seat, "verdict": v,
                          "evidence": str(entry.get("evidence", "")).strip()})
         answered = [r for r in rows if r["verdict"]]
@@ -3106,9 +3186,15 @@ def _carry_if_capped(repo_root: Path | str, unit: str, verdict: str, path: Path,
         return carry_at_cap(repo_root, unit, rounds[-1])
     except Exception as exc:  # noqa: BLE001 - any failure here follows a written row
         raise CarryFailed(
-            f"{sdlc_md.norm_id(unit)}'s round {rounds_spent(rounds)} REJECT WAS written to {path}, but "
-            f"carrying it at the review cap failed: {exc}. The unit stays in the open run's "
-            f"batch with that REJECT unanswered: {carry_by_hand(unit)}") from exc
+            outside_text.own(
+                    "{value}'s round {value2} REJECT WAS written to {path}, but carrying it at "
+                    "the review cap failed: {exc}. The unit stays in the open run's batch with "
+                    "that REJECT unanswered: {value3}",
+                    value=sdlc_md.norm_id(unit),
+                    value2=rounds_spent(rounds),
+                    path=path,
+                    exc=exc,
+                    value3=carry_by_hand(unit))) from exc
 
 
 #: What the notice of a discharged carry says the unit does, word for word in the review page.
@@ -3748,10 +3834,11 @@ def extract_probes(prior_verdict_text: str) -> list[str]:
             found.append(probe)
     if not found:
         raise ValueError(
-            "no probe could be extracted from the prior verdict - a re-review must carry the "
-            "checks to re-execute, and one that drops them silently is weaker than the review "
-            "it replaces. Name the tests and file:line mutants in the verdict, or run a fresh "
-            "review rather than a re-review.")
+            outside_text.own(
+                    "no probe could be extracted from the prior verdict - a re-review must carry "
+                    "the checks to re-execute, and one that drops them silently is weaker than "
+                    "the review it replaces. Name the tests and file:line mutants in the "
+                    "verdict, or run a fresh review rather than a re-review."))
     return found
 
 
@@ -4015,9 +4102,12 @@ def _declared_reviewers(repo_root: Path | str) -> list[tuple[str, str]]:
             except ValueError:  # UnicodeDecodeError: bytes that are not UTF-8
                 if str(card) not in _UNDECODABLE_CARDS:
                     _UNDECODABLE_CARDS.add(str(card))
-                    print(f"WARNING: seat card sdlc-studio/personas/{sub}/{card.name} is not "
-                          f"valid UTF-8, so critic reads no reviewer from it: skipped "
-                          f"(save it as UTF-8)", file=sys.stderr)
+                    outside_text.tell(
+                        "WARNING: seat card sdlc-studio/personas/{sub}/{name} is not valid "
+                        "UTF-8, so critic reads no reviewer from it: skipped (save it as UTF-8)",
+                        sub=sub,
+                        name=card.name,
+                        to=sys.stderr)
                 continue
             rm = role_re.search(text)
             nm = name_re.search(text)
@@ -4316,9 +4406,13 @@ def assert_brief_practices(brief_text: str, tier: str = "full") -> None:
     absent = [name for name in missing_practices(brief_text) if name in carried]
     if absent:
         raise ValueError(
-            "reviewer brief is missing standing practice(s): " + "; ".join(absent)
-            + f" - each of {', '.join(carried)} is a standing instruction at the {tier} tier; a "
-              "brief that omits one is refused, not issued")
+            outside_text.own(
+                    "reviewer brief is missing standing practice(s): {value} - each of {value2} "
+                    "is a standing instruction at the {tier} tier; a brief that omits one is "
+                    "refused, not issued",
+                    value="; ".join(absent),
+                    value2=', '.join(carried),
+                    tier=tier))
 
 
 def _practices_block(tier: str) -> str:
@@ -4347,16 +4441,20 @@ def assert_brief_claim_pass(brief_text: str) -> None:
     TRUE/FALSE/UNVERIFIABLE vocabulary. A pass that omits a surface silently exempts it."""
     absent = missing_claim_surfaces(brief_text)
     if absent:
-        raise ValueError(f"claim-inventory pass omits prose surface(s): {', '.join(absent)} - "
-                         f"all four ({', '.join(CLAIM_SURFACES)}) must be enumerated or the "
-                         f"omitted one is exempt; refused")
+        raise ValueError(outside_text.own(
+                "claim-inventory pass omits prose surface(s): {value} - all four ({value2}) must "
+                "be enumerated or the omitted one is exempt; refused",
+                value=', '.join(absent),
+                value2=outside_text.trusted(', '.join(CLAIM_SURFACES), "word")))
     body = _normalise_brief(brief_text)
     # Only the missing words are named. A roll-call of all three names the present ones as if
     # they were absent too, and the reader repairs a block that was never broken.
     unnamed = [w for w in ("TRUE", "FALSE", "UNVERIFIABLE") if not re.search(rf"\b{w}\b", body)]
     if unnamed:
-        raise ValueError(f"claim-inventory pass never names the ruling(s): {', '.join(unnamed)} "
-                         f"- a claim the pass cannot mark that way is left unruled; refused")
+        raise ValueError(outside_text.own(
+                "claim-inventory pass never names the ruling(s): {value} - a claim the pass "
+                "cannot mark that way is left unruled; refused",
+                value=', '.join(unnamed)))
 
 
 # --- The author's self-check ---------------------------------------------------------------
@@ -4596,7 +4694,9 @@ def _self_check_scope(repo_root: Path | str, unit: str) -> tuple[list[str], list
     story's fragment."""
     found = sdlc_md.find_by_id(Path(repo_root), unit)
     if not found:
-        raise ValueError(f"no artefact with id {unit!r} - the self-check needs a real unit")
+        raise ValueError(outside_text.own(
+                "no artefact with id {unit} - the self-check needs a real unit",
+                unit=repr(unit)))
     import file_finding  # noqa: PLC0415 - sibling; its test-path convention is the family's
     affects = sdlc_md.affects_files(sdlc_md.read_text_safe(found[0]))
     tests = [a for a in affects if file_finding.is_test_path(a)]
@@ -4777,12 +4877,12 @@ def _rev_blob(root: Path, rev: str, rel: str) -> bytes | None:
     Absence is asked of `ls-tree`, so a failure raises rather than reading as absent."""
     listed = _git(root, "ls-tree", "-z", "--name-only", rev, "--", rel)
     if listed is None or listed.returncode != 0:
-        raise _GitUnreadable(f"git could not list {rel} at {rev}")
+        raise _GitUnreadable(outside_text.own("git could not list {rel} at {rev}", rel=rel, rev=rev))
     if not listed.stdout.strip(b"\0"):
         return None
     shown = _git(root, "show", f"{rev}:./{rel}")
     if shown is None or shown.returncode != 0:
-        raise _GitUnreadable(f"git could not show {rel} at {rev}")
+        raise _GitUnreadable(outside_text.own("git could not show {rel} at {rev}", rel=rel, rev=rev))
     return shown.stdout
 
 
@@ -4910,8 +5010,9 @@ def _set_aside(root: Path, now: bytes | None, after: bytes | None,
     if now == after:
         return before
     if None in (now, after, before):
-        raise _GitUnreadable("a change that adds or removes the file cannot be taken out of "
-                             "content that has moved since")
+        raise _GitUnreadable(outside_text.own(
+                "a change that adds or removes the file cannot be taken out of content that has "
+                "moved since"))
     import tempfile  # noqa: PLC0415 - local; only the hunk view needs files to merge
     with tempfile.TemporaryDirectory() as scratch:
         sides = []
@@ -4920,7 +5021,7 @@ def _set_aside(root: Path, now: bytes | None, after: bytes | None,
             sides.append(str(Path(scratch) / name))
         done = _git(root, "merge-file", "-p", *sides)
     if done is None or done.returncode != 0:
-        raise _GitUnreadable("git could not take another unit's change back out cleanly")
+        raise _GitUnreadable(outside_text.own("git could not take another unit's change back out cleanly"))
     return done.stdout
 
 
@@ -4973,12 +5074,16 @@ def _entries(path: str, key: str) -> list:
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
-        raise ValueError(f"cannot read {path} as JSON: {exc}") from None
+        raise ValueError(outside_text.own("cannot read {path} as JSON: {exc}", path=path, exc=exc)) from None
     if isinstance(data, dict):
         data = data.get(key)
     if not isinstance(data, list) or not all(isinstance(e, dict) for e in data):
-        raise ValueError(f"{path} is not a JSON list of {key} (or an object holding one under "
-                         f"{key!r}), each an object")
+        raise ValueError(outside_text.own(
+                "{path} is not a JSON list of {key} (or an object holding one under {key2}), "
+                "each an object",
+                path=path,
+                key=key,
+                key2=repr(key)))
     return data
 
 
@@ -5009,16 +5114,21 @@ def check_self_check(repo_root: Path | str, unit: str, claims: list[dict],
     if bad := vocabulary_refusals(named, claims, mutants):
         raise ValueError("; ".join(bad))
     if not claims:
-        raise ValueError(f"the claims file lists no claim - inventory the claims made by "
-                         f"{', '.join(required)}")
+        raise ValueError(outside_text.own(
+                "the claims file lists no claim - inventory the claims made by {value}",
+                value=', '.join(required)))
     keys, rulings, covered = [], {}, set()
     for n, entry in enumerate(ruled_claims(claims), 1):
         surface, text = _surface_key(entry.get("surface")), str(entry.get("claim") or "").strip()
         if surface not in named:
-            raise ValueError(f"claim {n} names the surface {entry.get('surface')!r}, which the "
-                             f"self-check does not name - use one of: {'; '.join(named.values())}")
+            raise ValueError(outside_text.own(
+                    "claim {n} names the surface {value}, which the self-check does not name - "
+                    "use one of: {value2}",
+                    n=n,
+                    value=repr(entry.get('surface')),
+                    value2='; '.join(named.values())))
         if not text:
-            raise ValueError(f"claim {n} ({named[surface]}) states no claim")
+            raise ValueError(outside_text.own("claim {n} ({value}) states no claim", n=n, value=named[surface]))
         key = f"{n} ({named[surface]}): {text}" + (f" [evidence: {entry['evidence']}]"
                                                    if entry["evidence"] else "")
         keys.append(key)
@@ -5027,39 +5137,55 @@ def check_self_check(repo_root: Path | str, unit: str, claims: list[dict],
         covered.add(surface)
     validate_claim_inventory(keys, rulings)
     if false := [k for k in keys if rulings[k].upper() == "FALSE"]:
-        raise ValueError(f"claim {false[0]!r} is ruled FALSE - correct the prose that makes it, "
-                         f"then rule it again; a FALSE claim is fixed before review, not recorded")
+        raise ValueError(outside_text.own(
+                "claim {value} is ruled FALSE - correct the prose that makes it, then rule it "
+                "again; a FALSE claim is fixed before review, not recorded",
+                value=repr(false[0])))
     summary = summarise_claim_pass(rulings)
     if not summary["verified"]:
-        raise ValueError(f"every one of the {summary['total']} claim(s) is ruled UNVERIFIABLE, "
-                         f"so the inventory checked nothing; settle at least one TRUE against "
-                         f"the code")
+        raise ValueError(outside_text.own(
+                "every one of the {total} claim(s) is ruled UNVERIFIABLE, so the inventory "
+                "checked nothing; settle at least one TRUE against the code",
+                total=summary['total']))
     if skipped := [s for s in required if _surface_key(s) not in covered]:
-        raise ValueError(f"no claim from the {skipped[0]}, a surface this unit's self-check "
-                         f"requires (the commit message and each changelog fragment its "
-                         f"Affects declares: {', '.join(required)})")
+        raise ValueError(outside_text.own(
+                "no claim from the {value}, a surface this unit's self-check requires (the "
+                "commit message and each changelog fragment its Affects declares: {value2})",
+                value=skipped[0],
+                value2=', '.join(required)))
     counts = {r: 0 for r in MUTANT_RESULTS}
     if tests and not mutants:
-        raise ValueError(f"the mutants file lists no mutant, and the unit declares "
-                         f"{', '.join(tests)} - mutate its own tests and list each result")
+        raise ValueError(outside_text.own(
+                "the mutants file lists no mutant, and the unit declares {value} - mutate its "
+                "own tests and list each result",
+                value=', '.join(tests)))
     for n, entry in enumerate(mutants, 1):
         name = str(entry.get("mutant") or "").strip()
         label = f"mutant {n} ({name!r})" if name else f"mutant {n}"
         test = str(entry.get("test") or "").strip()
         result = str(entry.get("result") or "").strip()
         if not name:
-            raise ValueError(f"{label} names no production change")
+            raise ValueError(outside_text.own("{label} names no production change", label=label))
         test_file = test.split("::", 1)[0].removeprefix("./")
         if test_file not in tests:
             declared = ", ".join(tests) if tests else "no test file"
-            raise ValueError(f"{label} is checked against {test or 'no test'!r}, not a test file "
-                             f"the unit's Affects declares ({declared})")
+            raise ValueError(outside_text.own(
+                    "{label} is checked against {value}, not a test file the unit's Affects "
+                    "declares ({declared})",
+                    label=label,
+                    value=repr(test or 'no test'),
+                    declared=declared))
         if result not in MUTANT_RESULTS:
-            raise ValueError(f"{label} has result {result or 'none'!r} - expected one of "
-                             f"{', '.join(MUTANT_RESULTS)}")
+            raise ValueError(outside_text.own(
+                    "{label} has result {value} - expected one of {value2}",
+                    label=label,
+                    value=repr(result or 'none'),
+                    value2=outside_text.trusted(', '.join(MUTANT_RESULTS), "word")))
         if result == "survived" and not str(entry.get("answer") or "").strip():
-            raise ValueError(f"{label} survived and carries no answer - say why the test "
-                             f"cannot see it, or the test or bug that will")
+            raise ValueError(outside_text.own(
+                    "{label} survived and carries no answer - say why the test cannot see it, or "
+                    "the test or bug that will",
+                    label=label))
         counts[result] += 1
     return {"claims": f"TRUE {summary['true']}, FALSE {summary['false']}, "
                       f"UNVERIFIABLE {summary['unverifiable']}",
@@ -5107,7 +5233,11 @@ def record_self_check(repo_root: Path | str, unit: str, claims: list[dict],
                 indent=2) + "\n")
     except OSError as exc:
         done = "written" if report is not None else "removed (it was kept for an earlier row)"
-        raise ValueError(f"the kept mutant list {kept} was not {done}: {exc}") from None
+        raise ValueError(outside_text.own(
+                "the kept mutant list {kept} was not {done}: {exc}",
+                kept=kept,
+                done=done,
+                exc=exc)) from None
     try:
         return _append_row(self_checks_path(repo_root), _SELF_CHECK_HEADER, cells)
     except OSError:
@@ -5175,32 +5305,53 @@ def mutants_from_report(path: str | Path, unit: str) -> list[dict]:
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
-        raise ValueError(f"cannot read {path} as JSON: {exc}") from None
+        raise ValueError(outside_text.own("cannot read {path} as JSON: {exc}", path=path, exc=exc)) from None
     if not isinstance(data, dict) or data.get("kind") != "mutation-edits":
-        raise ValueError(f"{path} is not a report the mutation runner wrote ("
-                         f"{RUNNER_COMMAND.format(unit=sdlc_md.norm_id(unit))})")
+        raise ValueError(outside_text.own(
+                "{path} is not a report the mutation runner wrote ({value})",
+                path=path,
+                value=RUNNER_COMMAND.format(unit=sdlc_md.norm_id(unit))))
     if data.get("version") != mutation.EDITS_REPORT_VERSION:
-        raise ValueError(f"{path} is a version {data.get('version')!r} runner report, and this "
-                         f"record reads version {mutation.EDITS_REPORT_VERSION}")
+        raise ValueError(outside_text.own(
+                "{path} is a version {value} runner report, and this record reads version "
+                "{edits_report_version}",
+                path=path,
+                value=repr(data.get('version')),
+                edits_report_version=outside_text.trusted(mutation.EDITS_REPORT_VERSION, "word")))
     if sdlc_md.norm_id(str(data.get("unit") or "")) != sdlc_md.norm_id(unit):
-        raise ValueError(f"{path} is the runner's report for {data.get('unit')!r}, not "
-                         f"{sdlc_md.norm_id(unit)}")
+        raise ValueError(outside_text.own(
+                "{path} is the runner's report for {value}, not {value2}",
+                path=path,
+                value=repr(data.get('unit')),
+                value2=sdlc_md.norm_id(unit)))
     rows = data.get("mutants")
     if not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows):
-        raise ValueError(f"{path} lists no mutant")
+        raise ValueError(outside_text.own("{path} lists no mutant", path=path))
     for n, row in enumerate(rows, 1):
         name = str(row.get("mutant") or "").strip() or f"M{n}"
         if bad := [k for k in _KEPT_MUTANT_KEYS if not isinstance(row.get(k, ""), str)]:
-            raise ValueError(f"mutant {n} ({name!r}) in {path} has no usable {', '.join(bad)}")
+            raise ValueError(outside_text.own(
+                    "mutant {n} ({name}) in {path} has no usable {value}",
+                    n=n,
+                    name=repr(name),
+                    path=path,
+                    value=', '.join(bad)))
         if row.get("result") not in MUTANT_RESULTS:
-            raise ValueError(f"mutant {n} ({name!r}) is {row.get('result') or 'unjudged'!r} in "
-                             f"{path}, so it measured nothing "
-                             f"({row.get('reason') or 'no reason given'}) - correct the edit "
-                             f"and run the runner again")
+            raise ValueError(outside_text.own(
+                    "mutant {n} ({name}) is {value} in {path}, so it measured nothing ({value2}) "
+                    "- correct the edit and run the runner again",
+                    n=n,
+                    name=repr(name),
+                    value=repr(row.get('result') or 'unjudged'),
+                    path=path,
+                    value2=row.get('reason') or outside_text.own("no reason given")))
     counted = {r: sum(1 for row in rows if row["result"] == r) for r in MUTANT_RESULTS}
     stated = data.get("counts") if isinstance(data.get("counts"), dict) else {}
     if any(stated.get(r) != counted[r] for r in MUTANT_RESULTS):
-        raise ValueError(f"{path} states counts {stated} that its rows do not add up to")
+        raise ValueError(outside_text.own(
+                "{path} states counts {stated} that its rows do not add up to",
+                path=path,
+                stated=stated))
     return [{k: row.get(k, "") for k in _KEPT_MUTANT_KEYS} for row in rows]
 
 
@@ -5218,9 +5369,14 @@ def recorded_mutants(repo_root: Path | str, unit: str) -> list[dict] | None:
     except FileNotFoundError:
         return None
     except (OSError, ValueError) as exc:
-        raise ValueError(f"the kept mutant list {path} is malformed: {exc}") from None
+        raise ValueError(outside_text.own(
+                "the kept mutant list {path} is malformed: {exc}",
+                path=path,
+                exc=exc)) from None
     if not isinstance(kept, dict):
-        raise ValueError(f"the kept mutant list {path} is malformed: not a JSON object")
+        raise ValueError(outside_text.own(
+                "the kept mutant list {path} is malformed: not a JSON object",
+                path=path))
     if not rows:
         return None
     last = rows[-1]
@@ -5231,9 +5387,11 @@ def recorded_mutants(repo_root: Path | str, unit: str) -> list[dict] | None:
     if not isinstance(mutants, list) or not all(
             isinstance(m, dict) and all(isinstance(m.get(k, ""), str) for k in _KEPT_MUTANT_KEYS)
             for m in mutants):
-        raise ValueError(f"the kept mutant list {path} is malformed: its mutants are not a list "
-                         f"of objects holding text under {', '.join(_KEPT_MUTANT_KEYS)} - record "
-                         f"the self-check again with --mutants-from")
+        raise ValueError(outside_text.own(
+                "the kept mutant list {path} is malformed: its mutants are not a list of objects "
+                "holding text under {value} - record the self-check again with --mutants-from",
+                path=path,
+                value=outside_text.trusted(', '.join(_KEPT_MUTANT_KEYS), "word")))
     return mutants
 
 
@@ -5369,8 +5527,11 @@ def mutant_replay_mode(repo_root: Path | str) -> str:
     value = str(raw).strip().lower()
     if value not in MUTANT_REPLAY_MODES:
         raise ValueError(
-            "review.mutant_replay is set in "
-            f"{sdlc_md.settings_place(repo_root, 'review.mutant_replay')} to a value not one of {', '.join(MUTANT_REPLAY_MODES)} - refused rather than read as off")
+            outside_text.own(
+                    "review.mutant_replay is set in {value} to a value not one of {value2} - "
+                    "refused rather than read as off",
+                    value=sdlc_md.settings_place(repo_root, 'review.mutant_replay'),
+                    value2=outside_text.trusted(', '.join(MUTANT_REPLAY_MODES), "word")))
     return value
 
 
@@ -5457,16 +5618,18 @@ def record_self_check_supersession(repo_root: Path | str, unit: str, date: str, 
     row's own Author is not refused: a row naming the wrong author is the case this exists for,
     and the person wrongly named is the one who can rule the self-check was not theirs."""
     if not (reason or "").strip():
-        raise ValueError("a supersession needs a --reason - retiring a recorded event "
-                         "without stating why is the quiet rewrite this log exists to prevent")
+        raise ValueError(outside_text.own(
+                "a supersession needs a --reason - retiring a recorded event without stating why "
+                "is the quiet rewrite this log exists to prevent"))
     if not (authorised_by or "").strip():
-        raise ValueError("a supersession needs --authorised-by naming who authorised it - "
-                         "an unauthorised correction to an append-only log is a hand edit "
-                         "with extra steps")
+        raise ValueError(outside_text.own(
+                "a supersession needs --authorised-by naming who authorised it - an unauthorised "
+                "correction to an append-only log is a hand edit with extra steps"))
     if not (boundary or "").strip():
-        raise ValueError("a supersession needs --boundary naming the separate trust boundary "
-                         "its authoriser acted in - superseding can retire an authorship "
-                         "attribution, so it is held to the signature's own rule")
+        raise ValueError(outside_text.own(
+                "a supersession needs --boundary naming the separate trust boundary its "
+                "authoriser acted in - superseding can retire an authorship attribution, so it "
+                "is held to the signature's own rule"))
     target, want_date = sdlc_md.norm_id(unit), (date or "").strip()
     rows = [r for r in read_self_checks(repo_root) if sdlc_md.norm_id(r["unit"]) == target]
     candidates = [r for r in rows if r["date"].strip() == want_date]
@@ -5477,32 +5640,46 @@ def record_self_check_supersession(repo_root: Path | str, unit: str, date: str, 
     if not candidates:
         dates = sorted({r["date"] for r in rows})
         seen = f"live rows dated {', '.join(dates)}" if dates else "no live rows at all"
-        raise ValueError(f"no live self-check row for {target} dated {want_date!r} (that unit "
-                         f"has {seen}) - a supersession that points at nothing is a false "
-                         f"erratum; nothing written")
+        raise ValueError(outside_text.own(
+                "no live self-check row for {target} dated {want_date} (that unit has {seen}) - "
+                "a supersession that points at nothing is a false erratum; nothing written",
+                target=target,
+                want_date=repr(want_date),
+                seen=seen))
     if len(candidates) > 1:
         unused = [flag for flag, given in (("--author", author), ("--digest", digest))
                   if not (given or "").strip()]
         hint = (f"narrow it with {' or '.join(unused)}" if unused else
                 "they agree on every field supersede narrows by, so no record can retire one "
                 "of them alone")
-        raise ValueError(f"{len(candidates)} self-check rows match {target} dated {want_date}, "
-                         f"with digests {', '.join(r['digest'] for r in candidates)} - {hint}; "
-                         f"retiring an unspecified one of several is not a correction")
+        raise ValueError(outside_text.own(
+                "{count} self-check rows match {target} dated {want_date}, with digests {value} "
+                "- {hint}; retiring an unspecified one of several is not a correction",
+                count=len(candidates),
+                target=target,
+                want_date=want_date,
+                value=', '.join(r['digest'] for r in candidates),
+                hint=hint))
     row = candidates[0]
     if _id(authorised_by) in _adversarial_worker_ids(repo_root, unit):
         raise ValueError(
-            f"authoriser {authorised_by!r} did in-session review work on {target} - a party "
-            f"inside the review cannot authorise retiring its record; name a principal in a "
-            f"separate trust boundary")
+            outside_text.own(
+                    "authoriser {authorised_by} did in-session review work on {target} - a party "
+                    "inside the review cannot authorise retiring its record; name a principal in "
+                    "a separate trust boundary",
+                    authorised_by=repr(authorised_by),
+                    target=target))
     others = {_id(v["author"]) for ph in PHASES for v in read_verdicts(repo_root, ph)
               if sdlc_md.norm_id(v["unit"]) == target}
     others |= {_id(r["author"]) for r in rows if r is not row}
     if _id(authorised_by) in others - {""}:
         raise ValueError(
-            f"authoriser {authorised_by!r} is recorded as an author of {target} on another "
-            f"row - the party that built the unit cannot authorise retiring a record of it; "
-            f"name a principal outside it")
+            outside_text.own(
+                    "authoriser {authorised_by} is recorded as an author of {target} on another "
+                    "row - the party that built the unit cannot authorise retiring a record of "
+                    "it; name a principal outside it",
+                    authorised_by=repr(authorised_by),
+                    target=target))
     record = _SUPERSEDE_PREFIX + " ".join(
         f"{key}={value}" for key, value in zip(_SELF_CHECK_SUPERSEDE_KEYS, (
             target, row["date"].strip(), _supersede_value(row["author"] or "-", escape=False),
@@ -5539,8 +5716,11 @@ def author_self_check_mode(repo_root: Path | str) -> str:
     value = str(raw).strip().lower()
     if value not in AUTHOR_SELF_CHECK_MODES:
         place = sdlc_md.settings_place(repo_root, "review.author_self_check")
-        raise ValueError(f"review.author_self_check is set in {place} to a value not one of "
-                         f"{', '.join(AUTHOR_SELF_CHECK_MODES)} - refused rather than read as off")
+        raise ValueError(outside_text.own(
+                "review.author_self_check is set in {place} to a value not one of {value} - "
+                "refused rather than read as off",
+                place=place,
+                value=outside_text.trusted(', '.join(AUTHOR_SELF_CHECK_MODES), "word")))
     return value
 
 
@@ -5583,8 +5763,11 @@ def _self_check_gate(repo_root: Path | str, unit: str) -> str | None:
     record = f"`critic.py self-check record --unit {sdlc_md.norm_id(unit)}`"
     if mode == "block":
         print(author_self_check(repo_root, unit), file=sys.stderr)
-        raise ValueError(f"{gap} - run the self-check above, record it with {record}, then brief "
-                         f"again (review.author_self_check: block)")
+        raise ValueError(outside_text.own(
+                "{gap} - run the self-check above, record it with {record}, then brief again "
+                "(review.author_self_check: block)",
+                gap=gap,
+                record=record))
     return (f"\nauthor self-check: {gap} - record it with {record} before the review "
             f"(review.author_self_check: report; `block` refuses the brief)")
 
@@ -6099,7 +6282,7 @@ def _brief_scope(root: Path, unit: str) -> dict:
     """The two brief inputs a fix round moves: the unit's Affects and its criteria (digested)."""
     found = sdlc_md.find_by_id(root, unit)
     if not found:
-        raise ValueError(f"no artefact with id {unit!r}")
+        raise ValueError(outside_text.own("no artefact with id {unit}", unit=repr(unit)))
     text = sdlc_md.read_text_safe(found[0])
     return {"affects": sdlc_md.affects_files(text),
             "criteria": brief_fingerprint(_brief_criteria(text))}
@@ -6578,10 +6761,12 @@ def _git_text(root: Path, *args: str, index: str | None = None) -> bytes:
     index is passed on only when one is named, so `_git` keeps its two-argument call."""
     cp = _git(root, *args, index=index) if index else _git(root, *args)
     if cp is None:
-        raise ValueError("git could not be run")
+        raise ValueError(outside_text.own("git could not be run"))
     if cp.returncode != 0:
         said = cp.stderr.decode("utf-8", "replace").strip().splitlines()
-        raise ValueError(said[0] if said else f"git exited {cp.returncode}")
+        raise ValueError(outside_text.own(
+                "{value}",
+                value=said[0] if said else outside_text.own("git exited {returncode}", returncode=cp.returncode)))
     return cp.stdout
 
 
@@ -6832,12 +7017,17 @@ def _unit_parts(repo_root: Path | str, unit: str, seat: str, tier: str,
     history, depth, verify command and diff). `_brief` composes them for one unit and
     `_joint_brief` for several, so a section is rendered by one piece of code in both."""
     if tier not in TIERS:
-        raise ValueError(f"unknown review tier {tier!r} - one of {', '.join(TIERS)}")
+        raise ValueError(outside_text.own(
+                "unknown review tier {tier} - one of {value}",
+                tier=repr(tier),
+                value=outside_text.trusted(', '.join(TIERS), "word")))
     sections = TIER_SECTIONS[tier]
     root = Path(repo_root)
     found = sdlc_md.find_by_id(root, unit)
     if not found:
-        raise ValueError(f"no artefact with id {unit!r} - brief needs a real unit")
+        raise ValueError(outside_text.own(
+                "no artefact with id {unit} - brief needs a real unit",
+                unit=repr(unit)))
     path, _type = found
     text = sdlc_md.read_text_safe(path)
     # The seat's charter, by the one resolver both review briefs call; a seat with
@@ -7031,9 +7221,10 @@ def _joint_refusals(shown: str, text: str) -> None:
         if head.startswith((JOINT_UNIT_OPEN, JOINT_UNIT_CLOSE, JOINT_FILES_MARK,
                             _VERDICT_FILE_MARK)):
             # refused without quoting the line: the refusal is no place to print project text
-            raise ValueError(f"{shown}'s text holds a line that reads as the heading of a "
-                             f"section of this brief, so it could pass for "
-                             f"another unit's; brief {shown} alone")
+            raise ValueError(outside_text.own(
+                    "{shown}'s text holds a line that reads as the heading of a section of this "
+                    "brief, so it could pass for another unit's; brief {shown} alone",
+                    shown=shown))
 
 
 def checked_joint_brief(repo_root: Path | str, units: list[str], seat: str,
@@ -7066,10 +7257,15 @@ def _joint_brief(repo_root: Path | str, units: list[str], seat: str,
     for unit in units:
         found = sdlc_md.find_by_id(root, unit)
         if not found:
-            raise ValueError(f"{unit}: no artefact with id {unit!r} - brief needs a real unit")
+            raise ValueError(outside_text.own(
+                    "{unit}: no artefact with id {unit2} - brief needs a real unit",
+                    unit=unit,
+                    unit2=repr(unit)))
         if found[0].resolve() in named:
-            raise ValueError(f"{unit} is named twice ({named[found[0].resolve()]} and {unit} "
-                             f"are one unit): name each unit once")
+            raise ValueError(outside_text.own(
+                    "{unit} is named twice ({value} and {unit} are one unit): name each unit once",
+                    unit=unit,
+                    value=named[found[0].resolve()]))
         named[found[0].resolve()] = unit
         unit_tier = tier or tier_for(root, unit)
         try:
@@ -7271,13 +7467,21 @@ def seat_standing_reject(root: Path | str, unit: str, seat: str) -> dict:
     if not latest:
         where = (f"in any delivery, though it was {CARRIED_REASON} ({carried})" if carried
                  else "in its current delivery")
-        raise ValueError(f"{uid} has no unanswered REJECT from a {role} reviewer {where}, so "
-                         f"there is no prior verdict to quote for the {role} seat; "
-                         f"brief the seat without --rejoinder, or pass the verdict file")
+        raise ValueError(outside_text.own(
+                "{uid} has no unanswered REJECT from a {role} reviewer {where}, so there is no "
+                "prior verdict to quote for the {role} seat; brief the seat without --rejoinder, "
+                "or pass the verdict file",
+                uid=uid,
+                role=role,
+                where=where))
     if len(latest) > 1:
         names = ", ".join(str(r.get("reviewer")) for r in latest.values())
-        raise ValueError(f"{uid} holds unanswered REJECTs from {names} for the {role} seat; "
-                         f"pass the verdict file to quote with --rejoinder <file>")
+        raise ValueError(outside_text.own(
+                "{uid} holds unanswered REJECTs from {names} for the {role} seat; pass the "
+                "verdict file to quote with --rejoinder <file>",
+                uid=uid,
+                names=names,
+                role=role))
     return rejects[-1]
 
 
@@ -7492,7 +7696,9 @@ def reproduction(root: Path | str, units: list[str], block: str) -> str | None:
     if not named:
         return None
     if len(named) > 1:
-        raise ValueError(f"the block names {len(named)} REPRODUCTION lines: name one script")
+        raise ValueError(outside_text.own(
+                "the block names {count} REPRODUCTION lines: name one script",
+                count=len(named)))
     name = named[0]
     try:
         path = Path(name)
@@ -7500,25 +7706,29 @@ def reproduction(root: Path | str, units: list[str], block: str) -> str | None:
         allowed = [Path(root).resolve(), verdict_root(root).resolve(),
                    *(scratch_root(root, u) for u in units)]
         if not any(real.is_relative_to(a) for a in allowed):
-            raise ValueError(f"REPRODUCTION {name} is outside the repository and the reviewer's "
-                             f"scratch folder, so it is not read")
+            raise ValueError(outside_text.own(
+                    "REPRODUCTION {name} is outside the repository and the reviewer's scratch "
+                    "folder, so it is not read",
+                    name=name))
         if why := _kept_out_of_git(real, allowed[:2]):
-            raise ValueError(f"REPRODUCTION {name} {why}, and the kept copy is tracked, so it "
-                             f"is not read")
+            raise ValueError(outside_text.own(
+                    "REPRODUCTION {name} {why}, and the kept copy is tracked, so it is not read",
+                    name=name,
+                    why=why))
         if not real.is_file():
-            raise ValueError(f"REPRODUCTION {name} is missing: no file is there")
+            raise ValueError(outside_text.own("REPRODUCTION {name} is missing: no file is there", name=name))
         with real.open("rb") as fh:
             data = fh.read(REPRODUCTION_MAX + 1)
     except (OSError, RuntimeError) as exc:
-        raise ValueError(f"REPRODUCTION {name} cannot be read: {exc}") from exc
+        raise ValueError(outside_text.own("REPRODUCTION {name} cannot be read: {exc}", name=name, exc=exc)) from exc
     if len(data) > REPRODUCTION_MAX:
-        raise ValueError(f"REPRODUCTION {name} is over 64 KB")
+        raise ValueError(outside_text.own("REPRODUCTION {name} is over 64 KB", name=name))
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
         text = "\0"
     if "\0" in text:
-        raise ValueError(f"REPRODUCTION {name} is not text")
+        raise ValueError(outside_text.own("REPRODUCTION {name} is not text", name=name))
     return f"Path: {name}\n{text}"
 
 
@@ -7544,15 +7754,20 @@ def parse_verdict_block(text: str, strict: bool = True) -> tuple[str, str]:
     into the record."""
     matches = list(_VERDICT_LINE.finditer(text))
     if not matches:
-        raise ValueError("no 'VERDICT:' line found in the block - the reviewer must "
-                         "return the VERDICT/ISSUES/BLOCKING contract")
+        raise ValueError(outside_text.own(
+                "no 'VERDICT:' line found in the block - the reviewer must return the "
+                "VERDICT/ISSUES/BLOCKING contract"))
     if len(matches) > 1:
-        raise ValueError(f"{len(matches)} VERDICT lines found - an ambiguous block is "
-                         "refused, never resolved in the author's favour")
+        raise ValueError(outside_text.own(
+                "{count} VERDICT lines found - an ambiguous block is refused, never resolved in "
+                "the author's favour",
+                count=len(matches)))
     m = matches[0]
     verdict = m.group(1).strip().upper()
     if verdict not in ("APPROVE", "REJECT"):
-        raise ValueError(f"unknown verdict {verdict!r} - APPROVE or REJECT only")
+        raise ValueError(outside_text.own(
+                "unknown verdict {verdict} - APPROVE or REJECT only",
+                verdict=repr(verdict)))
     after = text[m.end():]
     issues = _block_field(after, "ISSUES")
     blocking, remark = _none_and_remark(_block_field(after, "BLOCKING"))
@@ -7659,17 +7874,22 @@ def _mark_blocking(issues: str, blocking: str, strict: bool = True) -> str:
             extra.append(f"BLOCKING: {item}")
         elif len(hits) > 1:
             raise ValueError(
-                f"BLOCKING item {item!r} quotes {len(hits)} ISSUES findings "
-                f"({'; '.join(findings[i] for i in hits)}) - quote enough of the one it means "
-                f"to tell them apart")
+                outside_text.own(
+                        "BLOCKING item {item} quotes {count} ISSUES findings ({value}) - quote "
+                        "enough of the one it means to tell them apart",
+                        item=repr(item),
+                        count=len(hits),
+                        value='; '.join(findings[i] for i in hits)))
         elif _ORIGIN_TAG.match(item):
             extra.append(item if re.match(r"^\s*BLOCKING\s*:", item, re.I)
                          else f"BLOCKING: {item}")
         else:
             raise ValueError(
-                f"BLOCKING item {item!r} quotes no ISSUES finding and carries no origin tag - "
-                f"quote the start of its ISSUES finding, or tag it [regression], [new] or "
-                f"[pre-existing]")
+                outside_text.own(
+                        "BLOCKING item {item} quotes no ISSUES finding and carries no origin tag "
+                        "- quote the start of its ISSUES finding, or tag it [regression], [new] "
+                        "or [pre-existing]",
+                        item=repr(item)))
     out = [f if not flag or re.match(r"^\s*BLOCKING\s*:", f, re.I) else f"BLOCKING: {f}"
            for f, flag in zip(findings, marked)] + extra
     return "; ".join(_escape_item(f) for f in out)
@@ -7688,8 +7908,9 @@ def enumerate_repair_findings(prior_findings: list[str]) -> str:
     never shown item by item is exactly what enumerating them forbids."""
     items = [str(f).strip() for f in (prior_findings or []) if str(f).strip()]
     if not items:
-        raise ValueError("a repair review needs the previous round's findings to enumerate - "
-                         "with none listed the reviewer answers in aggregate; refused")
+        raise ValueError(outside_text.own(
+                "a repair review needs the previous round's findings to enumerate - with none "
+                "listed the reviewer answers in aggregate; refused"))
     lines = ["--- PER-ITEM REPAIR VERDICT (rule EACH previous finding below) ---", "",
              "Rule each of the previous round's findings individually as CLOSED, OVER-CLAIMED "
              "or MOVED. A general 'the repair is fine' answer is not accepted - every finding "
@@ -7711,11 +7932,17 @@ def validate_repair_verdict(prior_findings: list[str], rulings: dict) -> bool:
         key = str(finding)
         ruling = seen.get(key, "")
         if not ruling:
-            raise ValueError(f"finding not ruled: {key!r} - each previous finding carries its "
-                             f"own CLOSED/OVER-CLAIMED/MOVED ruling; an unruled finding is "
-                             f"refused, never taken as closed")
+            raise ValueError(outside_text.own(
+                    "finding not ruled: {key} - each previous finding carries its own "
+                    "CLOSED/OVER-CLAIMED/MOVED ruling; an unruled finding is refused, never "
+                    "taken as closed",
+                    key=repr(key)))
         if ruling not in REPAIR_RULINGS:
-            raise ValueError(f"finding {key!r} has ruling {ruling!r} outside {REPAIR_RULINGS}")
+            raise ValueError(outside_text.own(
+                    "finding {key} has ruling {ruling} outside {repair_rulings}",
+                    key=repr(key),
+                    ruling=repr(ruling),
+                    repair_rulings=outside_text.trusted(REPAIR_RULINGS, "word")))
     return True
 
 
@@ -7768,11 +7995,17 @@ def validate_claim_inventory(claims: list[str], rulings: dict) -> bool:
         key = str(claim)
         ruling = seen.get(key, "")
         if not ruling:
-            raise ValueError(f"claim not ruled: {key!r} - every enumerated assertion carries a "
-                             f"TRUE/FALSE/UNVERIFIABLE ruling; an unruled claim is refused, "
-                             f"never assumed true")
+            raise ValueError(outside_text.own(
+                    "claim not ruled: {key} - every enumerated assertion carries a "
+                    "TRUE/FALSE/UNVERIFIABLE ruling; an unruled claim is refused, never assumed "
+                    "true",
+                    key=repr(key)))
         if ruling not in CLAIM_RULINGS:
-            raise ValueError(f"claim {key!r} has ruling {ruling!r} outside {CLAIM_RULINGS}")
+            raise ValueError(outside_text.own(
+                    "claim {key} has ruling {ruling} outside {claim_rulings}",
+                    key=repr(key),
+                    ruling=repr(ruling),
+                    claim_rulings=outside_text.trusted(CLAIM_RULINGS, "word")))
     return True
 
 
@@ -7904,8 +8137,10 @@ def tree_index(repo_root: Path | str) -> dict:
             symbols |= _defined_symbols(root / rel)
     if not paths:
         raise ValueError(
-            f"tree_index of {root} found no tracked files - refusing to report that no caller "
-            f"resolves, which is what an unanswered scan would look like")
+            outside_text.own(
+                    "tree_index of {root} found no tracked files - refusing to report that no "
+                    "caller resolves, which is what an unanswered scan would look like",
+                    root=root))
     return {"paths": paths, "names": names, "stems": stems, "symbols": symbols,
             "skill_names": _skill_script_names()}
 
@@ -8036,8 +8271,10 @@ def rendered_paths(repo_root: Path | str) -> list[str]:
         return []
     if not isinstance(raw, list) or not all(isinstance(g, str) for g in raw):
         place = sdlc_md.settings_place(repo_root, "review.rendered_paths")
-        raise ValueError(f"review.rendered_paths is set in {place}, not a list of globs - refused "
-                         f"rather than read as none")
+        raise ValueError(outside_text.own(
+                "review.rendered_paths is set in {place}, not a list of globs - refused rather "
+                "than read as none",
+                place=place))
     return raw
 
 
@@ -8094,8 +8331,10 @@ def caller_findings(repo_root: Path | str, units: list[str]) -> list[dict]:
         uid = sdlc_md.norm_id(raw)
         hit = sdlc_md.find_by_id(root, uid)
         if not hit:
-            raise ValueError(f"no artefact with id {uid!r} - the caller check needs a real unit; "
-                             f"an id that resolves to nothing is not a unit with no findings")
+            raise ValueError(outside_text.own(
+                    "no artefact with id {uid} - the caller check needs a real unit; an id that "
+                    "resolves to nothing is not a unit with no findings",
+                    uid=repr(uid)))
         text = sdlc_md.read_text_safe(Path(hit[0]))
         mech = mechanism_files(text, rendered)
         if not mech:
@@ -8160,17 +8399,20 @@ def cmd_caller_check(args: argparse.Namespace) -> int:
         units = batch_units(args, "caller-check")
         findings = caller_findings(args.root, units)
     except BatchRefused as exc:
-        print(str(exc), file=sys.stderr)
+        outside_text.tell("{exc}", exc=exc, to=sys.stderr)
         return 2
     except (OSError, ValueError) as exc:
-        print(f"caller check refused: {exc}", file=sys.stderr)
+        outside_text.refused("caller check", f"caller check refused: {exc}", to=sys.stderr)
         return 2
     for line in render_caller_findings(findings):
         print(line)
     # The SCOPE, always - a clean result has to name what it is clean over. The false
     # measurement BG0386 records was a clean answer about one unit read as a clean batch, and
     # the count is what would have shown the difference at the moment it was read.
-    print(f"caller-check: {len(findings)} finding(s) over {len(units)} unit(s)")
+    outside_text.tell(
+        "caller-check: {count} finding(s) over {count2} unit(s)",
+        count=len(findings),
+        count2=len(units))
     return 1 if findings else 0
 
 
@@ -8184,8 +8426,9 @@ def _print_with_verdict_file(root: Path | str, unit: str, text: str, fp: str,
     # the end apart, and a brief longer than the stream's buffer goes straight through while
     # that end waits in the buffer, so on one stream (`2>&1`) the BRIEF line ran into the
     # self-check header the verb writes next.
-    sys.stdout.write(f"{text}\n\n"
-                     f"{verdict_file_section(path, sdlc_md.display_id(root, unit), path.stem, scratch_folder(root, unit, seat))}\n")
+    section = verdict_file_section(path, sdlc_md.display_id(root, unit), path.stem,
+                                   scratch_folder(root, unit, seat))
+    sys.stdout.write(outside_text.joined(text, "\n\n", outside_text.trusted(section, "text"), "\n"))
     sys.stdout.flush()
     return path
 
@@ -8243,7 +8486,9 @@ def _joint_mutants_section(repo_root: Path | str, held: list[dict]) -> str:
         one = author_mutants_section(repo_root, h["unit"], h["tier"])
         one = one.removeprefix(AUTHOR_MUTANTS_HEADING).removesuffix(AUTHOR_MUTANTS_END)
         body.append(f"{h['shown']}:\n{one.strip(chr(10))}")
-    return f"{AUTHOR_MUTANTS_HEADING}\n\n" + "\n\n".join(body) + f"\n{AUTHOR_MUTANTS_END}"
+    # each list came out of `author_mutants_section` marked; the rest is the tool's words and ids
+    return outside_text.Released(
+        f"{AUTHOR_MUTANTS_HEADING}\n\n" + "\n\n".join(body) + f"\n{AUTHOR_MUTANTS_END}")
 
 
 def _cmd_joint_brief(args: argparse.Namespace, units: list[str]) -> int:
@@ -8254,14 +8499,18 @@ def _cmd_joint_brief(args: argparse.Namespace, units: list[str]) -> int:
     import persona_resolve  # noqa: PLC0415 - sibling; the refusal its resolver raises
     try:
         if getattr(args, "rejoinder", None):
-            raise ValueError("--rejoinder re-reviews one unit's REJECT: brief that unit alone "
-                             "with it, not several units together")
+            raise ValueError(outside_text.own(
+                    "--rejoinder re-reviews one unit's REJECT: brief that unit alone with it, "
+                    "not several units together"))
         for unit in units:
             # a unit with a REJECT standing for this seat is re-reviewed on the repair, which
             # is one unit's brief with its own diff base and tier
             if repair_scope(args.root, unit, args.seat):
-                raise ValueError(f"{unit} holds a standing REJECT from the {args.seat} seat, "
-                                 f"which its re-review answers: brief {unit} alone")
+                raise ValueError(outside_text.own(
+                        "{unit} holds a standing REJECT from the {seat} seat, which its "
+                        "re-review answers: brief {unit} alone",
+                        unit=unit,
+                        seat=args.seat))
         replay = mutant_replay_mode(args.root) == "on"
         explicit = args.tier is not None
         built = checked_joint_brief(args.root, units, args.seat, args.tier)
@@ -8277,7 +8526,7 @@ def _cmd_joint_brief(args: argparse.Namespace, units: list[str]) -> int:
                 raise ValueError(str(exc) if h["shown"] in str(exc)
                                  else f"{h['shown']}: {exc}") from exc
         if replay:
-            text += "\n\n" + _joint_mutants_section(args.root, held)
+            text = outside_text.joined(text, "\n\n", _joint_mutants_section(args.root, held))
         unseen = {h["unit"]: uncommitted_notice(args.root, h["unit"]) for h in held}
         head = _head_commit(Path(args.root))
         fp = brief_fingerprint(text)
@@ -8288,19 +8537,29 @@ def _cmd_joint_brief(args: argparse.Namespace, units: list[str]) -> int:
         return 2
     # past every check: the verdict files are issued, the brief printed and each unit noted
     files = {h["unit"]: issue_verdict_file(args.root, h["unit"], fp) for h in held}
-    sys.stdout.write(f"{text}\n\n" + joint_files_section(
+    section = joint_files_section(
         [(files[h["unit"]], sdlc_md.display_id(args.root, h["unit"])) for h in held],
-        [scratch_folder(args.root, h["unit"], args.seat) for h in held]) + "\n")
+        [scratch_folder(args.root, h["unit"], args.seat) for h in held])
+    sys.stdout.write(outside_text.joined(text, "\n\n", outside_text.trusted(section, "text"), "\n"))
     sys.stdout.flush()
     shown = [h["shown"] for h in held]
     for h in held:
         note_brief(args.root, h["unit"], args.seat, h["tier"], fp, rejoinder=False,
                    explicit=explicit, verdict_file=str(files[h["unit"]]), commit=head,
                    joint=shown)
-    print(f"\njoint brief {fp}: {', '.join(shown)}, each unit with its own tier, verdict file "
-          f"and record command below", file=sys.stderr)
+    outside_text.tell(
+        "\njoint brief {fp}: {value}, each unit with its own tier, verdict file and record "
+        "command below",
+        fp=fp,
+        value=', '.join(shown),
+        to=sys.stderr)
     for n, h in enumerate(held, 1):
-        print(f"\n=== {h['shown']} (unit {n} of {len(held)}) ===", file=sys.stderr)
+        outside_text.tell(
+            "\n=== {shown} (unit {n} of {count}) ===",
+            shown=h['shown'],
+            n=n,
+            count=len(held),
+            to=sys.stderr)
         if unseen[h["unit"]]:
             print(unseen[h["unit"]], file=sys.stderr)
         print(author_self_check(args.root, h["unit"]), file=sys.stderr)
@@ -8351,7 +8610,8 @@ def cmd_brief(args: argparse.Namespace) -> int:
             if plain and replay:
                 # the plain brief's replay of the author's mutants, kept after the contract,
                 # outside every fingerprint, under `review.mutant_replay: on`
-                text += "\n\n" + author_mutants_section(args.root, args.unit, tier)
+                text = outside_text.joined(text, "\n\n", author_mutants_section(args.root,
+                                                                              args.unit, tier))
             # The re-review brief carries the same blocks as the first one, so it is refused on
             # the same terms, over its text less its diff and the prior verdict it quotes,
             # before anything reaches stdout.
@@ -8388,7 +8648,8 @@ def cmd_brief(args: argparse.Namespace) -> int:
             # which other readers render through and should not pay a replay for, and only
             # under `review.mutant_replay: on`.
             if replay:
-                text += "\n\n" + author_mutants_section(args.root, args.unit, tier)
+                text = outside_text.joined(text, "\n\n", author_mutants_section(args.root,
+                                                                              args.unit, tier))
             # The checks run here, in the verb, and never inside `brief()`, which other readers
             # also render through. Each tier is held to the practices and the claim inventory
             # its tables say it carries, so a light brief is asked for neither the mutation
@@ -8458,14 +8719,18 @@ def batch_units(args: argparse.Namespace, verb: str) -> list[str]:
         batch = [str(u).strip() for u in (state.get("batch") or []) if str(u).strip()]
         if not batch:
             raise BatchRefused(
-                f"{verb} refused: --from-run was given but there is no open run with an "
-                f"approved batch to read. Name the units with --units, or open a run first")
+                outside_text.own(
+                        "{verb_} refused: --from-run was given but there is no open run with an "
+                        "approved batch to read. Name the units with --units, or open a run first",
+                        verb_=outside_text.trusted(verb, "text")))
         supplied.extend(batch)
     seen: set[str] = set()
     units = [u for u in (s.strip() for s in supplied) if u and not (u in seen or seen.add(u))]
     if not units:
-        raise BatchRefused(f"{verb} refused: name the unit(s) with --unit/--units, or "
-                           f"--from-run to take the open run's batch")
+        raise BatchRefused(outside_text.own(
+                "{verb_} refused: name the unit(s) with --unit/--units, or --from-run to take "
+                "the open run's batch",
+                verb_=outside_text.trusted(verb, "text")))
     return units
 
 
@@ -8495,11 +8760,14 @@ def _run_batch(args: argparse.Namespace, verb: str, write, done: str = "written"
     try:
         units = batch_units(args, verb)
     except BatchRefused as exc:
-        print(str(exc), file=sys.stderr)
+        outside_text.tell("{exc}", exc=exc, to=sys.stderr)
         return 2
     if missing := missing_arguments(args, verb):
-        print(f"{verb} refused: missing required argument(s) {', '.join(missing)} - naming "
-              f"{len(units)} unit(s). Nothing was written", file=sys.stderr)
+        outside_text.tell(
+            "{verb} refused: missing required argument(s) {missing} - naming {count} unit(s). "
+            "Nothing was written", verb=outside_text.trusted(verb, "text"),
+            missing=outside_text.trusted(", ".join(missing), "word"), count=len(units),
+            to=sys.stderr)
         return 2
     # EVERY id must resolve, before anything is written. `caller-check` and `refine seams` both
     # refuse an unresolvable id in this same repo, for the stated reason that a silent skip
@@ -8516,10 +8784,11 @@ def _run_batch(args: argparse.Namespace, verb: str, write, done: str = "written"
     unresolved = [u for u in units
                   if resolvable and not sdlc_md.find_by_id(args.root, u)]
     if unresolved:
-        print(f"{verb} refused: {len(unresolved)} id(s) resolve to no artefact on disk: "
-              f"{', '.join(unresolved)}. A verdict recorded against an id nothing resolves is "
-              f"a permanent row in the review ledger about a unit that does not exist",
-              file=sys.stderr)
+        outside_text.tell(
+            "{verb} refused: {count} id(s) resolve to no artefact on disk: {ids}. A verdict "
+            "recorded against an id nothing resolves is a permanent row in the review ledger "
+            "about a unit that does not exist", verb=outside_text.trusted(verb, "text"),
+            count=len(unresolved), ids=", ".join(unresolved), to=sys.stderr)
         return 2
     written, failed = [], []
     for unit in units:
@@ -8531,12 +8800,17 @@ def _run_batch(args: argparse.Namespace, verb: str, write, done: str = "written"
             if isinstance(exc, run_state.RunStateError) and not written:
                 raise
             failed.append(unit)
-            print(f"{verb} refused for {unit}: {exc}", file=sys.stderr)
+            outside_text.refused(verb, f"{verb} refused for {unit}: {exc}")
         else:
             written.append(unit)
-    print(f"{verb}: {len(written)} unit(s) {done}"
-          + (f" ({', '.join(written)})" if written else "")
-          + (f"; {len(failed)} REFUSED ({', '.join(failed)})" if failed else ""))
+    # ids in brackets and the verb's own words
+    outside_text.tell(
+        "{verb}: {count} unit(s) {done}{written}{failed}",
+        verb=outside_text.trusted(verb, "text"), count=len(written),
+        done=outside_text.trusted(done, "word"),
+        written=outside_text.own(" ({ids})", ids=", ".join(written)) if written else "",
+        failed=outside_text.own("; {count} REFUSED ({ids})", count=len(failed),
+                                ids=", ".join(failed)) if failed else "")
     if not failed:
         return 0
     # Two different facts, two different codes. Nothing written is a REFUSAL (2) - the code
@@ -8558,30 +8832,44 @@ def _keep_reproduction(script: str | None, read_from: tuple[Path, bytes] | None,
             try:
                 kept.unlink()
             except OSError as exc:
-                print(f"WARNING: {uid}'s old REPRODUCTION could not be removed: {exc}",
-                      file=sys.stderr)
+                outside_text.tell(
+                    "WARNING: {uid}'s old REPRODUCTION could not be removed: {exc}",
+                    uid=uid,
+                    exc=exc,
+                    to=sys.stderr)
                 return
-            print(f"note: {uid}'s verdict names no REPRODUCTION now, so {kept} is removed")
+            outside_text.tell(
+                "note: {uid}'s verdict names no REPRODUCTION now, so {kept} is removed",
+                uid=uid,
+                kept=kept)
         return
     if not read_from:
-        print(f"note: {uid}'s REPRODUCTION is not kept: it is kept only beside a verdict file "
-              f"a brief here issued for the unit")
+        outside_text.tell(
+            "note: {uid}'s REPRODUCTION is not kept: it is kept only beside a verdict file a "
+            "brief here issued for the unit",
+            uid=uid)
         return
     kept = read_from[0].with_suffix(REPRODUCTION_SUFFIX)
     try:
         sdlc_md.atomic_write(kept, script)
     except OSError as exc:
-        print(f"WARNING: {uid}'s REPRODUCTION could not be kept: {exc}", file=sys.stderr)
+        outside_text.tell(
+            "WARNING: {uid}'s REPRODUCTION could not be kept: {exc}",
+            uid=uid,
+            exc=exc,
+            to=sys.stderr)
         return
-    print(f"note: {uid}'s REPRODUCTION is kept in {kept}")
+    outside_text.tell("note: {uid}'s REPRODUCTION is kept in {kept}", uid=uid, kept=kept)
 
 
 def cmd_record(args: argparse.Namespace) -> int:
     read_from: tuple[Path, bytes] | None = None
     if getattr(args, "from_verdict", None):
         if args.verdict or args.issues:
-            print("record refused: --from-verdict and an explicit --verdict/--issues are "
-                  "mutually exclusive - one source of truth per record", file=sys.stderr)
+            outside_text.tell(
+                "record refused: --from-verdict and an explicit --verdict/--issues are "
+                "mutually exclusive - one source of truth per record",
+                to=sys.stderr)
             return 2
         src = args.from_verdict
         try:
@@ -8595,7 +8883,7 @@ def cmd_record(args: argparse.Namespace) -> int:
                 read_from = (Path(src), data)
             verdict, issues = parse_verdict_block(raw)
         except (OSError, ValueError) as exc:
-            print(f"record refused: {exc}", file=sys.stderr)
+            outside_text.refused("record", f"record refused: {exc}", to=sys.stderr)
             return 2
         args.verdict, args.issues = verdict, issues
         if read_from:
@@ -8604,14 +8892,16 @@ def cmd_record(args: argparse.Namespace) -> int:
             except BatchRefused:
                 units = []  # `_run_batch` refuses it below, by the same words
             if why := verdict_file_refusal(args.root, *read_from, units):
-                print(f"record refused: {why}. Nothing was written", file=sys.stderr)
+                outside_text.refused("record", f"record refused: {why}. Nothing was written", to=sys.stderr)
                 return 2
     elif not args.verdict:
-        print("record refused: give --verdict, or --from-verdict FILE|- with the "
-              "reviewer's returned block", file=sys.stderr)
+        outside_text.tell(
+            "record refused: give --verdict, or --from-verdict FILE|- with the reviewer's "
+            "returned block",
+            to=sys.stderr)
         return 2
     if why := model_flags_refusal(args):
-        print(f"record refused: {why}. Nothing was written", file=sys.stderr)
+        outside_text.refused("record", f"record refused: {why}. Nothing was written", to=sys.stderr)
         return 2
 
     # the script a verdict block names is judged before anything is recorded
@@ -8624,7 +8914,7 @@ def cmd_record(args: argparse.Namespace) -> int:
         try:
             script = reproduction(args.root, units, raw)
         except ValueError as exc:
-            print(f"record refused: {exc}. Nothing was written", file=sys.stderr)
+            outside_text.refused("record", f"record refused: {exc}. Nothing was written", to=sys.stderr)
             return 2
 
     brief = (getattr(args, "brief", "") or "").strip()
@@ -8632,7 +8922,7 @@ def cmd_record(args: argparse.Namespace) -> int:
         try:
             saved = Path(args.brief_file).read_text(encoding="utf-8")
         except OSError as exc:
-            print(f"record refused: {exc}", file=sys.stderr)
+            outside_text.refused("record", f"record refused: {exc}", to=sys.stderr)
             return 2
         # Hashed the way the footer that printed it was, by the one reader of a saved brief: a
         # saved re-review by its base brief plus the phase, never the prior verdict quoted
@@ -8642,7 +8932,7 @@ def cmd_record(args: argparse.Namespace) -> int:
     # tree, decided against the base ref.
     if unclassified := unclassified_findings(args.issues):
         listed = "; ".join(f"  - {f[:90]}" for f in unclassified)
-        print("record refused: these findings carry no origin, and an unsorted finding is the "
+        outside_text.refused("record", "record refused: these findings carry no origin, and an unsorted finding is the "
               "one a close cannot price against the batch that caused it:\n"
               f"{listed}\n"
               "  Tag each with what THIS unit's diff did, decided by execution (`git log -S`, "
@@ -8656,28 +8946,27 @@ def cmd_record(args: argparse.Namespace) -> int:
               "[pre-existing] BG0123 slow gate\"\n"
               "  An unescaped ';' can end a finding, and the text after it, carrying no tag of "
               "its own, is refused here: write \\; to keep a semicolon inside one finding "
-              "(\"[new] a\\; b\" records one).",
-              file=sys.stderr)
+              "(\"[new] a\\; b\" records one).", to=sys.stderr)
         return 2
     # A [gap] is the unit's own finding, and it never blocks: the brief's words alone would be a
     # weak rule, so the record holds it. Both refusals come before the dry run and every write.
     if gaps := blocking_gap_findings(args.issues):
         listed = "\n".join(f"  - {g[:120]}" for g in gaps)
-        print("record refused: a [gap] never blocks, and only [regression] and [new] can:\n"
+        outside_text.refused("record", "record refused: a [gap] never blocks, and only [regression] and [new] can:\n"
               f"{listed}\n"
               "  Keep it in ISSUES as a [gap] and out of BLOCKING: a review whose only own "
               "findings are [gap]s is an APPROVE that lists them. If it is a behaviour defect, "
               "retag the ISSUES finding [new]: a BLOCKING item takes the tag of the ISSUES "
               "finding it quotes, so retagging the BLOCKING item alone is refused again. "
-              "Nothing was written", file=sys.stderr)
+              "Nothing was written", to=sys.stderr)
         return 2
     if (str(args.verdict).upper() == REJECT and not blocking_findings(args.issues)
             and (gaps := [f["text"] for f in parse_findings(args.issues)
                           if f.get("kind") == KIND_GAP])):
         listed = "\n".join(f"  - {g[:120]}" for g in gaps)
-        print("record refused: this REJECT's only own findings are [gap]s, and a [gap] never "
+        outside_text.refused("record", "record refused: this REJECT's only own findings are [gap]s, and a [gap] never "
               "holds the gate: a verdict whose only own findings are [gap]s is an APPROVE that "
-              f"lists them:\n{listed}\n  Nothing was written", file=sys.stderr)
+              f"lists them:\n{listed}\n  Nothing was written", to=sys.stderr)
         return 2
 
     if getattr(args, "dry_run", False):
@@ -8714,27 +9003,46 @@ def cmd_record(args: argparse.Namespace) -> int:
         except CarryFailed as exc:
             carry_failed.append(unit)
             _keep_reproduction(script, read_from if bound else None, unit)
-            print(f"record: {exc}", file=sys.stderr)
+            outside_text.refused("record", "record: {exc}", exc=exc, to=sys.stderr)
             warn_unknown_model(unit, source)
             return
         at = f" round {n}" if n is not None else ""
-        print(f"recorded {sdlc_md.norm_id(unit)} {args.verdict.upper()} "
-              f"[delivery]{at} -> {path}{note}")
+        outside_text.tell(
+            "recorded {v1} {v2} [delivery]{at} -> {path}{note}",
+            v1=sdlc_md.norm_id(unit),
+            v2=outside_text.trusted(args.verdict.upper(), "word"),
+            at=outside_text.trusted(at, "text"),
+            path=outside_text.trusted(path, "place"),
+            note=outside_text.trusted(note, "text"))
         if bound:
             # its own line: `sprint lane accept` parses the line above as it stands
-            print(f"note: {sdlc_md.norm_id(unit)}'s verdict file {provenance['note']}")
+            outside_text.tell(
+                "note: {value}'s verdict file {note}",
+                value=sdlc_md.norm_id(unit),
+                note=provenance['note'])
             if provenance.get("warning"):
-                print(f"WARNING: {provenance['warning']}", file=sys.stderr)
+                outside_text.tell(
+                    "WARNING: {warning}",
+                    warning=provenance['warning'],
+                    to=sys.stderr)
         if (said := verdict_provenance.models(source))["reviewer_model"] != "unknown" or bound:
-            print(f"note: {sdlc_md.norm_id(unit)}'s reviewer model is {said['reviewer_model']} "
-                  f"({model_family.family(said['reviewer_model'])}) on {said['harness']}"
-                  f"{'' if said['reviewer_model'] != 'unknown' else ', recorded as unknown'}")
+            outside_text.tell(
+                "note: {value}'s reviewer model is {reviewer_model} ({value2}) on "
+                "{harness}{value3}",
+                value=sdlc_md.norm_id(unit),
+                reviewer_model=said['reviewer_model'],
+                value2=model_family.family(said['reviewer_model']),
+                harness=said['harness'],
+                value3="" if said['reviewer_model'] != 'unknown' else outside_text.own(", recorded as unknown"))
         warn_unknown_model(unit, source)
         _keep_reproduction(script, read_from if bound else None, unit)
         if transcribed:
             # its own line: `sprint lane accept` parses the line above as it stands
-            print(f"note: {sdlc_md.norm_id(unit)}'s verdict was {TRANSCRIBED_SOURCE}: it was not "
-                  f"read from a verdict file a brief here issued for the unit, so its Source is -")
+            outside_text.tell(
+                "note: {value}'s verdict was {transcribed_source}: it was not read from a "
+                "verdict file a brief here issued for the unit, so its Source is -",
+                value=sdlc_md.norm_id(unit),
+                transcribed_source=outside_text.trusted(TRANSCRIBED_SOURCE, "word"))
         if drift:
             print(drift, file=sys.stderr)
         if bug:
@@ -8758,15 +9066,18 @@ def cmd_record(args: argparse.Namespace) -> int:
         if shallow := under_depth_notice(args.root, unit):
             print(shallow, file=sys.stderr)
     if drift := _seat_drift_warning(args.root, args.reviewer):
-        print(f"WARNING: {drift}", file=sys.stderr)
+        outside_text.tell("WARNING: {drift}", drift=drift, to=sys.stderr)
     # Named, never force-removed: a reviewer's worktree left behind and one a review still
     # running is mutating in look the same from here, and the plain remove keeps a live mutant.
     for left in leftover_scratch_worktrees(args.root):
-        print(f"note: a detached worktree is still registered under the scratch area: {left}. "
-              f"A review still running may be using it: once every reviewer dispatched has "
-              f"returned its verdict, it is left behind, and `git worktree remove {shlex.quote(left)}` "
-              f"removes it, refusing a tree that still holds uncommitted changes.",
-              file=sys.stderr)
+        outside_text.tell(
+            "note: a detached worktree is still registered under the scratch area: {left}. A "
+            "review still running may be using it: once every reviewer dispatched has returned "
+            "its verdict, it is left behind, and `git worktree remove {value}` removes it, "
+            "refusing a tree that still holds uncommitted changes.",
+            left=left,
+            value=shlex.quote(left),
+            to=sys.stderr)
     return rc
 
 
@@ -8823,8 +9134,10 @@ def _dry_run_verdict(args: argparse.Namespace, unit: str, brief: str,
         raise ValueError(why)
     if why := cross_family_check(args.root, unit, source)[0]:
         raise ValueError(why)
-    print(f"dry run: {sdlc_md.norm_id(unit)} {verdict} would be recorded [delivery]; "
-          f"nothing was written")
+    outside_text.tell(
+        "dry run: {value} {verdict} would be recorded [delivery]; nothing was written",
+        value=sdlc_md.norm_id(unit),
+        verdict=verdict)
 
 
 #: Statuses that mean "delivered, awaiting the reviewer of record" - the state a sign-off EXISTS
@@ -8855,8 +9168,10 @@ def _show(args: argparse.Namespace) -> int:
         try:
             refused = unrecorded_staged_verdicts(args.root)
         except ValueError as exc:
-            print(f"show --unrecorded-staged: git could not read the staged verdict files "
-                  f"({exc})", file=sys.stderr)
+            outside_text.tell(
+                "show --unrecorded-staged: git could not read the staged verdict files ({exc})",
+                exc=exc,
+                to=sys.stderr)
             return 2
         for line in refused:
             print(line, file=sys.stderr)
@@ -8875,7 +9190,9 @@ def _show(args: argparse.Namespace) -> int:
         return 0
     if args.unit:
         v = verdict_for(args.root, args.unit)
-        print(outside_text.mark(args.root, str(v)) if v else f"no verdict for {args.unit}")
+        outside_text.tell(
+            "{value}",
+            value=outside_text.mark(args.root, str(v)) if v else outside_text.own("no verdict for {unit}", unit=args.unit))
     else:
         rows = read_verdicts(args.root)
         state = _file_states(args.root, rows)
@@ -9010,10 +9327,12 @@ def _note_bytes(note: Path | str) -> bytes:
         data = Path(note).read_bytes()
         data.decode("utf-8")
     except UnicodeDecodeError:
-        raise ValueError(f"the note {note} cannot be read: it is not UTF-8 text") from None
+        raise ValueError(outside_text.own("the note {note} cannot be read: it is not UTF-8 text", note=note)) from None
     except OSError as exc:
-        raise ValueError(f"the note {note} cannot be read: "
-                         f"{exc.strerror or type(exc).__name__}") from None
+        raise ValueError(outside_text.own(
+                "the note {note} cannot be read: {value}",
+                note=note,
+                value=exc.strerror or type(exc).__name__)) from None
     return data
 
 
@@ -9033,24 +9352,28 @@ def solution_review_settings(repo_root: Path | str) -> tuple[int, list[str]]:
         whole = {}
 
     def refused(key: str, want: str) -> ValueError:
-        return ValueError(f"`{key}` is set in {sdlc_md.settings_place(repo_root, key)} to a "
-                          f"value which is not {want}")
+        return ValueError(outside_text.own(
+            "`{key}` is set in {place} to a value which is not {want}",
+            key=outside_text.trusted(key, "word"),
+            place=sdlc_md.settings_place(repo_root, key), want=want))
     parent = whole.get("review", {})
     if not isinstance(parent, dict):
-        raise refused("review", "a mapping - refused rather than read as off")
+        raise refused(outside_text.own("review"), outside_text.own("a mapping - refused rather than read as off"))
     block = parent.get("solution_review", {})
     if not isinstance(block, dict):
-        raise refused("review.solution_review", "a mapping - refused rather than read as off")
+        raise refused(outside_text.own("review.solution_review"), outside_text.own("a mapping - refused rather than read as off"))
     low = config.get(repo_root, "review.solution_review.min_points", 0)
     classes = config.get(repo_root, "review.solution_review.risk_classes", [])
     if isinstance(low, bool) or not isinstance(low, int) or low < 0:
-        raise refused(_MIN_KEY, "a whole number of 0 or more - refused rather than read as off")
+        raise refused(_MIN_KEY, outside_text.own("a whole number of 0 or more - refused rather than "
+                                         "read as off"))
     names = [c.strip().lower() for c in classes if isinstance(c, str)] \
         if isinstance(classes, list) else None
     if names is None or len(names) != len(classes) \
             or any(c not in risk_class.CLASSES for c in names):
-        raise refused(_CLASSES_KEY, f"a list of risk classes ({', '.join(risk_class.CLASSES)}) "
-                                    f"- refused rather than read as off")
+        raise refused(_CLASSES_KEY, outside_text.own(
+            "a list of risk classes ({classes}) - refused rather than read as off",
+            classes=outside_text.trusted(", ".join(risk_class.CLASSES), "word")))
     _warn_malformed_panel(repo_root)
     return low, names
 
@@ -9069,8 +9392,10 @@ def _warn_malformed_panel(repo_root: Path | str) -> None:
         key = (str(Path(repo_root).resolve()), str(exc))
         if key not in _PANEL_WARNED:
             _PANEL_WARNED.add(key)
-            print(f"warning: {exc}; only a unit that takes the solution review is refused",
-                  file=sys.stderr)
+            outside_text.tell(
+                "warning: {exc}; only a unit that takes the solution review is refused",
+                exc=exc,
+                to=sys.stderr)
 
 
 def _solution_review_rule(repo_root: Path | str, unit: str) -> tuple[str | None, str]:
@@ -9079,7 +9404,7 @@ def _solution_review_rule(repo_root: Path | str, unit: str) -> tuple[str | None,
     low, classes = solution_review_settings(repo_root)
     found = sdlc_md.find_by_id(Path(repo_root), unit)
     if not found:
-        raise ValueError(f"no unit {unit} is found in this project")
+        raise ValueError(outside_text.own("no unit {unit} is found in this project", unit=unit))
     text = Path(found[0]).read_text(encoding="utf-8")
     points = sdlc_md.read_points(text)
     rmap = risk_class.load_map(repo_root)
@@ -9148,9 +9473,12 @@ def solution_review_panel(repo_root: Path | str) -> list[str]:
     raw = config.get(repo_root, _PANEL_KEY, [])
     if not isinstance(raw, list):
         place = sdlc_md.settings_place(repo_root, _PANEL_KEY)
-        raise ValueError(f"`{_PANEL_KEY}` is set in {place} to a value which is not a list of "
-                         f"seats, each a seat the project has a card for, or `persona` - refused "
-                         f"rather than read as empty")
+        raise ValueError(outside_text.own(
+                "`{_panel_key}` is set in {place} to a value which is not a list of seats, each "
+                "a seat the project has a card for, or `persona` - refused rather than read as "
+                "empty",
+                _panel_key=outside_text.trusted(_PANEL_KEY, "word"),
+                place=place))
     if not raw:
         return []
     roster = _seat_cards(repo_root)  # read only when there is an entry to check against it
@@ -9159,15 +9487,21 @@ def solution_review_panel(repo_root: Path | str) -> list[str]:
         name = entry.strip().lower() if isinstance(entry, str) else None
         if name not in roster and name != _PERSONA:
             place = sdlc_md.settings_place(repo_root, _PANEL_KEY)
-            raise ValueError(f"`{_PANEL_KEY}` is set in {place}, and its entry {at} is not a "
-                             f"seat the project has a card for, or `persona`: the seats it has a card "
-                             f"for are {', '.join(roster)} (the shipped seats and the "
-                             f"project's own seat cards) - refused rather than read as empty")
+            raise ValueError(outside_text.own(
+                    "`{_panel_key}` is set in {place}, and its entry {at} is not a seat the "
+                    "project has a card for, or `persona`: the seats it has a card for are "
+                    "{value} (the shipped seats and the project's own seat cards) - refused "
+                    "rather than read as empty",
+                    _panel_key=outside_text.trusted(_PANEL_KEY, "word"),
+                    place=place,
+                    at=at,
+                    value=', '.join(roster)))
         if name == _PERSONA and _PERSONA in roster:
-            raise ValueError(f"`{_PANEL_KEY}` names `persona`, which is ambiguous here: a "
-                             f"project seat card declares the role `persona`; rename that "
-                             f"card's role, or drop `persona` from the panel - refused rather "
-                             f"than read as empty")
+            raise ValueError(outside_text.own(
+                    "`{_panel_key}` names `persona`, which is ambiguous here: a project seat "
+                    "card declares the role `persona`; rename that card's role, or drop "
+                    "`persona` from the panel - refused rather than read as empty",
+                    _panel_key=outside_text.trusted(_PANEL_KEY, "word")))
         if name not in seats:
             seats.append(name)
     return seats
@@ -9182,7 +9516,7 @@ def _unit_persona(repo_root: Path | str, unit: str) -> str:
     """The unit's `Persona` field, stripped, empty when it names none."""
     found = sdlc_md.find_by_id(Path(repo_root), unit)
     if not found:
-        raise ValueError(f"no unit {unit} is found in this project")
+        raise ValueError(outside_text.own("no unit {unit} is found in this project", unit=unit))
     return (sdlc_md.extract_field(sdlc_md.read_text_safe(found[0]), "Persona") or "").strip()
 
 
@@ -9340,15 +9674,24 @@ def _panel_recorder(repo_root: Path | str, unit: str, reviewer: str):
     persona = _unit_persona(repo_root, unit)
     seat = recorded_seat(reviewer)
     if seat is None:
-        raise ValueError(f"the reviewer {reviewer!r} names no `(<seat>)`, so it sits in no seat: "
-                         f"{_panel_text(panel, seats, skipped, unit)}")
+        raise ValueError(outside_text.own(
+                "the reviewer {reviewer} names no `(<seat>)`, so it sits in no seat: {value}",
+                reviewer=repr(reviewer),
+                value=_panel_text(panel, seats, skipped, unit)))
     if seat not in seats:
-        raise ValueError(f"the reviewer {reviewer!r} sits as {seat}, and "
-                         f"{_panel_text(panel, seats, skipped, unit)}")
+        raise ValueError(outside_text.own(
+                "the reviewer {reviewer} sits as {seat}, and {value}",
+                reviewer=repr(reviewer),
+                seat=seat,
+                value=_panel_text(panel, seats, skipped, unit)))
     key = _persona_key(persona)
     if _panel_seat(reviewer, key) is None:
-        raise ValueError(f"the reviewer {reviewer!r} sits as persona, and {unit}'s Persona is "
-                         f"{persona}: only the unit's own Persona sits in the persona seat")
+        raise ValueError(outside_text.own(
+                "the reviewer {reviewer} sits as persona, and {unit}'s Persona is {persona}: "
+                "only the unit's own Persona sits in the persona seat",
+                reviewer=repr(reviewer),
+                unit=unit,
+                persona=persona))
     return lambda cell: _panel_seat(cell, key)
 
 
@@ -9376,30 +9719,41 @@ def record_solution_review(repo_root: Path | str, unit: str, verdict: str, note:
     the project root."""
     verdict = verdict.lower()
     if verdict not in SOLUTION_VERDICTS:
-        raise ValueError(f"`--verdict` is {verdict!r}, not one of {', '.join(SOLUTION_VERDICTS)}")
+        raise ValueError(outside_text.own(
+                "`--verdict` is {verdict}, not one of {value}",
+                verdict=repr(verdict),
+                value=outside_text.trusted(', '.join(SOLUTION_VERDICTS), "word")))
     if verdict == "go" and changes_file is not None:
-        raise ValueError("`--verdict go` takes no `--changes`: a GO agrees the approach as it "
-                         "stands")
+        raise ValueError(outside_text.own(
+                "`--verdict go` takes no `--changes`: a GO agrees the approach as it stands"))
     if verdict == "changes" and changes_file is None:
-        raise ValueError("`--verdict changes` needs `--changes FILE` naming what the approach "
-                         "must change")
+        raise ValueError(outside_text.own(
+                "`--verdict changes` needs `--changes FILE` naming what the approach must change"))
     changes = ""
     if changes_file is not None:
         try:
             changes = Path(changes_file).read_text(encoding="utf-8").strip()
         except (OSError, ValueError) as exc:
-            raise ValueError(f"the changes file {changes_file} cannot be read ({exc})") from exc
+            raise ValueError(outside_text.own(
+                    "the changes file {changes_file} cannot be read ({exc})",
+                    changes_file=changes_file,
+                    exc=exc)) from exc
         if not changes:
-            raise ValueError(f"the changes file {changes_file} is empty")
+            raise ValueError(outside_text.own(
+                    "the changes file {changes_file} is empty",
+                    changes_file=changes_file))
     if not Path(note).is_file():
-        raise ValueError(f"the note {note} names no file")
+        raise ValueError(outside_text.own("the note {note} names no file", note=note))
     data = _note_bytes(note)
     ok, why = independence(reviewer, author)
     if not ok:
-        raise ValueError(f"the reviewer must be independent of the author: {why}")
+        raise ValueError(outside_text.own("the reviewer must be independent of the author: {why}", why=why))
     reason, why_not = _solution_review_rule(repo_root, unit)
     if reason is None:
-        raise ValueError(f"{unit} takes no solution review: {why_not}")
+        raise ValueError(outside_text.own(
+                "{unit} takes no solution review: {why_not}",
+                unit=unit,
+                why_not=why_not))
     seat_of = _panel_recorder(repo_root, unit, reviewer)
     shown = Path(os.path.relpath(Path(note).resolve(), Path(repo_root).resolve())).as_posix()
     digest = _bytes_digest(data)
@@ -9423,11 +9777,16 @@ def cmd_approach_record(args: argparse.Namespace) -> int:
                                                    args.note, args.reviewer, args.author,
                                                    changes_file=args.changes)
     except (OSError, ValueError) as exc:
-        print(f"approach record refused: {exc}. Nothing was written.", file=sys.stderr)
+        outside_text.refused("approach record", f"approach record refused: {exc}. Nothing was written.", to=sys.stderr)
         return 2
-    print(f"recorded {row['verdict']} for {args.unit} at round {row['round']} against note "
-          f"digest {row['digest']} -> {path}")
-    print(f"{args.unit} takes a solution review: {reason}")
+    outside_text.tell(
+        "recorded {verdict} for {v2} at round {round} against note digest {digest} -> {path}",
+        verdict=outside_text.trusted(row['verdict'], "word"),
+        v2=args.unit,
+        round=row['round'],
+        digest=row['digest'],
+        path=outside_text.trusted(path, "place"))
+    outside_text.tell("{unit} takes a solution review: {reason}", unit=args.unit, reason=reason)
     return 0
 
 
@@ -9528,17 +9887,22 @@ def _approach_unit(root: Path, unit: str, note: Path | str) -> tuple[Path, str, 
     file, and a note `approach_note_gaps` finds incomplete."""
     found = sdlc_md.find_by_id(root, unit)
     if not found:
-        raise ValueError(f"no artefact with id {unit!r} - an approach brief needs a real unit")
+        raise ValueError(outside_text.own(
+                "no artefact with id {unit} - an approach brief needs a real unit",
+                unit=repr(unit)))
     path = found[0]
     text = sdlc_md.read_text_safe(path)
     shown = sdlc_md.extract_record_id(path.stem) or unit
     note_path = Path(note)
     if not note_path.is_file():
-        raise ValueError(f"the note {note} names no file")
+        raise ValueError(outside_text.own("the note {note} names no file", note=note))
     note_text = note_path.read_text(encoding="utf-8")
     gaps = approach_note_gaps(note_text, text)
     if gaps:
-        raise ValueError(f"the approach note {note} is not complete: {'; '.join(gaps)}")
+        raise ValueError(outside_text.own(
+                "the approach note {note} is not complete: {value}",
+                note=note,
+                value='; '.join(gaps)))
     return path, text, shown, note_path, note_text
 
 
@@ -9551,23 +9915,40 @@ def _stakeholder(root: Path, text: str, shown: str) -> tuple[str, Path, str | No
     import persona_review  # noqa: PLC0415 - sibling; the persona standard's own judge
     name = (sdlc_md.extract_field(text, "Persona") or "").strip()
     if not _persona_key(name):
-        raise ValueError(f"{shown} names no Persona, so no stakeholder sits and `--seat persona` "
-                         f"has no one to brief. {_PERSONA_REMEDY}")
+        raise ValueError(outside_text.own(
+                "{shown} names no Persona, so no stakeholder sits and `--seat persona` has no "
+                "one to brief. {_persona_remedy}",
+                shown=shown,
+                _persona_remedy=outside_text.trusted(_PERSONA_REMEDY, "word")))
     reg = "sdlc-studio/personas/index.md"
     registry = sdlc_md.persona_registry(root)
     if not registry.available:
-        raise ValueError(f"{shown}'s Persona {name!r} cannot be framed: {registry.reason}; "
-                         f"`persona` on `review.solution_review.panel` and `--seat persona` need "
-                         f"the registry at {reg}. {_PERSONA_REMEDY}")
+        raise ValueError(outside_text.own(
+                "{shown}'s Persona {name} cannot be framed: {reason}; `persona` on "
+                "`review.solution_review.panel` and `--seat persona` need the registry at {reg}. "
+                "{_persona_remedy}",
+                shown=shown,
+                name=repr(name),
+                reason=registry.reason,
+                reg=reg,
+                _persona_remedy=outside_text.trusted(_PERSONA_REMEDY, "word")))
     entry = registry.find(name)
     if entry is None:
-        raise ValueError(f"{shown}'s Persona {name!r} is not registered in {reg}. "
-                         f"{_PERSONA_REMEDY}")
+        raise ValueError(outside_text.own(
+                "{shown}'s Persona {name} is not registered in {reg}. {_persona_remedy}",
+                shown=shown,
+                name=repr(name),
+                reg=reg,
+                _persona_remedy=outside_text.trusted(_PERSONA_REMEDY, "word")))
     card = Path(entry.card) if entry.card else None  # the registry resolves it absolute
     if card is None or not card.is_file():
         where = card if card is not None else f"its {reg} bullet links none, so it"
-        raise ValueError(f"{shown}'s Persona {entry.name!r} has no card: {where} names no "
-                         f"file. {_PERSONA_REMEDY}")
+        raise ValueError(outside_text.own(
+                "{shown}'s Persona {name} has no card: {where} names no file. {_persona_remedy}",
+                shown=shown,
+                name=repr(entry.name),
+                where=where,
+                _persona_remedy=outside_text.trusted(_PERSONA_REMEDY, "word")))
     held = persona_review.blocking(root, card)
     if not held:
         return entry.name, card, None
@@ -9951,16 +10332,21 @@ def approach_spend(repo_root: Path | str, unit: str, seat: str,
     root = Path(repo_root)
     found = sdlc_md.find_by_id(root, unit)
     if not found:
-        raise ValueError(f"no artefact with id {unit!r} - a seat agent's spend is recorded "
-                         f"against a real unit")
+        raise ValueError(outside_text.own(
+                "no artefact with id {unit} - a seat agent's spend is recorded against a real "
+                "unit",
+                unit=repr(unit)))
     shown = sdlc_md.extract_record_id(found[0].stem) or unit
     seat = seat.strip()
     if not seat:
-        raise ValueError(f"the seat is blank, so the record against {shown} would name no seat")
+        raise ValueError(outside_text.own(
+                "the seat is blank, so the record against {shown} would name no seat",
+                shown=shown))
     state = run_state.read(root)
     if not state.get("run_id"):
-        return None, (f"no run is open, so {shown}'s {seat} seat agent's spend was not recorded "
-                      f"- nothing was recorded")
+        return None, outside_text.own(
+            "no run is open, so {shown}'s {seat} seat agent's spend was not recorded - nothing "
+            "was recorded", shown=shown, seat=trusted(seat, "given"))
     bare = agent[len("agent-"):] if agent.startswith("agent-") else agent
     reading = run_state.agent_transcript_tokens(root, bare)
     if reading.get("priced") is None:
@@ -9971,14 +10357,22 @@ def approach_spend(repo_root: Path | str, unit: str, seat: str,
             continue
         if rec.get("unit") != uid:
             where = f"against {rec['unit']}" if rec.get("unit") else "with no unit"
-            raise ValueError(f"agent-{bare}'s transcript is already recorded in the run {where} "
-                             f"as {rec.get('note')!r}, and a transcript counts once in the run, "
-                             f"so it is not recorded against {shown} as well")
+            raise ValueError(outside_text.own(
+                    "agent-{bare}'s transcript is already recorded in the run {where} as "
+                    "{value}, and a transcript counts once in the run, so it is not recorded "
+                    "against {shown} as well",
+                    bare=bare,
+                    where=where,
+                    value=repr(rec.get('note')),
+                    shown=shown))
         if not str(rec.get("note")).startswith(_SPEND_OPENS):
-            raise ValueError(f"agent-{bare}'s transcript is already recorded against {shown} "
-                             f"as {rec.get('note')!r}, not as a seat agent's, so a seat "
-                             f"record would replace it - the builder's own agent is not a "
-                             f"seat agent")
+            raise ValueError(outside_text.own(
+                    "agent-{bare}'s transcript is already recorded against {shown} as {value}, "
+                    "not as a seat agent's, so a seat record would replace it - the builder's "
+                    "own agent is not a seat agent",
+                    bare=bare,
+                    shown=shown,
+                    value=repr(rec.get('note'))))
     import sprint_report  # noqa: PLC0415 - deferred sibling, as `sprint lane return` reads it
     # the page's units: planned, added, dropped. Read before the record is made, so that a batch
     # nobody can read refuses it.
@@ -9992,9 +10386,11 @@ def approach_spend(repo_root: Path | str, unit: str, seat: str,
     if rec is None:
         return None, f"{shown}'s {seat} seat agent's spend was not recorded"
     if uid not in units:
-        print(f"WARNING the seat agent's spend was recorded off the batch: {shown} was never in "
-              f"the open run's batch, so it counts in the run's total but no per-unit row shows "
-              f"it", file=sys.stderr)
+        outside_text.tell(
+            "WARNING the seat agent's spend was recorded off the batch: {shown} was never in the "
+            "open run's batch, so it counts in the run's total but no per-unit row shows it",
+            shown=shown,
+            to=sys.stderr)
     return rec, (f"recorded {shown}'s {seat} seat agent agent-{bare} against run "
                  f"{state['run_id']}: {reading['priced']:,} priced tokens "
                  f"({reading['tokens']:,} tokens), read from {reading['source']}")
@@ -10004,7 +10400,7 @@ def cmd_approach_spend(args: argparse.Namespace) -> int:
     try:
         rec, said = approach_spend(args.root, args.unit, args.seat, args.agent)
     except ValueError as exc:
-        print(f"approach spend refused: {exc}", file=sys.stderr)
+        outside_text.refused("approach spend", f"approach spend refused: {exc}", to=sys.stderr)
         return 2
     if rec is None:
         print(said, file=sys.stderr)
@@ -10042,34 +10438,46 @@ def cmd_self_check_record(args: argparse.Namespace) -> int:
         claims = _entries(args.claims, "claims")
         report, listed = getattr(args, "mutants_from", None), getattr(args, "mutants", None)
         if not report and listed is None:
-            raise ValueError("no mutants given - name the runner's report with --mutants-from "
-                             "REPORT.json, a list by hand with --mutants MUTANTS.json, or both")
+            raise ValueError(outside_text.own(
+                    "no mutants given - name the runner's report with --mutants-from "
+                    "REPORT.json, a list by hand with --mutants MUTANTS.json, or both"))
         by_hand = _entries(listed, "mutants") if listed is not None else []
         mutants = mutants_from_report(report, args.unit) if report else by_hand
         path = record_self_check(args.root, args.unit, claims, mutants, author=args.author,
                                  report=report, by_hand=by_hand if report else [])
     except (OSError, ValueError) as exc:
-        print(f"self-check record refused: {exc}. Nothing was written.", file=sys.stderr)
+        outside_text.refused("self-check record", f"self-check record refused: {exc}. Nothing was written.", to=sys.stderr)
         return 2
     row = read_self_checks(args.root)[-1]
     taken = f" at {row['commit']}" if row["commit"] else ""
-    print(f"recorded the self-check for {row['unit']}: claims {row['claims']}; mutants "
-          f"{row['mutants']}; Affects digest {row['digest']}{taken} -> {path}")
+    outside_text.tell(
+        "recorded the self-check for {unit}: claims {claims}; mutants {mutants}; Affects "
+        "digest {digest}{taken} -> {path}",
+        unit=row['unit'],
+        claims=row['claims'],
+        mutants=row['mutants'],
+        digest=row['digest'],
+        taken=outside_text.trusted(taken, "text"),
+        path=outside_text.trusted(path, "place"))
     if report:
-        print(f"kept the runner's mutant list -> {author_mutants_path(args.root, args.unit)}")
+        outside_text.tell(
+            "kept the runner's mutant list -> {value}",
+            value=author_mutants_path(args.root, args.unit))
     return 0
 
 
 def _supersede_self_check(args: argparse.Namespace, reason: str) -> int:
     """`supersede --self-check`: retire one self-check row (`record_self_check_supersession`)."""
     if args.reviewer is not None or args.verdict is not None or args.brief is not None:
-        raise ValueError("--reviewer, --verdict and --brief name a verdict row, and a "
-                         "self-check row has none: narrow it with --author or --digest")
+        raise ValueError(outside_text.own(
+                "--reviewer, --verdict and --brief name a verdict row, and a self-check row has "
+                "none: narrow it with --author or --digest"))
     path = record_self_check_supersession(args.root, args.unit, args.date, reason,
                                           args.authorised_by, args.boundary,
                                           author=args.author, digest=args.digest)
-    print(f"superseded the self-check row for {sdlc_md.norm_id(args.unit)} dated {args.date} "
-          f"-> {path}")
+    outside_text.tell("superseded the self-check row for {unit} dated {date} -> {path}",
+                      unit=sdlc_md.norm_id(args.unit), date=args.date,
+                      path=outside_text.trusted(path, "place"))
     return 0
 
 
@@ -10082,16 +10490,18 @@ def cmd_supersede(args: argparse.Namespace) -> int:
         if getattr(args, "self_check", False):
             return _supersede_self_check(args, reason)
         if getattr(args, "author", None) is not None or getattr(args, "digest", None) is not None:
-            raise ValueError("--author and --digest name a self-check row: pass --self-check")
+            raise ValueError(outside_text.own("--author and --digest name a self-check row: pass --self-check"))
         path = record_supersession(args.root, args.unit, args.date, reason,
                                    args.authorised_by, args.boundary, reviewer=args.reviewer,
                                    verdict=args.verdict, brief=args.brief)
     except (OSError, ValueError) as exc:
-        print(f"supersede refused: {exc}", file=sys.stderr)
+        outside_text.refused("supersede", f"supersede refused: {exc}", to=sys.stderr)
         return 2
     named = f" with brief {args.brief.strip()}" if (args.brief or "").strip() else ""
-    print(f"superseded the delivery verdict row for {sdlc_md.norm_id(args.unit)} "
-          f"dated {args.date}{named} -> {path}")
+    outside_text.tell("superseded the delivery verdict row for {unit} dated {date}{named} -> {path}",
+                      unit=sdlc_md.norm_id(args.unit), date=args.date,
+                      named=outside_text.trusted(named, "given"),
+                      path=outside_text.trusted(path, "place"))
     return 0
 
 
@@ -10373,8 +10783,11 @@ def _plan_phase_retired(argv: list[str]) -> str | None:
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
     if (verb := _verb(argv)) in RETIRED_VERBS:
-        print(f"error: `critic.py {verb}` is retired - {RETIRED_VERBS[verb]}. Nothing was "
-              f"written.", file=sys.stderr)
+        outside_text.tell(
+            "error: `critic.py {verb_}` is retired - {value}. Nothing was written.",
+            verb_=outside_text.trusted(verb, "word"),
+            value=outside_text.trusted(RETIRED_VERBS[verb], "word"),
+            to=sys.stderr)
         return 2
     if why := _plan_phase_retired(argv):
         print(why, file=sys.stderr)
@@ -10387,17 +10800,17 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return args.func(args)
     except run_state.RunStateError as exc:      # its message names the file and the repair
-        print(f"error: {exc}", file=sys.stderr)
+        outside_text.tell("error: {exc}", exc=exc, to=sys.stderr)
         return 2
     except (TypeError, AttributeError, ValueError, LookupError):
         if (why := run_state.misshapen(args.root)) is None:
             raise       # no fault of the run state's
-        print(f"error: {why}", file=sys.stderr)
+        outside_text.tell("error: {why}", why=why, to=sys.stderr)
         return 2
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(outside_text.run(main, catch=False))
 
 
 # ---------------------------------------------------------------------------

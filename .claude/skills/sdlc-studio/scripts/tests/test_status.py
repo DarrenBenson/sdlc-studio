@@ -22,6 +22,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/ dir, for the shared gitutil helper
+import brief_text  # noqa: E402 - reads output less its fence lines
 import gitutil  # noqa: E402
 
 SCRIPT_PATH = Path(__file__).resolve().parent.parent / "status.py"
@@ -1293,14 +1294,16 @@ class GatherPerformanceTests(unittest.TestCase):
         t0 = time.monotonic()
         proc = subprocess.Popen([sys.executable, "-B", str(SCRIPT_PATH), "--root", str(root)],
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        first = proc.stdout.readline()
+        first, opened = proc.stdout.readline(), ""
+        if first.startswith("```external-text"):   # the run line quotes the run's goal
+            opened, first = first, proc.stdout.readline()
         out, err = proc.communicate(timeout=120)
         t_exit = time.monotonic() - t0
         self.assertEqual(0, proc.returncode, err)
         self.assertTrue(first.startswith("Run:"), f"the first line through the pipe is not the run line: {first!r}")
         self.assertIn("RUN-FIXTURE", first); self.assertIn("remaining=4)", first)
         self.assertLess(t_exit, 15.0, f"the command took {t_exit:.1f}s over a corpus this repository's shape")
-        lines = (first + out).splitlines()
+        lines = brief_text.joined(opened + first + out).splitlines()
         self.assertTrue(lines[0].startswith("Run:") and lines[1].startswith("Requirements:"), lines[:3])
 
     def test_the_work_before_the_headline_is_the_run_read_and_nothing_more(self) -> None:

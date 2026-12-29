@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import sdlc_md  # noqa: E402
+from lib import outside_text, sdlc_md  # noqa: E402
 
 # Line-anchored: the stamp must be on a `>` metadata line, so a prose mention of
 # "Created-by: sdlc-studio" (e.g. this CR's own artifact) is not a false match.
@@ -226,10 +226,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    try:
-        sys.exit(main())
-    except KeyboardInterrupt:
-        sys.exit(130)
-    except Exception as exc:  # noqa: BLE001
-        print(f"error: {exc}", file=sys.stderr)
-        sys.exit(1)
+    raise SystemExit(outside_text.run(main))

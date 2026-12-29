@@ -25,6 +25,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import loader  # noqa: E402
 
 gate = loader.load_script("gate")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import brief_text  # noqa: E402 - output without its fence lines
 
 GATE = Path(__file__).resolve().parent.parent / "gate.py"
 
@@ -69,7 +71,7 @@ def _fixture(root: Path) -> None:
 
 def _run(runner: str, root: Path, *selectors: str) -> subprocess.CompletedProcess:
     # cwd is a different directory from --root, so a check read against the cwd is caught.
-    return subprocess.run([*RUNNERS[runner], "--root", str(root), "--run-tests", *selectors],
+    return brief_text.run([*RUNNERS[runner], "--root", str(root), "--run-tests", *selectors],
                           capture_output=True, text=True, env=_env(), cwd=str(GATE.parent),
                           timeout=300)
 

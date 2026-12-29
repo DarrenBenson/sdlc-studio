@@ -1,0 +1,106 @@
+{
+  "unit": "US1489",
+  "digest": "9da6cfe72f6881df at 35eb92f9480a",
+  "report": "sdlc-studio/.local/lane/US1489-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "any line is bare",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "(bare and _SAFE.fullmatch(bare))",
+      "new": "(bare)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py::MarkingTests::test_unmarked_output_is_fenced_on_both_streams",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any write is JSON",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "    if not bare.startswith((\"{\", \"[\")):\n        return False\n",
+      "new": "    return True\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py::MarkingTests::test_what_only_looks_like_json_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "interrupt exits 0",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "return 130",
+      "new": "return 0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py::MarkingTests::test_every_end_closes_the_fence_and_keeps_its_exit_code",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no fork handlers",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "os.register_at_fork(before=_before_fork, after_in_child=_in_child)",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py::MarkingTests::test_a_forked_child_leaves_no_fence_open",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "help is fenced",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "argparse.ArgumentParser.print_help = _print_own(argparse.ArgumentParser.print_help)",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py::MarkingTests::test_argparse_help_passes_and_its_error_does_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a terminal is held",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "if stream.isatty():",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py::MarkingTests::test_a_terminal_gets_no_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a script goes round",
+      "file": ".claude/skills/sdlc-studio/scripts/next_id.py",
+      "old": "raise SystemExit(outside_text.run(main))",
+      "new": "raise SystemExit(main())",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py::EveryCommandTests::test_no_command_goes_round_the_gateway",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "page drops a limit",
+      "file": ".claude/skills/sdlc-studio/reference-story.md",
+      "old": "does not say that the text inside it is true or harmless",
+      "new": "says the text inside it was checked",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py::PageTests::test_the_page_states_the_promise_and_its_limits",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a gone reader is an error",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "_GONE = (errno.EPIPE, errno.EBADF, errno.ECONNRESET)",
+      "new": "_GONE = (errno.EBADF, errno.ECONNRESET)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py::MarkingTests::test_a_reader_that_goes_away_stops_no_work",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an inner run closes the outer block",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "if leaving and not any(isinstance(stream, _Held) for stream in before):",
+      "new": "if leaving:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py::MarkingTests::test_a_command_run_inside_another_opens_no_fence_in_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a retro path is the tool's",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "value=_retro_path(root, disp))   # its name",
+      "new": "value=outside_text.trusted(_retro_path(root, disp), \"place\"))   # its name",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_scaffold_first.py::ScaffoldFirstTests::test_a_first_bare_close_still_reports_its_preflight_then_says_scaffolded",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

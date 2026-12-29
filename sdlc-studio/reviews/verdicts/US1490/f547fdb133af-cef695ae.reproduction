@@ -1,0 +1,17 @@
+Path: /tmp/sdlc-review-d112a1011b/US1490/qa/refusals.sh
+#!/bin/bash
+# usage: refusals.sh <scripts dir>. Refusals made only of the tool's own words, read through a pipe.
+# Prints what stands outside every fence. Wanted: the refusal line, once under each heading.
+X=$(readlink -f "$1"); R=$(mktemp -d); trap 'rm -rf "$R"' EXIT; cd "$R" || exit 1
+git init -q .; python3 "$X/init.py" --root . run >/dev/null 2>&1; mkdir -p sdlc-studio/stories
+printf '# US0001: a story\n\n> **Status:** Ready\n> **Points:** 2\n> **Affects:** a.py\n\n## Acceptance Criteria\n\n### AC1: it runs\n\n- **Verify:** pytest a.py::t\n' > sdlc-studio/stories/US0001-x.md
+outside() { awk '/^```/{f=!f;next} !f'; }
+echo "== coverage rule, fields missing"; python3 "$X/verify_ac.py" coverage rule --id US0001 2>&1 | outside
+echo "== coverage withdraw, one field missing"; python3 "$X/verify_ac.py" coverage withdraw --id US0001 --file a.py --line 3 2>&1 | outside
+echo "== transition, not a verdict"; python3 "$X/transition.py" set US0001 Done --verdict maybe --reviewer a --author b 2>&1 | outside
+echo "== run --fresh --id"; python3 "$X/verify_ac.py" run --fresh --id US0001 2>&1 | outside
+echo "== lint, the two refusals that name a settings key"; mkdir -p tests
+printf '# US0001: a story\n\n> **Status:** Draft\n> **Points:** 2\n> **Affects:** tests/test_a.py\n\n## Acceptance Criteria\n\n### AC1: it runs\n\n- **Verify:** pytest\n\n### AC2: b\n\n- **Verify:** pytest tests/test_a.py::t\n' > sdlc-studio/stories/US0001-x.md
+printf 'def t():\n    assert "US1489"\n' > tests/test_a.py
+printf "quality:\n  refuse_whole_suite_verify: true\n  refuse_live_identifiers: true\n  live_identifier_patterns: ['US14[0-9]+']\n" > sdlc-studio/.config.yaml
+python3 "$X/verify_ac.py" lint 2>&1 >/dev/null | outside

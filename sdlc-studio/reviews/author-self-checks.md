@@ -1813,3 +1813,9 @@
 | US1487 | builder-budget (engineering) | 2026-12-28 | TRUE 6, FALSE 0, UNVERIFIABLE 0 | killed 11, survived 0 | ae48abe1be902804 at 675dda07c78a |
 | US1486 | builder-budget (engineering) | 2026-12-28 | TRUE 16, FALSE 0, UNVERIFIABLE 0 | killed 29, survived 0 | 62ae483a94eebd51 at 675dda07c78a |
 | US1487 | builder-budget (engineering) | 2026-12-28 | TRUE 6, FALSE 0, UNVERIFIABLE 0 | killed 17, survived 0 | 9e8ca71f04cd56d2 at 675dda07c78a |
+| US1489 | builder-gateway (engineering) | 2026-12-28 | TRUE 9, FALSE 0, UNVERIFIABLE 0 | killed 8, survived 0 | 49420c5550e1b214 at 35eb92f9480a |
+| US1490 | builder-gateway (engineering) | 2026-12-28 | TRUE 7, FALSE 0, UNVERIFIABLE 1 | killed 5, survived 0 | 9586d3e3b4be1e2b at 35eb92f9480a |
+| BG2274 | builder-gateway (engineering) | 2026-12-28 | TRUE 7, FALSE 0, UNVERIFIABLE 0 | killed 4, survived 0 | d65a67863ba916f9 at 35eb92f9480a |
+| US1489 | Dani Okafor (engineering) | 2026-12-29 | TRUE 11, FALSE 0, UNVERIFIABLE 0 | killed 11, survived 0 | 9da6cfe72f6881df at 35eb92f9480a |
+| US1490 | Dani Okafor (engineering) | 2026-12-29 | TRUE 8, FALSE 0, UNVERIFIABLE 1 | killed 12, survived 0 | 8e49db4683bb0479 at 35eb92f9480a |
+| BG2274 | Dani Okafor (engineering) | 2026-12-29 | TRUE 8, FALSE 0, UNVERIFIABLE 0 | killed 7, survived 0 | b6664cdaf3c7849a at 35eb92f9480a |

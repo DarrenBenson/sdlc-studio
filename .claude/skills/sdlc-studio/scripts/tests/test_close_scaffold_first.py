@@ -28,7 +28,7 @@ sys.path.insert(0, str(SCRIPTS))
 sys.path.insert(0, str(HERE))
 import gitutil  # noqa: E402
 import sprint  # noqa: E402
-from lib import run_state, sdlc_md  # noqa: E402
+from lib import outside_text, run_state, sdlc_md  # noqa: E402
 
 #: A child that runs a bare close whose pre-flight announces itself and then hangs, standing in
 #: for the many-minute pre-flight of a large repository; the test kills it there.
@@ -156,6 +156,14 @@ class ScaffoldFirstTests(unittest.TestCase):
             self.assertIn(f"close: retro {rid} scaffolded (indexed=True) -> {path}", out)
             self.assertIn(f"fill its sections, then re-run: sprint.py close --retro {rid}", out)
             self.assertNotIn("already scaffolded", out)
+            # to a pipe, the retro's name holds words of the goal, so its line is fenced
+            piped = subprocess.run(
+                [sys.executable, str(Path(sprint.__file__)), "close", "--root", str(root)],
+                capture_output=True, text=True, timeout=120).stdout
+            self.assertIn(path.name, piped)
+            self.assertNotIn(path.name, "\n".join(outside_text.unfenced(piped)))
+            self.assertIn(f"sprint.py close --retro {rid}",
+                          "\n".join(outside_text.unfenced(piped)))
 
     def test_a_run_with_no_sprint_goal_is_refused_and_scaffolds_nothing(self) -> None:
         """The control: the sprint-goal refusal still comes before any retro is minted."""

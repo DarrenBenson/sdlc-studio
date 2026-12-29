@@ -23,7 +23,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import sdlc_md  # noqa: E402
+from lib import outside_text, sdlc_md  # noqa: E402
 import digest  # noqa: E402
 
 
@@ -242,9 +242,9 @@ def cmd_backlog(args: argparse.Namespace) -> int:
         return 0
     total = sum(v["count"] for v in data.values())
     if total == 0:
-        print("backlog: empty - no non-terminal artefacts.")
+        outside_text.tell("backlog: empty - no non-terminal artefacts.")
         return 0
-    print(f"Backlog: {total} non-terminal artefact(s)")
+    outside_text.tell("Backlog: {total} non-terminal artefact(s)", total=total)
     # Two backlogs (dual-track): the DISCOVERY backlog is the options funnel - a request is not
     # committed work until it is decomposed; counting it as backlog overstates what is ready to
     # deliver. The DELIVERY backlog is the sized work. Split so the two are never conflated.
@@ -285,8 +285,9 @@ def cmd_backlog(args: argparse.Namespace) -> int:
             for st, ids in sorted(v["by_status"].items()):
                 print(f"    {st}: {', '.join(ids)}")
         if is_disc and delivering:
-            print(f"  in delivery via their children (decomposed, nothing to refine): "
-                  f"{len(delivering)}")
+            outside_text.tell(
+                "  in delivery via their children (decomposed, nothing to refine): {count}",
+                count=len(delivering))
             for rid, st, kids in sorted(delivering, key=lambda d: sdlc_md.norm_id(d[0])):
                 print(f"    {rid} ({st}) -> {', '.join(kids)}")
     return 0
@@ -377,7 +378,7 @@ def render_run_line(run: dict | None) -> str:
     leaves a reader unable to tell "no run" from "this build does not report runs".
     """
     if run is None:
-        return "Run:          no run open"
+        return outside_text.own("Run:          no run open")
     if run.get("unreadable"):
         return (f"Run:          UNREADABLE run state at {run['path']} - {run['error']}. "
                 f"A run may be open; this is not the same as none.")
@@ -399,8 +400,9 @@ def awaiting_signature_lines(repo_root: Path | str) -> list[str]:
     except run_state.RunStateError as exc:
         return [f"Awaiting signature: UNREADABLE - {exc}. A run may be waiting; this is not "
                 f"the same as none."]
-    return [f"Awaiting signature: {r.get('run_id')} on {r.get('report')} - "
-            f"{_sign_step(r, len(waiting) > 1)}" for r in waiting]
+    return [outside_text.said("Awaiting signature: {run} on {report} - {step}",
+                              run=r.get("run_id"), report=r.get("report"),
+                              step=_sign_step(r, len(waiting) > 1)) for r in waiting]
 
 
 def _sign_step(record: dict, many: bool) -> str:
@@ -408,8 +410,12 @@ def _sign_step(record: dict, many: bool) -> str:
     it on the same line (US1450). `--report` rides on both when more than one run waits."""
     who = "<the operator who signs>"
     rep = f" --report {record.get('report')}" if many else ""
-    return (f'/sdlc-studio sprint sign "{who}"{rep} '
-            f'(without the skill command: sprint.py sign "{who}"{rep})')
+    who = outside_text.trusted(who, "text")
+    rep = (outside_text.said(" --report {report}", report=record.get("report")) if many else
+           outside_text.trusted("", "text"))
+    return outside_text.said('/sdlc-studio sprint sign "{who}"{rep} '
+                             '(without the skill command: sprint.py sign "{who}"{rep})',
+                             who=who, rep=rep)
 
 
 def signing_steps(repo_root: Path | str) -> list[str]:
@@ -450,9 +456,12 @@ def blocked_lines(repo_root: Path | str, run: dict | None) -> list[str]:
         shown = ((sdlc_md.canonical_status(raw, sdlc_md.status_vocab(hit[1], root))
                   or raw.strip()) if hit else "") or "no artefact on disk"
         # in its file's spelling, never the norm_id key; as stored when no file has it
-        lines.append(f"Blocked:      {sdlc_md.display_id(root, str(uid))} ({shown}) - held by "
-                     f"`sprint decision defer --block` on the run state until "
-                     f"`sprint decision resolve` answers it")
+        if not hit or shown in sdlc_md.status_vocab(hit[1], root):
+            shown = outside_text.trusted(shown, "word")
+        lines.append(outside_text.said(
+            "Blocked:      {unit} ({shown}) - held by `sprint decision defer --block` on the "
+            "run state until `sprint decision resolve` answers it",
+            unit=sdlc_md.display_id(root, str(uid)), shown=shown))
     return lines
 
 
@@ -514,12 +523,14 @@ def gather(repo_root: Path, *, run=_UNSET) -> dict:
 def brief_line(data: dict, hint: dict) -> str:
     """The one-line summary `status --brief` prints, from the census and the hint."""
     req = data["requirements"]
-    return (f"SDLC: epics {req['epics']['total']} ({req['epics_ready_pct']}% ready+), "
-            f"stories {req['stories']['total']} ({req['stories_done_pct']}% done)"
-            f" | TRD {'yes' if data['code']['trd'] else 'no'}"
-            f" | TSD {'yes' if data['tests']['tsd'] else 'no'}"
-            f" | reviews {data['reviews']['review_files']}"
-            f" | next /sdlc-studio {hint['next_command']}")
+    return outside_text.said(
+        "SDLC: epics {epics} ({ready}% ready+), stories {stories} ({done}% done) | TRD {trd} "
+        "| TSD {tsd} | reviews {reviews} | next /sdlc-studio {command}",
+        epics=req["epics"]["total"], ready=req["epics_ready_pct"],
+        stories=req["stories"]["total"], done=req["stories_done_pct"],
+        trd=_yn(data["code"]["trd"]), tsd=_yn(data["tests"]["tsd"]),
+        reviews=data["reviews"]["review_files"],
+        command=outside_text.trusted(hint["next_command"], "word"))
 
 
 # The pointer a JSON form that a template renders carries as its LAST key, so an agent that
@@ -572,18 +583,32 @@ def cmd_pillars(args: argparse.Namespace) -> int:
     with sdlc_md.corpus_cache():
         data = gather(root, run=run)
         req = data["requirements"]
-        print(f"Requirements: PRD={'yes' if req['prd'] else 'no'} "
-              f"personas={'yes' if req['personas'] else 'no'} "
-              f"epics={req['epics']['total']} ({req['epics_ready_pct']}% ready+) "
-              f"stories={req['stories']['total']} ({req['stories_done_pct']}% done)")
-        print(f"Code:         TRD={'yes' if data['code']['trd'] else 'no'}")
-        print(f"Tests:        TSD={'yes' if data['tests']['tsd'] else 'no'} "
-              f"test-specs={data['tests']['test_specs']['total']}")
-        print(f"Bugs:         open={data['bugs']['by_status'].get('Open', 0)} "
-              f"fixed={data['bugs']['by_status'].get('Fixed', 0)} total={data['bugs']['total']}")
-        print(f"Workflows:    total={data['workflows']['total']}")
-        print(f"Reviews:      files={data['reviews']['review_files']} "
-              f"latest={'yes' if data['reviews']['latest'] else 'no'}")
+        outside_text.tell(
+            "Requirements: PRD={value} personas={value2} epics={total} ({epics_ready_pct}% "
+            "ready+) stories={total2} ({stories_done_pct}% done)",
+            value=outside_text.own("yes") if req['prd'] else outside_text.own("no"),
+            value2=outside_text.own("yes") if req['personas'] else outside_text.own("no"),
+            total=req['epics']['total'],
+            epics_ready_pct=req['epics_ready_pct'],
+            total2=req['stories']['total'],
+            stories_done_pct=req['stories_done_pct'])
+        outside_text.tell(
+            "Code:         TRD={value}",
+            value=outside_text.own("yes") if data['code']['trd'] else outside_text.own("no"))
+        outside_text.tell(
+            "Tests:        TSD={value} test-specs={total}",
+            value=outside_text.own("yes") if data['tests']['tsd'] else outside_text.own("no"),
+            total=data['tests']['test_specs']['total'])
+        outside_text.tell(
+            "Bugs:         open={value} fixed={value2} total={total}",
+            value=data['bugs']['by_status'].get('Open', 0),
+            value2=data['bugs']['by_status'].get('Fixed', 0),
+            total=data['bugs']['total'])
+        outside_text.tell("Workflows:    total={total}", total=data['workflows']['total'])
+        outside_text.tell(
+            "Reviews:      files={review_files} latest={value}",
+            review_files=data['reviews']['review_files'],
+            value=outside_text.own("yes") if data['reviews']['latest'] else outside_text.own("no"))
         # THE REPORT OF RECORD, and whether it is still true of the tree. Computed HERE and not
         # only inside the renderer: an operator who reads `status` and never opens the report
         # would otherwise be told nothing, which is the state the stakeholder consult found.
@@ -596,37 +621,45 @@ def cmd_pillars(args: argparse.Namespace) -> int:
         awaiting = bl["awaiting"]["count"]
         disc_types = f" ({', '.join(disc['types'])})" if disc["types"] else ""
         deliv_types = f" ({', '.join(deliv['types'])})" if deliv["types"] else ""
-        print(f"Backlogs:     Discovery={disc['count']}{disc_types}"
-              f"{f', {awaiting} awaiting refine/triage' if awaiting else ''} · "
-              f"Delivery={deliv['count']}{deliv_types}")
+        outside_text.tell(
+            "Backlogs:     Discovery={count}{disc_types}{value} · Delivery={count2}{deliv_types}",
+            count=disc['count'],
+            disc_types=disc_types,
+            value=outside_text.own(", {awaiting} awaiting refine/triage", awaiting=awaiting) if awaiting else "",
+            count2=deliv['count'],
+            deliv_types=deliv_types)
         adv = workspace_advisory(Path(args.root))
         if adv:
-            print(f"advisory: {adv}")
+            outside_text.tell("advisory: {adv}", adv=adv)
         import persona_gen  # lazy sibling: a provisional label nobody surfaces is never cleared
         prov = persona_gen.provisional_seats(Path(args.root))
         if prov:
-            print(f"advisory: {len(prov)} generated persona card(s) still provisional-unverified "
-                  f"({', '.join(prov[:3])}{'...' if len(prov) > 3 else ''}) - review and accept "
-                  f"them: persona_gen.py accept (or `persona review`)")
+            outside_text.tell(
+                "advisory: {count} generated persona card(s) still provisional-unverified "
+                "({value}{value2}) - review and accept them: persona_gen.py accept (or `persona "
+                "review`)",
+                count=len(prov),
+                value=', '.join(prov[:3]),
+                value2=outside_text.own("...") if len(prov) > 3 else "")
         offer = team_offer_advisory(Path(args.root))
         if offer:
-            print(f"advisory: {offer}")
+            outside_text.tell("advisory: {offer}", offer=offer)
         import gate  # lazy sibling: one shared hook-gap message, so the two surfaces cannot drift
         gap = gate.hook_enablement_gap(args.root)
         if gap:
-            print(f"advisory: {gap}")
+            outside_text.tell("advisory: {gap}", gap=gap)
         owed = close_owed_advisory(Path(args.root))
         if owed:
-            print(f"advisory: {owed}")
+            outside_text.tell("advisory: {owed}", owed=owed)
         tri = backlog_triage_advisory(Path(args.root))
         if tri:
-            print(f"advisory: {tri}")
+            outside_text.tell("advisory: {tri}", tri=tri)
         drift = installed_copy_drift_advisory(sdlc_md.resolve_root(args))
         if drift:
-            print(f"advisory: {drift}")
+            outside_text.tell("advisory: {drift}", drift=drift)
         age = ageing_advisory(Path(args.root))
         if age:
-            print(f"advisory: {age}")
+            outside_text.tell("advisory: {age}", age=age)
         _print_update_notice(args.root)
         return 0
 
@@ -697,9 +730,12 @@ def _onboarding_hint(repo_root: Path) -> dict | None:
         # advisory is attached by the caller instead, beside the real answer.
         return None
     superseded = init.superseded_stages(repo_root, state)
-    return {"next_command": "init guided",
-            "reason": f"guided onboarding in progress - next stage: {stage}"
-                      + (f" (superseded and skipped: {', '.join(superseded)})" if superseded else "")}
+    reason = (f"guided onboarding in progress - next stage: {stage}"
+              + (f" (superseded and skipped: {', '.join(superseded)})" if superseded else ""))
+    # a stage name comes from the marker file: the tool's word only when the code lists it
+    if {stage, *superseded} <= set(init.ONBOARDING_STAGES):
+        reason = outside_text.trusted(reason, "text")
+    return {"next_command": "init guided", "reason": reason}
 
 
 def superseded_marker_advisory(repo_root: Path) -> str | None:
@@ -726,6 +762,12 @@ def _compute_hint_rung(data: dict, repo_root: Path) -> dict:
     onboarding = _onboarding_hint(repo_root)
     if onboarding:
         return onboarding
+    hint = _ladder(data, repo_root)     # every reason in it is a constant
+    return {**hint, "reason": outside_text.trusted(hint["reason"], "text")}
+
+
+def _ladder(data: dict, repo_root: Path) -> dict:
+    """The next step by the pipeline's rungs, once no onboarding is under way."""
     req = data["requirements"]
     base = repo_root / "sdlc-studio"
     has_code = any((repo_root / d).exists() for d in ("src", "lib", "app", "cmd"))
@@ -786,20 +828,22 @@ def start_not_run_note(root: Path) -> str | None:
     cmd = "/sdlc-studio start (script form: status.py start)"
     path = root / START_RECORD
     if not path.is_file():
-        return f"{cmd} - not run this session"
+        return outside_text.own("{cmd} - not run this session", cmd=outside_text.trusted(cmd, "command"))
     try:
         record = json.loads(path.read_text(encoding="utf-8"))  # bare-read-ok: one known record, guarded below
         started = datetime.strptime(record["started_at"], "%Y-%m-%dT%H:%M:%SZ").replace(
             tzinfo=timezone.utc)
         recorded = record.get("session_id")
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        return f"{cmd} - not run this session (the last-run record could not be read)"
+        return outside_text.own("{cmd} - not run this session (the last-run record could not be read)",
+                                cmd=outside_text.trusted(cmd, "command"))
     sid = _session_id()
     if sid:
         ran = recorded == sid
     else:
         ran = timedelta(0) <= datetime.now(timezone.utc) - started < START_WINDOW
-    return None if ran else f"{cmd} - not run this session"
+    return None if ran else outside_text.own("{cmd} - not run this session",
+                                            cmd=outside_text.trusted(cmd, "command"))
 
 
 def render_dashboard(data: dict, hint: dict, run: dict | None = None,
@@ -819,49 +863,70 @@ def render_dashboard(data: dict, hint: dict, run: dict | None = None,
     """
     if brief:
         return brief_line(data, hint)
+    return "\n".join(_dashboard_lines(data, hint, run, signing, start_note))
+
+
+def _dashboard_lines(data: dict, hint: dict, run: dict | None, signing: list[str] | None,
+                     start_note: str | None) -> list[str]:
+    """`render_dashboard` line by line, each that is the tool's own made with `own`, so that
+    `_emit` can tell it from a line holding the project's words."""
+    own = outside_text.own
     req, code, tests = data["requirements"], data["code"], data["tests"]
     bugs, reviews, bl = data["bugs"], data["reviews"], data["backlogs"]
     ver = tests["verification"]
     by = bugs["by_status"]
     disc, deliv = bl["discovery"], bl["delivery"]
-    rule = "=" * 58
-    lines = [
+    rule = own("=" * 58)
+    command = outside_text.trusted(hint["next_command"], "word")
+    return [
         render_run_line(run if run is not None else data.get("run")),
-        rule, "SDLC STATUS".center(58), rule, "",
-        "REQUIREMENTS",
-        f"   PRD: {_yn(req['prd'])}",
-        f"   Personas: {_yn(req['personas'])}",
-        f"   Epics: {req['epics']['total']} ({req['epics_ready_pct']}% ready+)",
-        f"   Stories: {req['stories']['total']} ({req['stories_done_pct']}% done)",
+        rule, own("SDLC STATUS".center(58)), rule, "",
+        own("REQUIREMENTS"),
+        own("   PRD: {prd}", prd=_yn(req['prd'])),
+        own("   Personas: {personas}", personas=_yn(req['personas'])),
+        own("   Epics: {total} ({ready}% ready+)", total=req['epics']['total'],
+            ready=req['epics_ready_pct']),
+        own("   Stories: {total} ({done}% done)", total=req['stories']['total'],
+            done=req['stories_done_pct']),
         "",
-        "CODE",
-        f"   TRD: {_yn(code['trd'])}",
-        f"   Lint, type-check, coverage: {code['note']}",
+        own("CODE"),
+        own("   TRD: {trd}", trd=_yn(code['trd'])),
+        own("   Lint, type-check, coverage: {note}",
+            note=outside_text.trusted(code['note'], "text")),
         "",
-        "TESTS",
-        f"   TSD: {_yn(tests['tsd'])}",
-        f"   Test specs: {tests['test_specs']['total']}",
-        f"   Stories with unverified ACs: {ver['stories_with_unverified_acs']}",
+        own("TESTS"),
+        own("   TSD: {tsd}", tsd=_yn(tests['tsd'])),
+        own("   Test specs: {total}", total=tests['test_specs']['total']),
+        own("   Stories with unverified ACs: {count}", count=ver['stories_with_unverified_acs']),
         "",
-        "REVIEWS",
-        f"   Review files: {reviews['review_files']}",
-        f"   Latest: {_yn(reviews['latest'])}",
+        own("REVIEWS"),
+        own("   Review files: {count}", count=reviews['review_files']),
+        own("   Latest: {latest}", latest=_yn(reviews['latest'])),
         "",
-        "BUGS / BACKLOG",
-        f"   Bugs: open={by.get('Open', 0)} fixed={by.get('Fixed', 0)} total={bugs['total']}",
-        f"   Discovery backlog: {disc['count']}",
-        f"   Delivery backlog: {deliv['count']}",
+        own("BUGS / BACKLOG"),
+        own("   Bugs: open={open} fixed={fixed} total={total}", open=by.get('Open', 0),
+            fixed=by.get('Fixed', 0), total=bugs['total']),
+        own("   Discovery backlog: {count}", count=disc['count']),
+        own("   Delivery backlog: {count}", count=deliv['count']),
         "",
-        "-" * 58,
-        "NEXT STEPS",
-        *[f"   {step}" for step in signing or []],
-        f"   {hint['next_command']} - {hint['reason']}",
-        *([f"   {start_note}"] if start_note else []),
+        own("-" * 58),
+        own("NEXT STEPS"),
+        *[own("   {step}", step=step) for step in signing or []],
+        own("   {command} - {reason}", command=command, reason=hint['reason']),
+        *([own("   {note}", note=start_note)] if start_note else []),
         "",
-        f"SUGGESTED: /sdlc-studio {hint['next_command']}",
+        own("SUGGESTED: /sdlc-studio {command}", command=command),
         rule,
     ]
-    return "\n".join(lines)
+
+
+def _emit(lines: list[str]) -> None:
+    """Print `lines`, each that is the tool's own outside a fence and every other within one."""
+    for line in lines:
+        if line.strip():
+            outside_text.tell("{line}", line=line)
+        else:
+            print(line)
 
 
 def cmd_dashboard(args: argparse.Namespace) -> int:
@@ -875,8 +940,8 @@ def cmd_dashboard(args: argparse.Namespace) -> int:
     run = open_run(root)
     with sdlc_md.corpus_cache():
         data = gather(root, run=run)
-        print(render_dashboard(data, compute_hint(data, root), run, signing_steps(root),
-                               start_note=start_not_run_note(root)))
+        hint = compute_hint(data, root)
+        _emit(_dashboard_lines(data, hint, run, signing_steps(root), start_not_run_note(root)))
     return 0
 
 
@@ -892,11 +957,13 @@ def _start_owed(root: Path) -> list[str]:
     """The lines of LATEST.md's `## What is owed` section as written, or one absence line."""
     latest = root / _START_LATEST
     if not latest.is_file():
-        return [f"no review digest at {_START_LATEST}"]
+        return [outside_text.own("no review digest at {path}",
+                                 path=outside_text.trusted(_START_LATEST, "word"))]
     try:
         text = latest.read_text(encoding="utf-8")  # bare-read-ok: one known digest file, guarded below
     except (OSError, UnicodeDecodeError):
-        return [f"review digest at {_START_LATEST} is unreadable"]
+        return [outside_text.own("review digest at {path} is unreadable",
+                                 path=outside_text.trusted(_START_LATEST, "word"))]
     body: list[str] = []
     inside = False
     for line in text.splitlines():
@@ -911,10 +978,11 @@ def _start_owed(root: Path) -> list[str]:
         body.pop(0)
     while body and not body[-1].strip():
         body.pop()
-    return body or [f"no 'What is owed' section in {_START_LATEST}"]
+    return body or [outside_text.own("no 'What is owed' section in {path}",
+                                     path=outside_text.trusted(_START_LATEST, "word"))]
 
 
-def _start_dashboard(root: Path) -> str:
+def _start_dashboard(root: Path) -> list[str]:
     """The text `status.py dashboard` prints, or a line naming why it could not be read.
 
     Called only from `start`, which is running now, so the page carries no not-run line
@@ -923,10 +991,10 @@ def _start_dashboard(root: Path) -> str:
         run = open_run(root)
         with sdlc_md.corpus_cache():
             data = gather(root, run=run)
-            return render_dashboard(data, compute_hint(data, root), run, signing_steps(root),
+            return _dashboard_lines(data, compute_hint(data, root), run, signing_steps(root),
                                     start_note=None)
     except Exception as exc:  # noqa: BLE001 - one unreadable source must not end the digest
-        return f"dashboard unreadable: {exc}"
+        return [outside_text.own("dashboard unreadable: {exc}", exc=exc)]
 
 
 def _start_hint(root: Path) -> str:
@@ -934,9 +1002,18 @@ def _start_hint(root: Path) -> str:
     try:
         with sdlc_md.corpus_cache():
             hint = compute_hint(gather(root), root)
-        return f"/sdlc-studio {hint['next_command']}  ({hint['reason']})"
+        return _hint_line(hint)
     except Exception as exc:  # noqa: BLE001
-        return f"hint unreadable: {exc}"
+        return outside_text.own("hint unreadable: {exc}", exc=exc)
+
+
+def _hint_line(hint: dict) -> str:
+    """The suggested command and its reason. A reason read from the project goes on a line of its
+    own, so that the command stays outside its fence."""
+    mine = isinstance(outside_text.own("{reason}", reason=hint["reason"]), outside_text.Released)
+    return outside_text.own(
+        "/sdlc-studio {command}  ({reason})" if mine else "/sdlc-studio {command}\n  ({reason})",
+        command=outside_text.trusted(hint["next_command"], "word"), reason=hint["reason"])
 
 
 def _start_lessons(root: Path) -> list[str]:
@@ -945,9 +1022,9 @@ def _start_lessons(root: Path) -> list[str]:
         import lessons  # local: the digest borrows the ranking, not the module's weight
         live = [i for i in lessons.rank_lessons(root) if not i["guarded"]][:_START_LESSONS]
     except Exception as exc:  # noqa: BLE001
-        return [f"lessons unreadable: {exc}"]
+        return [outside_text.own("lessons unreadable: {exc}", exc=exc)]
     if not live:
-        return ["no lessons found to rank"]
+        return [outside_text.own("no lessons found to rank")]
     out = []
     for it in live:
         cited = f"cited x{it['recurrence']}" if it["recurrence"] else "not yet cited"
@@ -962,32 +1039,42 @@ def _start_doctrine(root: Path) -> str:
         page = page.relative_to(root)
     except ValueError:
         pass
-    return f"Operating doctrine: {page}"
+    return outside_text.own("Operating doctrine: {page}",
+                            page=outside_text.trusted(page, "place"))
 
 
 def _start_drift(root: Path) -> str:
     """The drift count `reconcile.py detect` reports; a failed detect is never 0."""
     if not (root / "sdlc-studio").is_dir():
-        return "no sdlc-studio directory: drift not checked"
+        return outside_text.own("no sdlc-studio directory: drift not checked")
     try:
         import reconcile  # local: heavy, and only start reads it
         _per_type, drift = reconcile.detect_all(root, None)
     except Exception as exc:  # noqa: BLE001
-        return f"drift unreadable: reconcile detect failed ({exc})"
-    return f"drift items: {len(drift)}"
+        return outside_text.own("drift unreadable: reconcile detect failed ({exc})", exc=exc)
+    return outside_text.own("drift items: {count}", count=len(drift))
 
 
 def render_start(root: Path) -> str:
     """The digest as text: each source under its own heading, in the order they are owed."""
+    return "\n".join(_start_lines(root))
+
+
+def _start_lines(root: Path) -> list[str]:
+    """`render_start` line by line, as `_emit` prints it."""
     sections = [
-        ("Owed", "\n".join(_start_owed(root))),
+        ("Owed", _start_owed(root)),
         ("Dashboard", _start_dashboard(root)),
-        ("Hint", _start_hint(root)),
-        ("Recalled lessons", "\n".join(_start_lessons(root))),
-        ("Doctrine", _start_doctrine(root)),
-        ("Drift", _start_drift(root)),
+        ("Hint", [_start_hint(root)]),
+        ("Recalled lessons", _start_lessons(root)),
+        ("Doctrine", [_start_doctrine(root)]),
+        ("Drift", [_start_drift(root)]),
     ]
-    return "\n\n".join(f"## {name}\n{body}" for name, body in sections)
+    out: list[str] = []
+    for name, body in sections:
+        heading = outside_text.own("## {name}", name=outside_text.trusted(name, "word"))
+        out += [*([""] if out else []), heading, *body]
+    return out
 
 
 def cmd_start(args: argparse.Namespace) -> int:
@@ -999,8 +1086,8 @@ def cmd_start(args: argparse.Namespace) -> int:
     try:
         write_start_record(root)
     except OSError as exc:
-        print(f"start record not written: {exc}", file=sys.stderr)
-    print(render_start(root))
+        outside_text.tell("start record not written: {exc}", exc=exc, to=sys.stderr)
+    _emit(_start_lines(root))
     return 0
 
 
@@ -1020,34 +1107,38 @@ def _hint_inside_sweep(args: argparse.Namespace) -> int:
     if args.format == "json":
         print(json.dumps(_with_pointer(hint), indent=2))
     else:
-        print(f"/sdlc-studio {hint['next_command']}  ({hint['reason']})")
+        # the reason arrives marked when the code wrote all of it (`_compute_hint_rung`)
+        _emit([_hint_line(hint)])
         disc = hint.get("discovery") or {}
         if disc.get("count"):
-            shown = ", ".join(disc["ids"][:5]) + ("..." if disc["count"] > 5 else "")
-            print(f"discovery: {disc['count']} item(s) await refinement/triage ({shown}) - "
-                  f"`refine` a request into stories, `triage` an Issue into bugs")
+            shown = outside_text.own("{ids}{more}", ids=", ".join(disc["ids"][:5]),
+                                     more=outside_text.own("...") if disc["count"] > 5 else "")
+            outside_text.tell(
+                "discovery: {count} item(s) await refinement/triage ({shown}) - `refine` a "
+                "request into stories, `triage` an Issue into bugs", count=disc["count"],
+                shown=shown)
         _print_update_notice(args.root)
     adv = workspace_advisory(Path(args.root))
     if adv and args.format != "json":
-        print(f"advisory: {adv}")
+        outside_text.tell("advisory: {adv}", adv=adv)
     if args.format != "json":
         offer = team_offer_advisory(Path(args.root))
         if offer:
-            print(f"advisory: {offer}")
+            outside_text.tell("advisory: {offer}", offer=offer)
         owed = close_owed_advisory(Path(args.root))
         if owed:
-            print(f"advisory: {owed}")
+            outside_text.tell("advisory: {owed}", owed=owed)
         tri = backlog_triage_advisory(Path(args.root))
         if tri:
-            print(f"advisory: {tri}")
+            outside_text.tell("advisory: {tri}", tri=tri)
         drift = installed_copy_drift_advisory(sdlc_md.resolve_root(args))
         if drift:
-            print(f"advisory: {drift}")
+            outside_text.tell("advisory: {drift}", drift=drift)
         stale = superseded_marker_advisory(Path(args.root))
         if stale:
-            print(f"advisory: {stale}")
+            outside_text.tell("advisory: {stale}", stale=stale)
         for line in index_bloat_advisories(Path(args.root)):
-            print(f"advisory: {line}")
+            outside_text.tell("advisory: {line}", line=line)
     return 0
 
 
@@ -1241,9 +1332,13 @@ def cmd_tranche(args: argparse.Namespace) -> int:
         print(json.dumps(members, indent=2))
         return 0
     if not members:
-        print(f"tranche {args.value!r}: no artefacts")
+        outside_text.tell("tranche {value}: no artefacts",
+                          value=outside_text.trusted(repr(args.value), "given"))
         return 0
-    print(f"tranche {args.value!r}: {len(members)} artefact(s)")
+    outside_text.tell(
+        "tranche {value}: {count} artefact(s)",
+        value=repr(args.value),
+        count=len(members))
     for m in members:
         print(f"  {m['id']} ({m['type']}) [{m['status']}] {m['title']}")
     return 0
@@ -1256,14 +1351,25 @@ def cmd_triage_metrics(args: argparse.Namespace) -> int:
     if args.format == "json":
         print(json.dumps(m, indent=2))
         return 0
-    print(f"triage quality: {m['triaged']} triaged ({m['terminal']} terminal)")
-    print(f"  false-positive rate: {m['false_positive_rate']:.0%} "
-          f"({m['invalid_closed']} triaged-then-invalid)")
+    outside_text.tell(
+        "triage quality: {triaged} triaged ({terminal} terminal)",
+        triaged=m['triaged'],
+        terminal=m['terminal'])
+    outside_text.tell(
+        "  false-positive rate: {false_positive_rate:.0%} ({invalid_closed} triaged-then-invalid)",
+        false_positive_rate=m['false_positive_rate'],
+        invalid_closed=m['invalid_closed'])
     si = m["severity_inflation"]
-    print(f"  severity inflation: {si['inflated']} up, {si['deflated']} down (triager vs raiser)")
+    outside_text.tell(
+        "  severity inflation: {inflated} up, {deflated} down (triager vs raiser)",
+        inflated=si['inflated'],
+        deflated=si['deflated'])
     pending = m["sampled_pending_audit"]
     if pending:
-        print(f"  sampled, pending audit ({len(pending)}): {', '.join(pending)}")
+        outside_text.tell(
+            "  sampled, pending audit ({count}): {value}",
+            count=len(pending),
+            value=', '.join(pending))
     return 0
 
 
@@ -1387,7 +1493,10 @@ def cmd_points(args: argparse.Namespace) -> int:
     if getattr(args, "format", "text") == "json":
         print(json.dumps(census, indent=2, sort_keys=True))
         return 0
-    print(f"points remaining: {census['total']} across {census['units']} unit(s)")
+    outside_text.tell(
+        "points remaining: {total} across {units} unit(s)",
+        total=census['total'],
+        units=census['units'])
     for label, bucket in (("by type", census["by_type"]), ("by status", census["by_status"])):
         if bucket:
             print(f"  {label}:")
@@ -1414,10 +1523,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    try:
-        sys.exit(main())
-    except KeyboardInterrupt:
-        sys.exit(130)
-    except Exception as exc:  # noqa: BLE001 - top-level guard
-        print(f"error: {exc}", file=sys.stderr)
-        sys.exit(1)
+    raise SystemExit(outside_text.run(main))

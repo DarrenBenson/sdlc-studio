@@ -1,0 +1,5 @@
+Path: /tmp/sdlc-review-d112a1011b/US1489/product/repro2.sh
+#!/usr/bin/env bash
+# usage: repro2.sh <scripts dir> <project with an open run>. The refusal of `sprint.py next` holds a
+# run id and words from the code, and stands inside a fence with no line of the tool's own above it.
+python3 "$1/sprint.py" --root "$2" next 2>&1 | awk '/^```/{f=!f;next} !f' | grep -c .

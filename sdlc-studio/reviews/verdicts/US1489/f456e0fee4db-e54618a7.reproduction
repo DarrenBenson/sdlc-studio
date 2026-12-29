@@ -1,0 +1,10 @@
+Path: /tmp/sdlc-review-d112a1011b/US1489/product/repro.sh
+#!/usr/bin/env bash
+# usage: repro.sh <scripts dir>. Prints what stands OUTSIDE every fence, which should name the next step.
+S=$1; P=$(mktemp -d); trap 'rm -rf "$P"' EXIT; cd "$P" || exit 1
+git init -q .; python3 "$S/init.py" run >/dev/null 2>&1
+outside() { awk '/^```/{f=!f;next} !f'; }
+echo "== status.py start: suggested step, hint and doctrine lines outside a fence (want 3)"
+python3 "$S/status.py" start 2>&1 | outside | grep -cE '^SUGGESTED: |^/sdlc-studio |^Operating doctrine: '
+echo "== sprint.py lane land with no worktree: refusal lines outside a fence (want 1)"
+python3 "$S/sprint.py" lane land 2>&1 | outside | grep -c .

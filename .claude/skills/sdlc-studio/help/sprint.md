@@ -904,7 +904,8 @@ earlier version wrote one, which it cuts again) and prints the review dispatch: 
 of at most 3 points each to a reviewer, a larger unit or one with no Points alone, each unit's saved
 brief and verdict file, every author the reviewer must not be, and the seats a high-risk unit
 still owes: each with the saved brief that opens at that seat, or the `critic.py brief` command where
-none is saved, and a note that both approvals are held where nothing is owed. With no `--units` it
+none is saved, and a note that both approvals are held where nothing is owed. A unit whose brief
+could not be cut is shown `NOT WRITTEN` with the reason in a fence below its line. With no `--units` it
 takes the whole run batch, so name the wave's units.
 Where the project sets `sdlc.gateHost` and a push gate is running on it, `lane land` says the gate host is
 held by a push gate before it starts the commit's hooks, waits for the gate's marker to clear for up to 1500 s, then
@@ -1090,7 +1091,10 @@ landing before it stands and the lane stays committed in its worktree) and a wav
 the next wave starts). Each stop prints a decision record of at most 30 lines: the unit, the step,
 the stop, the exit status, what it quotes (the warning line, the BLOCKING findings, the
 conflicting files), the last lines of the step's output, where the whole output is kept
-(`sdlc-studio/.local/drive/<unit>/<step>.log`) and the command that resumes. A REJECT's record
+(`sdlc-studio/.local/drive/<unit>/<step>.log`) and, on its last `resume:` line, one command that
+resumes it; what must be done before that command stands above it, on `first:` and `then:` lines,
+and quoted text and paths are in fences; where more than 8 paths are owed, the `first:` line names
+the `git status` command that lists them all. A REJECT's record
 names the repair-scope brief, `sprint.py lane brief --repair --units <unit>`. Re-running drive
 resumes each unit: a worktree holding a hand-in starts at its landing, a landing that stopped
 after its commit is finished with `lane land --resume`, a completed landing starts at its brief,
@@ -1130,8 +1134,8 @@ and its paperwork committed, and a REJECT under `review.max_rounds` is answered 
 brief. The reviewer is never the unit's builder, and an id drive's record does not already name
 as the unit's reviewer is taken only when that agent's transcript, in the session's subagents
 directory, names the verdict file; any other id is refused and nothing is recorded. An APPROVE
-whose accept stops on a warning names as its resume the unit's paperwork commit, then the same
-`drive step --after <agent-id>`, which resumes from the recorded accept; run before that commit,
+whose accept stops on a warning names the unit's paperwork commit as what to do first, and the same
+`drive step --after <agent-id>` as its resume, which goes on from the recorded accept; run before that commit,
 the step stops again, as a re-run of `drive` does. The last line printed is the next prompt's
 path: the reviewer's, the repair builder's, or the builder's of the wave's next unit not yet
 briefed, building or landed, by `drive step` or by `lane brief`; otherwise it says what the wave

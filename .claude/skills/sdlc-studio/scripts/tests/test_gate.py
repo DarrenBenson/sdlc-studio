@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/ dir, for the 
 import gitutil  # noqa: E402 - confined git for the fixture repos below
 import workspace  # noqa: E402 - the shared "am I in the dev repo?" check
 import quiet  # noqa: E402 - the shared console-diagnostics capture
+import brief_text  # noqa: E402 - output without its fence lines
 
 SCRIPT = Path(__file__).resolve().parent.parent / "gate.py"
 REPO = Path(__file__).resolve().parents[5]  # repo root (holds sdlc-studio/ artifacts)
@@ -4145,7 +4146,7 @@ class TestSelectionTests(unittest.TestCase):
         cp = subprocess.run([sys.executable, "-c", code, *extra, "--root", str(root),
                              "--suite-decision", "--changed", changed],
                             capture_output=True, text=True, timeout=120)
-        return cp.stdout.splitlines()
+        return brief_text.joined(cp.stdout).splitlines()
 
     def test_a_change_an_inventory_test_reads_selects_that_inventory_test(self):
         """AC1: every inventory the table names selects, through `select_tests` itself, the
@@ -4699,7 +4700,7 @@ class SuiteVerdictReuseTests(unittest.TestCase):
         import subprocess  # noqa: PLC0415
         env = gitutil.git_env()
         env.pop(gate.BOUNDARY_ENV, None)
-        return subprocess.run([sys.executable, str(SCRIPT), "--root", str(root), *args], cwd=str(root),
+        return brief_text.run([sys.executable, str(SCRIPT), "--root", str(root), *args], cwd=str(root),
                               capture_output=True, text=True, env=env, timeout=120, check=False)
 
     def _stage(self, root: Path, name: str) -> None:

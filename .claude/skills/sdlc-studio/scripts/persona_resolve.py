@@ -189,9 +189,10 @@ def seat_card(root: Path | str, seat: str) -> Path | None:
         return None
     if len(matches) > 1:
         names = ", ".join(p.name for p in matches)
-        print(f"warning: {len(matches)} seat cards declare role '{seat}' ({names}); "
-              f"using {matches[0].name} (lexical-first). Declare one card per role to remove "
-              f"the ambiguity.", file=sys.stderr)
+        outside_text.tell("warning: {count} seat cards declare role '{seat}' ({names}); using "
+                          "{first} (lexical-first). Declare one card per role to remove the "
+                          "ambiguity.", count=len(matches), seat=seat, names=names,
+                          first=matches[0].name, to=sys.stderr)
     return matches[0]
 
 
@@ -261,10 +262,11 @@ def resolve_card(root: Path | str, seat: str, skip_personas: bool = False,
     if card is None:
         card = project_card(root, seat)
         if card is not None:
-            print(f"warning: resolved legacy card {card} - personas/amigos/ is the retired "
-                  f"home; migrate the card to personas/seats/ with a declared "
-                  f"`<!-- role: {seat} -->` (project upgrade migrates it mechanically)",
-                  file=sys.stderr)
+            outside_text.tell("warning: resolved legacy card {card} - personas/amigos/ is the "
+                              "retired home; migrate the card to personas/seats/ with a declared "
+                              "`<!-- role: {seat} -->` (project upgrade migrates it "
+                              "mechanically)", card=trusted(card, "place"), seat=seat,
+                              to=sys.stderr)
         # The card named for the seat is the one its author meant; without the role line it
         # is never matched, and the fallback below would stand in for it unannounced.
         named = Path(root) / "sdlc-studio" / "personas" / "seats" / f"{seat}.md"
@@ -272,14 +274,16 @@ def resolve_card(root: Path | str, seat: str, skip_personas: bool = False,
             used = card or default_card(seat)
             what = (f"the shipped {seat} card was used ({used})" if card is None and used
                     else f"{used} was used" if used else "no card resolved")
-            print(f"warning: seat card {named} declares no role (no `<!-- role: {seat} -->` "
-                  f"line), so {what}; add the line to brief from it", file=sys.stderr)
+            outside_text.tell("warning: seat card {named} declares no role (no `<!-- role: "
+                              "{seat} -->` line), so {what}; add the line to brief from it",
+                              named=trusted(named, "place"), seat=seat, what=what, to=sys.stderr)
     if card is not None:
         if render == "review" and not _has_review_render(card):
-            raise RenderError(
-                f"seat card {card} (role '{seat}') is missing its review render "
-                f"({', '.join(_REVIEW_SECTIONS)}); fill it or remove the card - "
-                f"the resolver will not silently fall back to the generic default.")
+            raise RenderError(outside_text.own(
+                "seat card {card} (role '{seat}') is missing its review render ({sections}); "
+                "fill it or remove the card - the resolver will not silently fall back to the "
+                "generic default.", card=trusted(card, "place"), seat=seat,
+                sections=trusted(', '.join(_REVIEW_SECTIONS), "word")))
         return card
     return default_card(seat)
 
@@ -295,8 +299,10 @@ def review_card(root: Path | str, seat: str) -> Path:
     card = resolve_card(root, seat)
     if card is None:
         roleless = "".join(f"; {p} declares no role" for p in roleless_cards(root))
-        raise UnknownSeat(f"no seat card for {seat!r} - neither the project nor the skill "
-                          f"carries one (seats: {', '.join(seat_roster(root))}{roleless})")
+        raise UnknownSeat(outside_text.own(
+            "no seat card for {seat} - neither the project nor the skill carries one (seats: "
+            "{seats}{roleless})", seat=repr(seat), seats=', '.join(seat_roster(root)),
+            roleless=roleless))
     return card
 
 
@@ -414,16 +420,17 @@ def cmd_resolve(args: argparse.Namespace) -> int:
             if not args.skip_personas and seat_card(args.root, args.seat) is None:
                 project_card(args.root, args.seat)
         except UnreadableCard as exc:
-            print(f"error: {exc}", file=sys.stderr)
+            outside_text.tell("error: {exc}", exc=exc, to=sys.stderr)
             return 1
         roleless = "".join(f"; {p} declares no role" for p in roleless_cards(args.root))
-        print(f"unknown seat '{args.seat}' (expected: {', '.join(roster)}{roleless})",
-              file=sys.stderr)
+        outside_text.tell("unknown seat '{seat}' (expected: {roster}{roleless})",
+                          seat=trusted(args.seat, "given"), roster=', '.join(roster),
+                          roleless=roleless, to=sys.stderr)
         return 2
     try:
         card = resolve_card(args.root, args.seat, args.skip_personas, args.render)
     except RenderError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        outside_text.tell("error: {exc}", exc=exc, to=sys.stderr)
         return 1
     if getattr(args, "format", "text") == "json":
         print(json.dumps({"seat": args.seat, "render": args.render,
@@ -432,7 +439,8 @@ def cmd_resolve(args: argparse.Namespace) -> int:
                          indent=2))
         return 0
     if args.path_only:
-        print(str(card) if card else "")
+        # a path the resolver made, for a script to open
+        outside_text.tell("{card}", card=trusted(card, "place") if card else "")
         return 0
     print(frame(card, args.seat, args.render, root=args.root))
     return 0
@@ -503,19 +511,20 @@ def cmd_panel(args: argparse.Namespace) -> int:
     try:
         result = consult(args.root, roles, args.question or [], skip_personas=args.skip_personas)
     except RenderError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        outside_text.tell("error: {exc}", exc=exc, to=sys.stderr)
         return 1
     if getattr(args, "format", "text") == "json":
         print(json.dumps(result, indent=2))
         return 0
     named = ", ".join(f"{p['seat']} ({p['role']})" for p in result["panel"])
     lead = result["lead"]
-    print(f"{args.ceremony} amigo panel ({lead} leads): {named}")
+    outside_text.tell("{ceremony} amigo panel ({lead} leads): {named}",
+                      ceremony=trusted(args.ceremony, "word"), lead=lead, named=named)
     if result["questions"]:
-        how = "" if args.skip_personas else \
-            " with `persona_resolve.py resolve --seat <role> --render review`"
-        print(f"brief one agent per seat{how} and take these {len(result['questions'])} "
-              f"question(s) to each:")
+        how = "" if args.skip_personas else outside_text.own(
+            " with `persona_resolve.py resolve --seat <role> --render review`")
+        outside_text.tell("brief one agent per seat{how} and take these {count} question(s) to "
+                          "each:", how=how, count=len(result['questions']))
         for q in result["questions"]:
             print(f"  - {q}")
     return 0
@@ -525,10 +534,11 @@ def cmd_resolve_consult(args: argparse.Namespace) -> int:
     try:
         card = resolve_consult(args.root, args.role.lower())
     except RenderError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        outside_text.tell("error: {exc}", exc=exc, to=sys.stderr)
         return 1
     if args.path_only:
-        print(str(card) if card else "")
+        # a path the resolver made, for a script to open
+        outside_text.tell("{card}", card=trusted(card, "place") if card else "")
         return 0
     print(frame(card, args.role.lower(), "review", root=args.root))
     return 0
@@ -591,8 +601,9 @@ def _retired_ceremony(argv: list[str]) -> str | None:
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
     if retired := _retired_ceremony(argv):
-        print(f"error: `persona_resolve.py panel --ceremony {retired}` is retired - "
-              f"{RETIRED_CEREMONIES[retired]}. Nothing was written.", file=sys.stderr)
+        outside_text.tell("error: `persona_resolve.py panel --ceremony {retired}` is retired - "
+                          "{why}. Nothing was written.", retired=trusted(retired, "word"),
+                          why=trusted(RETIRED_CEREMONIES[retired], "text"), to=sys.stderr)
         return 2
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -604,4 +615,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(outside_text.run(main, catch=False))

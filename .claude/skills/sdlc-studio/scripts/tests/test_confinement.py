@@ -724,6 +724,8 @@ SHARED_WRITE_ALLOWLIST: dict[str, tuple[str, str]] = {
                                                                  "checkout the caller made"),
     "lib/sdlc_md.py::allocation_lock::lock_file": (UNTRACKED,
                                                    "sdlc-studio/.local/allocation.lock"),
+    "lib/outside_text.py::_hold::os.devnull": (
+        SCRATCH, "the null device, standing in for a stream that is not there"),
     "mutation.py::_restore_scratch::p": (SCRATCH, "an edited file in the run's scratch copy"),
     "mutation.py::run_edits::target": (SCRATCH, "an edited file in the run's scratch copy"),
     "verify_ac.py::_run_phase::sink": (SCRATCH, "a phase's output in the batch run's "

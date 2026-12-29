@@ -22,6 +22,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/ dir, for the shared gitutil helper
 import gitutil  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import brief_text  # noqa: E402 - output without its fence lines
 SCRIPT = Path(__file__).resolve().parent.parent / "mutation.py"
 
 CALC = "def add(a, b):\n    return a + b\n"
@@ -135,7 +137,7 @@ class MutationRunnerTests(unittest.TestCase):
         return args + (["--report", str(report)] if report else [])
 
     def _run(self, edits: Path, report: Path | None = None) -> subprocess.CompletedProcess:
-        return subprocess.run(self._args(edits, report), capture_output=True, text=True,
+        return brief_text.run(self._args(edits, report), capture_output=True, text=True,
                               env=self._env(), timeout=300)
 
     def _snapshot(self) -> dict:
@@ -273,7 +275,7 @@ class MutationRunnerTests(unittest.TestCase):
             path = self.base / name
             path.write_text(text, encoding="utf-8")
             refused_report = self.base / f"refused-{name}"
-            proc = subprocess.run(self._args(path, refused_report), capture_output=True,
+            proc = brief_text.run(self._args(path, refused_report), capture_output=True,
                                   text=True, env=self._env(), timeout=120)
             self.assertEqual(proc.returncode, 2, f"{name}: {proc.stdout}{proc.stderr}")
             self.assertEqual(proc.stdout, "", name)
@@ -284,7 +286,7 @@ class MutationRunnerTests(unittest.TestCase):
         good = self._write_list([KILLED])
         unscoped = [a for a in self._args(good) if a not in ("--scope", "US0001")]
         for argv in (unscoped, self._args(good) + ["--test", "true"]):
-            proc = subprocess.run(argv, capture_output=True, text=True, env=self._env(),
+            proc = brief_text.run(argv, capture_output=True, text=True, env=self._env(),
                                   timeout=120)
             self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
             self.assertIn("--edits", proc.stderr)
@@ -297,7 +299,7 @@ class MutationRunnerTests(unittest.TestCase):
         mark = self.base / "mark"
         broken = _entry("broken", "calc.py", "a + b", "a +", "tests/test_mark.py::test_marks")
         report_path = self.base / "report.json"
-        proc = subprocess.run(self._args(self._write_list([broken]), report_path),
+        proc = brief_text.run(self._args(self._write_list([broken]), report_path),
                               capture_output=True, text=True, timeout=300,
                               env=self._env(RUNNER_MARK=str(mark)))
         lines = proc.stdout.splitlines()
@@ -356,7 +358,7 @@ class MutationRunnerTests(unittest.TestCase):
                             (["--max-mutations", "5"], "--max-mutations"),
                             (["--max-mutations", "0"], "--max-mutations")):
             report = self.base / "refused.json"
-            proc = subprocess.run(self._args(good, report) + flags, capture_output=True,
+            proc = brief_text.run(self._args(good, report) + flags, capture_output=True,
                                   text=True, env=self._env(), timeout=120)
             self.assertEqual(proc.returncode, 2, f"{flags}: {proc.stdout}{proc.stderr}")
             self.assertEqual(proc.stdout, "", flags)
@@ -383,7 +385,7 @@ class MutationRunnerTests(unittest.TestCase):
                          {"killed": 0, "survived": 0, "not_applied": 1, "error": 0})
         self.assertEqual(self._snapshot(), before)
         for flags in (["--scope", "US0001"], ["--report", str(self.base / "r.json")]):
-            proc = subprocess.run([sys.executable, str(SCRIPT), "run", "--root", str(self.root)]
+            proc = brief_text.run([sys.executable, str(SCRIPT), "run", "--root", str(self.root)]
                                   + flags, capture_output=True, text=True, env=self._env(),
                                   timeout=120)
             self.assertEqual(proc.returncode, 2, f"{flags}: {proc.stdout}{proc.stderr}")

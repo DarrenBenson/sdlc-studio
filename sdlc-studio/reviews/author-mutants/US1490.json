@@ -1,0 +1,115 @@
+{
+  "unit": "US1490",
+  "digest": "8e49db4683bb0479 at 35eb92f9480a",
+  "report": "sdlc-studio/.local/lane/US1490-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "handoff refusal printed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    except resume_brief.ResumeError as exc:\n        outside_text.refused(\n            \"sprint handoff\",\n            f\"handoff: {exc}. Nothing was written.\", to=sys.stderr)\n",
+      "new": "    except resume_brief.ResumeError as exc:\n        print(f\"handoff: {exc}. Nothing was written.\", file=sys.stderr)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py::OwnWordsTests::test_next_steps_and_results_stand_outside",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "saved brief fenced again",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "print(outside_text.relayed(text), end=",
+      "new": "print(str.__str__(text), end=",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py::OwnWordsTests::test_output_already_marked_is_not_marked_again",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "relayed child fenced again",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "_say(outside_text.relayed(back.stdout.rstrip()))",
+      "new": "_say(back.stdout.rstrip())",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py::OwnWordsTests::test_output_already_marked_is_not_marked_again",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "joined takes anything",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "if any(part.strip() and not isinstance(part, (Released, _Trusted)) for part in parts):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py::NothingReadIsTrustedTests::test_joined_takes_marked_text_only",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a read status is listed",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "outside_text.trusted(res[key], \"word\") if res[key] in known else res[key]",
+      "new": "outside_text.trusted(res[key], \"word\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py::NothingReadIsTrustedTests::test_a_status_the_code_does_not_list_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a blocked unit's status is listed",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "if not hit or shown in sdlc_md.status_vocab(hit[1], root):",
+      "new": "if True:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py::NothingReadIsTrustedTests::test_a_blocked_units_status_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unlisted stage is listed",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "if {stage, *superseded} <= set(init.ONBOARDING_STAGES):",
+      "new": "if True:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py::NothingReadIsTrustedTests::test_a_stage_the_code_does_not_list_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a second seat line is the tool's",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "owed=trusted(owed, \"word\") if _OWED.fullmatch(owed) else owed,",
+      "new": "owed=trusted(owed, \"word\"),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py::NothingReadIsTrustedTests::test_a_second_seat_line_the_record_adds_to_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a sibling's every line is the tool's",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "if line in outside else line",
+      "new": "if True else line",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py::NothingReadIsTrustedTests::test_a_line_a_sibling_fenced_is_not_passed_on_as_the_tools",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a test run's command line is trusted",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "load=load if got[\"runs\"] else trusted(load, \"text\"))]",
+      "new": "load=trusted(load, \"text\"))]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py::NothingReadIsTrustedTests::test_a_test_runs_command_line_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any value is the tool's",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/outside_text.py",
+      "old": "return isinstance(value, (int, float, Released, _Trusted)) or bool(_SAFE.fullmatch(shown))",
+      "new": "return True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py::OwnWordsTests::test_a_template_is_a_literal_and_a_value_is_checked",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the hint's command is not the tool's word",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "command=outside_text.trusted(hint[\"next_command\"], \"word\"), reason=hint[\"reason\"])",
+      "new": "command=hint[\"next_command\"], reason=hint[\"reason\"])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py::OwnWordsTests::test_next_steps_and_results_stand_outside",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

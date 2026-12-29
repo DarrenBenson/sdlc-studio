@@ -25,7 +25,7 @@ Regenerate the audit, and add a check (in the suite or the budgets lane, like do
 ## Acceptance Criteria
 
 - [ ] **AC1** Given HEAD, when `command_audit.py --check-tools` output is compared with the committed `sdlc-studio/reviews/command-audit.md`, then they are identical, so US0251's AC2 and the release-verify tests pass at the push boundary. Fails on: the committed audit still counting 70 scripts.
-  - **Verify:** shell python3 .claude/skills/sdlc-studio/scripts/command_audit.py --check-tools | diff - sdlc-studio/reviews/command-audit.md
+  - **Verify:** shell python3 .claude/skills/sdlc-studio/scripts/command_audit.py --check-tools | sed '1d;$d' | diff - sdlc-studio/reviews/command-audit.md
   - **Verified:** yes (2026-11-15)
 
 ## Revision History

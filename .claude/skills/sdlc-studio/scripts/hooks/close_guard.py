@@ -41,6 +41,7 @@ from pathlib import Path
 
 # The hook lives at scripts/hooks/close_guard.py; the detector is its parent (scripts/).
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lib import outside_text  # noqa: E402
 
 
 def _read_event() -> dict:
@@ -127,4 +128,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(outside_text.run(main, catch=False))

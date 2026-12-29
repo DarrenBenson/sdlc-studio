@@ -32,7 +32,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import conventions, sdlc_md, xrepo  # noqa: E402  (xrepo: cross-repo id resolution)
+from lib import conventions, outside_text, sdlc_md, xrepo  # noqa: E402  (xrepo: cross-repo id resolution)
 import integrity  # noqa: E402  (sibling script; scripts dir is on sys.path)
 import sprint  # noqa: E402
 import verify_ac  # noqa: E402  (reuse the Verify-line lint)
@@ -1219,4 +1219,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(outside_text.run(main, catch=False))

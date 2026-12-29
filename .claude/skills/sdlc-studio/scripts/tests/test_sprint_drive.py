@@ -405,7 +405,8 @@ class SprintDriveTests(_DriveFixture):
         self.assertIn(f"DRIVE STOPPED: {A} at land, {drive.REFUSAL}", out)
         self.assertEqual(f"feat({A}): {A} lands", self.subjects()[0])
         wt = self.root / drive.lanes.RUN_WORKTREES / f"lane-{A.lower()}"
-        self.assertIn(f"repair the lane in {wt}, then sprint.py drive --harness claude", out)
+        self.assertIn(f"  first: repair the lane in {wt}\n", out)
+        self.assertIn("  resume: sprint.py drive --harness claude\n", out)
         # the repair the record names, then the drive it names: the landing is resumed, not
         # begun again over a lane with nothing left to commit
         (wt / "src" / "loose.py").unlink()

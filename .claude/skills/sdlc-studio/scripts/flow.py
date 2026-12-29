@@ -25,6 +25,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lib import outside_text  # noqa: E402
 try:
     from lib import sdlc_md
 except ImportError:  # pragma: no cover - flat install layout
@@ -611,4 +612,4 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(outside_text.run(main, catch=False))

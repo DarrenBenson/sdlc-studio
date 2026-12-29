@@ -25,7 +25,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import sdlc_md  # noqa: E402
+from lib import outside_text, sdlc_md  # noqa: E402
 
 
 def _conformance(root: str, changed: bool = False,
@@ -3856,9 +3856,11 @@ def parse_shard(text: str) -> tuple[int, int]:
     try:
         k, n = (int(part) for part in text.split("/"))
     except ValueError:
-        raise ValueError(f"--shard takes K/N, two whole numbers such as 2/4, found {text!r}") from None
+        raise ValueError(outside_text.own(
+                "--shard takes K/N, two whole numbers such as 2/4, found {text}",
+                text=repr(text))) from None
     if not 1 <= k <= n:
-        raise ValueError(f"--shard {text}: K must be from 1 to N")
+        raise ValueError(outside_text.own("--shard {text}: K must be from 1 to N", text=text))
     return k, n
 
 
@@ -3902,9 +3904,9 @@ def read_shard_durations(root: str, name: str | None) -> dict:
     try:
         tests = json.loads(path.read_text(encoding="utf-8")).get("tests")
     except (OSError, ValueError, AttributeError) as exc:
-        raise ValueError(f"cannot read the durations record {path}: {exc}") from None
+        raise ValueError(outside_text.own("cannot read the durations record {path}: {exc}", path=path, exc=exc)) from None
     if not isinstance(tests, dict):
-        raise ValueError(f"the durations record {path} holds no `tests` object")
+        raise ValueError(outside_text.own("the durations record {path} holds no `tests` object", path=path))
     return tests
 
 
@@ -3930,37 +3932,53 @@ def cmd_run_tests(args: argparse.Namespace) -> int:
     try:
         boundary = resolve_boundary(args)
     except BoundaryError as exc:
-        print(f"unit-tests: refused - {exc}", file=sys.stderr)
+        outside_text.tell("unit-tests: refused - {exc}", exc=exc, to=sys.stderr)
         return 2
     missing = missing_test_paths(args.run_tests, args.root)
     if missing:
-        print(f"unit-tests: refused - {len(missing)} of {len(args.run_tests)} selected path(s) "
-              f"do not exist under {args.root}, so no test ran: {', '.join(missing)}",
-              file=sys.stderr)
+        outside_text.tell(
+            "unit-tests: refused - {count} of {count2} selected path(s) do not exist under "
+            "{root}, so no test ran: {value}",
+            count=len(missing),
+            count2=len(args.run_tests),
+            root=args.root,
+            value=', '.join(missing),
+            to=sys.stderr)
         return 2
     if importlib.util.find_spec("pytest") is None:
-        print("unit-tests: pytest is not installed, so the selection cannot run here",
-              file=sys.stderr)
+        outside_text.tell(
+            "unit-tests: pytest is not installed, so the selection cannot run here",
+            to=sys.stderr)
         return 2
     if getattr(args, "shard", None):
         try:
             k, n = parse_shard(args.shard)
             tests = read_shard_durations(args.root, getattr(args, "durations", None))
         except ValueError as exc:
-            print(f"unit-tests: refused - {exc}", file=sys.stderr)
+            outside_text.tell("unit-tests: refused - {exc}", exc=exc, to=sys.stderr)
             return 2
         args.run_tests = shard_selectors(list(args.run_tests), k, n, tests)
         if not args.run_tests:
-            print(f"unit-tests: refused - shard {args.shard} holds no module, so it would run "
-                  f"nothing", file=sys.stderr)
+            outside_text.tell(
+                "unit-tests: refused - shard {shard} holds no module, so it would run nothing",
+                shard=args.shard,
+                to=sys.stderr)
             return 2
-        print(f"unit-tests: shard {k} of {n}: {len(args.run_tests)} module(s) by recorded seconds")
+        outside_text.tell(
+            "unit-tests: shard {k} of {n}: {count} module(s) by recorded seconds",
+            k=k,
+            n=n,
+            count=len(args.run_tests))
     unresolved = unresolved_node_ids(args.run_tests, args.root)
     if unresolved:
-        print(f"unit-tests: refused - {len(unresolved)} of {len(args.run_tests)} selector(s) "
-              f"name a test pytest cannot collect under {args.root} (pytest --collect-only "
-              f"exited 4), so no test ran: {', '.join(unresolved)}",
-              file=sys.stderr)
+        outside_text.tell(
+            "unit-tests: refused - {count} of {count2} selector(s) name a test pytest cannot "
+            "collect under {root} (pytest --collect-only exited 4), so no test ran: {value}",
+            count=len(unresolved),
+            count2=len(args.run_tests),
+            root=args.root,
+            value=', '.join(unresolved),
+            to=sys.stderr)
         return 2
     parallel = importlib.util.find_spec("xdist") is not None
     selectors = list(args.run_tests)
@@ -3969,7 +3987,11 @@ def cmd_run_tests(args: argparse.Namespace) -> int:
            else "serially (pytest-xdist is not installed)")
     deferred = (f"boundary_only tests included ({boundary} boundary)" if boundary
                 else "boundary_only tests run at push")
-    print(f"unit-tests: {len(selectors)} selected module(s) {how}; {deferred}")
+    outside_text.tell(
+        "unit-tests: {count} selected module(s) {how}; {deferred}",
+        count=len(selectors),
+        how=how,
+        deferred=deferred)
     started = time.monotonic()
     rc = 0
     counts, texts = [], []
@@ -3996,18 +4018,24 @@ def cmd_run_tests(args: argparse.Namespace) -> int:
             counts.append(pytest_counts(texts[-1]))
             if code not in (0, 5):
                 rc = code
-    print(f"unit-tests: finished in {time.monotonic() - started:.0f}s")
+    outside_text.tell("unit-tests: finished in {value:.0f}s", value=time.monotonic() - started)
     record_durations(args.root, texts)
     floor = None if rc else count_floor(counts)
     if floor and boundary is None:
         deferred = deferred_to_boundary(texts, selectors, args.root)
         if deferred:
-            print(f"unit-tests: every selected test is deferred to the push ({deferred} "
-                  f"boundary-only), so this commit runs none of them")
+            outside_text.tell(
+                "unit-tests: every selected test is deferred to the push ({deferred} "
+                "boundary-only), so this commit runs none of them",
+                deferred=deferred)
             floor = None
     if floor:
-        print(f"unit-tests: refused - {floor}, so the run proves nothing about the "
-              f"{len(selectors)} selected module(s)", file=sys.stderr)
+        outside_text.tell(
+            "unit-tests: refused - {floor}, so the run proves nothing about the {count} selected "
+            "module(s)",
+            floor=floor,
+            count=len(selectors),
+            to=sys.stderr)
         return 1
     return rc
 
@@ -4067,9 +4095,12 @@ def resolve_boundary(args=None) -> str | None:
         return None
     if value not in BOUNDARIES:
         raise BoundaryError(
-            f"unrecognised boundary {value!r} - expected one of {', '.join(BOUNDARIES)}. "
-            f"Refusing rather than running the selective path: a caller who asked for a "
-            f"boundary and silently got a selection would be wrong about their coverage")
+            outside_text.own(
+                    "unrecognised boundary {value} - expected one of {value2}. Refusing rather "
+                    "than running the selective path: a caller who asked for a boundary and "
+                    "silently got a selection would be wrong about their coverage",
+                    value=repr(value),
+                    value2=outside_text.trusted(', '.join(BOUNDARIES), "word")))
     return value
 
 
@@ -4170,7 +4201,7 @@ def cmd_suite_decision(args: argparse.Namespace) -> int:
     try:
         boundary = resolve_boundary(args)
     except BoundaryError as exc:
-        print(f"suite-decision: refused - {exc}", file=sys.stderr)
+        outside_text.tell("suite-decision: refused - {exc}", exc=exc, to=sys.stderr)
         return 2
     reuse = getattr(args, "changed", None) is None
     if not reuse:
@@ -4183,10 +4214,13 @@ def cmd_suite_decision(args: argparse.Namespace) -> int:
     if getattr(args, "format", "text") == "json":
         print(json.dumps(decision, indent=2))
     else:
-        print(f"suite-decision: {'run' if decision['run'] else 'skip'} - {decision['reason']}")
-        print(f"suite-mode: {decision['mode']}")
+        outside_text.tell(
+            "suite-decision: {value} - {reason}",
+            value=outside_text.own("run") if decision['run'] else outside_text.own("skip"),
+            reason=decision['reason'])
+        outside_text.tell("suite-mode: {mode}", mode=decision['mode'])
         for selector in decision["selectors"]:
-            print(f"suite-selector: {selector}")
+            outside_text.tell("suite-selector: {selector}", selector=selector)
     return 0 if decision["run"] else 1
 
 
@@ -4200,11 +4234,17 @@ def cmd_record_suite_verdict(args: argparse.Namespace) -> int:
         # Loud, not silent: an unrecordable verdict means every later run pays full price,
         # which is a cost regression rather than a correctness one - but a caller that
         # believed it recorded one would be wrong about why.
-        print(f"suite verdict NOT recorded ({exc}) - the next run will pay in full",
-              file=sys.stderr)
+        outside_text.tell(
+            "suite verdict NOT recorded ({exc}) - the next run will pay in full",
+            exc=exc,
+            to=sys.stderr)
         return 1
-    print(f"suite-verdict: {status} ({mode}) recorded for {args.record_suite_verdict} "
-          f"at {path}")
+    outside_text.tell(
+        "suite-verdict: {status} ({mode}) recorded for {record_suite_verdict} at {path}",
+        status=status,
+        mode=mode,
+        record_suite_verdict=args.record_suite_verdict,
+        path=path)
     return 0
 # --- end suite decision ------------------------------------------------------------
 
@@ -4304,7 +4344,9 @@ def _rerun_limit(root: str) -> int:
     import config  # noqa: PLC0415 - local: loaded only when a red run is answered
     limit = config.get(root, "ci.rerun_limit", RERUN_LIMIT_DEFAULT)
     if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
-        raise ValueError(f"`ci.rerun_limit` must be a whole number of reruns, not {limit!r}")
+        raise ValueError(outside_text.own(
+                "`ci.rerun_limit` must be a whole number of reruns, not {limit}",
+                limit=repr(limit)))
     return limit
 
 
@@ -4321,9 +4363,12 @@ def _file_regression(root: str, bugs: list, run: str, unknown: list[str],
                       if (Path(root) / t.split("::", 1)[0]).is_file()})
     if not affects:
         raise ValueError(
-            f"regression: run {run} failed on {', '.join(unknown)}, and no failing test names a "
-            f"file in this tree for the bug's Affects - file it with file_finding.py, naming the "
-            f"run and the tests, and do not push again until main is green")
+            outside_text.own(
+                    "regression: run {run} failed on {value}, and no failing test names a file "
+                    "in this tree for the bug's Affects - file it with file_finding.py, naming "
+                    "the run and the tests, and do not push again until main is green",
+                    run=run,
+                    value=', '.join(unknown)))
     names = ", ".join(f"`{t}`" for t in unknown)
     more = f" and {len(unknown) - 1} more" if len(unknown) > 1 else ""
     known = [f"`{t}`" for t in failed if t not in unknown]
@@ -4350,7 +4395,8 @@ def red_run(root: str, run: str, failed: list[str], can_rerun: bool,
     run = str(run).strip()
     failed = list(dict.fromkeys(t.strip() for t in failed if t and t.strip()))
     if not run or not failed:
-        raise ValueError("--red-run needs the run id and at least one failing test (--failed)")
+        raise ValueError(outside_text.own(
+                "--red-run needs the run id and at least one failing test (--failed)"))
     today = today or datetime.now(timezone.utc).date().isoformat()
     bugs = _open_bugs(root)
     flakes = {t: _filed_flake(root, bugs, t) for t in failed}
@@ -4390,18 +4436,24 @@ def cmd_red_run(args: argparse.Namespace) -> int:
     """Print the red-run answer. Exits 0 only on `rerun`: a stop or a regression holds the
     agent, which pushes nothing more on its own."""
     if not getattr(args, "token", None):
-        print("gate: refused - --red-run needs --token can-rerun|cannot-rerun", file=sys.stderr)
+        outside_text.tell(
+            "gate: refused - --red-run needs --token can-rerun|cannot-rerun",
+            to=sys.stderr)
         return 2
     try:
         result = red_run(args.root, args.red_run, getattr(args, "failed", None) or [],
                          can_rerun=args.token == "can-rerun")
     except ValueError as exc:
-        print(f"gate: red-run refused - {exc}", file=sys.stderr)
+        outside_text.refused("gate", f"gate: red-run refused - {exc}", to=sys.stderr)
         return 2
     if args.format == "json":
         print(json.dumps(result, indent=2))
     else:
-        print(f"red-run: {result['answer']} (run {result['run']}, bug {result['bug']})")
+        outside_text.tell(
+            "red-run: {answer} (run {run}, bug {bug})",
+            answer=result['answer'],
+            run=result['run'],
+            bug=result['bug'])
         print(f"  {result['reason']}")
     return 0 if result["answer"] == "rerun" else 1
 # --- end red-run policy ---------------------------------------------------------------
@@ -4446,7 +4498,7 @@ def cmd_gate(args: argparse.Namespace) -> int:
     # `ci.rerun_limit`.
     refusal = pyyaml_refusal()
     if refusal:
-        print(refusal, file=sys.stderr)
+        outside_text.refused("gate", refusal, to=sys.stderr)
         return 2
     if getattr(args, "red_run", None):
         return cmd_red_run(args)
@@ -4463,7 +4515,7 @@ def cmd_gate(args: argparse.Namespace) -> int:
     try:
         boundary = resolve_boundary(args)
     except BoundaryError as exc:
-        print(f"gate: refused - {exc}", file=sys.stderr)
+        outside_text.refused("gate", f"gate: refused - {exc}", to=sys.stderr)
         return 2
     report = run_gate(args.root, only=_split(args.only), skip=_split(args.skip),
                       boundary=boundary,
@@ -4488,18 +4540,20 @@ def cmd_gate(args: argparse.Namespace) -> int:
         # is what makes the number something a reader can act on rather than bisect.
         cost = report.get("cost")
         if cost:
-            print(f"  gate cost: {cost['detail']}")
+            outside_text.tell("  gate cost: {detail}", detail=cost['detail'])
         # The release banner is printed only when the release gate actually RAN - i.e. the
         # verify lane is in the results. Anything else prints the plain gate verdict, so a
         # deselected AC layer can never wear a release PASS.
         ran_release = release and any(c["check"] == "verify" for c in report["checks"])
-        print(f"gate{' --release' if ran_release else ''}: "
-              f"{'PASS' if report['ok'] else 'FAIL'}")
+        outside_text.tell(
+            "gate{v1}: {v2}",
+            v1=outside_text.trusted(' --release' if ran_release else '', "text"),
+            v2=outside_text.trusted('PASS' if report['ok'] else 'FAIL', "word"))
         if ran_release and report["ok"]:
             # A green mechanical gate is not the whole pre-tag ritual; say so, so a PASS here
             # is never read as the checklist's judgement items being done.
-            print("  the checklist's judgement items remain: "
-                  "templates/workflows/release-gate.md")
+            outside_text.tell(
+                "  the checklist's judgement items remain: templates/workflows/release-gate.md")
     return 0 if report["ok"] else 1
 
 
@@ -4620,10 +4674,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    try:
-        sys.exit(main())
-    except KeyboardInterrupt:
-        sys.exit(130)
-    except Exception as exc:  # noqa: BLE001
-        print(f"error: {exc}", file=sys.stderr)
-        sys.exit(1)
+    raise SystemExit(outside_text.run(main))

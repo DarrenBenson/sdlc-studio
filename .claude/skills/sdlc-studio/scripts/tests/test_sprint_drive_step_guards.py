@@ -185,8 +185,8 @@ class DriveRerunAfterRefusedPaperworkTests(walk._DriveFixture):  # noqa: SLF001
         rc, out, err = self.drive(wrap=refuse_after_accept)
         self.assertEqual(1, rc, out + err)
         self.assertIn(f"DRIVE STOPPED: {A} at paperwork, {drive.REFUSAL}", out)
-        resume = re.search(r"^  resume: repair what the hook names, then (.+)$", out,
-                           re.M).group(1)
+        self.assertIn("  first: repair what the hook names\n", out)
+        resume = re.search(r"^  then: (.+)$", out, re.M).group(1)
         kept = (drive.DRIVE / A / "paperwork.log").as_posix()
         # run again with the commit still unmade: a stop naming the refused commit, never 0
         for _ in range(2):

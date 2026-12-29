@@ -36,7 +36,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import doc_coverage  # noqa: E402  (reuse the enumerators the gate already trusts)
-from lib import sdlc_md  # noqa: E402
+from lib import outside_text, sdlc_md  # noqa: E402
 
 # The process-spine category each command serves. Curated - the one editorial input - so the
 # disposition is reproducible and reviewable in one place. A command in the surface but absent
@@ -1466,4 +1466,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(outside_text.run(main, catch=False))

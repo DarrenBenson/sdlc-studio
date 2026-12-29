@@ -116,8 +116,9 @@ def estimate_tokens(text: str) -> int:
 def _open_state(root: Path) -> dict:
     state = run_state.read(root)
     if not state.get("run_id") or state.get("outcome") != run_state.RUNNING:
-        raise ResumeError(f"no open run at {run_state.path(root)}: a resume brief reads an open "
-                          f"run's state")
+        raise ResumeError(outside_text.own(
+                "no open run at {value}: a resume brief reads an open run's state",
+                value=outside_text.trusted(run_state.path(root), "place")))
     return state
 
 
@@ -288,7 +289,9 @@ def _rung(rows: list[Lane]) -> Step:
                                          "{ids}`", wave=wave, ids=' '.join(ids)))
     left = [r.unit for r in rows if r.state != TERMINAL]
     if left:  # every state above is caught by a lower rung; a new one must not reach the close
-        raise ResumeError(f"no rung of the ladder holds and {', '.join(left)} is not terminal")
+        raise ResumeError(outside_text.own(
+                "no rung of the ladder holds and {value} is not terminal",
+                value=', '.join(left)))
     return Step(4, "close", (), say("every batch unit is terminal: run `sprint.py close` in its own "
                                     "fresh session"))
 
@@ -465,7 +468,7 @@ def parse(text: str) -> dict:
     each unit's lane state and agent, keyed by `sdlc_md.norm_id`."""
     run, nxt = _RUN_RE.search(text), _NEXT_RE.search(text)
     if not run or not nxt:
-        raise ResumeError("not a resume brief: no `# Resume brief:` heading or no next action")
+        raise ResumeError(outside_text.own("not a resume brief: no `# Resume brief:` heading or no next action"))
     units, agents = {}, {}
     fence = None
     for line in text.splitlines():

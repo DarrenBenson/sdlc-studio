@@ -1,0 +1,70 @@
+{
+  "unit": "BG2274",
+  "digest": "b6664cdaf3c7849a at 35eb92f9480a",
+  "report": "sdlc-studio/.local/lane/BG2274-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "uncut reason dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "            if uncut:\n                lines.append(outside_text.fence(uncut))\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::StopTests::test_every_stop_prints_a_command_that_resumes",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "resume is prose",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "resume=f\"sprint.py lane accept --unit {unit}\",\n        quote=",
+      "new": "resume=f\"close {unit} by hand\",\n        quote=",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::StopTests::test_every_stop_prints_a_command_that_resumes",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "brief read by the spelling given",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "    lanes.refence(root, [unit])\n    return lanes.qa_brief(root, unit)\n",
+      "new": "    lanes.refence(root, [unit])\n    return sdlc_md.read_text_safe(root / lanes.BRIEFS / f\"{unit}-qa.txt\") or \"\"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::NothingKeptTests::test_drive_hands_out_the_brief_however_the_id_is_spelled",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "record tail is the tool's",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "            *outside_text.fence(\"\\n\".join(map(_clip, tail))).split(\"\\n\")] if tail else []",
+      "new": "            *[say(\"{line}\", line=trusted(ln, \"text\")) for ln in map(_clip, tail)]] if tail else []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_outside_text.py::NothingKeptTests::test_drive_hands_out_the_brief_however_the_id_is_spelled",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the record names no paths",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "\"paths\": _paperwork_paths(root, unit)[0]}",
+      "new": "\"paths\": []}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::StopTests::test_a_stop_owing_many_paths_says_how_to_list_them_all",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the and-more line dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "named += [f\"    and {len(paths) - PATHS} more\"] if len(paths) > PATHS else []",
+      "new": "named += []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::StopTests::test_a_stop_owing_many_paths_says_how_to_list_them_all",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "over eight paths names no listing command",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "if len(_paperwork_paths(root, unit)[0]) > PATHS:",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::StopTests::test_a_stop_owing_many_paths_says_how_to_list_them_all",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

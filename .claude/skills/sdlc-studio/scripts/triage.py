@@ -36,6 +36,8 @@ except ImportError:  # invoked from inside scripts/
 import artifact
 import persona_resolve
 
+from lib import outside_text  # noqa: E402
+
 
 # The status an Issue moves to once it is triaged and being delivered via its bugs. It reaches its
 # TERMINAL status (Resolved) only by derivation (G2), when the bugs are all resolved - this is just
@@ -401,4 +403,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(outside_text.run(main, catch=False))

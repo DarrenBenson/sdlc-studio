@@ -1,0 +1,6 @@
+UNIT: BG2274
+BRIEF: 96907ef9e4d0-5ad22042
+VERDICT: APPROVE
+ISSUES: [gap] no test fails when `paperwork_command` puts a status the code does not list into its line outside the fence (lib/drive.py, the `STATUS_VOCAB` test). Mutant applied, and test_output_gateway.py, test_sprint_drive_step.py and test_drive_step_accept_resume.py stayed green. The code is right
+BLOCKING: none
+RULINGS: CLOSED, a stop that owes a paperwork commit of more than 8 paths: with 11 paths owed the `first:` line names `git status --short -uall -- sdlc-studio` and what to leave out, the block shows 8 and the count of the rest, and `resume:` holds one command. CLOSED, the gap on dropped paths: that mutant and one dropping the listing command were applied and killed. The `and N more` line is asserted by the new test, and that mutant was not run again. CLOSED, the missing changelog.d/BG2274.md

@@ -1,19 +1,19 @@
 # Bug Index
 
-**Last Updated:** 2026-12-28
+**Last Updated:** 2026-12-29
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Open | 17 |
+| Open | 20 |
 | In Progress | 0 |
-| Fixed | 1767 |
+| Fixed | 1768 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
-| Superseded | 67 |
-| **Total** | **2273** |
+| Superseded | 68 |
+| **Total** | **2278** |
 
 ## All Bugs
 
@@ -526,7 +526,12 @@
 | [BG2271](BG2271-a-lesson-glob-with-nine-or-more-double.md) | A lesson glob with nine or more double stars takes seconds to refuse a path | Open | Low | 2026-12-28 | 2026-12-28 |
 | [BG2272](BG2272-a-unit-carried-twice-stops-at-the-rejoinder.md) | A unit carried twice stops at the rejoinder when two of its rejections are unanswered | Open | Low | 2026-12-28 | 2026-12-28 |
 | [BG2273](BG2273-drive-step-names-the-wrong-unit-or-none.md) | Drive step names the wrong unit or none when it cannot place a reviewer's hand-back | Open | Low | 2026-12-28 | 2026-12-28 |
-| [BG2274](BG2274-a-stopped-drive-step-says-how-to-resume.md) | A stopped drive step says how to resume in prose, and a brief that could not be cut is said to be not written | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2274](BG2274-a-stopped-drive-step-says-how-to-resume.md) | A stopped drive step says how to resume in prose, and a brief that could not be cut is said to be not written | Fixed | Low | 2026-12-28 | 2026-12-28 |
+| [BG2275](BG2275-drive-can-end-a-wave-with-a-waiting.md) | Drive can end a wave with a waiting unit never started | Open | Low | 2026-12-29 | 2026-12-29 |
+| [BG2276](BG2276-sprint-plan-ends-in-a-traceback-when-the.md) | Sprint plan ends in a traceback when the worklist file is missing | Open | Low | 2026-12-29 | 2026-12-29 |
+| [BG2277](BG2277-us1490-did-not-converge-in-review-round-2.md) | US1490 did not converge in review: round 2 REJECT findings | Superseded | Low | 2026-12-29 | 2026-12-29 |
+| [BG2278](BG2278-the-weekly-corpus-job-lacks-markdown-it-py.md) | The weekly corpus job lacks markdown-it-py so two criteria of US1005 fail there | Open | Low | 2026-12-29 | 2026-12-29 |
+| [BG2279](BG2279-sprint-sign-repeats-its-refusal-line-once-for.md) | Sprint sign repeats its refusal line once for each checklist item it holds | Open | Low | 2026-12-29 | 2026-12-29 |
 
 ## Archived Releases
 

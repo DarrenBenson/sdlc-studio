@@ -24,6 +24,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/ dir, for the git helper
 import gitutil  # noqa: E402 - confined git for the fixture repos below
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import brief_text  # noqa: E402 - output without its fence lines
 SCRIPTS = Path(__file__).resolve().parent.parent
 SCRIPT = SCRIPTS / "engagement_floor.py"
 
@@ -342,7 +344,7 @@ class CutoffTests(unittest.TestCase):
             for n in (1, 2):
                 _write_unit(root, "story", n, status="Done",
                             affects=[f"a/one{n}.py", f"a/two{n}.py"])
-            return subprocess.run([sys.executable, str(SCRIPT), "check", "--root", str(root)],
+            return brief_text.run([sys.executable, str(SCRIPT), "check", "--root", str(root)],
                                   capture_output=True, text=True, env=gitutil.git_env(),
                                   timeout=120)
 

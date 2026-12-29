@@ -36,7 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
 # `from lib import sdlc_md`, as the rest of the family does. A bare `import sdlc_md` off the
 # `lib` path entry binds a DIFFERENT module object to the same file, so an identity check
 # against the shared resolver fails and the root census reads this script as unanchored.
-from lib import sdlc_md  # noqa: E402
+from lib import outside_text, sdlc_md  # noqa: E402
 import surface  # noqa: E402
 
 SKILL = Path(__file__).resolve().parent.parent
@@ -462,4 +462,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(outside_text.run(main, catch=False))

@@ -1,0 +1,6 @@
+UNIT: BG2274
+BRIEF: 9c1cc1f902d8-79a8de11
+VERDICT: REJECT
+ISSUES: [regression] a stop that owes a paperwork commit of more than 8 paths no longer says how to make it. The `first:` line tells the operator to name the paths in the fenced block, and the block holds 8 and then `and 2 more`, with no way given to find the rest (lib/drive.py, `PATHS`, `decision_record`, `paperwork_command`). The base named the command that lists them all, `git status --short -uall -- sdlc-studio`, and what to leave out. Executed with 10 paths owed. Followed as printed, it commits part of the paperwork. Of 306 such commits in this repository, 56 hold more than 8 files; [gap] no test fails when the record drops the paths (`_still_to_commit` giving an empty list) or drops the `and N more` line (lib/drive.py). Both mutants were applied and survived StopTests, test_drive_step_accept_resume.py, test_drive_load_probe.py, test_output_gateway.py and test_outside_text.py; [gap] there is no `changelog.d/BG2274.md`, and the change to `resume:` is told in US1490's fragment alone
+BLOCKING: [regression] a stop that owes a paperwork commit of more than 8 paths no longer says how to make it
+RULINGS: AC2 holds. AC1's test passes, and dropping the reason of an uncut brief fails it

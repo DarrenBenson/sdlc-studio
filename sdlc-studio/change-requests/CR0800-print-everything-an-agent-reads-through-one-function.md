@@ -1,6 +1,6 @@
 # CR-0800: Print everything an agent reads through one function, so command output marks a stranger's words as a brief does
 
-> **Status:** In Progress
+> **Status:** Complete
 > **Decomposed-into:** EP0423
 > **Created:** 2026-12-24
 > **Created-by:** sdlc-studio new

@@ -361,7 +361,7 @@ class GapsOwedTests(AcceptFixture, unittest.TestCase):
         rc, held, err = self._accept(GREEN, _verdict(GREEN, GAPS))
         self.assertEqual(rc, 1, held + err)
         canned = subprocess.CompletedProcess(["sprint.py"], 1, held, "")
-        close = f"sprint.py lane accept --unit {GREEN}, once"
+        close = f"  resume: sprint.py lane accept --unit {GREEN}\n"
         # the wave's accept step
         wave = types.SimpleNamespace(root=self.root, root_lock=threading.Lock(),
                                      halt=threading.Event(), held={}, harness="claude",
@@ -369,13 +369,13 @@ class GapsOwedTests(AcceptFixture, unittest.TestCase):
         with unittest.mock.patch.object(drive, "run_script", return_value=canned):
             with self.assertRaises(drive._Stop) as stop:
                 drive._walk_accept(wave, GREEN, {"verdict": self.root / "v.txt"})
-        self.assertIn(close, stop.exception.record)
+        self.assertIn(close, stop.exception.record + "\n")  # the record's last line
         self.assertNotIn("--verdict", stop.exception.record)
         # a wave re-run stops the held unit before its brief
         with unittest.mock.patch.object(drive, "_resume_at", side_effect=LookupError("resumed")):
             with self.assertRaises(drive._Stop) as stop:
                 drive._walk_steps(wave, GREEN)
-        self.assertIn(close, stop.exception.record)
+        self.assertIn(close, stop.exception.record + "\n")  # the record's last line
         # `drive step --after`: the stop, then a re-run with no second accept, then on once closed
         verdict = self.root / "verdicts" / f"{GREEN}.txt"
         record = {GREEN: {"unit": GREEN, "stage": "review", "verdict": str(verdict),
@@ -391,13 +391,13 @@ class GapsOwedTests(AcceptFixture, unittest.TestCase):
                 unittest.mock.patch.object(drive, "_next_prompt", return_value=["NEXT"]):
             with self.assertRaises(drive._Stop) as stop:
                 drive._after_reviewer(self.root, "rev1", GREEN, {}, record)
-            self.assertIn(close, stop.exception.record)
+            self.assertIn(close, stop.exception.record + "\n")  # the record's last line
             self.assertEqual((record[GREEN]["stage"], record[GREEN]["reviewer"]),
                              (drive.GAPS_OWED, "rev1"))
             ran.clear()
             with self.assertRaises(drive._Stop) as stop:
                 drive._after_reviewer(self.root, "rev1", None, {}, record)
-            self.assertIn(close, stop.exception.record)
+            self.assertIn(close, stop.exception.record + "\n")  # the record's last line
             self.assertEqual(ran, [])
             self._change("src/a.py", "A = 7\n", f"fix({GREEN}): close the gaps")
             self.assertEqual(self._close(GREEN)[0], 0)

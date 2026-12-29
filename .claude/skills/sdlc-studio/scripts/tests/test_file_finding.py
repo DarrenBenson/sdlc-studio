@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/ dir, for gitutil
 import pytest  # noqa: E402
+import brief_text  # noqa: E402 - reads output less its fence lines
 import quiet  # noqa: E402 - the shared console-diagnostics capture
 
 try:
@@ -4588,7 +4589,7 @@ class SelfReferenceTests(unittest.TestCase):
         for severity in ("High", "Medium"):
             _filed, rc, planned = self._case(severity, self.BAR)
             self.assertEqual(2, rc, planned)
-            self.assertRegex(planned, r"plan refused:.*\n  BG\d+ AC1: `Verify: .*can never pass")
+            self.assertRegex(brief_text.joined(planned), r"plan refused:.*\n  BG\d+ AC1: `Verify: .*can never pass")
         for severity, verify in (("Low", self.BAR),
                                  ("High", "shell python3 tools/known_issues.py bar --at v1.0.0"),
                                  ("High", "shell python3 tools/known_issues.py bar | grep -q x"),

@@ -386,12 +386,14 @@ class StructureCheckTests(unittest.TestCase):
             self.assertEqual(order, ["Breaking", "Added", "Fixed", "Security"])
 
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import brief_text  # noqa: E402 - output without its fence lines
 SCRIPT = pathlib.Path(__file__).resolve().parents[1] / "changelog.py"
 
 
 def _cli(*args):
     """The shipped entry point, in a fresh interpreter - never the library behind it."""
-    return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True,
+    return brief_text.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True,
                           check=False, timeout=120,
                           env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
 

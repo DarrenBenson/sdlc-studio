@@ -2,6 +2,7 @@
 brief says rather than where it says it. A test about the fence reads the brief as printed."""
 from __future__ import annotations
 
+import subprocess
 import sys
 from pathlib import Path
 
@@ -21,3 +22,11 @@ def joined(text: str) -> str:
         if not (edge and data):
             out.append(line)
     return "\n".join(out)
+
+
+def run(argv, **kwargs) -> subprocess.CompletedProcess:
+    """`subprocess.run` of a shipped command, both streams read without their fence lines."""
+    done = subprocess.run(argv, **kwargs)  # noqa: PLW1510 - the caller's `check` is passed on
+    done.stdout, done.stderr = (joined(t) if isinstance(t, str) else t
+                                for t in (done.stdout, done.stderr))
+    return done

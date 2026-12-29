@@ -12,6 +12,9 @@ import unittest
 from unittest import mock
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import brief_text  # noqa: E402 - output without its fence lines
+
 SCRIPT = Path(__file__).resolve().parent.parent / "persona_resolve.py"
 
 
@@ -458,7 +461,7 @@ class UnreadableFolderTests(unittest.TestCase):
                     with self.subTest(folder=folder.name, mode=mode, command=f"{name} {args[0]}"):
                         folder.chmod(mode)
                         try:
-                            proc = subprocess.run(
+                            proc = brief_text.run(
                                 [sys.executable, str(scripts / f"{name}.py"), *args,
                                  "--root", str(root)],
                                 capture_output=True, text=True, timeout=60)

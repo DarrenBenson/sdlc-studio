@@ -18,6 +18,8 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import brief_text  # noqa: E402 - output without its fence lines
 SCRIPTS = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SCRIPTS))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -82,7 +84,7 @@ def _env(root: Path) -> dict:
 
 def _cli(root: Path, script: str, *argv: str) -> tuple[int, str, str]:
     """Run a shipped script as the operator does, from the project root."""
-    done = subprocess.run([sys.executable, str(SCRIPTS / script), *argv], cwd=str(root),
+    done = brief_text.run([sys.executable, str(SCRIPTS / script), *argv], cwd=str(root),
                           env=_env(root), capture_output=True, text=True, timeout=240,
                           check=False)
     return done.returncode, done.stdout, done.stderr

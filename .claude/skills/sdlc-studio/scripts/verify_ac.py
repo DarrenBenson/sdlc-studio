@@ -60,7 +60,7 @@ from typing import Iterable
 from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import run_state, sdlc_md  # noqa: E402
+from lib import outside_text, run_state, sdlc_md  # noqa: E402
 
 # -----------------------------------------------------------------------------
 # AC parsing (regexes live in the shared lib; aliased here for local use)
@@ -714,7 +714,7 @@ def _refuse_if_stopping() -> None:
     elif _STOPPING.is_set():
         _RELAY_SETTLED.wait(max(0.0, _SETTLE_BY - time.monotonic()))
         if _STOPPING.is_set():
-            raise KeyboardInterrupt("the caller was signalled to stop, so no verifier starts")
+            raise KeyboardInterrupt(outside_text.own("the caller was signalled to stop, so no verifier starts"))
 
 
 def _reap_on_signal(signum, frame):
@@ -1177,7 +1177,7 @@ def _grep_operands(args: list[str]) -> tuple[list[str], list[str], bool]:
             i += 1
         elif tok == "-e":
             if i + 1 >= len(args):
-                raise ValueError("grep: -e needs a pattern")
+                raise ValueError(outside_text.own("grep: -e needs a pattern"))
             patterns.append(args[i + 1])
             i += 2
         elif tok == "--":
@@ -1189,25 +1189,31 @@ def _grep_operands(args: list[str]) -> tuple[list[str], list[str], bool]:
     rest = args[i:]
     if not patterns:
         if not rest:
-            raise ValueError("grep: expected <regex> <path>")
+            raise ValueError(outside_text.own("grep: expected <regex> <path>"))
         if rest[0].startswith("-") and len(rest) >= 3 and not dashed:
             raise ValueError(
-                f"grep: {rest[0]!r} is a flag the grep verb does not read; write the pattern "
-                f"after `--` or give it with -e if it starts with a dash")
+                outside_text.own(
+                        "grep: {value} is a flag the grep verb does not read; write the pattern "
+                        "after `--` or give it with -e if it starts with a dash",
+                        value=repr(rest[0])))
         patterns, rest = [rest[0]], rest[1:]
     elif not dashed:
         flag = next((t for t in rest if t.startswith("-")), None)
         if flag is not None:
             raise ValueError(
-                f"grep: {flag!r} after -e is a flag the grep verb does not read; write `--` "
-                f"before a path that starts with a dash")
+                outside_text.own(
+                        "grep: {flag} after -e is a flag the grep verb does not read; write `--` "
+                        "before a path that starts with a dash",
+                        flag=repr(flag)))
     if not rest:
-        raise ValueError("grep: expected <regex> <path>")
+        raise ValueError(outside_text.own("grep: expected <regex> <path>"))
     ops = [t for t in rest if t in _GREP_SHELL_OPERATORS or _GREP_OPERATOR_CHARS & set(t)]
     if ops:
         raise ValueError(
-            f"grep: {ops[0]!r} is a shell operator the grep verb cannot run (it takes one "
-            f"pattern and its paths); use one `grep` per Verify line or prefix `shell`")
+            outside_text.own(
+                    "grep: {value} is a shell operator the grep verb cannot run (it takes one "
+                    "pattern and its paths); use one `grep` per Verify line or prefix `shell`",
+                    value=repr(ops[0])))
     return patterns, rest, ignore_case
 
 
@@ -1482,8 +1488,12 @@ def whole_suite_refused(repo_root: Path | str) -> bool:
     val = sdlc_md.project_override(repo_root, WHOLE_SUITE_KEY, False)
     if isinstance(val, bool):
         return val
-    print(f"warning: {WHOLE_SUITE_KEY}: {val!r} is not true or false; whole-suite Verify lines "
-          "stay advisory (set the key to a boolean to change it)", file=sys.stderr)
+    outside_text.tell(
+        "warning: {whole_suite_key}: {val} is not true or false; whole-suite Verify lines stay "
+        "advisory (set the key to a boolean to change it)",
+        whole_suite_key=outside_text.trusted(WHOLE_SUITE_KEY, "word"),
+        val=repr(val),
+        to=sys.stderr)
     return False
 
 
@@ -1518,8 +1528,13 @@ def live_identifier_patterns(repo_root: Path | str) -> list["re.Pattern[str]"]:
         try:
             out.append(re.compile(str(item)))
         except re.error as exc:
-            print(f"warning: {LIVE_ID_PATTERNS_KEY}: {item!r} is not a regular expression ({exc}); "
-                  "skipped", file=sys.stderr)
+            outside_text.tell(
+                "warning: {live_id_patterns_key}: {item} is not a regular expression ({exc}); "
+                "skipped",
+                live_id_patterns_key=outside_text.trusted(LIVE_ID_PATTERNS_KEY, "word"),
+                item=repr(item),
+                exc=exc,
+                to=sys.stderr)
     return out
 
 
@@ -1529,8 +1544,12 @@ def live_identifier_refused(repo_root: Path | str) -> bool:
     val = sdlc_md.project_override(repo_root, LIVE_ID_KEY, False)
     if isinstance(val, bool):
         return val
-    print(f"warning: {LIVE_ID_KEY}: {val!r} is not true or false; live identifiers stay "
-          "advisory (set the key to a boolean to change it)", file=sys.stderr)
+    outside_text.tell(
+        "warning: {live_id_key}: {val} is not true or false; live identifiers stay advisory (set "
+        "the key to a boolean to change it)",
+        live_id_key=outside_text.trusted(LIVE_ID_KEY, "word"),
+        val=repr(val),
+        to=sys.stderr)
     return False
 
 
@@ -2005,7 +2024,7 @@ def _eval_bool(tokens: list[str]) -> bool:
             take()
             value = or_expr()
             if peek() != ")":
-                raise SyntaxError("unbalanced parenthesis")
+                raise SyntaxError(outside_text.own("unbalanced parenthesis"))
             take()
             return value
         if tok == "not":
@@ -2013,7 +2032,7 @@ def _eval_bool(tokens: list[str]) -> bool:
             return not atom()
         if tok in ("True", "False"):
             return take() == "True"
-        raise SyntaxError(f"unexpected token {tok!r}")
+        raise SyntaxError(outside_text.own("unexpected token {tok}", tok=repr(tok)))
 
     def and_expr() -> bool:
         value = atom()
@@ -2031,7 +2050,7 @@ def _eval_bool(tokens: list[str]) -> bool:
 
     result = or_expr()
     if pos != len(tokens):
-        raise SyntaxError("trailing tokens")
+        raise SyntaxError(outside_text.own("trailing tokens"))
     return result
 
 
@@ -2510,7 +2529,7 @@ def _node_runner_args(verb: str, tail: str) -> tuple[list[str], str] | None:
         a = args[i]
         if a in _NAME_FLAGS:
             if i + 1 >= len(args):
-                raise ValueError(f"{verb}: {a} needs a test name after it")
+                raise ValueError(outside_text.own("{verb_}: {a} needs a test name after it", verb_=verb, a=a))
             names.append(args[i + 1])
             i += 2
             continue
@@ -2520,9 +2539,12 @@ def _node_runner_args(verb: str, tail: str) -> tuple[list[str], str] | None:
             rest.append(a)
         i += 1
     if len(names) > 1:
-        raise ValueError(f"{verb}: name the test once; the line gives {len(names)} names")
+        raise ValueError(outside_text.own(
+                "{verb_}: name the test once; the line gives {count} names",
+                verb_=verb,
+                count=len(names)))
     if not names[0]:
-        raise ValueError(f"{verb}: the test name after -t is empty")
+        raise ValueError(outside_text.own("{verb_}: the test name after -t is empty", verb_=verb))
     return rest, names[0]
 
 
@@ -2587,7 +2609,7 @@ def _build_command(expr: str, allow_fallback: bool = False, cwd=None, *,
         try:
             args = shlex.split(tail)
         except ValueError as e:
-            raise ValueError(f"grep: {e}")
+            raise ValueError(outside_text.own("grep: {e}", e=e))
         patterns, paths, ignore_case = _grep_operands(args)
         # The verb runs as an argv list (no shell), so a glob would otherwise reach rg/grep
         # literally and always miss - the documented `src/**/*.ts` example matched present code
@@ -2615,8 +2637,11 @@ def _build_command(expr: str, allow_fallback: bool = False, cwd=None, *,
         # Legacy opt-in: treat the whole expression as a shell command.
         return "shell", expr
     raise ValueError(
-        f"unrecognised verifier {head!r} - use a DSL verb (pytest/jest/vitest/go/file/"
-        f"grep/http/eval) or prefix an explicit `shell` to run it as a shell command")
+        outside_text.own(
+                "unrecognised verifier {head} - use a DSL verb "
+                "(pytest/jest/vitest/go/file/grep/http/eval) or prefix an explicit `shell` to "
+                "run it as a shell command",
+                head=repr(head)))
 
 
 _HTTP_SCHEMES = ("http", "https")
@@ -2640,25 +2665,30 @@ def _check_http_target(url: str) -> None:
     if scheme not in _HTTP_SCHEMES:
         # refuse an empty scheme in every mode: a scheme-less URL lets curl guess the protocol
         # from the host (an `ftp.`-prefixed host goes FTP), defeating the http/https-only floor.
-        raise ValueError(f"http: scheme {scheme or '(none)'!r} is not permitted (only http/https)")
+        raise ValueError(outside_text.own(
+                "http: scheme {value} is not permitted (only http/https)",
+                value=repr(scheme or '(none)')))
     allowed = _restricted_http_hosts()
     if allowed:
         # (an empty scheme is already refused above, in every mode)
         host = (parsed.hostname or "").lower()
         if host not in allowed:
             raise ValueError(
-                f"http: host {host!r} is not in the allow-list {list(allowed)} (restricted mode)")
+                outside_text.own(
+                        "http: host {host} is not in the allow-list {value} (restricted mode)",
+                        host=repr(host),
+                        value=list(allowed)))
 
 
 def _build_http(tail: str) -> str:
     """Translate `http GET /url -- .field == "x"` into a curl+jq shell pipe."""
     # Split on " -- " to separate URL from jq assertion
     if " -- " not in tail:
-        raise ValueError("http: expected `METHOD URL -- <jq assertion>`")
+        raise ValueError(outside_text.own("http: expected `METHOD URL -- <jq assertion>`"))
     url_part, jq_expr = tail.split(" -- ", 1)
     url_parts = url_part.split(None, 1)
     if len(url_parts) != 2:
-        raise ValueError("http: expected `METHOD URL`")
+        raise ValueError(outside_text.own("http: expected `METHOD URL`"))
     method, url = url_parts
     method = method.upper()
     _check_http_target(url)
@@ -3821,8 +3851,10 @@ def vitest_batch_cache(repo_root: Path, files: list[str], timeout: float,
     not run. A green is taken only from a run that is `green`. After one with failures, the files that had
     none run once more, and where that run is `green` their files are `proven` too."""
     if files and not _only_builtin_reporters("vitest", repo_root, timeout):
-        print("batch: this project's vitest has a reporter of its own, or could not say which it "
-              "has, so each vitest line runs alone", file=sys.stderr)
+        outside_text.tell(
+            "batch: this project's vitest has a reporter of its own, or could not say which it "
+            "has, so each vitest line runs alone",
+            to=sys.stderr)
         return VitestBatch()
     names = [str(f) for f in files if isinstance(f, NameOnly)]
     files = [f for f in files if not isinstance(f, NameOnly)]
@@ -4074,8 +4106,10 @@ def _read_body(path: Path | str) -> str:
     p = Path(path)
     text = sdlc_md.read_text_safe(p)
     if not text and p.is_file() and p.stat().st_size:
-        print(f"warning: {p} is unreadable or not valid UTF-8 - read as an empty body",
-              file=sys.stderr)
+        outside_text.tell(
+            "warning: {p} is unreadable or not valid UTF-8 - read as an empty body",
+            p=p,
+            to=sys.stderr)
     return text
 
 
@@ -4235,8 +4269,15 @@ def _record_red(story_path: Path, text: str, ac: str, verifier: str, result: Ver
     try:
         fd = os.open(dest, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
     except OSError as exc:
-        print(f"warning: {RED_DETAIL_ENV} names {dest}, which cannot be opened "
-              f"({exc.strerror}); {rec}::{ac}'s output is not recorded", file=sys.stderr)
+        outside_text.tell(
+            "warning: {red_detail_env} names {dest}, which cannot be opened ({strerror}); "
+            "{rec}::{ac}'s output is not recorded",
+            red_detail_env=outside_text.trusted(RED_DETAIL_ENV, "word"),
+            dest=dest,
+            strerror=exc.strerror,
+            rec=rec,
+            ac=ac,
+            to=sys.stderr)
         return
     try:
         os.write(fd, ("\n".join(lines) + "\n\n").encode("utf-8", "replace"))
@@ -4804,8 +4845,12 @@ def _scoped_paths(args: argparse.Namespace, repo_root: Path) -> tuple[list[Path]
         units = [i for i in ids if i.startswith(VERIFIABLE_PREFIXES)]
         skipped = len(ids) - len(units)
         if skipped:
-            print(f"{flag}: {skipped} non-delivery id(s) skipped - `run` verifies "
-                  f"{'/'.join(VERIFIABLE_PREFIXES)}", file=sys.stderr)
+            outside_text.tell(
+                "{flag}: {skipped} non-delivery id(s) skipped - `run` verifies {value}",
+                flag=flag,
+                skipped=skipped,
+                value=outside_text.trusted('/'.join(VERIFIABLE_PREFIXES), "word"),
+                to=sys.stderr)
         ids = units
     by_id: dict[str, Path] = {}
     for p in walk_units(unit_dirs(repo_root, under_root(repo_root, args.dir))):
@@ -4871,8 +4916,10 @@ def _unit_commit_shas(root: Path, base: str, unit: str) -> set:
                          f"{base}..HEAD"], capture_output=True, text=True, timeout=120,
                         env=_git_env())
     if cp.returncode != 0:
-        raise CoverageUnavailable(f"git could not list {base}..HEAD: "
-                                  f"{(cp.stderr or '').strip().splitlines()[:1]}")
+        raise CoverageUnavailable(outside_text.own(
+                "git could not list {base}..HEAD: {value}",
+                base=base,
+                value=(cp.stderr or '').strip().splitlines()[:1]))
     shas: set = set()
     said = iter(cp.stdout.split("\0"))      # git keeps no NUL in a message
     for sha, subject, body in zip(said, said, said):
@@ -4940,24 +4987,38 @@ def coverage_report(root, unit_path: Path, unit: str, *, base_ref: str | None = 
     base = str(base_ref or run_state.unit_base_ref(root, uid) or "").strip()
     if not base:
         raise CoverageUnavailable(
-            f"{COVERAGE_NO_BASE}: no run's approved batch names {uid}, and no `--base <ref>` "
-            "was given - the ref belongs to the unit's run, and this check must not invent one")
+            outside_text.own(
+                    "{coverage_no_base}: no run's approved batch names {uid}, and no `--base "
+                    "<ref>` was given - the ref belongs to the unit's run, and this check must "
+                    "not invent one",
+                    coverage_no_base=outside_text.trusted(COVERAGE_NO_BASE, "word"),
+                    uid=uid))
     if not _ref_exists(root, base):
-        raise CoverageUnavailable(f"coverage: not measured - base ref `{base}` does not resolve here")
+        raise CoverageUnavailable(outside_text.own(
+                "coverage: not measured - base ref `{base}` does not resolve here",
+                base=base))
     if not _is_ancestor(root, base):
         # a ref off the line of history has no commits "since" it: the measurement would read
         # zero added lines and pass, which is the gate satisfied by a wrong ref
-        raise CoverageUnavailable(f"coverage: not measured - base ref `{base}` is not an ancestor of "
-                                  "HEAD, so nothing since it can be attributed")
+        raise CoverageUnavailable(outside_text.own(
+                "coverage: not measured - base ref `{base}` is not an ancestor of HEAD, so "
+                "nothing since it can be attributed",
+                base=base))
     python = coverage_interpreter()
     version = coverage_version(python)
     if version is None:
-        raise CoverageUnavailable(f"{COVERAGE_ABSENT} on {python} - install it (pip install "
-                                  "'coverage>=7.10') or set review.line_coverage: off")
+        raise CoverageUnavailable(outside_text.own(
+                "{coverage_absent} on {python} - install it (pip install 'coverage>=7.10') or "
+                "set review.line_coverage: off",
+                coverage_absent=outside_text.trusted(COVERAGE_ABSENT, "word"),
+                python=python))
     if version < COVERAGE_FLOOR:
-        raise CoverageUnavailable(f"coverage: not measured - coverage {'.'.join(map(str, version))} "
-                                  f"on {python} is below the floor {'.'.join(map(str, COVERAGE_FLOOR))} "
-                                  "that subprocess patching needs")
+        raise CoverageUnavailable(outside_text.own(
+                "coverage: not measured - coverage {value} on {python} is below the floor "
+                "{value2} that subprocess patching needs",
+                value='.'.join(map(str, version)),
+                python=python,
+                value2=outside_text.trusted('.'.join(map(str, COVERAGE_FLOOR)), "word")))
     selectors, untraced = [], []
     for block in criteria_blocks(text):
         expr = (block.verifier or "").strip()
@@ -5007,14 +5068,22 @@ def coverage_report(root, unit_path: Path, unit: str, *, base_ref: str | None = 
                                         timeout=timeout, env=env)
                     if must_succeed and cp.returncode != 0:
                         raise CoverageUnavailable(
-                            f"coverage: not measured - `{' '.join(map(str, argv[-4:-2]))}` exited "
-                            f"{cp.returncode} on {python}: {(cp.stderr or cp.stdout).strip().splitlines()[-1:]}")
+                            outside_text.own(
+                                    "coverage: not measured - `{value}` exited {returncode} on "
+                                    "{python}: {value2}",
+                                    value=' '.join(map(str, argv[-4:-2])),
+                                    returncode=cp.returncode,
+                                    python=python,
+                                    value2=(cp.stderr or cp.stdout).strip().splitlines()[-1:]))
                 except subprocess.TimeoutExpired as exc:
                     for stale in data_dir.glob(f"{uid}.coverage*"):
                         stale.unlink()
                     raise CoverageUnavailable(
-                        f"coverage: not measured - `{' '.join(map(str, exc.cmd[-2:]))}` exceeded "
-                        f"{timeout}s under coverage, and a run cut short is not evidence") from exc
+                        outside_text.own(
+                                "coverage: not measured - `{value}` exceeded {timeout}s under "
+                                "coverage, and a run cut short is not evidence",
+                                value=' '.join(map(str, exc.cmd[-2:])),
+                                timeout=timeout)) from exc
 
             for argv in selectors:
                 run_cov([python, "-m", "coverage", "run", "-m", "pytest", "-q", "-p",
@@ -5025,8 +5094,11 @@ def coverage_report(root, unit_path: Path, unit: str, *, base_ref: str | None = 
             try:
                 data = json.loads(out_json.read_text(encoding="utf-8")).get("files", {})  # bare-read-ok: coverage's own JSON in a temp dir, not an artefact; unreadable is refused beside it
             except (OSError, ValueError) as exc:
-                raise CoverageUnavailable(f"coverage: not measured - coverage's JSON report could not "
-                                          f"be read on {python}: {exc}") from exc
+                raise CoverageUnavailable(outside_text.own(
+                        "coverage: not measured - coverage's JSON report could not be read on "
+                        "{python}: {exc}",
+                        python=python,
+                        exc=exc)) from exc
             for path, info in data.items():
                 rel_key = os.path.relpath(path, root) if os.path.isabs(path) else path
                 executed_by_file[rel_key] = (set(info.get("executed_lines", [])),
@@ -5055,15 +5127,25 @@ def coverage_report(root, unit_path: Path, unit: str, *, base_ref: str | None = 
 def print_coverage(rep: dict) -> None:
     for rel, entry in rep["files"].items():
         if entry["status"] == "measured":
-            print(f"coverage: {rel}: {len(entry['added'])} added statement(s), "
-                  f"{entry['executed']} executed, {len(entry['uncovered'])} uncovered"
-                  + (": " + ", ".join(map(str, entry["uncovered"])) if entry["uncovered"] else ""))
+            outside_text.tell(
+                "coverage: {rel}: {count} added statement(s), {executed} executed, {count2} "
+                "uncovered{value}",
+                rel=rel,
+                count=len(entry['added']),
+                executed=entry['executed'],
+                count2=len(entry['uncovered']),
+                value=": " + ", ".join(map(str, entry["uncovered"])) if entry["uncovered"] else "")
         else:
-            print(f"coverage: {rel}: {entry['status']}")
+            outside_text.tell("coverage: {rel}: {status}", rel=rel, status=entry['status'])
     for expr in rep["untraced"]:
-        print(f"coverage: not traced - `{expr}` contributes no coverage")
-    print(f"coverage: uncovered: {rep['uncovered_total']} (base {rep['base_ref'][:12]}, "
-          f"coverage {rep['coverage_version']} on {rep['interpreter']})")
+        outside_text.tell("coverage: not traced - `{expr}` contributes no coverage", expr=expr)
+    outside_text.tell(
+        "coverage: uncovered: {uncovered_total} (base {value}, coverage {coverage_version} on "
+        "{interpreter})",
+        uncovered_total=rep['uncovered_total'],
+        value=rep['base_ref'][:12],
+        coverage_version=rep['coverage_version'],
+        interpreter=rep['interpreter'])
 
 
 
@@ -5131,25 +5213,32 @@ def add_coverage_ruling(root, unit_path: Path, rel: str, line: int, reason: str,
     """Write one ruling into the artefact, refusing a reason below `COVERAGE_REASON_MIN`."""
     floor = COVERAGE_REASON_MIN
     if len((reason or "").strip()) < floor:
-        raise ValueError(f"coverage rule refused: a reason of {len((reason or '').strip())} "
-                         f"character(s) is below the floor of {floor} - a ruling is not a free "
-                         f"bypass of the gate")
+        raise ValueError(outside_text.own(
+                "coverage rule refused: a reason of {count} character(s) is below the floor of "
+                "{floor} - a ruling is not a free bypass of the gate",
+                count=len((reason or '').strip()),
+                floor=floor))
     if " ".join(str(reason).split()).lower().startswith("withdrawn "):
         # `withdrawn ` opens the cell a withdrawal writes, and `coverage_rulings` reads a row
         # starting with it as retracted - so a reason that happens to open with the word would
         # be written, reported ruled, and counted by nothing
-        raise ValueError("coverage rule refused: a reason may not begin with `withdrawn`, which "
-                         "is how a withdrawal marks a row - reword it, or the ruling is written "
-                         "and read by nothing")
+        raise ValueError(outside_text.own(
+                "coverage rule refused: a reason may not begin with `withdrawn`, which is how a "
+                "withdrawal marks a row - reword it, or the ruling is written and read by nothing"))
     root = Path(root)
     digest = _file_hash(root, rel)
     if not digest:
-        raise ValueError(f"coverage rule refused: {rel} is not a readable file under the root")
+        raise ValueError(outside_text.own(
+                "coverage rule refused: {rel} is not a readable file under the root",
+                rel=rel))
     for r in coverage_rulings(text if (text := sdlc_md.read_text_safe(unit_path)) else ""):
         if r["file"] == rel and int(r["line"]) == int(line) and r["hash"] == digest[:len(r["hash"])]:
-            raise ValueError(f"coverage rule refused: {rel}:{line} already carries a live ruling on "
-                             f"these bytes - a second row for one line double-counts it in the "
-                             f"report's live rulings and says nothing the first does not")
+            raise ValueError(outside_text.own(
+                    "coverage rule refused: {rel}:{line} already carries a live ruling on these "
+                    "bytes - a second row for one line double-counts it in the report's live "
+                    "rulings and says nothing the first does not",
+                    rel=rel,
+                    line=line))
     text = sdlc_md.read_text_safe(unit_path)
     # A markdown cell cannot hold a raw `|` or a newline: interpolated, the first splits the row
     # into more cells than the header has and the second splits it across two lines, and the row
@@ -5198,9 +5287,11 @@ def withdraw_coverage_ruling(root, unit_path: Path, rel: str, line: int, reason:
     """
     floor = COVERAGE_REASON_MIN
     if len((reason or "").strip()) < floor:
-        raise ValueError(f"coverage withdraw refused: a reason of {len((reason or '').strip())} "
-                         f"character(s) is below the floor of {floor} - a withdrawal is recorded, "
-                         f"never silent")
+        raise ValueError(outside_text.own(
+                "coverage withdraw refused: a reason of {count} character(s) is below the floor "
+                "of {floor} - a withdrawal is recorded, never silent",
+                count=len((reason or '').strip()),
+                floor=floor))
     text = sdlc_md.read_text_safe(unit_path)
     said = " ".join(str(reason).split()).replace("|", "\\|")
     out, hit = [], False
@@ -5217,8 +5308,11 @@ def withdraw_coverage_ruling(root, unit_path: Path, rel: str, line: int, reason:
             hit = True
         out.append(row)
     if not hit:
-        raise ValueError(f"coverage withdraw refused: no live ruling names {rel}:{line} - a "
-                         f"withdrawal that matches nothing has done nothing")
+        raise ValueError(outside_text.own(
+                "coverage withdraw refused: no live ruling names {rel}:{line} - a withdrawal "
+                "that matches nothing has done nothing",
+                rel=rel,
+                line=line))
     sdlc_md.atomic_write(unit_path, "".join(out))
     return {"file": rel, "line": int(line), "withdrawn": True}
 
@@ -5235,34 +5329,48 @@ def cmd_coverage(args: argparse.Namespace) -> int:
         try:
             doc = _ff.load_fields_file(args.fields_file, allowed=("file", "line", "reason", "author"))
         except ValueError as exc:
-            print(f"coverage rule refused: {exc}", file=sys.stderr)
+            outside_text.refused("verify_ac", f"coverage rule refused: {exc}", to=sys.stderr)
             return 2
         for key, val in doc.items():
             if fields.get(key) is None:
                 fields[key] = val
     missing = [k for k in ("file", "line", "reason") if fields.get(k) in (None, "")]
     if missing:
-        print(f"coverage rule refused: missing {', '.join(missing)} - give each as a flag or in "
-              f"the --fields-file document", file=sys.stderr)
+        outside_text.tell(
+            "coverage rule refused: missing {v1} - give each as a flag or in the "
+            "--fields-file document",
+            v1=outside_text.trusted(', '.join(missing), "word"),
+            to=sys.stderr)
         return 2
     found = sdlc_md.find_by_id(root, args.id)
     if not found:
-        print(f"coverage rule refused: no artefact with id {args.id}", file=sys.stderr)
+        outside_text.tell(
+            "coverage rule refused: no artefact with id {v1}",
+            v1=args.id,
+            to=sys.stderr)
         return 2
     writer = withdraw_coverage_ruling if args.action == "withdraw" else add_coverage_ruling
     try:
         res = writer(root, found[0], str(fields["file"]), int(fields["line"]),
                      str(fields["reason"]), author=fields.get("author") or "sdlc-studio")
     except ValueError as exc:
-        print(str(exc), file=sys.stderr)
+        outside_text.refused("verify_ac", str(exc), to=sys.stderr)
         return 2
     if res.get("withdrawn"):
-        print(f"coverage withdraw: {sdlc_md.norm_id(args.id)} {res['file']}:{res['line']} WITHDRAWN "
-              f"- the row stays in the table with its reason, and counts for nothing from here")
+        outside_text.tell(
+            "coverage withdraw: {value} {file}:{line} WITHDRAWN - the row stays in the table "
+            "with its reason, and counts for nothing from here",
+            value=sdlc_md.norm_id(args.id),
+            file=res['file'],
+            line=res['line'])
         return 0
-    print(f"coverage rule: {sdlc_md.norm_id(args.id)} {res['file']}:{res['line']} ruled equivalent "
-          f"on hash {res['hash']} - subtracted from uncovered in the coverage report, void when "
-          f"the file's bytes change")
+    outside_text.tell(
+        "coverage rule: {value} {file}:{line} ruled equivalent on hash {hash} - subtracted from "
+        "uncovered in the coverage report, void when the file's bytes change",
+        value=sdlc_md.norm_id(args.id),
+        file=res['file'],
+        line=res['line'],
+        hash=res['hash'])
     return 0
 
 
@@ -5299,15 +5407,18 @@ def cmd_run(args: argparse.Namespace) -> int:
         # verdict outside the scope - including the freshness fields the completion gate
         # reads - and the loss is invisible until a gate reports a green story unverified.
         # Refused before any work, so the report on disk is byte-identical afterwards.
-        print(f"error: --fresh with {flag} would rebuild the report from the scope alone, "
-              f"discarding every verdict outside it. Drop the scope to rebuild the whole "
-              f"report, or drop --fresh so the scoped run merges into it.", file=sys.stderr)
+        outside_text.tell(
+            "error: --fresh with {flag} would rebuild the report from the scope alone, "
+            "discarding every verdict outside it. Drop the scope to rebuild the whole "
+            "report, or drop --fresh so the scoped run merges into it.",
+            flag=outside_text.trusted(flag, "word"),
+            to=sys.stderr)
         return 2
 
     if flag:
         paths, refusal = _scoped_paths(args, repo_root)
         if refusal:
-            print(f"error: {refusal}", file=sys.stderr)
+            outside_text.refused("verify_ac", f"error: {refusal}", to=sys.stderr)
             return 2
     elif args.story:
         paths = [Path(args.story)]
@@ -5325,26 +5436,32 @@ def cmd_run(args: argparse.Namespace) -> int:
                 if matches:
                     paths = matches[:1]
                 else:
-                    print(f"no story file at {args.story}, and no story with that id "
-                          f"under {args.dir}", file=sys.stderr)
+                    outside_text.tell(
+                        "no story file at {v1}, and no story with that id under {v2}",
+                        v1=args.story,
+                        v2=outside_text.trusted(args.dir, "given"),
+                        to=sys.stderr)
                     return 2
             else:
-                print(f"no story file at {args.story}", file=sys.stderr)
+                outside_text.tell("no story file at {v1}", v1=args.story, to=sys.stderr)
                 return 2
     elif getattr(args, "id", None):  # resolve --id US/BGNNNN under --dir (case-insensitive)
         target = sdlc_md.norm_id(args.id)
         matches = [p for p in walk_units(unit_dirs(repo_root, under_root(repo_root, args.dir)))
                    if sdlc_md.norm_id(sdlc_md.extract_record_id(p.stem) or "") == target]
         if not matches:
-            print(f"no unit file for id {args.id} under {args.dir} or its sibling bugs/",
-                  file=sys.stderr)
+            outside_text.tell(
+                "no unit file for id {v1} under {v2} or its sibling bugs/",
+                v1=args.id,
+                v2=outside_text.trusted(args.dir, "given"),
+                to=sys.stderr)
             return 2
         paths = matches[:1]
     else:
         paths = list(walk_stories(under_root(repo_root, args.dir)))
 
     if not paths:
-        print("no stories found", file=sys.stderr)
+        outside_text.tell("no stories found", to=sys.stderr)
         return 2
 
     # with --batch, run jest once and resolve jest verifiers from the cached assertions
@@ -5356,18 +5473,26 @@ def cmd_run(args: argparse.Namespace) -> int:
                     if batch_on else None)
     pytest_collected = pytest_batch_collected(pytest_cache) if pytest_cache else None
     if pytest_cache is not None:
-        print(f"batch: cached {len(pytest_cache)} pytest node(s) from one run"
-              + (f" - {pytest_cache.reason}" if pytest_cache.reason else ""), file=sys.stderr)
+        outside_text.tell(
+            "batch: cached {count} pytest node(s) from one run{value}",
+            count=len(pytest_cache),
+            value=outside_text.own(" - {reason}", reason=pytest_cache.reason) if pytest_cache.reason else "",
+            to=sys.stderr)
     if getattr(args, "batch", False):
-        print(f"batch: cached {len(jest_cache)} jest assertion(s) from one run", file=sys.stderr)
+        outside_text.tell(
+            "batch: cached {count} jest assertion(s) from one run",
+            count=len(jest_cache),
+            to=sys.stderr)
     vitest_targets = vitest_batch_targets(paths, **allowed) if batch_on else []
     vitest_cache = (vitest_batch_cache(repo_root, list(dict.fromkeys(f for f, _ in vitest_targets)),
                                        args.timeout) if vitest_targets else None)
     if vitest_cache is not None:
         shared = len(vitest_cache.names)
-        print(f"batch: cached {len(vitest_cache)} vitest assertion(s) from one run"
-              + (f", and {shared} name-only answer(s) from the shared run" if shared else ""),
-              file=sys.stderr)
+        outside_text.tell(
+            "batch: cached {count} vitest assertion(s) from one run{value}",
+            count=len(vitest_cache),
+            value=outside_text.own(", and {shared} name-only answer(s) from the shared run", shared=shared) if shared else "",
+            to=sys.stderr)
 
     reports: list[StoryReport] = []
     overall_fail = 0
@@ -5375,7 +5500,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     prior_report = _prior_fingerprints(under_root(repo_root, args.report))
     for p in paths:
         if not p.exists():
-            print(f"skip: {p} not found", file=sys.stderr)
+            outside_text.tell("skip: {p} not found", p=p, to=sys.stderr)
             continue
         report = verify_story(
             p, args.dry_run, args.timeout, repo_root, jest_cache=jest_cache,
@@ -5390,23 +5515,34 @@ def cmd_run(args: argparse.Namespace) -> int:
         overall_fail += report.failed
         overall_pass += report.verified
         tag = "DRY" if args.dry_run else "APL"
-        print(
-            f"[{tag}] {p.name}: "
-            f"ac={report.ac_count} pass={report.verified} "
-            f"fail={report.failed} partly_skipped={report.partly_skipped} "
-            f"manual={report.manual} unspecified={report.unspecified} "
-            f"changes={report.changed}"
-        )
+        outside_text.tell(
+            "[{tag}] {name}: ac={ac_count} pass={verified} fail={failed} "
+            "partly_skipped={partly_skipped} manual={manual} unspecified={unspecified} "
+            "changes={changed}",
+            tag=tag,
+            name=p.name,
+            ac_count=report.ac_count,
+            verified=report.verified,
+            failed=report.failed,
+            partly_skipped=report.partly_skipped,
+            manual=report.manual,
+            unspecified=report.unspecified,
+            changed=report.changed)
         for fail in report.failures:
-            print(f"        FAIL {fail['ac']}: {fail['verifier']}")
+            outside_text.tell(
+                "        FAIL {ac}: {verifier}",
+                ac=fail['ac'],
+                verifier=fail['verifier'])
             if fail.get("probable_cause"):
-                print(f"          cause: {fail['probable_cause']}")
+                outside_text.tell(
+                    "          cause: {probable_cause}",
+                    probable_cause=fail['probable_cause'])
             if fail["stderr"]:
                 stderr_lines = fail["stderr"].splitlines()
                 for line in stderr_lines[:3]:
                     print(f"          | {line}")
             for hint in _not_found_hints(fail, repo_root):
-                print(f"          hint: {hint}")
+                outside_text.tell("          hint: {hint}", hint=hint)
 
     # Write the report in dry-run too (to a distinct path, so the live report is
     # not clobbered) and append the run to the history log.
@@ -5423,7 +5559,14 @@ def cmd_run(args: argparse.Namespace) -> int:
         print(_total_line(
             sum(r.verified for r in reports), overall_fail, sum(r.manual for r in reports),
             sum(r.unspecified for r in reports), partly))
-    print(f"wrote {report_path}")
+    if outside_text.held():    # the lines above name files, so they are in fences
+        outside_text.tell(
+            "wrote {report_path}: {verified} passed, {failed} failed, {manual} manual, "
+            "{unspecified} unspecified", report_path=outside_text.trusted(report_path, "place"),
+            verified=overall_pass, failed=overall_fail, manual=sum(r.manual for r in reports),
+            unspecified=sum(r.unspecified for r in reports))
+    else:
+        outside_text.tell("wrote {report_path}", report_path=report_path)
 
     # A UNIT THIS COMMAND COULD NOT READ IS NOT A UNIT THAT PASSED. Three states are refused,
     # and they are refused separately because they have different fixes:
@@ -5445,15 +5588,15 @@ def cmd_run(args: argparse.Namespace) -> int:
     vacuous = [r for r in reports
                if r.ac_count and not (r.verified or r.failed or r.manual)]
     for r in unreadable:
-        print(f"REFUSED {Path(r.path).name}: it carries a `## Acceptance Criteria` section and this command "
+        outside_text.refused("verify_ac", f"REFUSED {Path(r.path).name}: it carries a `## Acceptance Criteria` section and this command "
               f"parsed NO criteria from it, so it executed nothing. Accepted shapes are a "
               f"`### ACn: title` heading or a `- [ ] **ACn** ...` bullet, each with a "
-              f"`- **Verify:** <command>` line in bold.", file=sys.stderr)
+              f"`- **Verify:** <command>` line in bold.", to=sys.stderr)
     for r in vacuous:
-        print(f"REFUSED {Path(r.path).name}: {r.ac_count} criterion/criteria parsed and NONE carries a "
+        outside_text.refused("verify_ac", f"REFUSED {Path(r.path).name}: {r.ac_count} criterion/criteria parsed and NONE carries a "
               f"`Verify:` line, so nothing was executed. An omitted verifier is not a passed "
               f"one - declare `- **Verify:** manual <what a human checks>` if that is the "
-              f"truth.", file=sys.stderr)
+              f"truth.", to=sys.stderr)
     if unreadable or vacuous:
         return 2
 
@@ -5468,7 +5611,7 @@ def cmd_run(args: argparse.Namespace) -> int:
                                       allow_shell=not args.no_shell,
                                       allow_external=args.allow_external)
             except CoverageUnavailable as exc:
-                print(str(exc), file=sys.stderr)
+                outside_text.refused("verify_ac", str(exc), to=sys.stderr)
                 return 2
             print_coverage(rep)
             cov_entries[os.path.basename(str(p)).replace(".md", "")] = rep
@@ -5481,7 +5624,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             data.setdefault("coverage", {}).update(cov_entries)
             sdlc_md.atomic_write(report_path, json.dumps(data, indent=2) + "\n")
         except (OSError, ValueError, AttributeError) as exc:
-            print(f"coverage: report not written: {exc}", file=sys.stderr)
+            outside_text.tell("coverage: report not written: {exc}", exc=exc, to=sys.stderr)
         if cov_rc:
             return cov_rc
     return 1 if overall_fail > 0 else 0
@@ -5517,10 +5660,16 @@ def corpus_scan(repo_root, kind: str = "bugs") -> dict:
 
 def cmd_corpus_scan(args: argparse.Namespace) -> int:
     res = corpus_scan(resolve_root(args), args.kind)
-    print(f"corpus scan ({args.kind}): {res['files']} file(s) - {res['ok']} readable and "
-          f"verifier-bearing, {res['unreadable']} with a section this parser cannot read, "
-          f"{res['no_verifier']} parsed but carrying no verifier, {res['no_section']} with no "
-          f"criteria section at all")
+    outside_text.tell(
+        "corpus scan ({kind}): {files} file(s) - {ok} readable and verifier-bearing, "
+        "{unreadable} with a section this parser cannot read, {no_verifier} parsed but carrying "
+        "no verifier, {no_section} with no criteria section at all",
+        kind=outside_text.trusted(args.kind, "given"),
+        files=res['files'],
+        ok=res['ok'],
+        unreadable=res['unreadable'],
+        no_verifier=res['no_verifier'],
+        no_section=res['no_section'])
     return 0
 
 
@@ -5833,7 +5982,7 @@ def ts_check(spec_path: Path | str, verify_report: Path | str | None = None,
     """
     p = Path(spec_path)
     if not p.is_file():
-        raise FileNotFoundError(f"no test-spec file at {p}")
+        raise FileNotFoundError(outside_text.own("no test-spec file at {p}", p=p))
     text = _read_body(p)
     if not text and p.stat().st_size:
         return [{"ac": "-", "issue": f"spec is unreadable or not valid UTF-8: {p}"}]
@@ -5965,7 +6114,12 @@ def cmd_lane_check(args: argparse.Namespace) -> int:
                  if (sdlc_md.extract_record_id(s.stem) or "").upper() in wanted]
     findings = lane_check(root, units)
     for f in findings:
-        print(f"LANE-CHECK: {f['unit']} {f['ac']} -> {f['why']}", file=sys.stderr)
+        outside_text.tell(
+            "LANE-CHECK: {unit} {ac} -> {why}",
+            unit=f['unit'],
+            ac=f['ac'],
+            why=f['why'],
+            to=sys.stderr)
     try:
         import json as _json  # noqa: PLC0415
         path = root / _LANE_YIELD_REL
@@ -5981,7 +6135,9 @@ def cmd_lane_check(args: argparse.Namespace) -> int:
     except OSError:
         pass
     if not findings:
-        print(f"lane-check: {len(units)} unit(s), no library-only verifiers")
+        outside_text.tell(
+            "lane-check: {count} unit(s), no library-only verifiers",
+            count=len(units))
     return 0  # ADVISORY - the exit code is never the finding
 
 
@@ -5993,7 +6149,7 @@ def cmd_scaffold(args: argparse.Namespace) -> int:
         out = under_root(repo_root, args.out)
         out.parent.mkdir(parents=True, exist_ok=True)
         sdlc_md.atomic_write(out, matrix)
-        print(f"wrote {out}")
+        outside_text.tell("wrote {out}", out=out)
     else:
         print(matrix, end="")
     return 0
@@ -6018,8 +6174,12 @@ def epic_ts_enforced(repo_root: Path | str) -> bool:
     val = sdlc_md.project_override(repo_root, EPIC_TS_KEY, True)
     if isinstance(val, bool):
         return val
-    print(f"warning: {EPIC_TS_KEY}: {val!r} is not true or false; the epic-scope test-spec "
-          "requirement stays enforced (set the key to a boolean to change it)", file=sys.stderr)
+    outside_text.tell(
+        "warning: {epic_ts_key}: {val} is not true or false; the epic-scope test-spec "
+        "requirement stays enforced (set the key to a boolean to change it)",
+        epic_ts_key=outside_text.trusted(EPIC_TS_KEY, "word"),
+        val=repr(val),
+        to=sys.stderr)
     return True
 
 
@@ -6066,8 +6226,12 @@ def cmd_epic_ts(args: argparse.Namespace) -> int:
         # A FAIL that exits 0 must say why on the same line as the verdict. An exit code
         # that disagrees with the printed word, with the reason nowhere, reads as a bug.
         why = f" - advisory only ({EPIC_TS_KEY}: false)" if advisory else ""
-        print(f"epic-ts: {args.epic} {'OK' if r['ok'] else 'FAIL'} "
-              f"({len(r['specs'])} spec(s)){why}")
+        outside_text.tell(
+            "epic-ts: {epic} {value} ({count} spec(s)){why}",
+            epic=args.epic,
+            value=outside_text.own("OK") if r['ok'] else outside_text.own("FAIL"),
+            count=len(r['specs']),
+            why=why)
     return 0 if (r["ok"] or advisory) else 1
 
 
@@ -6081,7 +6245,7 @@ def cmd_ts_check(args: argparse.Namespace) -> int:
         # Exit 2 (a broken invocation), never 1 (a matrix with findings) and never 0. The
         # resolved path is named because that is the only way the caller can see WHICH
         # path was wrong when --spec was relative to a root it did not expect.
-        print(f"error: {exc}", file=sys.stderr)
+        outside_text.tell("error: {exc}", exc=exc, to=sys.stderr)
         return 2
     if args.format == "json":
         print(json.dumps(issues, indent=2))
@@ -6090,7 +6254,7 @@ def cmd_ts_check(args: argparse.Namespace) -> int:
         print(f"  {it['ac']}: {it['issue']}")
     # "finding(s)", not "incomplete matrix row(s)": an unreadable spec is one finding and
     # no rows at all, and the summary must not describe it as a row it never read.
-    print(f"ts-check: {len(issues)} finding(s) in {spec.name}")
+    outside_text.tell("ts-check: {count} finding(s) in {name}", count=len(issues), name=spec.name)
     return 1 if issues else 0
 
 
@@ -6181,19 +6345,32 @@ def cmd_lint(args: argparse.Namespace) -> int:
         raw_status = (sdlc_md.extract_field(text, "Status") or "").strip()
         authoring = _still_authoring(p.name, raw_status)
         for ac_id, heading in misplaced_criteria(text):
-            print(f"{p.name} {ac_id}: unreviewable - sits under `## {heading or '(no heading)'}`, outside "
-                  f"`## Acceptance Criteria`: the runner skips it, the brief never shows it and the Done "
-                  f"gate refuses it - move it into the section")
+            outside_text.tell(
+                "{name} {ac_id}: unreviewable - sits under `## {value}`, outside `## Acceptance "
+                "Criteria`: the runner skips it, the brief never shows it and the Done gate "
+                "refuses it - move it into the section",
+                name=p.name,
+                ac_id=ac_id,
+                value=heading or outside_text.own("(no heading)"))
         for lineno, heading, expr in stray_verify_lines(text):
             flagged += 1
-            print(f"{p.name}:{lineno}: Verify line {expr!r} sits under `## {heading or '(no heading)'}`, "
-                  f"outside `## Acceptance Criteria`: no criterion holds it and no run executes it - "
-                  f"move it into a criterion, or reword it so it is not a `**Verify:**` line")
+            outside_text.tell(
+                "{name}:{lineno}: Verify line {expr} sits under `## {value}`, outside `## "
+                "Acceptance Criteria`: no criterion holds it and no run executes it - move it "
+                "into a criterion, or reword it so it is not a `**Verify:**` line",
+                name=p.name,
+                lineno=lineno,
+                expr=repr(expr),
+                value=heading or outside_text.own("(no heading)"))
         for block in criteria_blocks(text):
             stacked = lint_stacked_verifiers(block) if authoring else None
             if stacked:
                 refused += 1
-                print(f"{p.name} {block.ac_id}: REFUSED: {stacked}")
+                outside_text.tell(
+                    "{name} {ac_id}: REFUSED: {stacked}",
+                    name=p.name,
+                    ac_id=block.ac_id,
+                    stacked=stacked)
         text_lines = text.splitlines()
         for line_idx, line in enumerate(text_lines):
             m = VERIFY_RE.match(line)
@@ -6206,22 +6383,42 @@ def cmd_lint(args: argparse.Namespace) -> int:
                 why = whole if escape is None else f"the `Whole-suite:` line names no reason; {whole}"
                 if refuse_whole:
                     whole_refused += 1
-                    print(f"{p.name}: {expr!r}\n    -> REFUSED: whole-suite: {why}")
+                    outside_text.tell(
+                        "{name}: {expr}\n    -> REFUSED: whole-suite: {why}",
+                        name=p.name,
+                        expr=repr(expr),
+                        why=why)
                 else:
                     flagged += 1
-                    print(f"{p.name}: {expr!r}\n    -> whole-suite: {why}")
+                    outside_text.tell(
+                        "{name}: {expr}\n    -> whole-suite: {why}",
+                        name=p.name,
+                        expr=repr(expr),
+                        why=why)
             for hit in (lint_live_identifiers(expr, repo_root, live_patterns) if authoring else []):
                 if refuse_live:
                     live_refused += 1
-                    print(f"{p.name}: {expr!r}\n    -> REFUSED: live-identifier: {hit}")
+                    outside_text.tell(
+                        "{name}: {expr}\n    -> REFUSED: live-identifier: {hit}",
+                        name=p.name,
+                        expr=repr(expr),
+                        hit=hit)
                 else:
                     flagged += 1
-                    print(f"{p.name}: {expr!r}\n    -> live-identifier: {hit}")
+                    outside_text.tell(
+                        "{name}: {expr}\n    -> live-identifier: {hit}",
+                        name=p.name,
+                        expr=repr(expr),
+                        hit=hit)
             markdown_only = (lint_markdown_evidence(expr, repo_root)
                              if authoring and not refusal(text, expr, repo_root, p) else None)
             if markdown_only:
                 refused += 1
-                print(f"{p.name}: {expr!r}\n    -> REFUSED: {markdown_only}")
+                outside_text.tell(
+                    "{name}: {expr}\n    -> REFUSED: {markdown_only}",
+                    name=p.name,
+                    expr=repr(expr),
+                    markdown_only=markdown_only)
             reason = lint_verifier(expr)
             if reason:
                 flagged += 1
@@ -6246,34 +6443,53 @@ def cmd_lint(args: argparse.Namespace) -> int:
         flagged += 1
         if d["verifier"] in unanswerable_keys:
             continue
-        print(f"duplicate verifier across {len(d['acs'])} ACs: {d['verifier']!r}\n"
-              f"    -> {', '.join(d['acs'])}\n"
-              f"    -> two ACs sharing a selector cannot both discriminate - a regression in "
-              f"either fails both, and neither says which")
+        outside_text.tell(
+            "duplicate verifier across {count} ACs: {verifier}\n    -> {value}\n    -> two ACs "
+            "sharing a selector cannot both discriminate - a regression in either fails both, "
+            "and neither says which",
+            count=len(d['acs']),
+            verifier=repr(d['verifier']),
+            value=', '.join(d['acs']))
     if unanswerable:
         # ONE LINE PER MEMBER, with the verb that makes it unanswerable and every AC claiming
         # it. A count cannot be taken apart: a reader told "6 groups are exempt" cannot see
         # which, so cannot tell an exemption that is still true from one that quietly stopped
         # being. Each line is the whole fact.
-        print(f"unanswerable duplicate group(s) - no collection can decide what these select, "
-              f"so they cannot be split into discriminating halves:")
+        outside_text.tell(
+            "unanswerable duplicate group(s) - no collection can decide what these select, so "
+            "they cannot be split into discriminating halves:")
         for d in unanswerable:
             verb = (d["verifier"].split() or ["?"])[0]
-            print(f"    [{verb}] {d['verifier']!r}\n"
-                  f"        claimed by: {', '.join(d['acs'])}")
-    print(f"verify-lint: {flagged} suspicious Verify line(s) (advisory)")
+            outside_text.tell(
+                "    [{verb_}] {verifier}\n        claimed by: {value}",
+                verb_=verb,
+                verifier=repr(d['verifier']),
+                value=', '.join(d['acs']))
+    outside_text.tell(
+        "verify-lint: {flagged} suspicious Verify line(s) (advisory)",
+        flagged=flagged)
     if whole_refused:
-        print(f"verify-lint: {whole_refused} whole-suite Verify line(s) REFUSED on a story still "
-              f"being authored ({WHOLE_SUITE_KEY} is on): narrow each one, or record why the "
-              f"whole suite is the subject", file=sys.stderr)
+        outside_text.tell(
+            "verify-lint: {whole_refused} whole-suite Verify line(s) REFUSED on a story "
+            "still being authored ({WHOLE_SUITE_KEY} is on): narrow each one, or record why "
+            "the whole suite is the subject",
+            whole_refused=whole_refused,
+            WHOLE_SUITE_KEY=outside_text.trusted(WHOLE_SUITE_KEY, "word"),
+            to=sys.stderr)
     if live_refused:
-        print(f"verify-lint: {live_refused} live-identifier hit(s) REFUSED in a test file a story "
-              f"still being authored verifies with ({LIVE_ID_KEY} is on): use a fixture identifier",
-              file=sys.stderr)
+        outside_text.tell(
+            "verify-lint: {live_refused} live-identifier hit(s) REFUSED in a test file a "
+            "story still being authored verifies with ({LIVE_ID_KEY} is on): use a fixture "
+            "identifier",
+            live_refused=live_refused,
+            LIVE_ID_KEY=outside_text.trusted(LIVE_ID_KEY, "word"),
+            to=sys.stderr)
     if refused:
-        print(f"verify-lint: {refused} markdown-only verifier(s) REFUSED on a story still "
-              f"being authored - each proves a sentence was written, not that the behaviour "
-              f"exists", file=sys.stderr)
+        outside_text.tell(
+            "verify-lint: {refused} markdown-only verifier(s) REFUSED on a story still being "
+            "authored - each proves a sentence was written, not that the behaviour exists",
+            refused=refused,
+            to=sys.stderr)
     return 1 if (refused or whole_refused or live_refused) else 0
 
 
@@ -6304,10 +6520,15 @@ def _staged_test_files(root) -> tuple:
         cp = subprocess.run(["git", "diff", "--cached", "--name-status", "-M"], cwd=str(root),
                             capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.SubprocessError) as exc:
-        raise StagedGitError(f"git could not answer `git diff --cached --name-status`: {exc}") from exc
+        raise StagedGitError(outside_text.own(
+                "git could not answer `git diff --cached --name-status`: {exc}",
+                exc=exc)) from exc
     if cp.returncode != 0:
-        raise StagedGitError("git could not answer `git diff --cached --name-status` "
-                             f"(rc {cp.returncode}): {_first_line(cp.stderr)}")
+        raise StagedGitError(outside_text.own(
+                "git could not answer `git diff --cached --name-status` (rc {returncode}): "
+                "{value}",
+                returncode=cp.returncode,
+                value=_first_line(cp.stderr)))
     out: dict = {}
     renamed: dict = {}
     for line in cp.stdout.splitlines():
@@ -6336,18 +6557,27 @@ def _blob_text(root, rel: str, ref: str = ":"):
         cp = subprocess.run(["git", "show", f"{ref}{rel}"], cwd=str(root),
                             capture_output=True, timeout=60)
     except (OSError, subprocess.SubprocessError) as exc:
-        raise StagedGitError(f"git could not answer `git show {ref}{rel}`: {exc}") from exc
+        raise StagedGitError(outside_text.own(
+                "git could not answer `git show {ref}{rel}`: {exc}",
+                ref=ref,
+                rel=rel,
+                exc=exc)) from exc
     if cp.returncode != 0:
         if ref != ":":
             return None
-        raise StagedGitError(f"git could not answer `git show :{rel}` (rc {cp.returncode}): "
-                             f"{_first_line(cp.stderr.decode('utf-8', 'replace'))}")
+        raise StagedGitError(outside_text.own(
+                "git could not answer `git show :{rel}` (rc {returncode}): {value}",
+                rel=rel,
+                returncode=cp.returncode,
+                value=_first_line(cp.stderr.decode('utf-8', 'replace'))))
     try:
         return cp.stdout.decode("utf-8")
     except UnicodeDecodeError as exc:
-        raise StagedGitError(f"the blob of {rel} at {ref or 'the index'} is not UTF-8 text, so no "
-                             "selector naming it can be judged - fix the file before committing "
-                             "it") from exc
+        raise StagedGitError(outside_text.own(
+                "the blob of {rel} at {value} is not UTF-8 text, so no selector naming it can be "
+                "judged - fix the file before committing it",
+                rel=rel,
+                value=ref or outside_text.own("the index"))) from exc
 
 
 def _ast_nodes(text: str):
@@ -6452,17 +6682,18 @@ def staged_stamps(root) -> tuple:
     root = Path(root)
     statuses, renamed = _staged_test_files(root)
     if not statuses:
-        return 0, ["verify-stamps: staged: no test file staged - 0 stamped selector(s) checked, "
-                   "no artefact read"]
+        return 0, [outside_text.own("verify-stamps: staged: no test file staged - 0 stamped "
+                                    "selector(s) checked, no artefact read")]
     index_nodes: dict = {}
     head_nodes: dict = {}
     for rel, status in statuses.items():
         if status != "D":
             parsed = _ast_nodes(_blob_text(root, rel, ":"))
             if parsed is None:
-                raise StagedGitError(f"the staged blob of {rel} does not parse as Python, so no "
-                                     "selector naming it can be judged - fix the file before "
-                                     "committing it")
+                raise StagedGitError(outside_text.own(
+                        "the staged blob of {rel} does not parse as Python, so no selector "
+                        "naming it can be judged - fix the file before committing it",
+                        rel=rel))
             index_nodes[rel] = parsed
         try:
             head_text = _blob_text(root, rel, "HEAD:")
@@ -6642,7 +6873,7 @@ def cmd_stamps(args: argparse.Namespace) -> int:
         try:
             rc, lines = staged_stamps(repo_root)
         except StagedGitError as exc:
-            print(f"verify-stamps: staged: refused - {exc}", file=sys.stderr)
+            outside_text.refused("verify_ac", f"verify-stamps: staged: refused - {exc}", to=sys.stderr)
             return 2
         for line in lines[:-1]:
             print(line)
@@ -6659,8 +6890,12 @@ def cmd_stamps(args: argparse.Namespace) -> int:
                      if target and sdlc_md.norm_id(sdlc_md.extract_record_id(p.stem) or "")
                      == target][:1]
             if not paths:
-                print(f"verify-stamps: no story or bug file at {args.story}, and no unit with "
-                      f"that id under {args.dir} or its sibling bugs/", file=sys.stderr)
+                outside_text.tell(
+                    "verify-stamps: no story or bug file at {story}, and no unit with that id "
+                    "under {dir} or its sibling bugs/",
+                    story=args.story,
+                    dir=args.dir,
+                    to=sys.stderr)
                 return 2
     else:
         paths = list(walk_stories(under_root(repo_root, args.dir)))
@@ -6678,25 +6913,41 @@ def cmd_stamps(args: argparse.Namespace) -> int:
         for p in paths:
             for row in unresolvable_stamps(p, repo_root):
                 dead += 1
-                print(f"{row['record']} {row['ac']}: stamped verified, but its verifier selects "
-                      f"nothing\n    {row['verifier']}")
+                outside_text.tell(
+                    "{record} {ac}: stamped verified, but its verifier selects nothing\n    "
+                    "{verifier}",
+                    record=row['record'],
+                    ac=row['ac'],
+                    verifier=row['verifier'])
             for row in dead_k_term_stamps(p, repo_root):
                 partial += 1
                 named = ", ".join(repr(t) for t in row["terms"])
-                print(f"{row['record']} {row['ac']}: stamped verified, but -k term(s) {named} "
-                      f"select nothing - a live term hides them\n    {row['verifier']}")
+                outside_text.tell(
+                    "{record} {ac}: stamped verified, but -k term(s) {named} select nothing - a "
+                    "live term hides them\n    {verifier}",
+                    record=row['record'],
+                    ac=row['ac'],
+                    named=named,
+                    verifier=row['verifier'])
     finally:
         collections.close()
     if dead:
-        print(f"verify-stamps: {dead} stamped AC(s) resting on a selector that resolves to "
-              f"nothing - the stamp is STALE, not green", file=sys.stderr)
+        outside_text.tell(
+            "verify-stamps: {dead} stamped AC(s) resting on a selector that resolves to nothing "
+            "- the stamp is STALE, not green",
+            dead=dead,
+            to=sys.stderr)
     if partial:
-        print(f"verify-stamps: {partial} stamped AC(s) carrying a -k term that selects "
-              f"nothing - repoint each at the test that replaced it, or retire it",
-              file=sys.stderr)
+        outside_text.tell(
+            "verify-stamps: {partial} stamped AC(s) carrying a -k term that selects nothing - "
+            "repoint each at the test that replaced it, or retire it",
+            partial=partial,
+            to=sys.stderr)
     if dead or partial:
         return 1
-    print(f"verify-stamps: {len(paths)} file(s) checked, every stamped verifier still resolves")
+    outside_text.tell(
+        "verify-stamps: {count} file(s) checked, every stamped verifier still resolves",
+        count=len(paths))
     return 0
 
 
@@ -6704,11 +6955,17 @@ def cmd_report(args: argparse.Namespace) -> int:
     """Print the latest verification report in text or JSON form."""
     report_path = under_root(resolve_root(args), args.report)
     if not report_path.exists():
-        print(f"error: no report at {report_path}. Run `verify_ac.py run` first.", file=sys.stderr)
+        outside_text.tell(
+            "error: no report at {report_path}. Run `verify_ac.py run` first.",
+            report_path=outside_text.trusted(report_path, "place"),
+            to=sys.stderr)
         return 2
     data = sdlc_md.read_json(report_path, None)
     if data is None:
-        print(f"error: {report_path} is not valid JSON", file=sys.stderr)
+        outside_text.tell(
+            "error: {report_path} is not valid JSON",
+            report_path=report_path,
+            to=sys.stderr)
         return 2
     stories = data.get("stories", {})
     total_fail_all = sum(s.get("failed", 0) for s in stories.values())
@@ -6716,9 +6973,9 @@ def cmd_report(args: argparse.Namespace) -> int:
         print(json.dumps(data, indent=2))
         return 1 if total_fail_all else 0  # BG0088: JSON mode signals failure like text
 
-    print(f"generated_at: {data.get('generated_at')}")
+    outside_text.tell("generated_at: {value}", value=data.get('generated_at'))
     if not stories:
-        print("no stories in report")
+        outside_text.tell("no stories in report")
         return 0
     total_pass = total_fail = total_manual = total_unspecified = 0
     partly: list[str] = []
@@ -6729,16 +6986,18 @@ def cmd_report(args: argparse.Namespace) -> int:
         total_unspecified += s.get("unspecified", 0)
         partly += [f"{sdlc_md.extract_record_id(sid) or sid} {f['ac']}"
                    for f in s.get("failures", []) if f.get("partly_skipped")]
-        print(
-            f"{sid}: ac={s.get('ac_count', 0)} "
-            f"pass={s.get('verified', 0)} "
-            f"fail={s.get('failed', 0)} "
-            f"partly_skipped={s.get('partly_skipped', 0)} "
-            f"manual={s.get('manual', 0)} "
-            f"unspecified={s.get('unspecified', 0)}"
-        )
+        outside_text.tell(
+            "{sid}: ac={value} pass={value2} fail={value3} partly_skipped={value4} "
+            "manual={value5} unspecified={value6}",
+            sid=sid,
+            value=s.get('ac_count', 0),
+            value2=s.get('verified', 0),
+            value3=s.get('failed', 0),
+            value4=s.get('partly_skipped', 0),
+            value5=s.get('manual', 0),
+            value6=s.get('unspecified', 0))
         for fail in s.get("failures", []):
-            print(f"  FAIL {fail['ac']}: {fail['verifier']}")
+            outside_text.tell("  FAIL {ac}: {verifier}", ac=fail['ac'], verifier=fail['verifier'])
     print(_total_line(total_pass, total_fail, total_manual, total_unspecified, partly))
     return 1 if total_fail > 0 else 0
 
@@ -6905,20 +7164,26 @@ def _base_blob(root: Path, ref: str, rel: str) -> bytes | None:
             return subprocess.run(["git", "-C", str(root), *args], capture_output=True,
                                   timeout=60, env=_git_env())
         except (OSError, subprocess.SubprocessError) as exc:
-            raise _BaseUnreadable(f"git could not be run: {exc}") from exc
+            raise _BaseUnreadable(outside_text.own("git could not be run: {exc}", exc=exc)) from exc
 
     listed = _git("ls-tree", "--name-only", "-z", ref, "--", rel)
     if listed.returncode != 0:
         raise _BaseUnreadable(
-            f"`git ls-tree {ref} -- {rel}` failed: "
-            f"{listed.stderr.decode('utf-8', 'replace').strip() or 'no message'}")
+            outside_text.own(
+                    "`git ls-tree {ref} -- {rel}` failed: {value}",
+                    ref=ref,
+                    rel=rel,
+                    value=listed.stderr.decode('utf-8', 'replace').strip() or outside_text.own("no message")))
     if not listed.stdout.strip(b"\0").strip():
         return None  # a clean answer: the path is not in that tree
     shown = _git("show", f"{ref}:{rel}")
     if shown.returncode != 0:
         raise _BaseUnreadable(
-            f"`git show {ref}:{rel}` failed for a path `ls-tree` says exists: "
-            f"{shown.stderr.decode('utf-8', 'replace').strip() or 'no message'}")
+            outside_text.own(
+                    "`git show {ref}:{rel}` failed for a path `ls-tree` says exists: {value}",
+                    ref=ref,
+                    rel=rel,
+                    value=shown.stderr.decode('utf-8', 'replace').strip() or outside_text.own("no message")))
     return shown.stdout
 
 
@@ -7051,7 +7316,8 @@ def revert_check(root, unit: str, base_ref: str | None = None, *,
     found = sdlc_md.find_by_id(root, unit)
     if not found:
         return {"ok": False, "status": "error", "unit": unit, "criteria": [], "reverted": [],
-                "errors": [f"{unit}: no artefact with that id"]}
+                "errors": [outside_text.own("{unit}: no artefact with that id",
+                                            unit=unit)]}
     path, _kind = found
     text = sdlc_md.read_text_safe(path)
     uid = sdlc_md.norm_id(unit)
@@ -7061,9 +7327,11 @@ def revert_check(root, unit: str, base_ref: str | None = None, *,
     base = str(base_ref or run_state.unit_base_ref(root, uid) or "").strip()
     if not base:
         result["errors"].append(
-            f"{uid}: no base ref - no run's batch names it and it records no `Small-change` base. "
-            f"This check must not invent one: a ref nobody owns is the defect, not the fix. "
-            f"Record one with `small_change.py start --unit {uid}`, or name it with `--base <ref>`")
+            outside_text.own(
+                "{uid}: no base ref - no run's batch names it and it records no `Small-change` "
+                "base. This check must not invent one: a ref nobody owns is the defect, not the "
+                "fix. Record one with `small_change.py start --unit {uid}`, or name it with "
+                "`--base <ref>`", uid=uid))
         return result
     if not _ref_exists(root, base):
         result["errors"].append(f"{uid}: base ref `{base}` does not resolve to a commit here")
@@ -7242,7 +7510,7 @@ def cmd_revert_check(args: argparse.Namespace) -> int:
         print(json.dumps(res, indent=2))
     else:
         for line in res.get("errors", []):
-            print(f"revert-check: {line}")
+            outside_text.tell("revert-check: {line}", line=line)
         for c in res.get("criteria", []):
             stacked = c.get("lines", []) if len(c.get("lines", [])) > 1 else []
             extra = (c.get("why") or (f"{len(stacked)} Verify lines" if stacked else "")
@@ -7251,10 +7519,13 @@ def cmd_revert_check(args: argparse.Namespace) -> int:
             for ln in stacked:
                 print(f"  {'':<6}   {ln['state']:<11} {ln['verifier']}")
         if res.get("note"):
-            print(f"revert-check: {res['note']}")
+            outside_text.tell("revert-check: {note}", note=res['note'])
         if res.get("ok"):
-            print(f"revert-check: {res['unit']} PASSES - "
-                  f"{len(res.get('red', []))} criterion/criteria go red without the change")
+            outside_text.tell(
+                "revert-check: {unit} PASSES - {v2} criterion/criteria go red without the "
+                "change",
+                unit=res['unit'],
+                v2=len(res.get('red', [])))
     if res["status"] == "reported":
         return 3
     return 0 if res["ok"] else 1
@@ -7448,8 +7719,12 @@ def main(argv: list[str] | None = None) -> int:
     """Parse arguments and dispatch to the chosen subcommand."""
     retired = _retired_verb(argv)
     if retired:
-        print(f"error: `verify_ac.py {retired}` is retired - {RETIRED_VERBS[retired]}; a unit's "
-              f"Verify selectors are its evidence. Nothing was written.", file=sys.stderr)
+        outside_text.tell(
+            "error: `verify_ac.py {retired}` is retired - {value}; a unit's Verify selectors are "
+            "its evidence. Nothing was written.",
+            retired=retired,
+            value=outside_text.trusted(RETIRED_VERBS[retired], "word"),
+            to=sys.stderr)
         return 2
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -7461,10 +7736,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    try:
-        sys.exit(main())
-    except KeyboardInterrupt:
-        sys.exit(130)
-    except Exception as exc:  # noqa: BLE001 - top-level guard
-        print(f"error: {exc}", file=sys.stderr)
-        sys.exit(1)
+    raise SystemExit(outside_text.run(main))

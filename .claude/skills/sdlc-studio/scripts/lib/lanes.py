@@ -139,7 +139,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from lib import outside_text, sdlc_md
-from lib.outside_text import say
+from lib.outside_text import say, trusted
 
 HAND_IN = Path("sdlc-studio") / ".local" / "lane"
 #: Where a worktree lane's approach-first builder keeps its approach note and HANDOFF.md: the
@@ -222,8 +222,12 @@ def commit_timeout(root: Path | str) -> float:
         return COMMIT_TIMEOUT
     value = _positive(raw)
     if value is None or not value <= threading.TIMEOUT_MAX:
-        print(f"warning: sprint.commit_timeout_s is {raw!r}, not a positive number of seconds; "
-              f"using {COMMIT_TIMEOUT}", file=sys.stderr)
+        outside_text.tell(
+            "warning: sprint.commit_timeout_s is {raw}, not a positive number of seconds; using "
+            "{commit_timeout}",
+            raw=repr(raw),
+            commit_timeout=outside_text.trusted(COMMIT_TIMEOUT, "word"),
+            to=sys.stderr)
         return COMMIT_TIMEOUT
     return int(value) if value.is_integer() else value
 
@@ -233,8 +237,16 @@ def _say(text: str, err: bool = False) -> None:
     print(text, file=sys.stderr if err else sys.stdout, flush=True)
 
 
+def _tell(template: str, /, *, err: bool = False, **values: object) -> None:
+    """`_say` for a line of the tool's own, which is printed outside a fence (`outside_text.tell`)."""
+    stream = sys.stderr if err else sys.stdout
+    outside_text.tell(template, to=stream, **values)
+    print(end="", file=stream, flush=True)     # a long step's lines are read as they come
+
+
 def _tail(text: str) -> str:
-    return "\n".join((text or "").strip().splitlines()[-TAIL:])
+    """The last lines of a step's output, less the fence lines of a sibling's."""
+    return "\n".join(outside_text.unwrapped(text).strip().splitlines()[-TAIL:])
 
 
 def _block(text: str) -> str:
@@ -255,7 +267,11 @@ def _after(text: str) -> str:
 def _top(path: Path, what: str) -> Path:
     top = _git(path, "rev-parse", "--show-toplevel")
     if top.returncode:
-        raise LandError(f"{what} {path} is not a git checkout: {top.stderr.strip()}", 2)
+        raise LandError(outside_text.own(
+                "{what} {path} is not a git checkout: {value}",
+                what=what,
+                path=path,
+                value=top.stderr.strip()), 2)
     return Path(top.stdout.strip()).resolve()
 
 
@@ -266,8 +282,11 @@ def _common_dir(top: Path) -> Path:
 def _branch(top: Path, what: str) -> str:
     ref = _git(top, "symbolic-ref", "--quiet", "--short", "HEAD")
     if ref.returncode:
-        raise LandError(f"{what} {top} has no branch checked out (a detached HEAD), so there is "
-                        f"no branch to land", 2)
+        raise LandError(outside_text.own(
+                "{what} {top} has no branch checked out (a detached HEAD), so there is no branch "
+                "to land",
+                what=what,
+                top=top), 2)
     return ref.stdout.strip()
 
 
@@ -275,15 +294,22 @@ def _resolve(root: Path, worktree: Path) -> tuple[Path, Path, str, str]:
     """(root top, worktree top, the worktree's branch, the root's branch), refusing a worktree
     that is not one of the root's own or that is the root checkout itself."""
     if not worktree.is_dir():
-        raise LandError(f"no worktree at {worktree}", 2)
+        raise LandError(outside_text.own("no worktree at {worktree}", worktree=worktree), 2)
     root_top, wt_top = _top(root, "the root"), _top(worktree, "the worktree")
     if wt_top == root_top:
-        raise LandError(f"{wt_top} is the root checkout itself - name the builder's worktree", 2)
+        raise LandError(outside_text.own(
+                "{wt_top} is the root checkout itself - name the builder's worktree",
+                wt_top=wt_top), 2)
     if _common_dir(root_top) != _common_dir(wt_top):
-        raise LandError(f"{wt_top} is not a worktree of {root_top}", 2)
+        raise LandError(outside_text.own(
+                "{wt_top} is not a worktree of {root_top}",
+                wt_top=wt_top,
+                root_top=root_top), 2)
     branch, target = _branch(wt_top, "the worktree"), _branch(root_top, "the root")
     if branch == target:
-        raise LandError(f"the worktree and the root both have {target} checked out", 2)
+        raise LandError(outside_text.own(
+                "the worktree and the root both have {target} checked out",
+                target=target), 2)
     return root_top, wt_top, branch, target
 
 
@@ -393,20 +419,30 @@ def _await_marker(wt_top: Path, deadline: float) -> None:
         return
     marker, info = seen
     if not _gate_live(info or {}):
-        _say(f"the gate host's busy marker {marker} is stale (its gate is gone or older than "
-             f"{GATE_MARKER_STALE}s): not waiting on it")
+        _tell(
+            "the gate host's busy marker {marker} is stale (its gate is gone or older than "
+            "{gate_marker_stale}s): not waiting on it",
+            marker=marker,
+            gate_marker_stale=outside_text.trusted(GATE_MARKER_STALE, "word"))
         return
-    _say(f"the gate host is held by a push gate (pid {info['pid']}, marker {marker}): waiting "
-         f"up to {GATE_HOST_WAIT}s for it to finish before the commit's hooks start")
+    _tell(
+        "the gate host is held by a push gate (pid {pid}, marker {marker}): waiting up to "
+        "{gate_host_wait}s for it to finish before the commit's hooks start",
+        pid=info['pid'],
+        marker=marker,
+        gate_host_wait=outside_text.trusted(GATE_HOST_WAIT, "word"))
     while time.monotonic() < deadline:
         time.sleep(GATE_POLL)
         seen = _gate_busy(wt_top)
         if seen is None or not _gate_live(seen[1] or {}):
-            _say("the push gate has finished: starting the commit's hooks")
+            _tell("the push gate has finished: starting the commit's hooks")
             return
-    raise LandError(f"a push gate still held the gate host after {GATE_HOST_WAIT}s, so the "
-                    f"commit's hooks were not started and nothing was committed. Re-run lane "
-                    f"land when it finishes, or delete a leaked marker: {marker}")
+    raise LandError(outside_text.own(
+            "a push gate still held the gate host after {gate_host_wait}s, so the commit's hooks "
+            "were not started and nothing was committed. Re-run lane land when it finishes, or "
+            "delete a leaked marker: {marker}",
+            gate_host_wait=outside_text.trusted(GATE_HOST_WAIT, "word"),
+            marker=marker))
 
 
 def _await_host_lock(wt_top: Path, host: str, deadline: float, bound: float) -> None:
@@ -415,29 +451,47 @@ def _await_host_lock(wt_top: Path, host: str, deadline: float, bound: float) -> 
     a host that cannot be asked is said, with what the hooks may then do, before they start."""
     held, holder = _host_lock(wt_top, host)
     if held is None:
-        _say(f"could not ask the gate host {host} whether its gate lock is held ({holder}): "
-             f"starting the commit's hooks, which run their selection on this machine if the "
-             f"host is busy or unreachable, under the {bound}s bound")
+        _tell(
+            "could not ask the gate host {host} whether its gate lock is held ({holder}): "
+            "starting the commit's hooks, which run their selection on this machine if the host "
+            "is busy or unreachable, under the {bound}s bound",
+            host=host,
+            holder=holder,
+            bound=bound)
         return
     if not held:
         return
-    _say(f"the gate host {host}'s gate lock is held by another run, from this clone or "
-         f"another ({holder}): waiting up to {GATE_HOST_WAIT}s in all for it to finish before "
-         f"the commit's hooks start, which would otherwise run their selection on this machine")
+    _tell(
+        "the gate host {host}'s gate lock is held by another run, from this clone or another "
+        "({holder}): waiting up to {gate_host_wait}s in all for it to finish before the commit's "
+        "hooks start, which would otherwise run their selection on this machine",
+        host=host,
+        holder=holder,
+        gate_host_wait=outside_text.trusted(GATE_HOST_WAIT, "word"))
     while time.monotonic() < deadline:
         time.sleep(min(GATE_HOST_POLL, max(0.0, deadline - time.monotonic())))
         held, why = _host_lock(wt_top, host)
         if held is None:
-            _say(f"could not ask the gate host {host} again ({why}): starting the commit's "
-                 f"hooks, which run their selection on this machine if the host is still busy, "
-                 f"under the {bound}s bound")
+            _tell(
+                "could not ask the gate host {host} again ({why}): starting the commit's hooks, "
+                "which run their selection on this machine if the host is still busy, under the "
+                "{bound}s bound",
+                host=host,
+                why=why,
+                bound=bound)
             return
         if not held:
-            _say(f"the gate host {host}'s gate lock is free: starting the commit's hooks")
+            _tell(
+                "the gate host {host}'s gate lock is free: starting the commit's hooks",
+                host=host)
             return
-    raise LandError(f"another run still held the gate host {host}'s gate lock ({holder}) after "
-                    f"{GATE_HOST_WAIT}s, so the commit's hooks were not started and nothing "
-                    f"was committed. Re-run lane land when it finishes.")
+    raise LandError(outside_text.own(
+            "another run still held the gate host {host}'s gate lock ({holder}) after "
+            "{gate_host_wait}s, so the commit's hooks were not started and nothing was "
+            "committed. Re-run lane land when it finishes.",
+            host=host,
+            holder=holder,
+            gate_host_wait=outside_text.trusted(GATE_HOST_WAIT, "word")))
 
 
 def _await_gate_host(wt_top: Path, bound: float) -> None:
@@ -465,17 +519,25 @@ def _commit(wt_top: Path, msg: Path, log: Path, target: str, where: str, bound: 
         done = _bounded(["git", "-C", str(wt_top), "commit", "-F", str(msg)], bound,
                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     except subprocess.TimeoutExpired:
-        raise LandError(f"the commit's hooks ran past {bound}s and were stopped, so "
-                        f"nothing was committed and {target} is as it was. Resume in "
-                        f"{where}. The bound is `sprint.commit_timeout_s`; raise it where the "
-                        f"commit's selection needs longer.") from None
+        raise LandError(outside_text.own(
+                "the commit's hooks ran past {bound}s and were stopped, so nothing was committed "
+                "and {target} is as it was. Resume in {where}. The bound is "
+                "`sprint.commit_timeout_s`; raise it where the commit's selection needs longer.",
+                bound=bound,
+                target=target,
+                where=where)) from None
     log.write_text(done.stdout or "", encoding="utf-8")
     if done.returncode:
-        raise LandError(f"the commit was refused (exit {done.returncode}). The staged change, "
-                        f"the worktree and {target} are as they were. Resume in {where}, then "
-                        f"re-run lane land; with --resume it reads the hand-in it kept rather "
-                        f"than copying it again. The whole output is in {log}; its last "
-                        f"lines:\n{_block(done.stdout)}")
+        raise LandError(outside_text.own(
+                "the commit was refused (exit {returncode}). The staged change, the worktree and "
+                "{target} are as they were. Resume in {where}, then re-run lane land; with "
+                "--resume it reads the hand-in it kept rather than copying it again. The whole "
+                "output is in {log}; its last lines:\n{value}",
+                returncode=done.returncode,
+                target=target,
+                where=where,
+                log=log,
+                value=_block(done.stdout)))
     return _git(wt_top, "rev-parse", "--short", "HEAD").stdout.strip()
 
 
@@ -503,8 +565,11 @@ def _discard_own_artefacts(wt_top: Path, units: list[str]) -> None:
     edited = set(_git(wt_top, "diff", "--name-only", "-z").stdout.split("\0"))
     for rel, unit in _own_artefacts(wt_top, units).items():
         if rel in edited and not _git(wt_top, "checkout", "--", rel).returncode:
-            _say(f"discarded {rel}: the unstaged edit verify_ac leaves in {unit}'s own "
-                 f"artefact, which the root's verify rewrites")
+            _tell(
+                "discarded {rel}: the unstaged edit verify_ac leaves in {unit}'s own artefact, "
+                "which the root's verify rewrites",
+                rel=rel,
+                unit=unit)
 
 
 def _loose(wt_top: Path) -> dict[str, str]:
@@ -556,8 +621,10 @@ def _name_record_changes(root_top: Path, units: list[str]) -> None:
                if _git(root_top, "status", "--porcelain", "--untracked-files=all", "--",
                        rel).stdout.strip()]
     if changed:
-        _say(f"self-check records {LEFT_FOR_PAPERWORK}: "
-             f"{outside_text.inline(', '.join(changed))}")
+        _tell(
+            "self-check records {left_for_paperwork}: {value}",
+            left_for_paperwork=outside_text.trusted(LEFT_FOR_PAPERWORK, "word"),
+            value=outside_text.inline(', '.join(changed)))
 
 
 def _put_back_record(wt_top: Path, units: list[str], target: str) -> None:
@@ -574,8 +641,11 @@ def _put_back_record(wt_top: Path, units: list[str], target: str) -> None:
             (wt_top / rel).unlink(missing_ok=True)
         else:
             continue
-        _say(f"put back {rel}: the builder's own self-check record, which the land records on "
-             f"{target} from the hand-in")
+        _tell(
+            "put back {rel}: the builder's own self-check record, which the land records on "
+            "{target} from the hand-in",
+            rel=rel,
+            target=target)
 
 
 def _refuse_leftovers(lanes_: list[_Lane], code: int) -> None:
@@ -591,21 +661,25 @@ def _refuse_leftovers(lanes_: list[_Lane], code: int) -> None:
         staged = [p for p in _paths(lane.top, "diff", "--cached", "--name-only", "-z")
                   if p.startswith(folder)]
         if staged:
-            raise LandError(f"{lane.top} has staged "
-                            f"{outside_text.inline(', '.join(sorted(staged)))}: {folder} holds "
-                            f"the lane's approach note and HANDOFF.md, never a commit. Nothing "
-                            f"was committed and no hook ran: unstage them with `git reset -q -- "
-                            f"{folder}`, then land again", code)
+            raise LandError(outside_text.own(
+                    "{top} has staged {value}: {folder} holds the lane's approach note and "
+                    "HANDOFF.md, never a commit. Nothing was committed and no hook ran: unstage "
+                    "them with `git reset -q -- {folder}`, then land again",
+                    top=lane.top,
+                    value=outside_text.inline(', '.join(sorted(staged))),
+                    folder=folder), code)
         exempt = {*_own_artefacts(lane.top, lane.units), *_record_writes(lane.top, lane.units)}
         left = {path: how for path, how in _loose(lane.top).items()
                 if path not in exempt and not path.startswith((hand_in, folder))}
         if left:
             named = outside_text.inline(
                 ", ".join(f"{path} ({how})" for path, how in sorted(left.items())))
-            raise LandError(f"{lane.top} holds unstaged changes or untracked files no commit "
-                            f"of the lane carries: {named}. "
-                            f"Nothing was committed and no hook ran: stage what the unit's "
-                            f"Affects declares, remove the rest, then land again", code)
+            raise LandError(outside_text.own(
+                    "{top} holds unstaged changes or untracked files no commit of the lane "
+                    "carries: {named}. Nothing was committed and no hook ran: stage what the "
+                    "unit's Affects declares, remove the rest, then land again",
+                    top=lane.top,
+                    named=named), code)
 
 
 def _paths(top: Path, *args: str) -> list[str]:
@@ -654,20 +728,26 @@ def _carry(wt_top: Path, target: str) -> bool:
         # git's own hints say to continue a rebase this has just aborted, so they are dropped
         said = "\n".join(ln for ln in (replay.stdout + replay.stderr).splitlines()
                          if not ln.startswith("hint:"))
-        raise LandError(f"rebasing the staged change onto {target}, to replay it before the "
-                        f"commit, failed, so the rebase was undone: nothing was committed, so "
-                        f"the commit's hooks never ran, and {target} is as it was. Conflicting "
-                        f"files: {named}. The lane stays staged in {wt_top} on its old base: "
-                        f"rebase it onto {target} there and resolve it, then re-run lane land.\n"
-                        f"{_block(said)}")
+        raise LandError(outside_text.own(
+                "rebasing the staged change onto {target}, to replay it before the commit, "
+                "failed, so the rebase was undone: nothing was committed, so the commit's hooks "
+                "never ran, and {target} is as it was. Conflicting files: {named}. The lane "
+                "stays staged in {wt_top} on its old base: rebase it onto {target} there and "
+                "resolve it, then re-run lane land.\n{value}",
+                target=target,
+                named=named,
+                wt_top=wt_top,
+                value=_block(said)))
     # the rebase drops the scratch commit when `target` holds its change, so it is taken back
     # out only when it is the commit the rebase ended on
     if _git(wt_top, "log", "-1", "--format=%ae", "HEAD").stdout.strip() == mark:
         _git(wt_top, "reset", "--soft", "HEAD~1")
     if _git(wt_top, "diff", "--cached", "--quiet").returncode == 0:
-        _say(f"the staged change is already on {target}: nothing is left to commit")
+        _tell(
+            "the staged change is already on {target}: nothing is left to commit",
+            target=target)
         return False
-    _say(f"replayed the staged change onto {target} before the commit")
+    _tell("replayed the staged change onto {target} before the commit", target=target)
     _regenerate(wt_top)
     return True
 
@@ -713,19 +793,30 @@ def _regenerate(wt_top: Path) -> None:
                             DOCGEN_TIMEOUT, cwd=str(wt_top), stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT)
         except subprocess.TimeoutExpired:
-            _say(f"WARNING docgen.py {verb} ran past {DOCGEN_TIMEOUT}s and was stopped, so the "
-                 f"replayed pages were not regenerated; the hook judges them", err=True)
+            _tell(
+                "WARNING docgen.py {verb_} ran past {docgen_timeout}s and was stopped, so the "
+                "replayed pages were not regenerated; the hook judges them",
+                verb_=verb,
+                docgen_timeout=outside_text.trusted(DOCGEN_TIMEOUT, "word"),
+                err=True)
             break
         if done.returncode:
-            _say(f"WARNING docgen.py {verb} failed (exit {done.returncode}), so its page was not "
-                 f"regenerated; the hook judges it: {_inline(done.stdout)}", err=True)
+            _tell(
+                "WARNING docgen.py {verb_} failed (exit {returncode}), so its page was not "
+                "regenerated; the hook judges it: {value}",
+                verb_=verb,
+                returncode=done.returncode,
+                value=_inline(done.stdout),
+                err=True)
     rewritten = _paths(wt_top, "diff", "--name-only", "-z")
     if put_back := [p for p in rewritten if p not in staged]:
         _git(wt_top, "checkout", "--", *put_back)
     if again := [p for p in rewritten if p in staged]:
         _git(wt_top, "add", "--", *again)
-        _say(f"regenerated {outside_text.inline(', '.join(again))} over the replayed change (docgen.py "
-             f"{', '.join(verbs)})")
+        _tell(
+            "regenerated {value} over the replayed change (docgen.py {value2})",
+            value=outside_text.inline(', '.join(again)),
+            value2=', '.join(verbs))
 
 
 def _rebase(wt_top: Path, branch: str, target: str) -> None:
@@ -738,10 +829,15 @@ def _rebase(wt_top: Path, branch: str, target: str) -> None:
     # git's own hints say to continue a rebase this has just aborted, so they are dropped
     said = "\n".join(ln for ln in (rebased.stdout + rebased.stderr).splitlines()
                      if not ln.startswith("hint:"))
-    raise LandError(f"rebasing {branch} onto {target} failed, so the rebase was aborted and "
-                    f"{target} is as it was. Conflicting files: {named}. The lane stays "
-                    f"committed on {branch}: resolve it in {wt_top}, then re-run lane land.\n"
-                    f"{_block(said)}")
+    raise LandError(outside_text.own(
+            "rebasing {branch} onto {target} failed, so the rebase was aborted and {target} is "
+            "as it was. Conflicting files: {named}. The lane stays committed on {branch}: "
+            "resolve it in {wt_top}, then re-run lane land.\n{value}",
+            branch=branch,
+            target=target,
+            named=named,
+            wt_top=wt_top,
+            value=_block(said)))
 
 
 def _remove(root_top: Path, wt_top: Path, branch: str) -> str | None:
@@ -913,18 +1009,26 @@ def cache_decision(root: Path | str, unit: str, finished: str, lifetime: str,
 
 
 def resume_line(decision: dict, who: str) -> str:
-    """The sentence telling the orchestrator to resume `who` or start a fresh agent, and why."""
-    state, limit = decision["state"], f"{decision['lifetime']:g}"
+    """The sentence telling the orchestrator to resume `who` or start a fresh agent, and why.
+    Made with `outside_text.own`, so it is the tool's own only when `who` and the recorded time
+    may stand outside a fence."""
+    state = decision["state"]
+    limit = outside_text.own("{lifetime:g}", lifetime=decision["lifetime"])
     if state == UNKNOWN:
-        return (f"Agent: resume {who} as before - its finish time was not recorded, so whether "
-                f"its prompt cache is still warm is UNKNOWN")
-    ago = f"finished {decision['minutes']:.0f} minute(s) ago, at {decision['at']}"
+        return outside_text.own(
+            "Agent: resume {who} as before - its finish time was not recorded, so whether its "
+            "prompt cache is still warm is UNKNOWN", who=who)
+    ago = outside_text.own("finished {minutes:.0f} minute(s) ago, at {at}",
+                           minutes=decision["minutes"], at=decision["at"])
     if state == WARM:
-        return (f"Agent: resume {who} - {ago}, within the {limit}-minute cache lifetime, so its "
-                f"cache is likely warm")
-    return (f"Agent: start a FRESH agent, resuming nobody - {who} {ago}, past the {limit}-minute "
-            f"cache lifetime, so resuming it would rewrite its whole context cold. This brief is "
-            f"the handover: the unit's brief and the last verdict or refusal, quoted")
+        return outside_text.own("Agent: resume {who} - {ago}, within the {limit}-minute cache "
+                                "lifetime, so its cache is likely warm", who=who, ago=ago,
+                                limit=limit)
+    return outside_text.own(
+        "Agent: start a FRESH agent, resuming nobody - {who} {ago}, past the {limit}-minute cache "
+        "lifetime, so resuming it would rewrite its whole context cold. This brief is the "
+        "handover: the unit's brief and the last verdict or refusal, quoted", who=who, ago=ago,
+        limit=limit)
 
 
 def agent_counts(root: Path | str, run_id: str | None = None) -> dict:
@@ -1115,9 +1219,9 @@ def _record_and_brief(root_top: Path, keep: Path, unit: str, author: str) -> tup
     tier, fp = _tier_and_fingerprint(brief)
     for old in (root_top / BRIEFS).glob(REPAIR_BRIEF.format(unit=unit, seat="*")):
         old.unlink(missing_ok=True)  # an earlier repair's, which judged an older diff
-    line = (f"{unit}: self-check recorded; {label} {rel}, review tier: "
-            f"{tier}, fingerprint: "
-            f"{fp}")
+    line = outside_text.said("{unit}: self-check recorded; {label} {rel}, review tier: {tier}, fingerprint: "
+                "{fp}", unit=unit, label=trusted(label, "word"), rel=trusted(rel, "place"),
+                tier=trusted(tier, "word"), fp=trusted(fp, "word"))
     for row in others:
         other = critic.verdict_seat(root_top, row.get("reviewer") or "")
         again = BRIEFS / REPAIR_BRIEF.format(unit=unit, seat=other)
@@ -1131,13 +1235,22 @@ def _record_and_brief(root_top: Path, keep: Path, unit: str, author: str) -> tup
             return False, f"{line}; {other} seat's brief REFUSED{_after(done.stderr)}"
         sdlc_md.atomic_write(root_top / again, done.stdout)
         tier, fp = _tier_and_fingerprint(done)
-        line += (f"\n  the {other} seat judged the delivery before the repair (round "
-                 f"{row.get('round')} {row.get('verdict')}"
-                 + "), so it is "
-                 f"briefed again: {other} seat's brief {again}, review tier: "
-                 f"{tier}, fingerprint: "
-                 f"{fp}")
-    return True, line + (f"\n  {resume}" if resume else "")
+        line = outside_text.joined(line, "\n", outside_text.said(
+            "  the {other} seat judged the delivery before the repair (round {round} {verdict}), "
+            "so it is briefed again: {other} seat's brief {again}, review tier: {tier}, "
+            "fingerprint: {fp}", other=trusted(other, "word"), round=row.get("round"),
+            verdict=_listed_verdict(row), again=trusted(again, "place"),
+            tier=trusted(tier, "word"), fp=trusted(fp, "word")))
+    if resume:
+        line = outside_text.joined(line, "\n", outside_text.said("  {resume}", resume=trusted(resume, "text")))
+    return True, line
+
+
+def _listed_verdict(row: dict) -> str:
+    """The row's verdict, the tool's own word only where it is one the code lists."""
+    import critic  # noqa: PLC0415 - sibling, as elsewhere in this module
+    said = str(row.get("verdict") or "")
+    return trusted(said, "word") if said in critic.VERDICTS else said
 
 
 def _unbrief(root_top: Path, unit: str, why: str) -> None:
@@ -1158,8 +1271,13 @@ def _clear_in_flight(root_top: Path, units: list[str]) -> None:
         try:
             run_state.record_lane_return(root_top, unit)
         except (OSError, ValueError, run_state.RunStateError) as exc:
-            _say(f"{unit}'s in-flight marker could not be cleared ({type(exc).__name__}: {exc}); "
-                 f"`lane brief` may still name it as never returned", err=True)
+            _tell(
+                "{unit}'s in-flight marker could not be cleared ({__name__}: {exc}); `lane "
+                "brief` may still name it as never returned",
+                unit=unit,
+                __name__=type(exc).__name__,
+                exc=exc,
+                err=True)
 
 
 def unit_worktrees(root_top: Path, unit: str, affects) -> tuple[list[dict], str | None]:
@@ -1294,9 +1412,13 @@ def _price(root_top: Path, name: str, units: list[str], price,
         return
     for unit, (priced, said) in price(root_top, units, agent).items():
         if priced:
-            _say(f"{unit}'s return priced from agent-{agent}'s transcript: {said}")
+            _tell(
+                "{unit}'s return priced from agent-{agent}'s transcript: {said}",
+                unit=unit,
+                agent=agent,
+                said=said)
         else:
-            _say(f"{unit}'s return UNPRICED: {said}", err=True)
+            _tell("{unit}'s return UNPRICED: {said}", unit=unit, said=said, err=True)
 
 
 #: A landing's steps, in order. Its land record names those it completed, and `--resume` runs
@@ -1362,10 +1484,13 @@ def _refuse_overlap(lanes_: list[_Lane], code: int) -> dict[str, _Lane]:
             held = first.setdefault(path, (blob, lane))
             if held[0] != blob:
                 path = outside_text.inline(path)
-                raise LandError(f"{path} is staged with different content in {held[1].top} and "
-                                f"{lane.top}, so the two cannot land as one commit and nothing "
-                                f"was landed. Reconcile {path} in one of them, or land them one "
-                                f"at a time.", code)
+                raise LandError(outside_text.own(
+                        "{path} is staged with different content in {top} and {top2}, so the two "
+                        "cannot land as one commit and nothing was landed. Reconcile {path} in "
+                        "one of them, or land them one at a time.",
+                        path=path,
+                        top=held[1].top,
+                        top2=lane.top), code)
     return {path: lane for path, (_, lane) in first.items()}
 
 
@@ -1375,11 +1500,15 @@ def _refuse_commits_ahead(lanes_: list[_Lane], code: int) -> None:
     for lane in lanes_[1:]:
         ahead = _git(lane.top, "rev-list", "--count", f"{lane.target}..HEAD").stdout.strip()
         if ahead != "0":
-            raise LandError(f"{lane.top} holds {ahead} commit(s) on {lane.branch} ahead of "
-                            f"{lane.target}: a landing of several worktrees adds only a later "
-                            f"worktree's staged change to the first's commit, so those commits "
-                            f"would not land. Name that worktree first, or land it on its own. "
-                            f"Nothing was landed.", code)
+            raise LandError(outside_text.own(
+                    "{top} holds {ahead} commit(s) on {branch} ahead of {target}: a landing of "
+                    "several worktrees adds only a later worktree's staged change to the first's "
+                    "commit, so those commits would not land. Name that worktree first, or land "
+                    "it on its own. Nothing was landed.",
+                    top=lane.top,
+                    ahead=ahead,
+                    branch=lane.branch,
+                    target=lane.target), code)
 
 
 def _paragraphs(text: str) -> list[list[str]]:
@@ -1459,23 +1588,34 @@ def _commit_several(lanes_: list[_Lane], bound: float) -> None:
                      *paths).stdout
         fits = _raw(carrier.top, "apply", "--index", "--check", data=patch)
         if fits.returncode:
-            raise LandError(f"the change staged in {lane.top} does not apply beside the one "
-                            f"in {carrier.top} on {target}, so nothing was committed and "
-                            f"{target} is as it was. Resume in {where}, or land them one at "
-                            f"a time:\n{_said(fits)}")
+            raise LandError(outside_text.own(
+                    "the change staged in {top} does not apply beside the one in {top2} on "
+                    "{target}, so nothing was committed and {target} is as it was. Resume in "
+                    "{where}, or land them one at a time:\n{value}",
+                    top=lane.top,
+                    top2=carrier.top,
+                    target=target,
+                    where=where,
+                    value=_said(fits)))
         patches.append(patch)
     applied: list[bytes] = []
     for patch in patches:
         done = _raw(carrier.top, "apply", "--index", data=patch)
         if done.returncode:
             stuck = _unwind(carrier.top, applied)
-            raise LandError(f"adding a worktree's staged change to {carrier.top} failed, so "
-                            f"nothing was committed and {target} is as it was"
-                            + (f"; taking the others back out failed too: {stuck}" if stuck
-                               else "") + f". Resume in {where}:\n{_said(done)}")
+            raise LandError(outside_text.own(
+                    "adding a worktree's staged change to {top} failed, so nothing was committed "
+                    "and {target} is as it was{value}. Resume in {where}:\n{value2}",
+                    top=carrier.top,
+                    target=target,
+                    value=outside_text.own("; taking the others back out failed too: {stuck}", stuck=stuck) if stuck else "",
+                    where=where,
+                    value2=_said(done)))
         applied.append(patch)
     if not _has_staged(carrier.top):
-        _say(f"the staged changes are already on {target}: nothing is left to commit")
+        _tell(
+            "the staged changes are already on {target}: nothing is left to commit",
+            target=target)
         return
     msg, log = carrier.keep / LANDING_MSG, carrier.keep / "commit.log"
     sdlc_md.atomic_write(msg, _combined_message(lanes_))
@@ -1484,15 +1624,22 @@ def _commit_several(lanes_: list[_Lane], bound: float) -> None:
     except LandError as exc:
         stuck = _unwind(carrier.top, applied)
         if stuck:
-            raise LandError(f"{exc}\nTaking the other worktrees' changes back out of "
-                            f"{carrier.top} failed, so it still holds them: {stuck}") from None
+            raise LandError(outside_text.own(
+                    "{exc}\nTaking the other worktrees' changes back out of {top} failed, so it "
+                    "still holds them: {stuck}",
+                    exc=exc,
+                    top=carrier.top,
+                    stuck=stuck)) from None
         raise
     finally:
         for lane in lanes_[1:] if log.is_file() else []:
             lane.keep.mkdir(parents=True, exist_ok=True)
             shutil.copy2(log, lane.keep / "commit.log")
-    _say(f"committed {sha} in {carrier.top} through the hooks, holding the staged changes of "
-         f"{where}")
+    _tell(
+        "committed {sha} in {top} through the hooks, holding the staged changes of {where}",
+        sha=sha,
+        top=carrier.top,
+        where=where)
 
 
 def _record_file(root_top: Path, name: str) -> Path:
@@ -1540,8 +1687,11 @@ def linked_worktree(root: Path | str, named: str) -> Path:
     if not (named.strip() and path in trees[1:] and path != root_top and path.is_dir()
             and _top(path, "the worktree") == path
             and _common_dir(path) == _common_dir(root_top)):
-        raise LandError(f"--worktree {named!r} is not a linked worktree of {root_top} (see `git "
-                        f"worktree list`), so nothing was run or recorded", 2)
+        raise LandError(outside_text.own(
+                "--worktree {named} is not a linked worktree of {root_top} (see `git worktree "
+                "list`), so nothing was run or recorded",
+                named=repr(named),
+                root_top=root_top), 2)
     return path
 
 
@@ -1717,9 +1867,13 @@ def _refuse_self_checks(root_top: Path, lanes_: list[_Lane]) -> None:
     for lane in lanes_:
         for unit in lane.units:
             if why := _self_check_refusal(root_top, lanes_, lane, unit):
-                raise LandError(f"{unit}'s self-check in {lane.top / HAND_IN} would be refused "
-                                f"once landed: {why}. Nothing was committed: correct the "
-                                f"hand-in in the worktree and land again", 2)
+                raise LandError(outside_text.own(
+                        "{unit}'s self-check in {value} would be refused once landed: {why}. "
+                        "Nothing was committed: correct the hand-in in the worktree and land "
+                        "again",
+                        unit=unit,
+                        value=lane.top / HAND_IN,
+                        why=why), 2)
 
 
 def _refuse_unagreed_approaches(root_top: Path, lanes_: list[_Lane]) -> None:
@@ -1736,7 +1890,7 @@ def _refuse_unagreed_approaches(root_top: Path, lanes_: list[_Lane]) -> None:
         if critic.solution_review_settings(root_top) == (0, []):
             return
     except ValueError as exc:
-        raise LandError(f"{exc}. Nothing was landed.", 2) from None
+        raise LandError(outside_text.own("{exc}. Nothing was landed.", exc=exc), 2) from None
     refused = []
     for lane in lanes_:
         for unit in lane.units:
@@ -1773,15 +1927,18 @@ def _refuse_unagreed_approaches(root_top: Path, lanes_: list[_Lane]) -> None:
     if refused:
         lines = "\n".join(f"- {line}" for line in refused)
         raise LandError(
-            f"{len(refused)} unit(s) take a solution review and have no agreed approach:\n"
-            f"{lines}\nA GO holds only for the note's exact bytes: any edit, whitespace "
-            f"included, voids it, so ask for a new solution review; the note's path is not "
-            f"compared. Only `lane land` checks this: `sprint drive` and `lane run` have no step "
-            f"that writes or reviews a note yet, so a unit the setting names stops at their land "
-            f"step; take it through `lane brief`, its note, `critic.py approach brief` and "
-            f"`critic.py approach record`, or leave `review.solution_review.min_points` at 0 and "
-            f"`risk_classes` empty. A unit committed in the orchestrator's own tree is not "
-            f"checked. Nothing was landed.", 2)
+            outside_text.own(
+                    "{count} unit(s) take a solution review and have no agreed approach:\n{lines}\n"
+                    "A GO holds only for the note's exact bytes: any edit, whitespace included, "
+                    "voids it, so ask for a new solution review; the note's path is not "
+                    "compared. Only `lane land` checks this: `sprint drive` and `lane run` have "
+                    "no step that writes or reviews a note yet, so a unit the setting names "
+                    "stops at their land step; take it through `lane brief`, its note, "
+                    "`critic.py approach brief` and `critic.py approach record`, or leave "
+                    "`review.solution_review.min_points` at 0 and `risk_classes` empty. A unit "
+                    "committed in the orchestrator's own tree is not checked. Nothing was landed.",
+                    count=len(refused),
+                    lines=lines), 2)
 
 
 def _question_fields(text: str) -> tuple[list[str], list[str], str | None]:
@@ -1934,7 +2091,7 @@ def _refuse_unanswered_questions(root_top: Path, lanes_: list[_Lane], units: lis
                 elif answer:
                     lane.agreed.append(answer)
     if held:
-        raise LandError("\n".join(held) + "\nNothing was landed.", 2)
+        raise LandError(outside_text.own("{value}\nNothing was landed.", value="\n".join(held)), 2)
 
 
 def _preflight(root: Path, worktrees: list[Path], units: list[str],
@@ -1952,11 +2109,17 @@ def _preflight(root: Path, worktrees: list[Path], units: list[str],
         root_top, top, branch, target = _resolve(root, path)
         for seen in lanes_:
             if seen.top == top:
-                raise LandError(f"the worktree {top} is named twice; name each builder's "
-                                f"worktree once. Nothing was landed.", 2)
+                raise LandError(outside_text.own(
+                        "the worktree {top} is named twice; name each builder's worktree once. "
+                        "Nothing was landed.",
+                        top=top), 2)
             if seen.name == top.name:
-                raise LandError(f"{seen.top} and {top} share the name {top.name}, under which "
-                                f"each one's hand-in is kept. Nothing was landed.", 2)
+                raise LandError(outside_text.own(
+                        "{top} and {top2} share the name {name}, under which each one's hand-in "
+                        "is kept. Nothing was landed.",
+                        top=seen.top,
+                        top2=top,
+                        name=top.name), 2)
         lanes_.append(_Lane(top.name, root_top / LANDED / top.name, target, top, branch))
     _refuse_unanswered_questions(root_top, lanes_, units, question)
     several = len(lanes_) > 1
@@ -1964,17 +2127,25 @@ def _preflight(root: Path, worktrees: list[Path], units: list[str],
         if _has_staged(lane.top):
             msg = lane.top / HAND_IN / COMMIT_MSG
             if not msg.is_file() or not msg.read_text(encoding="utf-8").strip():
-                raise LandError(f"{lane.top} holds a staged change but no commit message at "
-                                f"{HAND_IN / COMMIT_MSG}; nothing was committed", 2)
+                raise LandError(outside_text.own(
+                        "{top} holds a staged change but no commit message at {value}; nothing "
+                        "was committed",
+                        top=lane.top,
+                        value=HAND_IN / COMMIT_MSG), 2)
         elif several:
-            raise LandError(f"{lane.top} has nothing staged: a landing of several worktrees "
-                            f"commits their staged changes as one, so each must hold one. Land "
-                            f"a branch already committed on its own, or resume a stopped "
-                            f"landing with --resume. Nothing was landed.", 2)
+            raise LandError(outside_text.own(
+                    "{top} has nothing staged: a landing of several worktrees commits their "
+                    "staged changes as one, so each must hold one. Land a branch already "
+                    "committed on its own, or resume a stopped landing with --resume. Nothing "
+                    "was landed.",
+                    top=lane.top), 2)
         elif _git(lane.top, "rev-list", "--count",
                   f"{lane.target}..HEAD").stdout.strip() == "0":
-            raise LandError(f"{lane.top} has nothing staged and no commit ahead of "
-                            f"{lane.target}: there is nothing to land", 2)
+            raise LandError(outside_text.own(
+                    "{top} has nothing staged and no commit ahead of {target}: there is nothing "
+                    "to land",
+                    top=lane.top,
+                    target=lane.target), 2)
     _refuse_commits_ahead(lanes_, 2)
     if not several:
         lanes_[0].units = list(units)
@@ -1988,13 +2159,19 @@ def _preflight(root: Path, worktrees: list[Path], units: list[str],
                          for name in (*hand_in_names(unit), report_hand_in_name(unit)))]
         if len(owners) != 1:
             held = " and ".join(str(lane.top) for lane in owners) or "none of them"
-            raise LandError(f"{unit}'s hand-in is in {held}, so which worktree landed it is not "
-                            f"known. Nothing was landed.", 2)
+            raise LandError(outside_text.own(
+                    "{unit}'s hand-in is in {held}, so which worktree landed it is not known. "
+                    "Nothing was landed.",
+                    unit=unit,
+                    held=held), 2)
         owners[0].units.append(unit)
     for lane in lanes_:
         if not lane.units:
-            raise LandError(f"{lane.top} carries the hand-in of none of the units named "
-                            f"({', '.join(units)}). Nothing was landed.", 2)
+            raise LandError(outside_text.own(
+                    "{top} carries the hand-in of none of the units named ({value}). Nothing was "
+                    "landed.",
+                    top=lane.top,
+                    value=', '.join(units)), 2)
     _refuse_unagreed_approaches(root_top, lanes_)
     _refuse_overlap(lanes_, 2)
     _refuse_leftovers(lanes_, 2)
@@ -2024,7 +2201,7 @@ def _keep_hand_ins(root_top: Path, lanes_: list[_Lane]) -> None:
             if (note := approach_note(lane.top, unit)).is_file():
                 shutil.copy2(note, keep / note.name)
         _keep_verdict_rows(root_top, keep)
-        _say(f"hand-in copied to {keep.relative_to(root_top)}")
+        _tell("hand-in copied to {value}", value=keep.relative_to(root_top))
 
 
 def verdict_rows_file(keep: Path) -> Path:
@@ -2073,24 +2250,34 @@ def _remove_all(root_top: Path, lanes_: list[_Lane]) -> bool:
         if n:
             follow = _git(lane.top, "merge", "--ff-only", "--quiet", lane.target)
             if follow.returncode:
-                _say(f"WARNING the worktree {lane.top} was left in place: it could not be "
-                     f"brought to {lane.target}, which holds its landed change: "
-                     f"{_inline(follow.stdout + follow.stderr)}", err=True)
+                _tell(
+                    "WARNING the worktree {top} was left in place: it could not be brought to "
+                    "{target}, which holds its landed change: {value}",
+                    top=lane.top,
+                    target=lane.target,
+                    value=_inline(follow.stdout + follow.stderr),
+                    err=True)
                 ok = False
                 continue
         if differs := _clear_approach_hand_in(lane):
             ok = False
-            _say(f"WARNING the worktree {lane.top} was left in place: {differs} has no "
-                 f"byte-equal copy under {lane.keep}, so {APPROACH_HAND_IN.as_posix()}/ was "
-                 f"not cleared; keep what it holds, then remove the folder and the worktree",
-                 err=True)
+            _tell(
+                "WARNING the worktree {top} was left in place: {differs} has no byte-equal copy "
+                "under {keep}, so {value}/ was not cleared; keep what it holds, then remove the "
+                "folder and the worktree",
+                top=lane.top,
+                differs=differs,
+                keep=lane.keep,
+                value=APPROACH_HAND_IN.as_posix(),
+                err=True)
             continue
         left = _remove(root_top, lane.top, lane.branch)
         if left:
             ok = False
-            _say(f"WARNING {left}", err=True)
+            _tell("WARNING {left}", left=left, err=True)
         else:
-            _say(f"removed the worktree {lane.top} and the branch {lane.branch}")
+            _tell("removed the worktree {top} and the branch {branch}",
+                  top=trusted(lane.top, "place"), branch=lane.branch)
     return ok
 
 
@@ -2112,31 +2299,39 @@ def _steps(root_top: Path, lanes_: list[_Lane], record: dict, author: str | None
         elif _has_staged(carrier.top):
             msg = carrier.keep / COMMIT_MSG
             if not msg.is_file() or not msg.read_text(encoding="utf-8").strip():
-                raise LandError(f"{carrier.top} holds a staged change but the kept hand-in "
-                                f"{carrier.keep.relative_to(root_top)} has no commit message; "
-                                f"nothing was committed", 2)
+                raise LandError(outside_text.own(
+                        "{top} holds a staged change but the kept hand-in {value} has no commit "
+                        "message; nothing was committed",
+                        top=carrier.top,
+                        value=carrier.keep.relative_to(root_top)), 2)
             if _carry(carrier.top, target):
                 sha = _commit(carrier.top, msg, carrier.keep / "commit.log", target,
                               str(carrier.top), bound)
-                _say(f"committed {sha} in {carrier.top} through the hooks")
+                _tell("committed {sha} in {top} through the hooks", sha=sha,
+                      top=trusted(carrier.top, "place"))
         return True
 
     def rebase() -> bool:
         _rebase(carrier.top, carrier.branch, target)
-        _say(f"rebased {carrier.branch} onto {target}")
+        _tell("rebased {branch} onto {target}", branch=carrier.branch,
+              target=target)
         return True
 
     def fast_forward() -> bool:
         ff = _git(root_top, "merge", "--ff-only", carrier.branch)
         if ff.returncode:
-            raise LandError(f"{target} could not be fast-forwarded to {carrier.branch}, so "
-                            f"{target} is as it was and the lane stays on {carrier.branch} in "
-                            f"{carrier.top}. Re-run lane land once that is cleared:\n"
-                            f"{_block(ff.stdout + ff.stderr)}")
+            raise LandError(outside_text.own(
+                    "{target} could not be fast-forwarded to {branch}, so {target} is as it was "
+                    "and the lane stays on {branch} in {top}. Re-run lane land once that is "
+                    "cleared:\n{value}",
+                    target=target,
+                    branch=carrier.branch,
+                    top=carrier.top,
+                    value=_block(ff.stdout + ff.stderr)))
         record["commit"] = _git(root_top, "rev-parse", "HEAD").stdout.strip()
         _clear_in_flight(root_top, [u for lane in lanes_ for u in lane.units])
         short = _git(root_top, "rev-parse", "--short", "HEAD").stdout.strip()
-        _say(f"{target} fast-forwarded to {short}")
+        _tell("{target} fast-forwarded to {short}", target=target, short=short)
         return True
 
     def self_check() -> bool:
@@ -2173,8 +2368,11 @@ def _steps(root_top: Path, lanes_: list[_Lane], record: dict, author: str | None
             continue
         gone = [record["paths"][n] for n, lane in enumerate(lanes_) if lane.top is None]
         if step in _IN_WORKTREE and gone:
-            raise LandError(f"the landing's {step} step works in {', '.join(gone)}, which is "
-                            f"gone, so nothing was resumed", 2)
+            raise LandError(outside_text.own(
+                    "the landing's {step} step works in {value}, which is gone, so nothing was "
+                    "resumed",
+                    step=step,
+                    value=', '.join(gone)), 2)
         try:
             done = run[step]()
         except LandError:
@@ -2249,10 +2447,12 @@ def _refuse_markdown(root_top: Path, lanes_: list[_Lane]) -> None:
             continue
         lint = _markdownlint(root_top, lane.top)
         if lint is None:
-            _say(f"WARNING markdownlint was not found, so the staged markdown in {lane.top} was "
-                 f"not linted before the commit: "
-                 f"{outside_text.inline(', '.join(r for rels in groups.values() for r in rels))}",
-                 err=True)
+            _tell(
+                "WARNING markdownlint was not found, so the staged markdown in {top} was not "
+                "linted before the commit: {value}",
+                top=lane.top,
+                value=outside_text.inline(', '.join(r for rels in groups.values() for r in rels)),
+                err=True)
             continue
         failed = []
         for config, rels in groups.items():
@@ -2263,15 +2463,20 @@ def _refuse_markdown(root_top: Path, lanes_: list[_Lane]) -> None:
                                cwd=str(lane.top), stdout=subprocess.PIPE,
                                stderr=subprocess.PIPE)
             except subprocess.TimeoutExpired:
-                raise LandError(f"markdownlint ran past {GIT_TIMEOUT}s over the staged markdown "
-                                f"in {lane.top} and was stopped. Nothing was committed: re-run "
-                                f"lane land, or lint the pages by hand.", 2) from None
+                raise LandError(outside_text.own(
+                        "markdownlint ran past {git_timeout}s over the staged markdown in {top} "
+                        "and was stopped. Nothing was committed: re-run lane land, or lint the "
+                        "pages by hand.",
+                        git_timeout=outside_text.trusted(GIT_TIMEOUT, "word"),
+                        top=lane.top), 2) from None
             if res.returncode:
                 failed.append(_block(res.stdout + res.stderr))
         if failed:
-            raise LandError(f"the staged markdown in {lane.top} fails markdownlint, which the "
-                            f"commit's markdown lane would refuse. Nothing was committed:\n"
-                            + "\n".join(failed), 2)
+            raise LandError(outside_text.own(
+                    "the staged markdown in {top} fails markdownlint, which the commit's "
+                    "markdown lane would refuse. Nothing was committed:\n{value}",
+                    top=lane.top,
+                    value="\n".join(failed)), 2)
 
 
 def _land(root: Path, worktrees: list[Path], units: list[str], author: str | None,
@@ -2311,9 +2516,15 @@ def _resume(root: Path, worktrees: list[Path], units: list[str], author: str | N
     record = _read_record(where)
     none = f"there is no stopped landing of {', '.join(names)} to resume"
     if record is None:
-        raise LandError(f"{none}: no land record at {where.relative_to(root_top)}", 2)
+        raise LandError(outside_text.own(
+                "{none}: no land record at {value}",
+                none=none,
+                value=where.relative_to(root_top)), 2)
     if all(step in record["completed"] for step in LAND_STEPS):
-        raise LandError(f"{none}: its landing completed, at {record.get('commit')}", 2)
+        raise LandError(outside_text.own(
+                "{none}: its landing completed, at {value}",
+                none=none,
+                value=record.get('commit')), 2)
     # a record written before `land` spelled each unit as its artefact does keeps the spelling it
     # was given; it is read as the artefact's, so what the resume writes is named for it
     record["units"] = [sdlc_md.display_id(root_top, u) for u in record.get("units") or []]
@@ -2323,9 +2534,12 @@ def _resume(root: Path, worktrees: list[Path], units: list[str], author: str | N
     if record.get("worktrees") != names or \
             sorted(sdlc_md.norm_id(u) for u in record["units"]) != \
             sorted(sdlc_md.norm_id(u) for u in units):
-        raise LandError(f"the landing stopped at {where.relative_to(root_top)} was of "
-                        f"{', '.join(record.get('worktrees') or [])} for "
-                        f"{', '.join(record.get('units') or [])}: resume it as it was begun", 2)
+        raise LandError(outside_text.own(
+                "the landing stopped at {value} was of {value2} for {value3}: resume it as it "
+                "was begun",
+                value=where.relative_to(root_top),
+                value2=', '.join(record.get('worktrees') or []),
+                value3=', '.join(record.get('units') or [])), 2)
     if agent:
         record["agents"] = {names[0]: agent}
     lanes_ = []
@@ -2335,8 +2549,11 @@ def _resume(root: Path, worktrees: list[Path], units: list[str], author: str | N
         if path.is_dir():
             _, lane.top, lane.branch, _ = _resolve(root_top, path)
         lanes_.append(lane)
-    _say(f"resuming the landing of {', '.join(names)} from its {record['stopped_at']} step; "
-         f"already done: {', '.join(record['completed']) or 'nothing'}")
+    _tell(
+        "resuming the landing of {value} from its {stopped_at} step; already done: {value2}",
+        value=', '.join(names),
+        stopped_at=record['stopped_at'],
+        value2=', '.join(record['completed']) or outside_text.own("nothing"))
     return _steps(root_top, lanes_, record, author or record.get("author"), price)
 
 
@@ -2354,22 +2571,29 @@ def land(root: Path | str, worktrees: list[Path | str] | Path | str | None, unit
     named = [Path(path) for path in named if str(path).strip()]
     try:
         if not named:
-            raise LandError("name the builder's worktree with --worktree", 2)
+            raise LandError(outside_text.own("name the builder's worktree with --worktree"), 2)
         if not units:
-            raise LandError("name the lane's units with --units: each one's self-check is "
-                            "recorded and its brief written, so none is assumed", 2)
+            raise LandError(outside_text.own(
+                    "name the lane's units with --units: each one's self-check is recorded and "
+                    "its brief written, so none is assumed"), 2)
         agent = (agent or "").strip().removeprefix("agent-") or None
         if agent and len(named) > 1:
-            raise LandError("--agent names the one agent working in one worktree: land this "
-                            "worktree on its own to name it", 2)
+            raise LandError(outside_text.own(
+                    "--agent names the one agent working in one worktree: land this worktree on "
+                    "its own to name it"), 2)
         if agent and not re.fullmatch(r"[A-Za-z0-9_-]+", agent):
-            raise LandError(f"--agent {agent!r} is not an agent id (letters, digits, `_` and "
-                            f"`-`)", 2)
+            raise LandError(outside_text.own(
+                    "--agent {agent} is not an agent id (letters, digits, `_` and `-`)",
+                    agent=repr(agent)), 2)
         if resume:
             return _resume(Path(root), named, units, author, price, agent)
         return _land(Path(root), named, units, author, price, question, agent)
     except LandError as exc:
-        _say(f"sprint lane land: {exc}", err=True)
+        outside_text.refused(
+            "sprint lane land",
+            "sprint lane land: {exc}",
+            exc=exc,
+            to=sys.stderr)
         return exc.code
 
 
@@ -2382,8 +2606,11 @@ def _script(root: Path, script: str, *args: str,
         return _bounded([sys.executable, str(SCRIPTS / script), *args, "--root", str(root)],
                         timeout, cwd=str(root), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     except subprocess.TimeoutExpired:
-        raise LandError(f"`{script} {' '.join(args[:2])}` ran past {timeout}s and was stopped, "
-                        f"so nothing after it ran") from None
+        raise LandError(outside_text.own(
+                "`{script} {value}` ran past {timeout}s and was stopped, so nothing after it ran",
+                script=script,
+                value=' '.join(args[:2]),
+                timeout=timeout)) from None
 
 
 def criteria_bound(root: Path | str, unit: str, timeout: float) -> float:
@@ -2532,12 +2759,17 @@ def _brief_of(root: Path, unit: str, verdict: Path | None = None,
             why = ""
         if why.strip():
             why = why.strip() + ("\n" if why.rstrip().endswith("```") else ". ")
-            raise LandError(f"no QA brief at {rel}: {why}A verdict is recorded only "
-                            f"against the brief of the unit's latest landing, so nothing was "
-                            f"recorded: land {unit} again with its self-check handed in, and "
-                            f"that landing writes the brief", 2) from None
-        raise LandError(f"no QA brief at {rel}: `sprint lane land` writes it when it lands the "
-                        f"unit, and the verdict is recorded against that brief", 2) from None
+            raise LandError(outside_text.own(
+                    "no QA brief at {rel}: {why}A verdict is recorded only against the brief of "
+                    "the unit's latest landing, so nothing was recorded: land {unit} again with "
+                    "its self-check handed in, and that landing writes the brief",
+                    rel=rel,
+                    why=why,
+                    unit=unit), 2) from None
+        raise LandError(outside_text.own(
+                "no QA brief at {rel}: `sprint lane land` writes it when it lands the unit, and "
+                "the verdict is recorded against that brief",
+                rel=rel), 2) from None
     # a commit that reaches main with no `lane land` of the unit leaves the brief in place and
     # its text unchanged, so the unit is asked whether a recorded self-check still covers its
     # Affects: the check `critic.py brief` applies, refusing only under `block`
@@ -2556,19 +2788,23 @@ def _brief_of(root: Path, unit: str, verdict: Path | None = None,
     except ValueError:      # no readable verdict: judged as one that could move the unit
         rejecting = False
     if gap and mode == "block" and not rejecting:
-        raise LandError(f"{gap}, so no self-check covers the diff {rel} would be the brief of, "
-                        f"and nothing was recorded: land {unit} again with its self-check "
-                        f"handed in, and that landing writes the brief "
-                        f"(review.author_self_check: block)", 2)
+        raise LandError(outside_text.own(
+                "{gap}, so no self-check covers the diff {rel} would be the brief of, and "
+                "nothing was recorded: land {unit} again with its self-check handed in, and that "
+                "landing writes the brief (review.author_self_check: block)",
+                gap=gap,
+                rel=rel,
+                unit=unit), 2)
     if gap:
         # printed before the record answers, so a REJECT is said to go to it, not to be recorded:
         # the record may still refuse its form
-        _say(f"WARNING {unit}: {gap}, so no self-check covers the diff {rel} is the brief of"
-             + ("; a REJECT moves nothing, so it goes to `critic.py record` "
-                "(review.author_self_check: block refuses an APPROVE)" if mode == "block" else
-                f" (review.author_self_check: {mode}; `block` records a REJECT too and refuses "
-                f"an APPROVE)" if rejecting else
-                f" (review.author_self_check: {mode}; `block` refuses the verdict)"), err=True)
+        _tell(
+            "WARNING {unit}: {gap}, so no self-check covers the diff {rel} is the brief of{value}",
+            unit=unit,
+            gap=gap,
+            rel=rel,
+            value=outside_text.own("; a REJECT moves nothing, so it goes to `critic.py record` (review.author_self_check: block refuses an APPROVE)") if mode == "block" else outside_text.own(" (review.author_self_check: {mode}; `block` records a REJECT too and refuses an APPROVE)", mode=mode) if rejecting else outside_text.own(" (review.author_self_check: {mode}; `block` refuses the verdict)", mode=mode),
+            err=True)
     uid, tier = sdlc_md.norm_id(unit), None
     try:
         notes = (root / critic.BRIEF_NOTES_REL).read_text(encoding="utf-8", errors="replace")
@@ -2602,16 +2838,26 @@ def _brief_of(root: Path, unit: str, verdict: Path | None = None,
         elif row.get("rejoinder") and Path(str(row["verdict_file"])).resolve() == verdict:
             issued = (n, row)
     if not fp or not tier:
-        raise LandError(f"{rel} hashes to fingerprint {fp or 'NONE'}, and no note in "
-                        f"{critic.BRIEF_NOTES_REL} records the review tier of a brief with that "
-                        f"fingerprint, so the verdict would be recorded at no known depth. "
-                        f"Re-run `critic.py brief --unit {unit} --seat "
-                        f"{critic.repair_seat(root, unit)[0] or 'qa'}` and save it there", 2)
+        raise LandError(outside_text.own(
+                "{rel} hashes to fingerprint {value}, and no note in {brief_notes_rel} records "
+                "the review tier of a brief with that fingerprint, so the verdict would be "
+                "recorded at no known depth. Re-run `critic.py brief --unit {unit} --seat "
+                "{value2}` and save it there",
+                rel=rel,
+                value=fp or outside_text.own("NONE"),
+                brief_notes_rel=outside_text.trusted(critic.BRIEF_NOTES_REL, "word"),
+                unit=unit,
+                value2=critic.repair_seat(root, unit)[0] or outside_text.own("qa")), 2)
     if stem and issued is None:
-        raise LandError(f"{verdict} opens with BRIEF: {stem}, which names no brief noted for "
-                        f"{uid} in {critic.BRIEF_NOTES_REL}, so the brief its reviewer answered "
-                        f"is not known and nothing was recorded: record the verdict file a "
-                        f"`critic.py brief --unit {unit}` issued", 2)
+        raise LandError(outside_text.own(
+                "{verdict} opens with BRIEF: {stem}, which names no brief noted for {uid} in "
+                "{brief_notes_rel}, so the brief its reviewer answered is not known and nothing "
+                "was recorded: record the verdict file a `critic.py brief --unit {unit}` issued",
+                verdict=verdict,
+                stem=stem,
+                uid=uid,
+                brief_notes_rel=outside_text.trusted(critic.BRIEF_NOTES_REL, "word"),
+                unit=unit), 2)
     if issued is None:
         return fp, tier
     n, row = issued
@@ -2620,21 +2866,36 @@ def _brief_of(root: Path, unit: str, verdict: Path | None = None,
              f"{row.get('seat') or 'qa'}{' --rejoinder' if row.get('rejoinder') else ''}` and "
              f"record the file that brief names")
     if landed_at is None:
-        raise LandError(f"{rel} names the brief file {saved_stem}, which no note in "
-                        f"{critic.BRIEF_NOTES_REL} records, so the landing that saved it cannot "
-                        f"be placed before or after the brief that issued {verdict} and nothing "
-                        f"was recorded: run `critic.py brief --unit {unit} --seat "
-                        f"{critic.repair_seat(root, unit)[0] or 'qa'}` and save its output at "
-                        f"{rel}, then {again}", 2)
+        raise LandError(outside_text.own(
+                "{rel} names the brief file {saved_stem}, which no note in {brief_notes_rel} "
+                "records, so the landing that saved it cannot be placed before or after the "
+                "brief that issued {verdict} and nothing was recorded: run `critic.py brief "
+                "--unit {unit} --seat {value}` and save its output at {rel}, then {again}",
+                rel=rel,
+                saved_stem=saved_stem,
+                brief_notes_rel=outside_text.trusted(critic.BRIEF_NOTES_REL, "word"),
+                verdict=verdict,
+                unit=unit,
+                value=critic.repair_seat(root, unit)[0] or outside_text.own("qa"),
+                again=again), 2)
     if n < landed_at:
         anchor = (f"the landing that saved {rel} (fingerprint {fp})" if saved_stem else
                   f"the last brief noted with {rel}'s fingerprint {fp}, taken as its landing "
                   f"since it names no file it issued")
-        raise LandError(f"{verdict} was issued by a {kind} written before {anchor}, so it may "
-                        f"answer an earlier round and nothing was recorded: {again}", 2)
+        raise LandError(outside_text.own(
+                "{verdict} was issued by a {kind} written before {anchor}, so it may answer an "
+                "earlier round and nothing was recorded: {again}",
+                verdict=verdict,
+                kind=kind,
+                anchor=anchor,
+                again=again), 2)
     if not row.get("fp") or not row.get("tier"):
-        raise LandError(f"the note in {critic.BRIEF_NOTES_REL} that issued {verdict} records "
-                        f"no fingerprint or no tier, so nothing was recorded: {again}", 2)
+        raise LandError(outside_text.own(
+                "the note in {brief_notes_rel} that issued {verdict} records no fingerprint or "
+                "no tier, so nothing was recorded: {again}",
+                brief_notes_rel=outside_text.trusted(critic.BRIEF_NOTES_REL, "word"),
+                verdict=verdict,
+                again=again), 2)
     return row["fp"], row["tier"]
 
 
@@ -2664,22 +2925,26 @@ def _accept(root: Path, unit: str, verdict: Path, reviewer: str, author: str | N
     import critic  # noqa: PLC0415 - sibling; only accept needs it
     found = sdlc_md.find_by_id(root, unit)
     if not found:
-        raise LandError(f"no artefact with id {unit}", 2)
+        raise LandError(outside_text.own("no artefact with id {unit}", unit=unit), 2)
     target = terminal.get(found[1])
     if not target:
-        raise LandError(f"{unit} is a {found[1]}: lane accept moves only a "
-                        f"{' or a '.join(sorted(terminal))}", 2)
+        raise LandError(outside_text.own(
+                "{unit} is a {value}: lane accept moves only a {value2}",
+                unit=unit,
+                value=found[1],
+                value2=' or a '.join(sorted(terminal))), 2)
     # the brief and its note are named for the artefact's own spelling of the id, as the landing
     # that wrote them named them
     unit = sdlc_md.display_id(root, unit)
     try:
         said = verdict.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
-        raise LandError(f"the verdict file cannot be read: {exc}", 2) from None
+        raise LandError(outside_text.own("the verdict file cannot be read: {exc}", exc=exc), 2) from None
     fp, tier = _brief_of(root, unit, verdict, said)
     if done := _resumable(root, unit, verdict, reviewer, fp, tier):
         rnd = str(done["round"])
-        _say(f"{unit}: APPROVE recorded, round {rnd}, already, so nothing is recorded again")
+        _tell("{unit}: APPROVE recorded, round {rnd}, already, so nothing is recorded again",
+              unit=unit, rnd=rnd)
         return _after_approve(root, unit, verdict, reviewer, rnd, fp, tier, target, timeout,
                               passthrough)
     if not author:
@@ -2689,13 +2954,15 @@ def _accept(root: Path, unit: str, verdict: Path, reviewer: str, author: str | N
                        if sdlc_md.norm_id(row["unit"]) == uid
                        and row["author"].strip() not in ("", "-")), None)
     if not author:
-        raise LandError(f"name --author: {unit} has no recorded self-check to name its author, "
-                        f"and a verdict is recorded against the author it reviews", 2)
+        raise LandError(outside_text.own(
+                "name --author: {unit} has no recorded self-check to name its author, and a "
+                "verdict is recorded against the author it reviews",
+                unit=unit), 2)
     models = []
     try:
         settings = critic._family_settings(root)
     except ValueError as exc:  # a misspelt family setting: reported as `critic.py record` reports it
-        raise LandError(f"{exc}\n{unit} was not moved", 2) from exc
+        raise LandError(outside_text.own("{exc}\n{unit} was not moved", exc=exc, unit=unit), 2) from exc
     if settings != ("any", "off") and (
             built := builder_of(root, unit)[1]) and critic.model_family.ID_RE.fullmatch(built):
         # the builder's own record names its model, so a family setting can compare it
@@ -2705,34 +2972,51 @@ def _accept(root: Path, unit: str, verdict: Path, reviewer: str, author: str | N
     rec = _script(root, "critic.py", "record", "--unit", unit, "--from-verdict", str(verdict),
                   "--reviewer", reviewer, "--author", author, "--brief", fp, "--tier", tier, *models, timeout=CRITIC_TIMEOUT)
     if rec.returncode:
-        raise LandError(f"`critic.py record` exited {rec.returncode}, so {unit} was not moved:"
-                        f"\n{_block(rec.stderr + rec.stdout)}"
-                        + ("\nrecord the verdict by hand with `critic.py record --author-model "
-                           "<id> --reviewer-model <id>`" if "--author-model" in rec.stderr else ""),
+        raise LandError(outside_text.own(
+                "`critic.py record` exited {returncode}, so {unit} was not moved:\n{value}{value2}",
+                returncode=rec.returncode,
+                unit=unit,
+                value=_block(rec.stderr + rec.stdout),
+                value2=outside_text.own("\nrecord the verdict by hand with `critic.py record --author-model <id> --reviewer-model <id>`") if "--author-model" in rec.stderr else ""),
                         rec.returncode)
     row = re.search(r"^recorded \S+ (APPROVE|REJECT) \[delivery\](?: round (\d+))?",
                     rec.stdout, re.M)
     if not row:
-        raise LandError(f"`critic.py record` printed no recorded row, so {unit} was not "
-                        f"moved:\n{_block(rec.stdout)}")
+        raise LandError(outside_text.own(
+                "`critic.py record` printed no recorded row, so {unit} was not moved:\n{value}",
+                unit=unit,
+                value=_block(rec.stdout)))
     rnd = row.group(2) or "UNKNOWN"
     # A verdict can be recorded with a caveat (taken against an earlier scope, say). Nothing
     # later reads record's output, so every warning it printed is passed on here.
     for line in (rec.stderr + rec.stdout).splitlines():
         if re.search(r"(?i)\bwarn", line):
-            _say(f"  critic.py record: {line.strip()}", err=True)
+            _tell("  critic.py record: {value}", value=line.strip(), err=True)
     if row.group(1) == critic.REJECT:
-        _say(f"{unit}: REJECT recorded, round {rnd}; nothing was moved")
+        _tell("{unit}: REJECT recorded, round {rnd}; nothing was moved", unit=unit, rnd=rnd)
         found = _blocking(said)
-        _say(outside_text.block("\n".join(f"  {item}" for item in found)) if found
-             else "  no finding is marked BLOCKING")
+        _tell(
+            "{value}",
+            value=outside_text.block("\n".join(f"  {item}" for item in found)) if found else outside_text.own("  no finding is marked BLOCKING"))
         carried = re.search(re.escape(critic.CARRIED_REASON) + r": (\S+)", rec.stdout)
         if carried:
-            _say(f"  {unit} {critic.CARRIED_REASON}: {carried.group(1)} carries it")
+            _tell(
+                "  {unit} {carried_reason}: {value} carries it",
+                unit=unit,
+                carried_reason=outside_text.trusted(critic.CARRIED_REASON, "word"),
+                value=carried.group(1))
         return 1
-    _say(f"{unit}: APPROVE recorded, round {rnd}, against brief {fp} at the {tier} tier")
+    _tell("{unit}: APPROVE recorded, round {rnd}, against brief {fp} at the {tier} tier",
+          unit=unit, rnd=rnd, fp=fp, tier=trusted(tier, "word"))
     return _after_approve(root, unit, verdict, reviewer, rnd, fp, tier, target, timeout,
                           passthrough)
+
+
+#: What `critic.second_seat_owed` says in the tool's own words. Anything else it adds is quoted
+#: from the record.
+_OWED = re.compile(r"only the (?:engineering|product|qa|no)(?: and (?:engineering|product|qa))? seat "
+                   r"has approved|the (?:engineering|product|qa)(?:, (?:engineering|product|qa))* "
+                   r"seat's REJECT stands")
 
 
 def _after_approve(root: Path, unit: str, verdict: Path, reviewer: str, rnd: str, fp: str,
@@ -2746,8 +3030,11 @@ def _after_approve(root: Path, unit: str, verdict: Path, reviewer: str, rnd: str
         try:
             critic.hold_for_second_seat(root, unit)
         except (OSError, ValueError) as exc:
-            _say(f"  WARNING the APPROVE could not be held for the second seat ({exc}), so "
-                 f"that seat's verdict takes a round of its own", err=True)
+            _tell(
+                "  WARNING the APPROVE could not be held for the second seat ({exc}), so that "
+                "seat's verdict takes a round of its own",
+                exc=exc,
+                err=True)
         # held at the cap, the second seat's REJECT is that round's and the cap's rules hold it
         cap = critic.review_ceiling(root)
         rejected = (f"its REJECT shares round {rnd}, the review cap of {cap}, so it opens no "
@@ -2755,12 +3042,15 @@ def _after_approve(root: Path, unit: str, verdict: Path, reviewer: str, rnd: str
                     if rnd.isdigit() and int(rnd) >= cap else
                     f"its REJECT shares round {rnd} and opens the repair")
         if "review.cross_family: block" in owed:
-            _say(f"{unit}: NOT moved to {target}: its risk class is high and review.cross_family "
-                 f"is block, so a blocked APPROVE is no independent seat ({owed})")
+            _tell("{unit}: NOT moved to {target}: its risk class is high and review.cross_family "
+                  "is block, so a blocked APPROVE is no independent seat", unit=unit, target=trusted(target, "word"))
+            _say(f"  ({owed})")
             return 1
-        _say(f"{unit}: NOT moved to {target}: its risk class is high, so it takes two "
-             f"independent seats and a second seat is owed ({owed}). Its APPROVE, accepted "
-             f"here, moves the unit; {rejected}")
+        _tell("{unit}: NOT moved to {target}: its risk class is high, so it takes two "
+              "independent seats and a second seat is owed ({owed}). Its APPROVE, accepted here, moves "
+              "the unit; {rejected}", unit=unit, target=trusted(target, "word"),
+              owed=trusted(owed, "word") if _OWED.fullmatch(owed) else owed,
+              rejected=trusted(rejected, "text"))
         return 1
     import conformance  # noqa: PLC0415 - sibling; imports critic, so it is read late
     if conformance.depth_owed(root, unit):
@@ -2769,12 +3059,16 @@ def _after_approve(root: Path, unit: str, verdict: Path, reviewer: str, rnd: str
         try:
             critic.hold_for_depth(root, unit)
         except (OSError, ValueError) as exc:
-            _say(f"  WARNING the APPROVE could not be held for depth ({exc}), so the full "
-                 f"review takes a round of its own", err=True)
-        _say(f"{unit}: NOT moved to {target}: its APPROVE was taken at the {tier} tier and "
-             f"conformance demands the full tier for this unit. Run the full-tier brief, "
-             f"`critic.py brief --unit {unit} --seat <seat> --tier full`, and accept its "
-             f"verdict here: that review shares round {rnd} and is not refused by the review cap")
+            _tell(
+                "  WARNING the APPROVE could not be held for depth ({exc}), so the full review "
+                "takes a round of its own",
+                exc=exc,
+                err=True)
+        _tell("{unit}: NOT moved to {target}: its APPROVE was taken at the {tier} tier and "
+              "conformance demands the full tier for this unit. Run the full-tier brief, "
+              "`critic.py brief --unit {unit} --seat <seat> --tier full`, and accept its "
+              "verdict here: that review shares round {rnd} and is not refused by the review cap",
+              unit=unit, target=trusted(target, "word"), tier=trusted(tier, "word"), rnd=rnd)
         return 1
     gaps = gaps_owed(root, unit)
     if gaps and gap_hold_on(root):
@@ -2784,15 +3078,19 @@ def _after_approve(root: Path, unit: str, verdict: Path, reviewer: str, rnd: str
     if gaps:
         # US1363 (D0670), the default: the gaps are listed as owed and the unit moves on its
         # passing criteria, with no `Gap hold` field written
-        _say(f"{unit}: {len(gaps)} [gap] finding(s) owed, recorded on its APPROVE and not held "
-             f"(review.gap_hold is off):")
+        _tell(
+            "{unit}: {count} [gap] finding(s) owed, recorded on its APPROVE and not held "
+            "(review.gap_hold is off):",
+            unit=unit,
+            count=len(gaps))
         _say(outside_text.block("\n".join(f"  [gap] {gap}" for gap in gaps)))
         _say_gap_route(root, unit)
     ran = _script(root, "verify_ac.py", "run", "--id", unit, "--timeout", str(timeout),
                   timeout=criteria_bound(root, unit, timeout))
     if ran.returncode:
-        _say(f"{unit}: NOT moved to {target}: `verify_ac.py run` exited {ran.returncode}, so a "
-             f"criterion is not green:\n{_block(ran.stdout + ran.stderr)}", err=True)
+        _tell("{unit}: NOT moved to {target}: `verify_ac.py run` exited {code}, so a criterion "
+              "is not green:", unit=unit, target=trusted(target, "word"), code=ran.returncode, err=True)
+        _say(_block(ran.stdout + ran.stderr), err=True)
         return 1
     _mark_manual(root, unit, verdict, reviewer, rnd, fp)
     return _move_and_return(root, unit, target, rnd, timeout, passthrough,
@@ -2816,12 +3114,19 @@ def _mark_manual(root: Path, unit: str, verdict: Path, reviewer: str, rnd: str,
         return
     ids = ", ".join(b.ac_id for b in owed)
     if older := critic.brief_changed(root, unit, fp, verdict):
-        _say(f"  {unit}: manual criteria ({ids}) not marked, as the APPROVE is not shown to "
-             f"cover the diff as it stands: {older}")
+        _tell(
+            "  {unit}: manual criteria ({ids}) not marked, as the APPROVE is not shown to cover "
+            "the diff as it stands: {older}",
+            unit=unit,
+            ids=ids,
+            older=older)
         return
     if critic.criteria_unnoted(root, unit, fp, verdict):
-        _say(f"  {unit}: whether its criteria are those briefed cannot be told ({ids}): that "
-             f"brief noted no digest of them")
+        _tell(
+            "  {unit}: whether its criteria are those briefed cannot be told ({ids}): that brief "
+            "noted no digest of them",
+            unit=unit,
+            ids=ids)
     where = (verdict.relative_to(root).as_posix() if verdict.is_relative_to(root)
              else verdict.name)
     note = (f" - manual, on the APPROVE of {' '.join(reviewer.split())}, round {rnd}, "
@@ -2836,7 +3141,10 @@ def _mark_manual(root: Path, unit: str, verdict: Path, reviewer: str, rnd: str,
         marked[at] = head + stamp + note + rest
         lines = marked
     sdlc_md.atomic_write(path, verify_ac._joined(lines))  # noqa: SLF001
-    _say(f"  {unit}: manual criteria ({ids}) marked Verified from the APPROVE")
+    _tell(
+        "  {unit}: manual criteria ({ids}) marked Verified from the APPROVE",
+        unit=unit,
+        ids=ids)
 
 
 def _move_and_return(root: Path, unit: str, target: str, rnd: str, timeout: int,
@@ -2847,18 +3155,20 @@ def _move_and_return(root: Path, unit: str, target: str, rnd: str, timeout: int,
     if move:
         moved = _script(root, "transition.py", "set", "--id", unit, "--status", target)
         if moved.returncode:
-            _say(f"{unit}: NOT moved to {target}: `transition.py set` exited {moved.returncode}:"
-                 f"\n{_block(moved.stderr + moved.stdout)}\nThe verdict is recorded and the "
-                 f"criteria are green: {_finish_by_hand(unit, target, rnd, timeout, passthrough)}"
-                 f", as this command would have", err=True)
+            _tell("{unit}: NOT moved to {target}: `transition.py set` exited {code}:", unit=unit,
+                  target=trusted(target, "word"), code=moved.returncode, err=True)
+            _say(_block(moved.stderr + moved.stdout), err=True)
+            _tell("The verdict is recorded and the criteria are green: {finish}, as this command "
+                  "would have", err=True, finish=trusted(
+                      _finish_by_hand(unit, target, rnd, timeout, passthrough), "command"))
             return 1
-        _say(f"{unit}: moved to {target}")
+        _tell("{unit}: moved to {target}", unit=unit, target=trusted(target, "word"))
     back = _script(root, "sprint.py", *_return_argv(unit, target, rnd, timeout, passthrough),
                    timeout=criteria_bound(root, unit, timeout))
     if back.stdout.strip():
-        _say(back.stdout.rstrip())
+        _say(outside_text.relayed(back.stdout.rstrip()))
     if back.stderr.strip():
-        _say(back.stderr.rstrip(), err=True)
+        _say(outside_text.relayed(back.stderr.rstrip()), err=True)
     if back.returncode and re.search(rf"^{re.escape(unit)}: blocked \(claimed", back.stdout, re.M):
         _say_red_after_move(unit, target, back.stdout)
     return 1 if back.returncode else 0
@@ -2871,9 +3181,9 @@ def _say_red_after_move(unit: str, target: str, returned: str) -> None:
     opens with `|`, so it cannot be read as one."""
     red = ", ".join(re.findall(r"^\s*(AC\d[\w.]*): (?!passed\b|manual\b)[\w-]+ \(exit",
                                returned, re.M))
-    _say(f"{unit}: stays {target}: {red or 'a criterion'} went red after the move; the status "
-         f"holds and nothing is rolled back; the red run is recorded in "
-         f"sdlc-studio/.local/verify-report.json", err=True)
+    _tell("{unit}: stays {target}: {red} went red after the move; the status holds and nothing "
+          "is rolled back; the red run is recorded in sdlc-studio/.local/verify-report.json",
+          unit=unit, target=trusted(target, "word"), red=trusted(red or "a criterion", "word"), err=True)
 
 
 def accept(root: Path | str, unit: str | None, verdict: Path | str | None,
@@ -2888,13 +3198,19 @@ def accept(root: Path | str, unit: str | None, verdict: Path | str | None,
     try:
         for flag, value in (("--unit", unit), ("--verdict", verdict), ("--reviewer", reviewer)):
             if not value or not str(value).strip():
-                raise LandError(f"name {flag}: the verdict is recorded against the unit, from "
-                                f"the reviewer's returned block, under the reviewer's name", 2)
+                raise LandError(outside_text.own(
+                        "name {flag}: the verdict is recorded against the unit, from the "
+                        "reviewer's returned block, under the reviewer's name",
+                        flag=flag), 2)
         return _accept(Path(root).resolve(), str(unit).strip(), Path(verdict).resolve(),
                        str(reviewer).strip(), author, terminal, timeout, passthrough or [],
                        reviewer_model)
     except LandError as exc:
-        _say(f"sprint lane accept: {exc}", err=True)
+        outside_text.refused(
+            "sprint lane accept",
+            "sprint lane accept: {exc}",
+            exc=exc,
+            to=sys.stderr)
         return exc.code
 
 
@@ -3015,7 +3331,7 @@ def _say_gap_route(root: Path | str, unit: str) -> None:
     """Print `GAP_ROUTE` after a story's gap list; a bug's output is unchanged."""
     hit = sdlc_md.find_by_id(root, unit)
     if hit and hit[1] == "story":
-        _say(GAP_ROUTE)
+        _tell("{route}", route=outside_text.own(GAP_ROUTE))
 
 
 def _hold_gaps(root: Path, unit: str, target: str, gaps: list[str],
@@ -3024,22 +3340,34 @@ def _hold_gaps(root: Path, unit: str, target: str, gaps: list[str],
     head = _run_git(root, "rev-parse", "HEAD")
     sha = head.stdout.strip()
     if head.returncode or not _SHA.fullmatch(sha):
-        _say(f"{unit}: NOT moved to {target}, and its gap hold was not written: git could not "
-             f"read HEAD ({_inline(head.stderr) or 'no output'})", err=True)
+        _tell(
+            "{unit}: NOT moved to {target}, and its gap hold was not written: git could not read "
+            "HEAD ({value})",
+            unit=unit,
+            target=target,
+            value=_inline(head.stderr) or outside_text.own("no output"),
+            err=True)
         return 1
     put = _script(root, "transition.py", "annotate", "--id", unit, "--field", GAP_HOLD,
                   "--value", f"{GAP_OPEN} {sha}")
     if put.returncode:
-        _say(f"{unit}: NOT moved to {target}, and its gap hold was not written: `transition.py "
-             f"annotate` exited {put.returncode}:\n{_block(put.stderr + put.stdout)}", err=True)
+        _tell(
+            "{unit}: NOT moved to {target}, and its gap hold was not written: `transition.py "
+            "annotate` exited {returncode}:\n{value}",
+            unit=unit,
+            target=target,
+            returncode=put.returncode,
+            value=_block(put.stderr + put.stdout),
+            err=True)
         return 1
-    _say(f"{unit}: NOT moved to {target}: its APPROVE holds {len(gaps)} [gap] finding(s), the "
-         f"builder's to fix inside the unit:")
+    _tell("{unit}: NOT moved to {target}: its APPROVE holds {n} [gap] finding(s), the builder's "
+          "to fix inside the unit:", unit=unit, target=trusted(target, "word"), n=len(gaps))
     _say(outside_text.block("\n".join(f"  [gap] {gap}" for gap in gaps)))
     _say_gap_route(root, unit)
     close = shlex.join(["sprint.py", "lane", "accept", "--unit", unit, *passthrough])
-    _say(f"Once a commit naming {unit} that fixes them has landed, run:\n  {close}\nIt moves "
-         f"{unit} once its criteria pass, with no further review round")
+    _tell("Once a commit naming {unit} that fixes them has landed, run:\n  {close}\nIt moves "
+          "{unit} once its criteria pass, with no further review round", unit=unit,
+          close=trusted(close, "command"))
     return 1
 
 
@@ -3052,13 +3380,18 @@ def _closing_commits(root: Path, unit: str, head: str) -> tuple[list[str], list[
     try:
         named = verify_ac._unit_commit_shas(root, head, unit)  # noqa: SLF001
     except verify_ac.CoverageUnavailable as exc:
-        raise LandError(f"{exc}, so whether a commit closes {unit}'s gaps is not known and "
-                        f"nothing was moved", 1) from None
+        raise LandError(outside_text.own(
+                "{exc}, so whether a commit closes {unit}'s gaps is not known and nothing was "
+                "moved",
+                exc=exc,
+                unit=unit), 1) from None
     log = _run_git(root, "-c", "core.quotePath=false", "log", "--no-renames", "--name-only",
                    "--format=%x00%H", f"{head}..HEAD")
     if log.returncode:
-        raise LandError(f"git could not list {head[:12]}..HEAD ({_inline(log.stderr)}), so "
-                        f"nothing was moved", 1)
+        raise LandError(outside_text.own(
+                "git could not list {value}..HEAD ({value2}), so nothing was moved",
+                value=head[:12],
+                value2=_inline(log.stderr)), 1)
     found = sdlc_md.find_by_id(root, unit)
     keys = engagement_floor.declared_keys(root, sdlc_md.read_text_safe(Path(found[0])) or "")
     shas, bare = [], []
@@ -3081,11 +3414,15 @@ def close_gaps(root: Path | str, unit: str | None, terminal: dict[str, str], tim
     held to close, 1 a hold not yet closable, 0 moved and returned."""
     try:
         if not unit or not str(unit).strip():
-            raise LandError("name --unit: the unit whose gap hold is closed", 2)
+            raise LandError(outside_text.own("name --unit: the unit whose gap hold is closed"), 2)
         return _close_gaps(Path(root).resolve(), str(unit).strip(), terminal, timeout,
                            passthrough or [], unspecified)
     except LandError as exc:
-        _say(f"sprint lane accept: {exc}", err=True)
+        outside_text.refused(
+            "sprint lane accept",
+            "sprint lane accept: {exc}",
+            exc=exc,
+            to=sys.stderr)
         return exc.code
 
 
@@ -3094,46 +3431,74 @@ def _close_gaps(root: Path, unit: str, terminal: dict[str, str], timeout: int,
     import critic  # noqa: PLC0415 - sibling; it owns the ledger
     found = sdlc_md.find_by_id(root, unit)
     if not found:
-        raise LandError(f"no artefact with id {unit}", 2)
+        raise LandError(outside_text.own("no artefact with id {unit}", unit=unit), 2)
     target = terminal.get(found[1])
     if not target:
-        raise LandError(f"{unit} is a {found[1]}: lane accept moves only a "
-                        f"{' or a '.join(sorted(terminal))}", 2)
+        raise LandError(outside_text.own(
+                "{unit} is a {value}: lane accept moves only a {value2}",
+                unit=unit,
+                value=found[1],
+                value2=' or a '.join(sorted(terminal))), 2)
     unit = sdlc_md.display_id(root, unit)
     hold, done = gap_hold(root, unit), at_terminal(root, unit)
     rows = critic.delivery_rounds(root, unit)
     rnd = str((rows[-1].get("round") if rows else None) or "UNKNOWN")
     if hold and hold[0] == GAP_CLOSED:
         if done:
-            raise LandError(f"{unit}'s gap hold was closed by {hold[1][:12]} and it is "
-                            f"{target}: nothing was run", 2)
-        raise LandError(f"{unit}'s gap hold was closed by {hold[1][:12]}, but {unit} is not "
-                        f"{target} and nothing was run: "
-                        f"{_finish_by_hand(unit, target, rnd, timeout, passthrough)}", 2)
+            raise LandError(outside_text.own(
+                    "{unit}'s gap hold was closed by {value} and it is {target}: nothing was run",
+                    unit=unit,
+                    value=hold[1][:12],
+                    target=target), 2)
+        raise LandError(outside_text.own(
+                "{unit}'s gap hold was closed by {value}, but {unit} is not {target} and nothing "
+                "was run: {value2}",
+                unit=unit,
+                value=hold[1][:12],
+                target=target,
+                value2=_finish_by_hand(unit, target, rnd, timeout, passthrough)), 2)
     if done and not hold:
-        raise LandError(f"{unit} is already {target} and holds no gap hold: nothing was run", 2)
+        raise LandError(outside_text.own(
+                "{unit} is already {target} and holds no gap hold: nothing was run",
+                unit=unit,
+                target=target), 2)
     if hold and (why := standing_reject(root, unit)):
-        raise LandError(f"{unit}: NOT moved to {target}: {why}, so its gap hold does not move "
-                        f"it: the repair is reviewed and accepted with --verdict", 1)
+        raise LandError(outside_text.own(
+                "{unit}: NOT moved to {target}: {why}, so its gap hold does not move it: the "
+                "repair is reviewed and accepted with --verdict",
+                unit=unit,
+                target=target,
+                why=why), 1)
     gaps = gaps_owed(root, unit)
     if not gaps:
-        raise LandError(f"name --verdict: {unit}'s latest verdicts hold no [gap] finding, so "
-                        f"nothing is held for `lane accept --unit` alone to close", 2)
+        raise LandError(outside_text.own(
+                "name --verdict: {unit}'s latest verdicts hold no [gap] finding, so nothing is "
+                "held for `lane accept --unit` alone to close",
+                unit=unit), 2)
     listed = "\n".join(f"  [gap] {g}" for g in gaps)
     if not hold:
         head = _run_git(root, "rev-parse", "HEAD").stdout.strip() or "unknown"
         still = standing_reject(root, unit)
-        raise LandError(f"the ledger holds {len(gaps)} [gap] finding(s) on {unit}'s latest "
-                        f"APPROVE, but no `{GAP_HOLD}` field anchors them, so the commit they "
-                        f"are owed from is not known and nothing was run:\n{listed}\nAnchor "
-                        f"them with `transition.py annotate --id {unit} --field \"{GAP_HOLD}\" "
-                        f"--value \"{GAP_OPEN} <sha>\"`, naming the commit they are owed from "
-                        f"(HEAD is {head})"
-                        + (f"; the close then still refuses while {still}" if still else ""), 2)
+        raise LandError(outside_text.own(
+                "the ledger holds {count} [gap] finding(s) on {unit}'s latest APPROVE, but no "
+                "`{gap_hold}` field anchors them, so the commit they are owed from is not known "
+                "and nothing was run:\n{listed}\nAnchor them with `transition.py annotate --id "
+                '{unit} --field "{gap_hold}" --value "{gap_open} <sha>"`, naming the commit they '
+                "are owed from (HEAD is {head}){value}",
+                count=len(gaps),
+                unit=unit,
+                gap_hold=outside_text.trusted(GAP_HOLD, "word"),
+                listed=listed,
+                gap_open=outside_text.trusted(GAP_OPEN, "word"),
+                head=head,
+                value=outside_text.own("; the close then still refuses while {still}", still=still) if still else ""), 2)
     if unspecified and (missing := unspecified()):
-        raise LandError(f"{unit}'s {', '.join(missing)} {'has' if len(missing) == 1 else 'have'} "
-                        f"no Verify line, so its lane return would report it blocked; nothing "
-                        f"was run. Give each one a Verify line, then run this again", 2)
+        raise LandError(outside_text.own(
+                "{unit}'s {value} {value2} no Verify line, so its lane return would report it "
+                "blocked; nothing was run. Give each one a Verify line, then run this again",
+                unit=unit,
+                value=', '.join(missing),
+                value2=outside_text.own("has") if len(missing) == 1 else outside_text.own("have")), 2)
     shas, bare = _closing_commits(root, unit, hold[1])
     if not shas:
         said = [f"{unit}: NOT moved to {target}: {len(gaps)} [gap] finding(s) still owed:",
@@ -3151,27 +3516,38 @@ def _close_gaps(root: Path, unit: str, terminal: dict[str, str], timeout: int,
         try:
             critic.hold_for_depth(root, unit)
         except (OSError, ValueError) as exc:
-            _say(f"  WARNING the APPROVE could not be held for depth ({exc}), so the full "
-                 f"review takes a round of its own", err=True)
+            _tell(
+                "  WARNING the APPROVE could not be held for depth ({exc}), so the full review "
+                "takes a round of its own",
+                exc=exc,
+                err=True)
         tier = (critic.verdict_for(root, unit) or {}).get("tier") or "light"
-        _say(f"{unit}: NOT moved to {target}: its APPROVE was taken at the {tier} tier and "
-             f"conformance demands the full tier for this unit now. Run the full-tier brief, "
-             f"`critic.py brief --unit {unit} --seat <seat> --tier full`, and accept its "
-             f"verdict here: that review shares round {rnd} and is not refused by the review cap")
+        _tell(
+            "{unit}: NOT moved to {target}: its APPROVE was taken at the {tier} tier and "
+            "conformance demands the full tier for this unit now. Run the full-tier brief, "
+            "`critic.py brief --unit {unit} --seat <seat> --tier full`, and accept its verdict "
+            "here: that review shares round {rnd} and is not refused by the review cap",
+            unit=unit,
+            target=target,
+            tier=tier,
+            rnd=rnd)
         return 1
     ran = _script(root, "verify_ac.py", "run", "--id", unit, "--timeout", str(timeout),
                   timeout=criteria_bound(root, unit, timeout))
     if ran.returncode:
-        _say(f"{unit}: NOT moved to {target}: `verify_ac.py run` exited {ran.returncode}, so a "
-             f"criterion is not green:\n{_block(ran.stdout + ran.stderr)}", err=True)
+        _tell("{unit}: NOT moved to {target}: `verify_ac.py run` exited {code}, so a criterion "
+              "is not green:", unit=unit, target=trusted(target, "word"), code=ran.returncode, err=True)
+        _say(_block(ran.stdout + ran.stderr), err=True)
         return 1
     put = _script(root, "transition.py", "annotate", "--id", unit, "--field", GAP_HOLD,
                   "--value", f"{GAP_CLOSED} {shas[0]}")
     if put.returncode:
-        _say(f"{unit}: NOT moved to {target}: `transition.py annotate` exited "
-             f"{put.returncode}:\n{_block(put.stderr + put.stdout)}", err=True)
+        _tell("{unit}: NOT moved to {target}: `transition.py annotate` exited {code}:", unit=unit,
+              target=trusted(target, "word"), code=put.returncode, err=True)
+        _say(_block(put.stderr + put.stdout), err=True)
         return 1
-    _say(f"{unit}: its [gap] findings closed by {shas[0][:12]}, with no review round")
+    _tell("{unit}: its [gap] findings closed by {sha}, with no review round", unit=unit,
+          sha=shas[0][:12])
     return _move_and_return(root, unit, target, rnd, timeout, passthrough, move=not done)
 
 
@@ -3355,7 +3731,10 @@ def headless_command(harness: str, brief: str, model: str | None, worktree: Path
     elif harness == "opencode":
         cmd = ["opencode", "run", "--format", "json"]
     else:
-        raise ValueError(f"unknown harness {harness!r}; expected one of {', '.join(BINARIES)}")
+        raise ValueError(outside_text.own(
+                "unknown harness {harness}; expected one of {value}",
+                harness=repr(harness),
+                value=outside_text.trusted(', '.join(BINARIES), "word")))
     if model:
         cmd += ["-m" if harness in ("codex", "opencode") else "--model", model]
     cmd += effort_carried(harness, effort)[0]
@@ -3403,7 +3782,10 @@ def _worktree_lock(common: Path, timeout: float | None = None):
     try:
         fh = open(lock, "a")  # noqa: SIM115 - closed in finally
     except OSError as exc:
-        raise LandError(f"the lane worktree lock {lock} cannot be opened: {exc}", 2) from None
+        raise LandError(outside_text.own(
+                "the lane worktree lock {lock} cannot be opened: {exc}",
+                lock=lock,
+                exc=exc), 2) from None
     try:
         deadline = time.monotonic() + timeout
         while True:
@@ -3412,8 +3794,11 @@ def _worktree_lock(common: Path, timeout: float | None = None):
                 break
             except BlockingIOError:
                 if time.monotonic() > deadline:
-                    raise LandError(f"the lane worktree lock {lock} was still held after "
-                                    f"{timeout:g}s: another lane is adding a worktree",
+                    raise LandError(outside_text.own(
+                            "the lane worktree lock {lock} was still held after {timeout:g}s: "
+                            "another lane is adding a worktree",
+                            lock=lock,
+                            timeout=timeout),
                                     2) from None
                 time.sleep(0.02)
         try:
@@ -3447,8 +3832,10 @@ def _lane_worktree(root_top: Path, unit: str) -> Path:
         else:
             made = _run_git(root_top, "worktree", "add", "-q", str(path), name)
     if made.returncode:
-        raise LandError(f"the lane worktree {path} could not be created: "
-                        f"{_inline(made.stderr)}", 2)
+        raise LandError(outside_text.own(
+                "the lane worktree {path} could not be created: {value}",
+                path=path,
+                value=_inline(made.stderr)), 2)
     return path.resolve()
 
 
@@ -3519,8 +3906,10 @@ def _clear_killed_lock(lock: Path | None, before: tuple[int, int] | None) -> Non
         return
     with contextlib.suppress(OSError):
         lock.unlink()
-        _say(f"WARNING removed {lock}: a git command the lane ran was killed holding it",
-             err=True)
+        _tell(
+            "WARNING removed {lock}: a git command the lane ran was killed holding it",
+            lock=lock,
+            err=True)
 
 
 #: The watchdog's program. It reads the lane's group id, then one byte more from a pipe whose
@@ -3588,8 +3977,9 @@ def _watchdog(grace: float | None = None):
                                stderr=subprocess.DEVNULL, start_new_session=True)
     except OSError as exc:
         os.close(write)
-        raise LandError(f"the lane's watchdog could not be started "
-                        f"({exc.strerror or exc}), so no lane ran", 2) from exc
+        raise LandError(outside_text.own(
+                "the lane's watchdog could not be started ({value}), so no lane ran",
+                value=exc.strerror or exc), 2) from exc
     finally:
         os.close(read)
     def arm(pgid):
@@ -3691,7 +4081,10 @@ def _run_in_group(cmd: list[str], timeout: int, cwd: Path, env: dict,
             why = exc.strerror or str(exc)
             if isinstance(exc, FileNotFoundError) and Path(cmd[0]).exists():
                 why += "; the file exists, so the interpreter it names is missing"
-            raise LandError(f"the CLI {cmd[0]} could not be executed ({why}), so no lane ran",
+            raise LandError(outside_text.own(
+                    "the CLI {value} could not be executed ({why}), so no lane ran",
+                    value=cmd[0],
+                    why=why),
                             2) from exc
         with proc, _reaping(proc):
             try:
@@ -3742,7 +4135,7 @@ def run(root: Path | str, unit: str, harness: str, brief: str, model: str | None
         return _run(Path(root), unit, harness, brief, model, worktree, timeout, run_id,
                     on_start, question, repair=repair)
     except LandError as exc:
-        _say(f"sprint lane run: {exc}", err=True)
+        outside_text.refused("sprint lane run", "sprint lane run: {exc}", exc=exc, to=sys.stderr)
         return exc.code
 
 
@@ -3751,13 +4144,22 @@ def _run(root: Path, unit: str, harness: str, brief: str, model: str | None,
          question=None, repair: bool = False) -> int:
     from lib import harness_usage  # noqa: PLC0415 - only a lane run reads usage
     if harness not in BINARIES:
-        raise LandError(f"unknown harness {harness!r}; expected one of {', '.join(BINARIES)}", 2)
+        raise LandError(outside_text.own(
+                "unknown harness {harness}; expected one of {value}",
+                harness=repr(harness),
+                value=outside_text.trusted(', '.join(BINARIES), "word")), 2)
     binary = shutil.which(BINARIES[harness])
     if binary is None:
-        raise LandError(f"{BINARIES[harness]} is not on PATH, so no {harness} lane can run", 2)
+        raise LandError(outside_text.own(
+                "{value} is not on PATH, so no {harness} lane can run",
+                value=outside_text.trusted(BINARIES[harness], "word"),
+                harness=harness), 2)
     if len(brief.encode("utf-8")) > BRIEF_MAX_BYTES:
-        raise LandError(f"{unit}'s brief is over {BRIEF_MAX_BYTES:,} bytes, too long to pass "
-                        f"as one argument", 2)
+        raise LandError(outside_text.own(
+                "{unit}'s brief is over {brief_max_bytes:,} bytes, too long to pass as one "
+                "argument",
+                unit=unit,
+                brief_max_bytes=outside_text.trusted(BRIEF_MAX_BYTES, "word")), 2)
     root_top = _top(root, "the root")
     wt = Path(worktree).resolve() if worktree else _lane_worktree(root_top, unit)
     _resolve(root_top, wt)
@@ -3799,27 +4201,50 @@ def _run(root: Path, unit: str, harness: str, brief: str, model: str | None,
         "output": str(out_path)}
     rec_path = root_top / RUN_RECORDS / unit / f"{session}.json"
     sdlc_md.atomic_write(rec_path, json.dumps(record, indent=2) + "\n")
-    _say(f"{unit}: {harness} {'repair ' if repair else ''}lane ran in {wt} "
-         f"(exit {'none' if code is None else code})")
+    _tell(
+        "{unit}: {harness} {value}lane ran in {wt} (exit {value2})",
+        unit=unit,
+        harness=harness,
+        value=outside_text.own("repair ") if repair else "",
+        wt=wt,
+        value2=outside_text.own("none") if code is None else code)
     if usage.metered:
         u = record["usage"]
-        _say(f"  session {usage.session_id or 'not reported'}, model "
-             f"{usage.model or 'not reported'}: {u['input']:,} input, {u['cache_read']:,} cache "
-             f"read, {u['cache_write']:,} cache write, {u['output']:,} output")
-        _say(f"  first-call context: {first:,} tokens" if first is not None
-             else f"  first-call context: not available ({first_why})")
+        _tell(
+            "  session {value}, model {value2}: {input:,} input, {cache_read:,} cache read, "
+            "{cache_write:,} cache write, {output:,} output",
+            value=usage.session_id or outside_text.own("not reported"),
+            value2=usage.model or outside_text.own("not reported"),
+            input=u['input'],
+            cache_read=u['cache_read'],
+            cache_write=u['cache_write'],
+            output=u['output'])
+        _tell(
+            "{value}",
+            value=outside_text.own("  first-call context: {first:,} tokens", first=first) if first is not None else outside_text.own("  first-call context: not available ({first_why})", first_why=first_why))
         for gap in usage.disagreements:
-            _say(f"  WARNING the usage disagrees with the CLI's own total - {gap}", err=True)
+            _tell(
+                "  WARNING the usage disagrees with the CLI's own total - {gap}",
+                gap=gap,
+                err=True)
     else:
-        _say(f"WARNING {unit}'s lane is unmetered ({usage.unmetered}): {usage.reason}; its "
-             f"return records no priced cost", err=True)
+        _tell(
+            "WARNING {unit}'s lane is unmetered ({unmetered}): {reason}; its return records no "
+            "priced cost",
+            unit=unit,
+            unmetered=usage.unmetered,
+            reason=usage.reason,
+            err=True)
         if stderr.strip():
             _say(_block(stderr), err=True)
     if not_applied:
-        _say(f"  effort: not applied - {not_applied}")
-    _say(f"  staged: {outside_text.inline(', '.join(staged)) if staged else 'nothing'}")
-    _say(f"  record: {rec_path}")
-    _say(f"  next: sprint.py lane land --worktree {shlex.quote(str(wt))} --units {unit}")
+        _tell("  effort: not applied - {not_applied}", not_applied=not_applied)
+    _tell(
+        "  staged: {value}",
+        value=outside_text.inline(', '.join(staged)) if staged else outside_text.own("nothing"))
+    _tell("  record: {record}", record=trusted(rec_path, "place"))
+    _tell("  next: sprint.py lane land --worktree {wt} --units {unit}",
+          wt=trusted(shlex.quote(str(wt)), "place"), unit=unit)
     return 1 if code != 0 else 0
 
 

@@ -52,7 +52,7 @@ import types
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import prices, sdlc_md, token_meters
+from . import outside_text, prices, sdlc_md, token_meters
 from .token_meters import CACHE_READ, CLAUDE, HARNESS, harness_of
 
 REL = Path("sdlc-studio") / ".local" / "run-state.json"
@@ -502,7 +502,7 @@ def read(repo_root: Path | str) -> dict:
     except FileNotFoundError:
         return {}
     except OSError as exc:
-        raise RunStateError(f"cannot read the run state at {p}: {exc}") from exc
+        raise RunStateError(outside_text.own("cannot read the run state at {p}: {exc}", p=p, exc=exc)) from exc
     except UnicodeDecodeError as exc:
         raise _damaged(p, f"is not UTF-8 text ({exc})") from exc
     if not text.strip():
@@ -795,9 +795,9 @@ def read_tracked(repo_root: Path | str, run_id: str) -> dict:
     except FileNotFoundError:
         return {}
     except (OSError, ValueError) as exc:  # ValueError: a JSONDecodeError or a UnicodeDecodeError
-        raise RunStateError(f"the tracked run record at {p} cannot be read: {exc}") from exc
+        raise RunStateError(outside_text.own("the tracked run record at {p} cannot be read: {exc}", p=p, exc=exc)) from exc
     if not isinstance(rec, dict):
-        raise RunStateError(f"the tracked run record at {p} is not an object")
+        raise RunStateError(outside_text.own("the tracked run record at {p} is not an object", p=p))
     return rec
 
 
@@ -901,8 +901,11 @@ def adopt_tracked(repo_root: Path | str, record: dict) -> dict:
         if held and held != rid:
             if state.get("outcome") == RUNNING:
                 raise RunStateError(
-                    f"this checkout holds {held}, still open, so {rid} cannot be taken up "
-                    f"here without discarding it - close or stop {held} first")
+                    outside_text.own(
+                            "this checkout holds {held}, still open, so {rid} cannot be taken up "
+                            "here without discarding it - close or stop {held} first",
+                            held=held,
+                            rid=rid))
             archive(repo_root, state)
         return dict(record)
 
@@ -924,7 +927,7 @@ def set_aside_open(repo_root: Path | str, record: dict) -> dict | None:
     except FileNotFoundError:
         return None
     except OSError as exc:
-        raise RunStateError(f"the run state at {p} cannot be read: {exc}") from exc
+        raise RunStateError(outside_text.own("the run state at {p} cannot be read: {exc}", p=p, exc=exc)) from exc
     live = read(repo_root) or {}
     held = live.get("run_id")
     if not held or held == record.get("run_id") or live.get("outcome") != RUNNING:
@@ -1046,10 +1049,11 @@ def _mint_run_id(repo_root: Path | str, outgoing: dict | None = None) -> str:
         if rid not in taken:
             return rid
     raise RuntimeError(
-        "could not mint a run id no run in this project already holds: 32 candidates, from both "
-        "the short and the extended generator, were all already taken. That is a broken id "
-        "generator, not bad luck - refusing to hand back a duplicate, because the telemetry, "
-        "archive and velocity records all join on the run id")
+        outside_text.own(
+                "could not mint a run id no run in this project already holds: 32 candidates, "
+                "from both the short and the extended generator, were all already taken. That is "
+                "a broken id generator, not bad luck - refusing to hand back a duplicate, "
+                "because the telemetry, archive and velocity records all join on the run id"))
 
 
 def is_spent(state: dict) -> bool:
@@ -1495,9 +1499,12 @@ def _line_record(line: str, path: Path):
         # baseline inflates the delta measured against it - a wrong number, which is
         # the expensive failure here. Not-attributable is the cheap one.
         raise _MeterError(
-            f"transcript {path.name} carries a malformed usage record "
-            f"({type(exc).__name__}: {exc}) - the total cannot be trusted, so no "
-            f"figure is reported") from exc
+            outside_text.own(
+                    "transcript {name} carries a malformed usage record ({__name__}: {exc}) - "
+                    "the total cannot be trusted, so no figure is reported",
+                    name=path.name,
+                    __name__=outside_text.trusted(type(exc).__name__, "word"),
+                    exc=exc)) from exc
     msg_id = msg.get("id") if isinstance(msg, dict) else None
     return (msg_id if isinstance(msg_id, str) and msg_id else None, rec.get("timestamp"), parts,
             model.strip() if isinstance(model, str) and model.strip() else None)
@@ -1581,7 +1588,11 @@ def _file_records(path: Path, side: str, out: list, memo: dict | None = None) ->
         # The whole family, not the shapes seen so far. This transcript format is the harness's,
         # not this project's, and it has already moved once (hence the two-shape probe above).
         # `archived()._index` in this same file records the same lesson from its own repairs.
-        raise _MeterError(f"transcript {path} unreadable ({type(exc).__name__}: {exc})") from exc
+        raise _MeterError(outside_text.own(
+                "transcript {path} unreadable ({__name__}: {exc})",
+                path=path,
+                __name__=outside_text.trusted(type(exc).__name__, "word"),
+                exc=exc)) from exc
     out.extend((side, m, None, dict(zip(TOKEN_COMPONENTS, row)), model)
                for (m, model), row in groups.items())
     out.extend((side, *r) for r in tail)
@@ -1718,9 +1729,10 @@ def _aggregate(collected: dict, until=None) -> dict:
             moment = sdlc_md.parse_iso8601(at) if at else None
             if moment is None:
                 raise _MeterError(
-                    f"a usage record in {collected['source'].name}'s transcripts carries no "
-                    f"timestamp, so the records up to the stamp cannot be told from the ones "
-                    f"after it")
+                    outside_text.own(
+                            "a usage record in {name}'s transcripts carries no timestamp, so the "
+                            "records up to the stamp cannot be told from the ones after it",
+                            name=collected['source'].name))
             if moment > until:
                 continue
         seen = True
@@ -1749,9 +1761,9 @@ def _aggregate(collected: dict, until=None) -> dict:
     both = {c: sides["main"][c] + sides["subagents"][c] for c in TOKEN_COMPONENTS}
     if not seen or _counted(both) <= 0:
         raise (_NothingYet if until is not None else _NoUsage)(
-            f"transcript {collected['source'].name} carries no usage records" if until is None
-            else f"transcript {collected['source'].name} no longer holds a usage record up to "
-                 f"the stamp's time, so the records the stamp read are gone")
+            outside_text.own(
+                    "{value}",
+                    value=outside_text.own("transcript {name} carries no usage records", name=collected['source'].name) if until is None else outside_text.own("transcript {name} no longer holds a usage record up to the stamp's time, so the records the stamp read are gone", name=collected['source'].name)))
     with_agents = collected["note"] is None
     return {"tokens": _counted(both), "priced": price(both), "components": both,
             "main": sides["main"], "subagents": sides["subagents"] if with_agents else None,
@@ -1981,7 +1993,9 @@ def rederive(source: str, ats: list) -> dict:
     path = Path(str(source))
     try:
         if not path.is_file():
-            raise _MeterError(f"the transcript {source} it was read from cannot be opened")
+            raise _MeterError(outside_text.own(
+                    "the transcript {source} it was read from cannot be opened",
+                    source=source))
         collected = _collect(path)
     except _MeterError as exc:
         return {at: {**base, REDERIVES: at, "tokens": None, "reason": str(exc)} for at in ats}
@@ -1989,7 +2003,7 @@ def rederive(source: str, ats: list) -> dict:
         until = sdlc_md.parse_iso8601(at) if at else None
         try:
             if until is None:
-                raise _MeterError("the stamp records no time to read the transcript up to")
+                raise _MeterError(outside_text.own("the stamp records no time to read the transcript up to"))
             got = _reading(_aggregate(collected, until), path, collected["note"])
         except _MeterError as exc:
             rows[at] = {**base, REDERIVES: at, "tokens": None, "reason": str(exc)}
@@ -2873,8 +2887,12 @@ def _filed_price(model: str, entry: dict):
     if least is None:
         return got
     if isinstance(least, bool) or not isinstance(least, int) or least < 1:
-        raise prices.PriceTableError(f"the page's price table, {model} has {_FROM_PROMPT} "
-                                     f"{least!r}, not a whole number of 1 or more")
+        raise prices.PriceTableError(outside_text.own(
+                "the page's price table, {model} has {_from_prompt} {least}, not a whole number "
+                "of 1 or more",
+                model=model,
+                _from_prompt=outside_text.trusted(_FROM_PROMPT, "word"),
+                least=repr(least)))
     return dataclasses.replace(got, from_prompt_tokens=least)
 
 
@@ -3633,17 +3651,18 @@ def drop_from_batch(repo_root: Path | str, unit_id: str, reason: str,
     run to drop from; it never fabricates one. A `review_base` is kept on the change too: the
     commit a carry at the review cap judged, which the redelivery's brief diffs from."""
     if not (reason or "").strip():
-        raise RunStateError("a batch drop needs a reason - it is recorded, not silent")
+        raise RunStateError(outside_text.own("a batch drop needs a reason - it is recorded, not silent"))
     norm = sdlc_md.norm_id(unit_id)
 
     def apply(state: dict) -> dict:
         if (state or {}).get("outcome") != RUNNING:
             raise RunStateError(
-                "no open run to drop from - `sprint batch drop` needs a running sprint")
+                outside_text.own(
+                        "no open run to drop from - `sprint batch drop` needs a running sprint"))
         batch = state.get("batch") or []
         kept = [b for b in batch if sdlc_md.norm_id(b) != norm]
         if len(kept) == len(batch):
-            raise RunStateError(f"{norm} is not in the open batch - nothing to drop")
+            raise RunStateError(outside_text.own("{norm} is not in the open batch - nothing to drop", norm=norm))
         state["batch"] = kept
         entry = {"action": "drop", "id": norm, "reason": reason.strip(),
                  "at": sdlc_md.now_iso8601()}
@@ -3667,7 +3686,8 @@ def add_to_batch(repo_root: Path | str, unit_id: str, reason: str = "") -> dict:
     def apply(state: dict) -> dict:
         if (state or {}).get("outcome") != RUNNING:
             raise RunStateError(
-                "no open run to add to - `sprint batch add` needs a running sprint")
+                outside_text.own(
+                        "no open run to add to - `sprint batch add` needs a running sprint"))
         batch = [sdlc_md.norm_id(b) for b in (state.get("batch") or [])]
         already = norm in batch
         if not already:
@@ -3769,27 +3789,34 @@ def resize_appetite(repo_root: Path | str, *, units: int | None = None,
     That is the on-record route for a run at its dollar ceiling, since a re-plan may not raise it.
     """
     if units is None and minutes is None and spend is None and spend_usd is None:
-        raise RunStateError("resize needs --units, --minutes, --spend or --spend-usd - a resize "
-                            "that changes no number is not a decision")
+        raise RunStateError(outside_text.own(
+                "resize needs --units, --minutes, --spend or --spend-usd - a resize that changes "
+                "no number is not a decision"))
     if spend is not None and int(spend) < 0:
         raise RunStateError(negative_spend_text("--spend", spend))
     if spend_usd is not None:
         if spend_usd_value(spend_usd) is None:
-            raise RunStateError(f"--spend-usd is {spend_usd!r}, not a finite amount in US dollars")
+            raise RunStateError(outside_text.own(
+                    "--spend-usd is {spend_usd}, not a finite amount in US dollars",
+                    spend_usd=repr(spend_usd)))
         if float(spend_usd) < 0:
             raise RunStateError(negative_spend_usd_text("--spend-usd", spend_usd))
     if not (reason or "").strip():
-        raise RunStateError("resize needs --reason - a ceiling that moved with no stated why is "
-                            "a number nobody can audit at the close")
+        raise RunStateError(outside_text.own(
+                "resize needs --reason - a ceiling that moved with no stated why is a number "
+                "nobody can audit at the close"))
     decision = (decision or "").strip() or None
     if decision and not (recorded and recorded(decision)):
-        raise RunStateError(f"--decision {decision} is not a decision decisions.md records - "
-                            f"name a row of sdlc-studio/decisions.md")
+        raise RunStateError(outside_text.own(
+                "--decision {decision} is not a decision decisions.md records - name a row of "
+                "sdlc-studio/decisions.md",
+                decision=decision))
 
     def apply(state: dict) -> dict:
         if (state or {}).get("outcome") != RUNNING:
             raise RunStateError(
-                "no open run to resize - `sprint appetite resize` needs a running sprint")
+                outside_text.own(
+                        "no open run to resize - `sprint appetite resize` needs a running sprint"))
         ap = dict(state.get("appetite") or {})
         before = {"units": int(ap.get("units") or 0), "minutes": float(ap.get("minutes") or 0)}
         # The STANDING pair is what the batch was sized against. Where a run never recorded one -
@@ -3805,8 +3832,11 @@ def resize_appetite(repo_root: Path | str, *, units: int | None = None,
             after = before["spend"] if spend is None else int(spend)
             if spend is not None and _spend_over(after, before["spend"]) and not decision:
                 raise RunStateError(
-                    f"a spend raise ({before['spend']:,} to {after:,}) needs --decision <id> "
-                    f"naming a row sdlc-studio/decisions.md records")
+                    outside_text.own(
+                            "a spend raise ({spend:,} to {after:,}) needs --decision <id> naming "
+                            "a row sdlc-studio/decisions.md records",
+                            spend=before['spend'],
+                            after=after))
             spent = {"accepted_spend": after,
                      # 0 is a recorded standing (unbounded), so only a MISSING one is taken
                      # from the pre-resize spend, unlike the units and minutes axes.
@@ -3824,8 +3854,11 @@ def resize_appetite(repo_root: Path | str, *, units: int | None = None,
             if spend_usd is not None and _spend_over(usd_after, usd_before) and not decision:
                 money = lambda v: f"${v:,.2f}" if v else "unbounded"  # noqa: E731 - 0 is unbounded
                 raise RunStateError(
-                    f"a dollar spend raise ({money(usd_before)} to {money(usd_after)}) needs "
-                    f"--decision <id> naming a row sdlc-studio/decisions.md records")
+                    outside_text.own(
+                            "a dollar spend raise ({value} to {value2}) needs --decision <id> "
+                            "naming a row sdlc-studio/decisions.md records",
+                            value=money(usd_before),
+                            value2=money(usd_after)))
             # the dollar ceiling survives a units, minutes or token-spend resize
             new["spend_usd"] = usd_after
         state["appetite"] = new
@@ -4070,7 +4103,7 @@ def sprint_name(run_id: str, goal: str | None = None) -> str:
     wrote is the same class of error as reporting an unmeasured figure as zero."""
     rid = str(run_id or "").strip()
     if not rid:
-        raise ValueError("a sprint name needs a run id - the id is the canonical half")
+        raise ValueError(outside_text.own("a sprint name needs a run id - the id is the canonical half"))
     words = " ".join(str(goal or "").split()).split(" ")[:_NAME_SLUG_WORDS]
     tail = sdlc_md.slug(" ".join(words))
     return f"sprint-{rid}-{tail}" if tail else f"sprint-{rid}"
@@ -4293,24 +4326,36 @@ def record_delegated_tokens(repo_root: Path | str, tokens, agent: str = "",
     (`delegated_records`); an untagged record is added as it always was.
     """
     if isinstance(tokens, bool) or not isinstance(tokens, int) or tokens <= 0:
-        raise ValueError(f"a delegated token total must be a positive integer, got {tokens!r} - "
-                         f"an absent or zero total is not a measurement of a delegated agent")
+        raise ValueError(outside_text.own(
+                "a delegated token total must be a positive integer, got {tokens} - an absent or "
+                "zero total is not a measurement of a delegated agent",
+                tokens=repr(tokens)))
     if minutes is not None and (isinstance(minutes, bool) or not isinstance(minutes, (int, float))
                                 or not math.isfinite(minutes) or minutes <= 0):
-        raise ValueError(f"a delegated agent's minutes must be a positive finite number, got "
-                         f"{minutes!r}")
+        raise ValueError(outside_text.own(
+                "a delegated agent's minutes must be a positive finite number, got {minutes}",
+                minutes=repr(minutes)))
     state = read(repo_root)
     if not state.get("run_id"):
         return None
     if state.get("outcome") != RUNNING:
-        print(f"WARNING the delegated total of {tokens:,} tokens was not recorded: run "
-              f"{state['run_id']} is sealed (outcome {state.get('outcome')}), so a late total "
-              f"would move its signed page", file=sys.stderr)
+        outside_text.tell(
+            "WARNING the delegated total of {tokens:,} tokens was not recorded: run {run_id} is "
+            "sealed (outcome {value}), so a late total would move its signed page",
+            tokens=tokens,
+            run_id=state['run_id'],
+            value=state.get('outcome'),
+            to=sys.stderr)
         return None
     if _page_filed(state):
-        print(f"WARNING the delegated total of {tokens:,} tokens was not recorded: run "
-              f"{state['run_id']} is closed (its page {state.get('report')} is filed), so a "
-              f"late total would move the page before it is signed", file=sys.stderr)
+        outside_text.tell(
+            "WARNING the delegated total of {tokens:,} tokens was not recorded: run {run_id} is "
+            "closed (its page {value} is filed), so a late total would move the page before it "
+            "is signed",
+            tokens=tokens,
+            run_id=state['run_id'],
+            value=state.get('report'),
+            to=sys.stderr)
         return None
     entry = {"tokens": tokens, "agent": agent, "note": note,
              "provenance": provenance, "recorded_at": sdlc_md.now_iso8601()}
@@ -4352,8 +4397,10 @@ def record_delegated_tokens(repo_root: Path | str, tokens, agent: str = "",
 
 def _check_outcome(outcome: str) -> None:
     if outcome not in OUTCOMES:
-        raise ValueError(f"unknown run outcome {outcome!r} - expected one of "
-                         f"{', '.join(OUTCOMES)}")
+        raise ValueError(outside_text.own(
+                "unknown run outcome {outcome} - expected one of {value}",
+                outcome=repr(outcome),
+                value=outside_text.trusted(', '.join(OUTCOMES), "word")))
 
 
 def reopen_run(repo_root: Path | str, reason: str) -> dict:
@@ -4377,17 +4424,19 @@ def reopen_run(repo_root: Path | str, reason: str) -> dict:
       and `reopened` records that it happened.
     """
     if not (reason or "").strip():
-        raise ValueError("reopen needs a reason - an unattributable reopen makes every close "
-                         "provisional")
+        raise ValueError(outside_text.own(
+                "reopen needs a reason - an unattributable reopen makes every close provisional"))
 
     def apply(state: dict) -> dict:
         state = state or _blank()
         if not state.get("run_id"):
-            raise ValueError("no run to reopen")
+            raise ValueError(outside_text.own("no run to reopen"))
         # A run the close has filed a page for is closed even though its outcome stays
         # `running` until the sign: its reopen breaks that page as a sealed run's does.
         if state.get("outcome") == RUNNING and not _page_filed(state):
-            raise ValueError(f"{state['run_id']} is already open - nothing to reopen")
+            raise ValueError(outside_text.own(
+                    "{run_id} is already open - nothing to reopen",
+                    run_id=state['run_id']))
         history = list(state.get("reopened") or [])
         history.append({"at": sdlc_md.now_iso8601(),
                         # The RUN this record belongs to. The record is archived and read back
@@ -4423,8 +4472,10 @@ def close_run(repo_root: Path | str, outcome: str, handoff: str | None = None) -
     fabricated one."""
     _check_outcome(outcome)
     if outcome == RUNNING:
-        raise ValueError(f"{RUNNING!r} is not a close outcome - expected one of "
-                         f"{', '.join(CLOSED)}")
+        raise ValueError(outside_text.own(
+                "{running} is not a close outcome - expected one of {value}",
+                running=repr(RUNNING),
+                value=outside_text.trusted(', '.join(CLOSED), "word")))
 
     def apply(state: dict) -> dict:
         state = state or _blank()
@@ -4480,9 +4531,13 @@ def record_ruling(repo_root: Path | str, did: str | None, by: str, seat: str | N
 
     _mutate(repo_root, apply)
     if filed:
-        print(f"WARNING {did or 'the ruling'} was not counted against run {filed[0]['run_id']}: "
-              f"it is closed (its page {filed[0].get('report')} is filed), so a late ruling "
-              f"would move the page before it is signed", file=sys.stderr)
+        outside_text.tell(
+            "WARNING {value} was not counted against run {run_id}: it is closed (its page "
+            "{value2} is filed), so a late ruling would move the page before it is signed",
+            value=did or outside_text.own("the ruling"),
+            run_id=filed[0]['run_id'],
+            value2=filed[0].get('report'),
+            to=sys.stderr)
         return False
     return True
 

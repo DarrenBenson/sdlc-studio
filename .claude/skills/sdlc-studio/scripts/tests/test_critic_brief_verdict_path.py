@@ -28,6 +28,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gitutil  # noqa: E402
 import loader  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import brief_text  # noqa: E402 - output without its fence lines
 SCRIPTS = Path(__file__).resolve().parent.parent
 CRITIC = SCRIPTS / "critic.py"
 critic = loader.load_script("critic")
@@ -61,14 +63,15 @@ def _project(root: Path) -> None:
            "- **Verify:** shell true\n")
 
 
-def _critic(cwd: Path, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, "-B", str(CRITIC), *args], cwd=cwd,
-                          capture_output=True, text=True, timeout=300, env=gitutil.git_env(),
-                          check=False)
+def _critic(cwd: Path, *args: str, run=brief_text.run) -> subprocess.CompletedProcess:
+    return run([sys.executable, "-B", str(CRITIC), *args], cwd=cwd, capture_output=True,
+               text=True, timeout=300, env=gitutil.git_env(), check=False)
 
 
 def _brief(cwd: Path, root: Path, *extra: str) -> subprocess.CompletedProcess:
-    r = _critic(cwd, "brief", "--unit", UNIT, "--seat", "qa", *extra, "--root", str(root))
+    # as printed: a brief is read and recorded byte for byte
+    r = _critic(cwd, "brief", "--unit", UNIT, "--seat", "qa", *extra, "--root", str(root),
+                run=subprocess.run)
     assert r.returncode == 0, r.stderr
     return r
 
@@ -187,7 +190,7 @@ class UnreadableRunTests(unittest.TestCase):
                     ("sprint.py", 2, "reopen", "--reason", "late", "--root", str(root)),
                     ("retro.py", 1, "--root", str(root), "accuracy", "--id", "RETRO0001",
                      "--delegated-tokens", "5")):
-                r = subprocess.run([sys.executable, "-B", str(SCRIPTS / script), *args],
+                r = brief_text.run([sys.executable, "-B", str(SCRIPTS / script), *args],
                                    capture_output=True, text=True, timeout=120,
                                    env=gitutil.git_env(), check=False)
                 self.assertEqual((rc, 1), (r.returncode, len(r.stderr.splitlines())), r.stderr)
@@ -197,7 +200,7 @@ class UnreadableRunTests(unittest.TestCase):
                               (b'{"batch": 5, "outcome": "running", "run_id": "RUN-1"}',
                                "holds a `batch` of the")):
                 state.write_bytes(held)
-                r = subprocess.run(
+                r = brief_text.run(
                     [sys.executable, "-B", str(SCRIPTS / "sprint.py"), "handoff", "--root",
                      str(root)], capture_output=True, text=True, timeout=120,
                     env=gitutil.git_env(), check=False)

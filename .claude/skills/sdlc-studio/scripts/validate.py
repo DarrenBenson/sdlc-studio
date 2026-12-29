@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import persona_goals, sdlc_md, tiers  # noqa: E402
+from lib import outside_text, persona_goals, sdlc_md, tiers  # noqa: E402
 import persona_gen  # noqa: E402  (the provenance stamp/reviewed grammar - one source)
 import file_finding  # noqa: E402  (the pseudo-`Verify:` detector the creators refuse on - one authority)
 
@@ -2451,10 +2451,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    try:
-        sys.exit(main())
-    except KeyboardInterrupt:
-        sys.exit(130)
-    except Exception as exc:  # noqa: BLE001 - top-level guard
-        print(f"error: {exc}", file=sys.stderr)
-        sys.exit(1)
+    raise SystemExit(outside_text.run(main))

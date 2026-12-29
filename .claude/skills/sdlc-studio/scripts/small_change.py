@@ -40,7 +40,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote_to_bytes
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import run_state, sdlc_md  # noqa: E402
+from lib import outside_text, run_state, sdlc_md  # noqa: E402
 import config  # noqa: E402
 import engagement_floor  # noqa: E402
 import spec_guard  # noqa: E402
@@ -630,4 +630,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(outside_text.run(main, catch=False))

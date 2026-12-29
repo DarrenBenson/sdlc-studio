@@ -88,7 +88,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import run_state, sdlc_md  # noqa: E402  (run_state: the run a close's tokens belong to)
+from lib import outside_text, run_state, sdlc_md  # noqa: E402  (run_state: the run a close's tokens belong to)
 from lib import token_meters  # noqa: E402  (the harnesses a meter reads, --delegated-harness's)
 import lessons  # noqa: E402  (sibling - the store a retro's lessons are extracted into)
 import telemetry  # noqa: E402  (sibling - the measured actuals an estimate is judged against)
@@ -5257,4 +5257,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(outside_text.run(main, catch=False))

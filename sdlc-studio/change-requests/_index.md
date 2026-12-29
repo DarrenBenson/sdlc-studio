@@ -8,8 +8,8 @@
 | --- | --- |
 | Proposed | 6 |
 | Approved | 0 |
-| In Progress | 38 |
-| Complete | 608 |
+| In Progress | 37 |
+| Complete | 609 |
 | Rejected | 58 |
 | Deferred | 4 |
 | Superseded | 88 |
@@ -135,7 +135,7 @@
 | [CR-0797](CR0797-prevent-or-retire-lesson-lc-039-rehearse-the.md) | Prevent or retire lesson LC-039 (rehearse the commit's own selection) | Superseded | Medium | Improvement | 2026-12-23 | -- |
 | [CR-0798](CR0798-prevent-or-retire-lesson-lc-069-a-supported.md) | Prevent or retire lesson LC-069 (a supported state change is tested through every consumer) | Superseded | Medium | Improvement | 2026-12-23 | -- |
 | [CR-0799](CR0799-prevent-or-retire-lesson-lc-068-pin-the.md) | Prevent or retire lesson LC-068 (pin the sentence an upgrade note exists to say) | Superseded | Medium | Improvement | 2026-12-23 | -- |
-| [CR-0800](CR0800-print-everything-an-agent-reads-through-one-function.md) | Print everything an agent reads through one function, so command output marks a stranger's words as a brief does | In Progress | Medium | Improvement | 2026-12-24 | EP0423 |
+| [CR-0800](CR0800-print-everything-an-agent-reads-through-one-function.md) | Print everything an agent reads through one function, so command output marks a stranger's words as a brief does | Complete | Medium | Improvement | 2026-12-24 | EP0423 |
 | [CR-0801](CR0801-seven-lesson-classes-that-recurred-after-they-were.md) | Seven lesson classes that recurred after they were recorded, kept as one request | Proposed | Low | Improvement | 2026-12-27 | EP0353 |
 | [CR-0802](CR0802-the-slow-steps-of-a-run-review-briefs.md) | The slow steps of a run: review briefs, the plan and the paperwork close | Proposed | Low | Improvement | 2026-12-28 | -- |
 

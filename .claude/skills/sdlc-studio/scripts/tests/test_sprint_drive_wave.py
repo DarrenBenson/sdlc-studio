@@ -227,8 +227,9 @@ class SprintDriveWaveTests(walk._DriveFixture):  # noqa: SLF001
         self.assertEqual(1, rc, out + err)
         text = "\n".join(self.record_of(out))
         self.assertIn(f"DRIVE STOPPED: {A} at accept, {drive.WARNED}", text)
-        resume = re.search(r"^  resume: (.+)$", text, re.M).group(1)
-        self.assertNotIn("lane accept", resume, "the record names an accept already made")
+        resume = re.search(r"^  first: (.+)$", text, re.M).group(1)
+        self.assertNotIn("lane accept", re.search(r"^  resume: (.+)$", text, re.M).group(1),
+                         "the record names an accept already made")
         self.assertEqual(self.STATUS, self.status_at(A))
         # re-run unanswered, the drive stops on the same unit and starts no later wave
         rc, out, err = self.drive()

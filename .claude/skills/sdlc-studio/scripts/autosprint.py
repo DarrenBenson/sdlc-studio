@@ -9,6 +9,12 @@ import sys
 from sprint import *  # noqa: F401,F403 - back-compat re-export
 from sprint import main, select_batch, build_plan, build_parser  # noqa: F401 - explicit for importers
 
-if __name__ == "__main__":
+from lib import outside_text  # noqa: E402
+
+def _alias() -> int:
     print("note: `autosprint` is a deprecated alias - use `sprint` (see `sprint --help`).", file=sys.stderr)
-    sys.exit(main())
+    return main()
+
+
+if __name__ == "__main__":
+    raise SystemExit(outside_text.run(_alias, catch=False))

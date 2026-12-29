@@ -1,0 +1,11 @@
+Path: /tmp/sdlc-review-d112a1011b/US1489/qa/early-close.sh
+#!/bin/bash
+# usage: early-close.sh <a checkout's scripts folder>. A batch transition whose reader closes
+# early, then one with stdout closed. Base: 6 of 6 moved, rc 0, rc 0. With the change: 2 of 6, rc 120, rc 1.
+X=$(readlink -f "$1"); R=$(mktemp -d); trap 'rm -rf "$R"' EXIT; cd "$R" || exit 1
+python3 "$X/init.py" --root . run >/dev/null 2>&1
+mkdir -p sdlc-studio/stories
+for n in 1 2 3 4 5 6 7; do printf '# US000%s: a story\n\n> **Status:** Ready\n> **Points:** 2\n> **Affects:** a.py\n\n## Acceptance Criteria\n\n### AC1: it runs\n\n- **Verify:** pytest a.py::t\n' $n > sdlc-studio/stories/US000$n-x.md; done
+python3 -B "$X/transition.py" set --ids US0001,US0002,US0003,US0004,US0005,US0006 --status "In Progress" --root . 2>/dev/null | head -1
+echo "rc ${PIPESTATUS[0]}, moved $(grep -l 'Status:\*\* In Progress' sdlc-studio/stories/*-x.md | wc -l) of 6"
+python3 -B "$X/transition.py" set US0007 "In Progress" --root . >&-; echo "stdout closed: rc $?"

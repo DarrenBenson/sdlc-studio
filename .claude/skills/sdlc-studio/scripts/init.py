@@ -25,7 +25,7 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import agent_render, sdlc_md  # noqa: E402
+from lib import agent_render, outside_text, sdlc_md  # noqa: E402
 import config  # noqa: E402  (the merged project config a seeded singleton states)
 import file_finding  # noqa: E402  (reuse ensure_index - the index helper)
 
@@ -1116,11 +1116,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    try:
+    def entry():
         args = build_parser().parse_args()
-        sys.exit(args.func(args))
-    except KeyboardInterrupt:
-        sys.exit(130)
-    except Exception as exc:  # noqa: BLE001
-        print(f"error: {exc}", file=sys.stderr)
-        sys.exit(1)
+        return args.func(args)
+    raise SystemExit(outside_text.run(entry))

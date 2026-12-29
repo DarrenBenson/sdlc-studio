@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import sdlc_md, tiers  # noqa: E402
+from lib import outside_text, sdlc_md, tiers  # noqa: E402
 import reconcile  # noqa: E402  (sibling - reuse the tested index-row + count sync)
 
 # Statuses that mean "complete" for the epic-breakdown checkbox (a story is ticked).
@@ -218,8 +218,10 @@ def _done_verify_gate(root: Path, path: Path, text: str) -> str | None:
     # noted here so the stand-down is never silent). Absent document = today's behaviour.
     dod = sdlc_md.dor_dod_level_checks(root, "done", "story")
     if dod is not None and "story.verify-ac" not in dod:
-        print("note: story.verify-ac is downgraded to human-judged by "
-              "definition-of-done.md - the AC-verify Done gate stands down", file=sys.stderr)
+        outside_text.tell(
+            "note: story.verify-ac is downgraded to human-judged by definition-of-done.md - the "
+            "AC-verify Done gate stands down",
+            to=sys.stderr)
         return None
     return _recorded_run_gate(root, path, text)
 
@@ -766,7 +768,10 @@ def annotate(repo_root: Path | str, artifact_id: str, field: str, value: str) ->
     if key in _ANNOTATE_DENYLIST:
         remedy = _ANNOTATE_REMEDY.get(key, "status and triage records go through `transition "
                                             "set` so their gates run")
-        raise ValueError(f"annotate refuses the gate-protected field {field!r}: {remedy}")
+        raise ValueError(outside_text.own(
+                "annotate refuses the gate-protected field {field}: {remedy}",
+                field=repr(field),
+                remedy=remedy))
     if key in _ANNOTATE_VOCABULARY:
         import file_finding  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
         # `normalise_severity` RAISES naming the accepted set, which is the refusal this verb
@@ -780,13 +785,17 @@ def annotate(repo_root: Path | str, artifact_id: str, field: str, value: str) ->
     # refuse them.
     path, type_ = _find(root, artifact_id)
     if path is None:
-        raise FileNotFoundError(f"cannot annotate {artifact_id}: artifact not found")
+        raise FileNotFoundError(outside_text.own(
+                "cannot annotate {artifact_id}: artifact not found",
+                artifact_id=artifact_id))
     text = path.read_text(encoding="utf-8")
     new_text = _upsert_field(text, field, value)
     if new_text == text and sdlc_md.extract_field(text, field) != value:
         # nothing matched AND nothing could be inserted: the file has no Status anchor
-        raise ValueError(f"cannot annotate {artifact_id}: no `> **Status:**` metadata block "
-                         "to anchor the field to - not a structured artifact")
+        raise ValueError(outside_text.own(
+                "cannot annotate {artifact_id}: no `> **Status:**` metadata block to anchor the "
+                "field to - not a structured artifact",
+                artifact_id=artifact_id))
     if new_text != text:
         sdlc_md.atomic_write(path, new_text)
     return {"id": artifact_id, "type": type_, "field": field, "value": value,
@@ -828,10 +837,15 @@ def unannotate(repo_root: Path | str, artifact_id: str, field: str) -> bool:
     """Take one metadata field off an artefact: the inverse of `annotate`, refusing the same
     gate-protected fields. True when the file changed, False when it did not carry the field."""
     if field.strip().lower() in _ANNOTATE_DENYLIST:
-        raise ValueError(f"unannotate refuses the gate-protected field {field!r}")
+        raise ValueError(outside_text.own(
+                "unannotate refuses the gate-protected field {field}",
+                field=repr(field)))
     path, _type = _find(Path(repo_root), artifact_id)
     if path is None:
-        raise FileNotFoundError(f"cannot clear {field} on {artifact_id}: artifact not found")
+        raise FileNotFoundError(outside_text.own(
+                "cannot clear {field} on {artifact_id}: artifact not found",
+                field=field,
+                artifact_id=artifact_id))
     text = path.read_text(encoding="utf-8")
     new_text = _without_field(text, field)
     if new_text != text:
@@ -1009,8 +1023,11 @@ def line_coverage_mode(root) -> str:
         return "off"
     value = str(raw).strip().lower()
     if value not in LINE_COVERAGE_MODES:
-        raise ValueError(f"review.line_coverage is `{raw}`, which is not one of "
-                         f"{', '.join(LINE_COVERAGE_MODES)} - refused rather than read as off")
+        raise ValueError(outside_text.own(
+                "review.line_coverage is `{raw}`, which is not one of {value} - refused rather "
+                "than read as off",
+                raw=raw,
+                value=outside_text.trusted(', '.join(LINE_COVERAGE_MODES), "word")))
     return value
 
 
@@ -1728,8 +1745,13 @@ def _pre_write_gates(root, artifact_id, new_status, type_, path, text,
             blocks.append(block)
     if blocks:
         joined = "; AND ".join(blocks)
-        raise GateRefusal(f"{artifact_id} -> {new_status} blocked ({len(blocks)} requirement(s), "
-                          f"all listed): {joined}.", blocks)
+        raise GateRefusal(outside_text.own(
+                "{artifact_id} -> {new_status} blocked ({count} requirement(s), all listed): "
+                "{joined}.",
+                artifact_id=artifact_id,
+                new_status=new_status,
+                count=len(blocks),
+                joined=joined), blocks)
     return gate_warn
 
 
@@ -1951,8 +1973,10 @@ def transition(repo_root: Path | str, artifact_id: str, new_status: str,
     root = Path(repo_root)
     if re.match(r"^(RETRO|RV|HO)-?\d+", artifact_id.strip(), re.IGNORECASE):
         raise ValueError(
-            f"{artifact_id} is a meta-artifact (retro/review/handoff) outside the status "
-            f"machinery by design - edit the file directly; there is no status to cascade")
+            outside_text.own(
+                    "{artifact_id} is a meta-artifact (retro/review/handoff) outside the status "
+                    "machinery by design - edit the file directly; there is no status to cascade",
+                    artifact_id=artifact_id))
     # THE SEAL, and it is asked FIRST - before the artefact is even opened, so a refusal cannot
     # have written a byte. NOT guarded by `not force` and not collected into the gate ladder:
     # every gate there is a bar the unit can clear by doing more work, and this is not one. The
@@ -1965,10 +1989,16 @@ def transition(repo_root: Path | str, artifact_id: str, new_status: str,
         raise sealed
     path, type_ = _find(root, artifact_id)
     if path is None:
-        raise ValueError(f"no artifact found for id {artifact_id!r}")
+        raise ValueError(outside_text.own(
+                "no artifact found for id {artifact_id}",
+                artifact_id=outside_text.trusted(repr(artifact_id), "given")))
     vocab = sdlc_md.status_vocab(type_, root)
     if sdlc_md.canonical_status(new_status, vocab) is None:
-        raise ValueError(f"{new_status!r} is not a valid {type_} status ({', '.join(vocab)})")
+        raise ValueError(outside_text.own(
+                "{new_status} is not a valid {type_} status ({value})",
+                new_status=repr(new_status),
+                type_=type_,
+                value=', '.join(vocab)))
     text = path.read_text(encoding="utf-8")
     target_canon = sdlc_md.canonical_status(new_status, vocab)
     current = sdlc_md.extract_field(text, "Status")
@@ -1985,7 +2015,7 @@ def transition(repo_root: Path | str, artifact_id: str, new_status: str,
 
     new_text, ok = _set_field(text, "Status", new_status)
     if not ok:
-        raise ValueError(f"{path.name} has no `Status` field to transition")
+        raise ValueError(outside_text.own("{name} has no `Status` field to transition", name=path.name))
     for fname, fval in triage_fields.items():
         new_text = _upsert_field(new_text, fname, fval)
     reopened = (sdlc_md.is_terminal_status(type_, from_canon or "")
@@ -2050,27 +2080,47 @@ def transition(repo_root: Path | str, artifact_id: str, new_status: str,
         run_state.record_unit_actual(root, artifact_id, target_canon or "",
                                      sdlc_md.is_terminal_status(type_, target_canon or ""))
     except Exception as exc:  # noqa: BLE001 - the status write has landed; never fail it now
-        print(f"note: {artifact_id}'s time and tokens were not recorded ({exc})",
-              file=sys.stderr)
+        outside_text.tell(
+            "note: {artifact_id}'s time and tokens were not recorded ({exc})",
+            artifact_id=artifact_id,
+            exc=exc,
+            to=sys.stderr)
     return out
 
 
 def _print_result(res: dict, dry_run: bool) -> None:
     verb = "would set" if dry_run else "set"
-    extra = f"; epic {res['epic']} breakdown updated" if res.get("epic") else ""
-    print(f"{verb} {res['id']} {res['from']} -> {res['to']}"
-          + ("" if dry_run else f" (index synced={res['index_synced']}{extra})"))
+    extra = (outside_text.own("; epic {epic} breakdown updated", epic=res["epic"])
+             if res.get("epic") else "")
+    # a status from a list in the code is the tool's word; any other was read from the file
+    known = {word for words in sdlc_md.STATUS_VOCAB.values() for word in words}
+    old, new = (outside_text.trusted(res[key], "word") if res[key] in known else res[key]
+                for key in ("from", "to"))
+    if dry_run:
+        outside_text.tell("{verb} {unit} {old} -> {new}",
+                          verb=outside_text.trusted(verb, "text"), unit=res["id"], old=old,
+                          new=new)
+    else:
+        outside_text.tell("{verb} {unit} {old} -> {new} (index synced={synced}{extra})",
+                          verb=outside_text.trusted(verb, "text"), unit=res["id"], old=old,
+                          new=new, synced=res["index_synced"],
+                          extra=extra)
     if res.get("decoration_carried"):
-        print(f"  carried the old status note {res['decoration_carried']} onto the new status")
+        outside_text.tell(
+            "  carried the old status note {decoration_carried} onto the new status",
+            decoration_carried=res['decoration_carried'])
     if res.get("warning"):
-        print(f"  warning: {res['warning']}")
+        outside_text.tell("  warning: {warning}", warning=res['warning'])
     ov = res.get("forced_override")
     if ov:
         # A bypass nobody sees is the bypass that gets used. Named on the way past, as well as
         # written to the artefact, so the operator reading the run output knows what force cost.
         where = "artefact field" + (" + revision row" if ov.get("revision_row") else "")
-        print(f"  override: --force waived {len(ov['bypassed'])} gate(s), recorded ({where}): "
-              + "; ".join(b.removesuffix(_FORCE_SUFFIX).strip() for b in ov["bypassed"]))
+        outside_text.tell(
+            "  override: --force waived {count} gate(s), recorded ({where}): {value}",
+            count=len(ov['bypassed']),
+            where=where,
+            value="; ".join(b.removesuffix(_FORCE_SUFFIX).strip() for b in ov["bypassed"]))
 
 
 def _num(v):
@@ -2117,14 +2167,19 @@ def _report_appetite(args) -> None:
         return
     if not verdict["exhausted"]:
         return
-    print(f"\n  APPETITE SPENT ({verdict['reason']}) on {state.get('run_id')}: "
-          f"{verdict['elapsed_minutes']} min elapsed"
-          f"{f' of {minutes:g}' if minutes else ''}, {verdict['units_done']} unit(s) done"
-          f"{f' of {units}' if units else ''}.\n"
-          f"  This unit is finished and recorded; what the ceiling stops is the NEXT one. Stop "
-          f"cleanly and close, or move the ceiling ON THE RECORD with "
-          f"`sprint.py appetite resize --reason ...` - the appetite is a decision, and a breaker "
-          f"nobody pulls turns it into a suggestion.", file=sys.stderr)
+    outside_text.tell(
+        "\n  APPETITE SPENT ({reason}) on {value}: {elapsed_minutes} min elapsed{value2}, "
+        "{units_done} unit(s) done{value3}.\n  This unit is finished and recorded; what the "
+        "ceiling stops is the NEXT one. Stop cleanly and close, or move the ceiling ON THE "
+        "RECORD with `sprint.py appetite resize --reason ...` - the appetite is a decision, and "
+        "a breaker nobody pulls turns it into a suggestion.",
+        reason=verdict['reason'],
+        value=state.get('run_id'),
+        elapsed_minutes=verdict['elapsed_minutes'],
+        value2=outside_text.own(" of {minutes:g}", minutes=minutes) if minutes else "",
+        units_done=verdict['units_done'],
+        value3=outside_text.own(" of {units}", units=units) if units else "",
+        to=sys.stderr)
 
 
 def _unbriefed_warning(root: Path, ids: list[str]) -> str:
@@ -2149,24 +2204,31 @@ def cmd_set(args: argparse.Namespace) -> int:
     idpos, statuspos = getattr(args, "idpos", None), getattr(args, "statuspos", None)
     if idpos:
         if args.id or getattr(args, "ids", None):
-            print("error: give the id EITHER positionally (`set <ID> <STATUS>`) OR via "
-                  "--id/--ids, not both", file=sys.stderr)
+            outside_text.tell(
+                "error: give the id EITHER positionally (`set <ID> <STATUS>`) OR via "
+                "--id/--ids, not both",
+                to=sys.stderr)
             return 2
         args.id = [idpos]
     if statuspos:
         if args.status:
-            print("error: give the status EITHER positionally (`set <ID> <STATUS>`) OR via "
-                  "--status, not both", file=sys.stderr)
+            outside_text.tell(
+                "error: give the status EITHER positionally (`set <ID> <STATUS>`) OR via "
+                "--status, not both",
+                to=sys.stderr)
             return 2
         args.status = statuspos
     ids = sdlc_md.resolve_ids(args)
     if not ids:
-        print("specify at least one id: `set <ID> <STATUS>` (positional), or --id (repeatable) / "
-              "--ids as a comma list", file=sys.stderr)
+        outside_text.tell(
+            "specify at least one id: `set <ID> <STATUS>` (positional), or --id (repeatable) "
+            "/ --ids as a comma list",
+            to=sys.stderr)
         return 2
     if not args.status:
-        print("specify the target status: `set <ID> <STATUS>` (positional), or --status",
-              file=sys.stderr)
+        outside_text.tell(
+            "specify the target status: `set <ID> <STATUS>` (positional), or --status",
+            to=sys.stderr)
         return 2
     # One-call close (the three-verb ceremony was easy to half-do): --reviewer/--author record
     # the independent verdict, then the gated transition runs. A verdict is held to `critic
@@ -2177,31 +2239,39 @@ def cmd_set(args: argparse.Namespace) -> int:
     brief = (getattr(args, "brief", None) or "").strip()
     if args.verdict is not None:
         if args.verdict.upper() not in critic.VERDICTS:
-            print(f"error: --verdict {args.verdict!r} is not a verdict - expected one of "
-                  f"{', '.join(critic.VERDICTS)}. Nothing was written", file=sys.stderr)
+            outside_text.tell(
+                "error: --verdict {v1} is not a verdict - expected one of {v2}. Nothing was "
+                "written",
+                v1=outside_text.trusted(repr(args.verdict), "given"),
+                v2=outside_text.trusted(', '.join(critic.VERDICTS), "word"),
+                to=sys.stderr)
             return 2
     if reviewer or author or brief:
         if not (reviewer and author and args.verdict):
-            print("error: the one-call verdict needs --verdict, --reviewer AND --author "
-                  "together (or none, to skip recording one); --brief rides on that verdict. "
-                  "To stamp an identity alone (e.g. an acceptance author) with no verdict, use "
-                  "`transition annotate`.", file=sys.stderr)
+            outside_text.tell(
+                "error: the one-call verdict needs --verdict, --reviewer AND --author together "
+                "(or none, to skip recording one); --brief rides on that verdict. To stamp an "
+                "identity alone (e.g. an acceptance author) with no verdict, use `transition "
+                "annotate`.",
+                to=sys.stderr)
             return 2
         independent, why = critic.independence(reviewer, author)
         if not independent:
-            print(f"error: {why} - independence is the floor, so nothing was written",
-                  file=sys.stderr)
+            outside_text.tell(
+                "error: {why} - independence is the floor, so nothing was written",
+                why=why,
+                to=sys.stderr)
             return 2
         from lib import verdict_provenance  # noqa: PLC0415 - only this close records a review
         if why := critic.model_flags_refusal(args):
-            print(f"error: {why} - nothing was written", file=sys.stderr)
+            outside_text.tell("error: {why} - nothing was written", why=why, to=sys.stderr)
             return 2
         source = critic._with_models("-", None, getattr(args, "reviewer_model", None), None)
 
     def warn_unknown_model(aid: str) -> None:  # only for a row that stands
         if reviewer and not args.dry_run and (
                 warning := verdict_provenance.unknown_model_warning(aid, source)):
-            print(f"WARNING: {warning}", file=sys.stderr)
+            outside_text.tell("WARNING: {warning}", warning=warning, to=sys.stderr)
     # Parse the per-attempt list ONCE, up front: a malformed --attempt is a usage error, not a
     # per-id block, so it must fail fast (rc 2) before any id is touched, not be caught and
     # re-reported once per id inside the loop.
@@ -2210,7 +2280,7 @@ def cmd_set(args: argparse.Namespace) -> int:
         attempts = telemetry.parse_attempts(getattr(args, "attempt", None),
                                             getattr(args, "attempts", None))
     except ValueError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        outside_text.refused("transition", f"error: {exc}", to=sys.stderr)
         return 2
     results = []
     refused = 0
@@ -2254,7 +2324,7 @@ def cmd_set(args: argparse.Namespace) -> int:
             warn_unknown_model(aid)
             refused += 1
             results.append({"id": aid, "carry_failed": str(exc)})
-            print(f"error: {exc}", file=sys.stderr)
+            outside_text.refused("transition", f"error: {exc}", to=sys.stderr)
         except (ValueError, FileNotFoundError) as exc:
             # one refusal never aborts the rest - each id is individually gated
             refused += 1
@@ -2267,14 +2337,26 @@ def cmd_set(args: argparse.Namespace) -> int:
                 # scanning stdout for `set <id>` lines. On stdout the refusal reads as one more
                 # progress line in the same stream as the successes it is contradicting.
                 stream = sys.stderr if isinstance(exc, SealedRunRefusal) else sys.stdout
-                print(f"  blocked  {aid}: {exc}", file=stream)
+                # a reason read from the project is fenced, so the unit is named above it, on a
+                # line of the tool's own; the ids are the ones the caller gave
+                shown = outside_text.trusted(aid, "given")
+                mine = isinstance(outside_text.own("{exc}", exc=exc), outside_text.Released)
+                if outside_text.held(stream) and not mine:
+                    outside_text.tell("  blocked  {aid}, for the reason in the fenced block",
+                                      aid=shown, to=stream)
+                outside_text.tell("  blocked  {aid}: {exc}", aid=shown, exc=exc, to=stream)
     if reviewer and not brief:
         print(_unbriefed_warning(args.root, ids), file=sys.stderr)
     if args.format == "json":
         print(json.dumps(results if len(ids) > 1 else results[0], indent=2))
     if len(ids) > 1:
         out = sys.stderr if args.format == "json" else sys.stdout
-        print(f"batch: {len(ids) - refused}/{len(ids)} transitioned, {refused} blocked", file=out)
+        outside_text.tell(
+            "batch: {v1}/{v2} transitioned, {refused} blocked",
+            v1=len(ids) - refused,
+            v2=len(ids),
+            refused=refused,
+            to=out)
     # THE APPETITE BREAKER, on the shipped path. `loop_guard budget` was fully wired to its data
     # and had no caller: the only references anywhere were reference docs TELLING an agent to run
     # it between units. So the ceiling the operator set at plan time held only if the driving
@@ -2309,30 +2391,34 @@ def _annotate_fields(args: argparse.Namespace) -> tuple[str, str]:
     """
     if not getattr(args, "fields_file", None):
         if not (args.field and args.value is not None):
-            raise ValueError("annotate needs --field and --value, or --fields-file")
+            raise ValueError(outside_text.own("annotate needs --field and --value, or --fields-file"))
         return args.field, args.value
     raw = sys.stdin.read() if args.fields_file == "-" else Path(args.fields_file).read_text(
         encoding="utf-8")
     try:
         doc = json.loads(raw)
     except ValueError as exc:
-        raise ValueError(f"--fields-file is not valid JSON: {exc}") from exc
+        raise ValueError(outside_text.own("--fields-file is not valid JSON: {exc}", exc=exc)) from exc
     if not isinstance(doc, dict):
-        raise ValueError("--fields-file must hold a JSON object of {field, value}")
+        raise ValueError(outside_text.own("--fields-file must hold a JSON object of {field, value}"))
     unknown = sorted(set(doc) - {"field", "value"})
     if unknown:
-        raise ValueError(f"--fields-file carries unknown field(s): {', '.join(unknown)} - known "
-                         f"fields are field, value. A key nobody reads is a field that silently "
-                         f"went missing, so it is refused rather than ignored")
+        raise ValueError(outside_text.own(
+                "--fields-file carries unknown field(s): {value} - known fields are field, "
+                "value. A key nobody reads is a field that silently went missing, so it is "
+                "refused rather than ignored",
+                value=', '.join(unknown)))
     field = args.field or doc.get("field")
     value = args.value if args.value is not None else doc.get("value")
     if not field or value is None:
-        raise ValueError("--fields-file must carry both `field` and `value` unless a flag "
-                         "supplies the other")
+        raise ValueError(outside_text.own(
+                "--fields-file must carry both `field` and `value` unless a flag supplies the "
+                "other"))
     if not isinstance(value, str):
-        raise ValueError(f"--fields-file `value` must be a string, not {type(value).__name__} - "
-                         f"a scalar supplied where a string is expected is iterated rather than "
-                         f"stored")
+        raise ValueError(outside_text.own(
+                "--fields-file `value` must be a string, not {__name__} - a scalar supplied "
+                "where a string is expected is iterated rather than stored",
+                __name__=outside_text.trusted(type(value).__name__, "word")))
     return field, value
 
 
@@ -2341,15 +2427,24 @@ def cmd_annotate(args: argparse.Namespace) -> int:
         field, value = _annotate_fields(args)
         r = annotate(args.root, args.id, field, value)
     except (FileNotFoundError, ValueError, OSError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        outside_text.refused("transition", f"error: {exc}", to=sys.stderr)
         return 2
     # The RESULT, not the request. `annotate` canonicalises a vocabulary field's name and value
     # before writing, so printing the argv pair told the reader `severity = low` while the file
     # gained `Severity: Low` - and the same command's `--format json` said the other thing. Two
     # output formats of one command disagreeing about one fact is worse than either being wrong.
-    print(json.dumps(r, indent=2) if args.format == "json"
-          else f"annotated {args.id}: {r['field']} = {r['value']}"
-               + ("" if r["changed"] else " (already set)"))
+    if args.format == "json":
+        print(json.dumps(r, indent=2))
+    else:
+        if outside_text.held():
+            outside_text.tell("annotated {unit}; the field and value are in the fenced block",
+                              unit=args.id)
+        outside_text.tell(
+            "annotated {id}: {field} = {value}{value2}",
+            id=args.id,
+            field=r['field'],
+            value=r['value'],
+            value2="" if r["changed"] else outside_text.own(" (already set)"))
     return 0
 
 
@@ -2469,9 +2564,11 @@ def cmd_requirements(args) -> int:
         print(json.dumps({"id": args.id, "target": args.status, "unmet": unmet}, indent=2))
         return 0
     if not unmet:
-        print(f"{args.id} -> {args.status}: no unmet requirements")
+        outside_text.tell("{unit} -> {target}: no unmet requirements", unit=args.id,
+                          target=outside_text.trusted(args.status, "given"))
         return 0
-    print(f"{args.id} -> {args.status}: {len(unmet)} unmet requirement(s)")
+    outside_text.tell("{unit} -> {target}: {count} unmet requirement(s)", unit=args.id,
+                      target=outside_text.trusted(args.status, "given"), count=len(unmet))
     for item in unmet:
         print(f"  - {item}")
     return 0
@@ -2578,16 +2675,10 @@ def main(argv: list[str] | None = None) -> int:
     # afterwards, so the applied-mutant window is a refusal, not a warning.
     refusal = sdlc_md.inflight_refusal(sdlc_md.resolve_root(args))
     if refusal:
-        print(refusal, file=sys.stderr)
+        outside_text.refused("transition", refusal, to=sys.stderr)
         return 2
     return args.func(args)
 
 
 if __name__ == "__main__":
-    try:
-        sys.exit(main())
-    except KeyboardInterrupt:
-        sys.exit(130)
-    except Exception as exc:  # noqa: BLE001 - top-level guard
-        print(f"error: {exc}", file=sys.stderr)
-        sys.exit(1)
+    raise SystemExit(outside_text.run(main))

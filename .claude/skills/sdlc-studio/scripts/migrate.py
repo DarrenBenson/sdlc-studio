@@ -37,7 +37,7 @@ import threading
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import retired_surface, sdlc_md  # noqa: E402
+from lib import outside_text, retired_surface, sdlc_md  # noqa: E402
 import critic  # noqa: E402
 import init  # noqa: E402
 import project_upgrade  # noqa: E402
@@ -1213,4 +1213,4 @@ if __name__ == "__main__":
     # guard still removes its bytecode directory: Python's default stops the process where it
     # stands and leaves the directory behind.
     signal.signal(signal.SIGTERM, lambda signum, _frame: sys.exit(128 + signum))
-    raise SystemExit(main())
+    raise SystemExit(outside_text.run(main, catch=False))
