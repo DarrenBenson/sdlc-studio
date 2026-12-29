@@ -1,10 +1,28 @@
 # Project Lessons
 
-**Last Updated:** 2026-12-28
+**Last Updated:** 2026-12-29
 
 <!-- Append new entries at the top. Keep each entry under 10 lines. -->
 <!-- Per-project tier (this repo only). Cross-project wisdom is promoted to the
      skill's lessons/ folder ONLY once it clearly generalises - see help/lessons.md. -->
+
+## L-0533: Size a change that every command goes through by its call sites, not by its idea, and split it before the build
+
+- **Added:** 2026-12-29
+- **Review-by:** 2027-03-29
+
+Size a change that every command goes through by its call sites, not by its idea, and split it before the build.
+
+Recorded from retro RETRO0192.
+
+## L-0532: When a finding names a kind of fault, write the sweep that lists every instance before the repair, and give the list to the reviewer
+
+- **Added:** 2026-12-29
+- **Review-by:** 2027-03-29
+
+When a finding names a kind of fault, write the sweep that lists every instance before the repair, and give the list to the reviewer.
+
+Recorded from retro RETRO0192.
 
 ## L-0531: After a second REJECT, compare leaving the unit out with a third repair before the repair is written, and keep its code separable so that…
 
