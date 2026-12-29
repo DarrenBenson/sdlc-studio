@@ -43,11 +43,11 @@ def _workspace(root: Path) -> None:
         "review:\n  require_brief_provenance: false\n", encoding="utf-8")
 
 
-def _record(root: Path, verdict: str, *extra: str) -> str:
+def _record(root: Path, verdict: str, *extra: str, reviewer: str = REVIEWER) -> str:
     issues = "[new] the unit drops a row" if verdict == "reject" else "none"
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
-        rc = critic.main(["record", "--unit", UNIT, "--verdict", verdict, "--reviewer", REVIEWER,
+        rc = critic.main(["record", "--unit", UNIT, "--verdict", verdict, "--reviewer", reviewer,
                           "--author", "builder", "--issues", issues, "--reviewer-model",
                           "claude-opus-5-5", *extra,
                           "--root", str(root)])
@@ -169,6 +169,48 @@ class CarryDischargeRejoinsBatchTests(unittest.TestCase):
         run_state.drop_from_batch(self.root, OTHER, "held back by the operator")
         _record(self.root, "approve")
         self._rejoined(bug)
+
+    def test_another_seats_approval_does_not_discharge(self) -> None:
+        """BG2244: rev-b and rev-a both reject round 1, rev-a's round 2 REJECT carries the unit,
+        and rev-b's APPROVE of the same commit leaves it out while rev-a's REJECT stands; rev-a's
+        APPROVE then returns it. Mutants: the rejoin on any discharging APPROVE; no rejoin once
+        any other seat has judged."""
+        run_state.open_run(self.root, batch=[UNIT, OTHER], goal="g")
+        _record(self.root, "reject", reviewer="qa-seat")
+        # The second seat's round 1 REJECT of the same delivery, written in parallel.
+        ledger = critic.verdicts_path(self.root)
+        last = ledger.read_text(encoding="utf-8").rstrip("\n").splitlines()[-1]
+        self.assertIn("qa-seat", last, "premise: the ledger's last line is the first REJECT")
+        with ledger.open("a", encoding="utf-8") as fh:
+            fh.write(last.replace("qa-seat", "product-seat") + "\n")
+        critic.mark_parallel(self.root, UNIT)
+        _record(self.root, "reject", reviewer="qa-seat")
+        bug = critic.carried_by(self.root, UNIT)
+        self.assertTrue(bug, "premise: nothing was carried")
+        before = run_state.read(self.root)["batch_changes"]
+        out = _record(self.root, "approve", reviewer="product-seat")
+        state = run_state.read(self.root)
+        self.assertNotIn(UNIT, state["batch"], "rejoined while another seat's REJECT stands")
+        self.assertEqual(before, state["batch_changes"])
+        self.assertNotIn(REJOINS, out)
+        self.assertNotIn("still Open", out)
+        out = _record(self.root, "approve", reviewer="qa-seat")
+        self.assertIn(f"{UNIT} {REJOINS}", out)
+        self._rejoined(bug)
+
+    def test_an_earlier_deliverys_rejection_still_holds_the_unit_out(self) -> None:
+        """BG2244: product-seat's REJECT, unanswered before another seat's APPROVE closed that
+        delivery, still stands. Mutant: only the current delivery's rows read for a standing
+        REJECT."""
+        row = f"| {UNIT} | {{v}} | {{who}} | builder | 2026-11-01 | - | full | - | {{i}} |\n"
+        ledger = critic.verdicts_path(self.root)
+        ledger.parent.mkdir(parents=True, exist_ok=True)
+        ledger.write_text(critic._TABLE
+                          + row.format(v="REJECT", who="product-seat", i="[new] a row is lost")
+                          + row.format(v="APPROVE", who=REVIEWER, i="none"), encoding="utf-8")
+        self._carry()
+        self.assertNotIn(REJOINS, _record(self.root, "approve"))
+        self.assertNotIn(UNIT, run_state.read(self.root)["batch"])
 
     def test_the_library_writer_prints_the_rejoin(self) -> None:
         """`record_verdict`, the writer other commands call, returns the unit too and prints the

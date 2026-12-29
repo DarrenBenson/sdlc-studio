@@ -1,0 +1,6 @@
+UNIT: BG2275
+BRIEF: 493ac14f9090-d2e03008
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: both new tests fail at the base. Ending the loop on no live thread, and ending it on `not running` alone, were each killed. The rest of the depends tests pass, and a stopped wave still ends.

@@ -1,0 +1,6 @@
+UNIT: BG2276
+BRIEF: 8dea2961fcd8-0e401522
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: judged on the frozen copy. Missing, folder, unreadable, looping-link, non-UTF-8 and newline-in-name worklists all exit 2 with the path and reason from plan and breakdown, and the named test fails on the base code and on a FileNotFoundError-only guard

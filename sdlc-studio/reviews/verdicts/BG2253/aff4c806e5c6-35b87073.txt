@@ -1,0 +1,6 @@
+UNIT: BG2253
+BRIEF: aff4c806e5c6-35b87073
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: CLOSED "a second repair by an unnamed agent lands in silence when `lane run` did the first repair": the reproduction passes, and putting the old line back fails the new test

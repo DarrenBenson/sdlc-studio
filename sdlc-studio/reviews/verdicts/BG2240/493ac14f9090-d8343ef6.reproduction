@@ -1,0 +1,39 @@
+Path: /tmp/sdlc-review-d112a1011b/BG2240/qa/repro.py
+# Run: T=/home/ops/code/DarrenBenson/sdlc-studio/.claude/skills/sdlc-studio/scripts/tests python /tmp/sdlc-review-d112a1011b/BG2240/qa/repro.py
+# A non-qa REJECT recorded by hand, repair briefed by hand, landed by drive step: reviewer None, no name printed.
+import sys,os,re,unittest,subprocess
+sys.path.insert(0, os.environ['T'])
+import test_sprint_drive_step as t
+from test_sprint_drive_step import *
+A,B=t.A,t.B
+class P(t._StepFixture):
+    def seats(self, high=False):
+        for r,n in (("qa","Sam Eriksson"),("engineering","Dani Okafor")):
+            walk._write(self.root,f"sdlc-studio/personas/seats/{r}.md",Path(f"/home/ops/code/DarrenBenson/sdlc-studio/sdlc-studio/personas/seats/{r}.md").read_text())
+        if high:
+            walk._write(self.root,"sdlc-studio/.config.yaml","risk:\n  components:\n    src/a.py: high\n"+self.config())
+            s=sdlc_md.find_by_id(self.root,A)[0]
+            s.write_text(s.read_text().replace("> **Points:**","> **Risk-class:** high\n> **Points:**"))
+        gitutil.git(["add","-A"],self.root); gitutil.git(["commit","-qm","chore: seats"],self.root)
+    def rej(self,who,f):
+        d=subprocess.run([sys.executable,str(Path(drive.__file__).parent.parent/"critic.py"),"record","--unit",A,"--reviewer",who,"--author","agent-a1","--verdict","REJECT","--issues","BLOCKING: "+f,"--root",str(self.root)],env=self.env,cwd=self.root,capture_output=True,text=True)
+        print("  record",who,d.returncode,(d.stdout+d.stderr)[-250:] if d.returncode else "")
+    def go(self,names,high):
+        self.seats(high)
+        self.builder("a1",A,"A = 2\n"); r=self.step("a1"); assert r[0]==0,r[1][-900:]
+        for i,n in enumerate(names): self.rej(n,[F1,F2][i%2])
+        r=self.run_sprint("lane","brief","--repair","--units",A); print("  repair brief rc",r[0], r[2][-300:] if r[0] else "")
+        self.builder("a2",A,"A = 3\n"); rc,o,e=self.step("a2")
+        print("  land rc",rc); print("   |"+"\n   |".join((o+e).splitlines()[-9:]))
+        en=self.lanes().get(A); print("  entry",{k:en[k] for k in("stage","round","reviewer")})
+        if rc==0:
+            p=Path(self.last(o)).read_text(); print("  prompt head:",p[:330].replace("\n"," / ")); print("  F1 in prompt",F1 in p,"rejoinder","RE-REVIEW" in p)
+            self.verdict(A,"VERDICT: APPROVE\nISSUES: none\nBLOCKING: none\n",by="rz")
+            rc,o,e=self.step("rz"); print("  fresh approve rc",rc,(o+e)[:900].replace("\n","\n   >"))
+def mk(names,high):
+    def f(self):
+        print("\n#####",names,"high" if high else "low"); self.go(names,high)
+    return f
+C=[(["dani (engineering)"],0),(["dani (engineering)"],1),(["critic-agent"],0)]
+for i,(n,h) in enumerate(C): setattr(P,f"test_{i}",mk(n,h))
+if __name__=="__main__": unittest.main(argv=["p","P"])

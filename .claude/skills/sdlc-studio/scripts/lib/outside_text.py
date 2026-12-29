@@ -733,7 +733,7 @@ def run(main, *, catch: bool = True) -> object:
     """The way in to every command: `main()` with its streams held, and what it returns. Every open
     block is closed however it ends. With `catch`, a Ctrl-C is exit 130 and an exception is one
     `error:` line and exit 1; without, both are left to Python, whose traceback is fenced like any
-    other output."""
+    other output, except a refused `conventions` setting, which is its one line and exit 2."""
     outer = list(_held)
     before = _hold()
     leaving = True
@@ -746,7 +746,11 @@ def run(main, *, catch: bool = True) -> object:
             return 130
         except Exception as exc:  # noqa: BLE001 - the top-level guard of every command
             if not catch:
-                raise
+                from . import conventions  # noqa: PLC0415 - it prints through this module
+                if not isinstance(exc, conventions.ConventionsError):
+                    raise
+                refused("settings", exc)
+                return 2
             tell("error: {exc}", exc=exc, to=sys.stderr)
             return 1
     except SystemExit as exc:

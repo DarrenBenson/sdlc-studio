@@ -1,6 +1,6 @@
 # BG2273: Drive step names the wrong unit or none when it cannot place a reviewer's hand-back
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/drive.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py
@@ -30,8 +30,7 @@ In the refusal, name every unit that could be meant and why each was not taken, 
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** On every path listed under Reach, the defect this bug reports no longer occurs: Three refusals of `sprint.py drive step --after <reviewer>` without `--unit` are correct to stop but mislead.
-- [ ] **AC2** A refused hand-back names each unit it could belong to and the reason none was taken
+- [ ] **AC1 (invariant)** A refused hand-back names each unit it could belong to and the reason none was taken
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::RefusedHandBackTests::test_the_refusal_names_each_unit_it_could_mean
 
 ## Revision History
@@ -39,3 +38,4 @@ In the refusal, name every unit that could be meant and why each was not taken, 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-28 | sdlc-studio | Filed |
+| 2026-12-29 | Claude (v6.9 run 4) | Groomed for the run |

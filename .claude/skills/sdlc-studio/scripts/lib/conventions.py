@@ -55,9 +55,12 @@ def _get(repo_root, key: str, default):
 def _refused(repo_root, key: str, want: str) -> ConventionsError:
     """The refusal of a wrong-shaped value: its key and where it is set, never the value,
     since a brief command prints this and prints no settings text."""
+    from lib import outside_text  # noqa: PLC0415 - only a refusal prints
     key = f"conventions.{key}"
     place = sdlc_md.settings_place(repo_root, key)
-    return ConventionsError(f"{key}, set in {place}, {want}")
+    return ConventionsError(outside_text.own(
+        "{key}, set in {place}, {want}", key=outside_text.trusted(key, "word"),
+        place=outside_text.trusted(place, "place"), want=outside_text.trusted(want, "text")))
 
 
 def _require_str_list(repo_root, value, key: str) -> list[str]:
@@ -84,11 +87,12 @@ def status_aliases(repo_root) -> list[str]:
     got = _get(repo_root, "status_column", [])
     aliases = [s.lower() for s in _require_str_list(repo_root, got, "status_column")]
     if any(a.strip() == "id" for a in aliases):
+        from lib import outside_text  # noqa: PLC0415 - only a refusal prints
         place = sdlc_md.settings_place(repo_root, "conventions.status_column")
-        raise ConventionsError(
+        raise ConventionsError(outside_text.own(
             "conventions.status_column alias 'id' clashes with the index ID column, which "
-            f"holds each row's link; name the column that holds the status instead "
-            f"(set in {place})")
+            "holds each row's link; name the column that holds the status instead "
+            "(set in {place})", place=outside_text.trusted(place, "place")))
     return aliases
 
 

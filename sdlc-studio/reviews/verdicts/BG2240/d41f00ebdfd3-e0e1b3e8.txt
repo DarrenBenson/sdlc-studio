@@ -1,0 +1,7 @@
+UNIT: BG2240
+BRIEF: d41f00ebdfd3-e0e1b3e8
+VERDICT: APPROVE
+ISSUES: [new] a rejecter whose name holds no seat is told to record with `sprint.py lane accept`, which always refuses such a name (lib/drive.py:1179). Run with `critic-agent`: exit 2, "carries no seat US0101 was briefed for", while `critic.py record` under that name exits 0. The criterion is met, since the round and the reviewer are both named, so this does not block;
+ [gap] the rule that a passed REJECT on a top-risk unit binds nobody can be removed from `_rejecters` with the unit's tests still green (lib/drive.py, the `_top_class` line)
+BLOCKING: none
+RULINGS: CLOSED "a landing that answers a REJECT from any seat but qa still names no reviewer to resume": the reproduction now names `dani (engineering)`, on low and high risk, and `critic-agent`, as round 2, and the engineering prompt quotes the REJECT. CLOSED "with `if reviewer and not _AGENT_ID.fullmatch(...)` made false": that line is gone, and the new test pins a name that is no agent id out of the record. The qa agent case is unchanged, as is a carried unit put back in the same run or a later one.

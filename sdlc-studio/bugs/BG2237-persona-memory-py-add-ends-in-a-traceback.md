@@ -1,9 +1,9 @@
 # BG2237: `persona_memory.py` add ends in a traceback when the memory folder cannot be written
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/persona_memory.py,.claude/skills/sdlc-studio/scripts/tests/test_persona_memory.py,changelog.d/
+> **Affects:** .claude/skills/sdlc-studio/scripts/persona_memory.py,.claude/skills/sdlc-studio/scripts/tests/test_persona_memory.py,changelog.d/, tools/test-noise-baseline.json
 > **Origin:** pre-existing (the BG2225 review, sdlc-studio/reviews/verdicts/BG2225/738ae93cbdaa-3a7d71eb.txt: the same at the base commit)
 > **Evidence:** sdlc-studio/reviews/verdicts/BG2225/738ae93cbdaa-3a7d71eb.txt
 > **Distinct-from:** BG2225
@@ -30,8 +30,7 @@ Catch the write error in `add` and refuse with the path and the reason, writing 
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** On every path listed under Reach, the defect this bug reports no longer occurs: BG2225 made a memory store that cannot be reached a clean refusal.
-- [ ] **AC2** Where the memory folder or file cannot be written, `persona_memory.py` add refuses with exit 1, names the path and the reason, prints no traceback and leaves the store as it was
+- [ ] **AC1 (invariant)** Where the memory folder or file cannot be written, `persona_memory.py` add refuses with exit 1, names the path and the reason, prints no traceback and leaves the store as it was
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_persona_memory.py::UnwritableStoreTests::test_add_to_a_store_that_cannot_be_written_is_refused
 
 ## Revision History
@@ -39,3 +38,4 @@ Catch the write error in `add` and refuse with the path and the reason, writing 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-26 | Claude (v6.9 run 1) | Filed |
+| 2026-12-29 | Claude (v6.9 run 4) | Groomed for the run |

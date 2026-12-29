@@ -1,0 +1,8 @@
+UNIT: BG2240
+BRIEF: 493ac14f9090-d8343ef6
+VERDICT: REJECT
+ISSUES: [new] a landing that answers a REJECT from any seat but qa still names no reviewer to resume, so AC1's "however the repair was briefed" is unmet (lib/drive.py, `_rejected_by` asks `seat_standing_reject` for the qa seat alone and turns its refusal into an empty name). By execution, with the project's seat cards declared: a REJECT recorded by hand as `dani (engineering)`, on a low-risk and on a high-risk unit, and one by a reviewer naming no seat, then `lane brief --repair` by hand, the repair landed by `drive step --after`. Each prints "landed, the reviewer's prompt (round 2)" with no name, saves reviewer None, and gives a fresh qa brief that does not hold the REJECT's finding. The APPROVE that prompt leads to is then refused at record, because round 2 must come from `dani (engineering)`. The base does the same, so this is the unmet part of the criterion and not a regression;
+ [gap] with `if reviewer and not _AGENT_ID.fullmatch(...)` made false, so a recorded name that is no agent id is kept as the awaited reviewer, the unit's test still passes (lib/drive.py, end of `_after_builder`)
+BLOCKING: [new] a landing that answers a REJECT from any seat but qa still names no reviewer to resume
+RULINGS: the qa seat's REJECT is met by execution: drive's brief refused, recorded by hand under an agent's name or a plain one, and a carried unit put back by `batch add` with drive's record of it gone all name the reviewer and quote the REJECT. The unit's test fails at the base.
+REPRODUCTION: /tmp/sdlc-review-d112a1011b/BG2240/qa/repro.py

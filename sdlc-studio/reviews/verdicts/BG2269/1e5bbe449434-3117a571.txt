@@ -1,0 +1,6 @@
+UNIT: BG2269
+BRIEF: 1e5bbe449434-3117a571
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: The whole file passes, 22 tests, without pytest-cov and again with a stand-in distribution that registers a `pytest_cov` plugin by entry point. The real pytest-cov is not on this host and was not tried. Counting records by kind, and dropping either guard on `--cov`, each turns its test red.

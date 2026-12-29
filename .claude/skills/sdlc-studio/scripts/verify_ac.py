@@ -3358,10 +3358,11 @@ def pytest_collection_modifyitems(config, items):
 #: The plugin every phase loads with `-p`: it records, from each pytest process, whether
 #: pytest-cov was asked to collect, on the command line, in `addopts` or by a conftest, and how the
 #: process ended. A process starts as `failed`, is `ran` once its session finished, and is `clean`
-#: only once `pytest_cmdline_main` returned 0 or 5 with a session whose exit status, `shouldfail`
-#: and `shouldstop` said nothing was wrong: the exit code of a run across workers does not show every
-#: way a worker's session failed, and pytest-xdist 3.5 does not pass either mark on. Its wrapper
-#: of that hook is registered after the first conftests are loaded, so it is outside theirs.
+#: only once `pytest_cmdline_main` returned 0, or 5 from a process that ran no test, with a session
+#: whose exit status, `shouldfail` and `shouldstop` said nothing was wrong: the exit code of a run
+#: across workers does not show every way a worker's session failed, and pytest-xdist 3.5 does not
+#: pass either mark on. Its wrapper of that hook is registered after the first conftests are
+#: loaded, so it is outside theirs.
 _COVERAGE_PLUGIN = '''\
 """verify_ac.py's pytest batch: record whether a green may be taken from this run."""
 import os
@@ -3371,6 +3372,11 @@ import pytest
 
 
 FAILED = []
+RAN = []
+
+
+def pytest_runtest_logreport(report):
+    RAN.append(True)
 
 
 def covering(config):
@@ -3391,6 +3397,8 @@ class Outermost:
         # a raise from any hook or cleanup of the run arrives here
         if covering(config):
             record("coverage")
+        elif RAN and not outcome.excinfo and outcome.get_result() == 5:
+            record("failed")        # 5 says no test was collected, so a hook set it
         elif not outcome.excinfo and outcome.get_result() in (0, 5) and not FAILED:
             record("clean")
 
@@ -3517,9 +3525,10 @@ def pytest_batch_cache(repo_root: Path, timeout: float, targets: list[str] | Non
     whose recorded duration exceeds it reads as a timeout (`resolve_pytest_from_cache`), as its
     own spawn would.
 
-    A green is taken from the batch only when every phase exited 0 (or 5), none collected coverage
-    and every process of a phase recorded a clean end (`_COVERAGE_PLUGIN`); a phase that left one
-    record is one process, judged by its exit code, whatever the phase is called. After a phase with failures, the phases run once more over the
+    A green is taken from the batch only when every phase exited 0 (or 5, with no test run),
+    none collected coverage and every process of a phase recorded a clean end (`_COVERAGE_PLUGIN`);
+    a phase that left one record is one process, judged by its exit code, whatever the phase is
+    called. After a phase with failures, the phases run once more over the
     files that loaded, deselecting every node that did not pass, and prove what passes there where
     they all exit 0. A node not proven is in `unproven`, and its line runs alone.
 
@@ -3578,7 +3587,10 @@ def pytest_batch_cache(repo_root: Path, timeout: float, targets: list[str] | Non
             # counted from the records, since `addopts` can give a phase workers of its own
             allowed = {"clean", "ran"} if len(said) == 1 else {"clean"}
             clean = clean and bool(said) and set(said) <= allowed
-            for node, ok, seconds in _junit_cases(sdlc_md.read_text_safe(report) or "", over):
+            cases = _junit_cases(sdlc_md.read_text_safe(report) or "", over)
+            # a hook's 5 as pytest closes is past the record; a module's skip names no case here
+            clean = clean and not (rc == 5 and cases)
+            for node, ok, seconds in cases:
                 nodes[node] = nodes.get(node, True) and ok
                 durations[node] = max(durations.get(node, 0.0), seconds)
             phase, phase_files = "serial_only", (_held_files(tmp, repo_root, over)

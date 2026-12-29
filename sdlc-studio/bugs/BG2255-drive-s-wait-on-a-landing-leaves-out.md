@@ -1,9 +1,9 @@
 # BG2255: drive's wait on a landing leaves out the time the gate host may take
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/drive.py, .claude/skills/sdlc-studio/scripts/tests/test_drive.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/drive.py, .claude/skills/sdlc-studio/scripts/tests/test_drive.py, tools/test-noise-baseline.json
 > **Origin:** gap (US1381)
 > **Created:** 2026-12-28
 > **Created-by:** sdlc-studio file

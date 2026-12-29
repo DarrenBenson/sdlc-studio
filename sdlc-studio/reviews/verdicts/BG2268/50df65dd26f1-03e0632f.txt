@@ -1,0 +1,6 @@
+UNIT: BG2268
+BRIEF: 50df65dd26f1-03e0632f
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: CLOSED "AC1 is not met: a conftest whose `pytest_unconfigure` calls `sys.exit(5)`": the reproduction now gives no green, nor does any other exit 5 form probed, serial or with workers, `os._exit(5)` from atexit included. The cases that must stay green do: an empty parallel phase before serial_only, one test over two workers, a skip beside a pass, and a module skipped whole. Taking out the phase rule, taking out the process rule, or refusing every 5 each turns the named test red. The whole file passes, 22 tests.

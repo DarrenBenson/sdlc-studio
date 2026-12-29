@@ -1,0 +1,7 @@
+UNIT: BG2268
+BRIEF: 1e5bbe449434-b1798dac
+VERDICT: REJECT
+ISSUES: [new] AC1 is not met: a conftest whose `pytest_unconfigure` calls `sys.exit(5)` or `os._exit(5)` after its tests ran still gets every line green from a serial batch, while the line alone exits 5 and is red. The new rule sits after `pytest_cmdline_main` and skips a raise, so the lone process keeps its `ran` record, and the phase accepts exit code 5 without asking whether tests ran, which the reworded docstring says it does (.claude/skills/sdlc-studio/scripts/verify_ac.py:3400). The same green was given at the base ref, so this is the unit's own defect left part open, not a regression
+BLOCKING: [new] AC1 is not met: a conftest whose `pytest_unconfigure` calls `sys.exit(5)`
+RULINGS: Seen fixed: exit status 5 set in `pytest_sessionfinish`, by `pytest.exit` there, and by a worker's `pytest_cmdline_main`. Seen still green: a serial_only phase beside an empty parallel one, one test over two workers, and a skip beside a pass. A repair tried on a copy refused every form probed, including `os._exit(5)` from atexit under workers, and kept those greens: in `phases`, a phase that exited 5 while its report holds a passed case is not clean.
+REPRODUCTION: /tmp/sdlc-review-d112a1011b/BG2268/qa/repro.py

@@ -1,0 +1,5 @@
+UNIT: BG2265
+BRIEF: 96d06ea84267-9b15ac78
+VERDICT: APPROVE
+ISSUES: [pre-existing] a root copy that is stamped external but is not valid UTF-8 is read as empty text, so the stamp is not seen and the named worktree's shell line runs (sprint.py:4737, `read_text_safe`), the same at the base
+BLOCKING: none

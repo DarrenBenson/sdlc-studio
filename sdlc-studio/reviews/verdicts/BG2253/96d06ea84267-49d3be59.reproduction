@@ -1,0 +1,37 @@
+Path: /tmp/sdlc-review-d112a1011b/BG2253/qa/second_repair.py
+"""BG2253: the second repair of a remade worktree is silent when `lane run` did only the first.
+Run: python second_repair.py <the skill's scripts folder>. Red on the defect, green once fixed."""
+import json
+import os
+import sys
+import time
+import unittest
+
+SCRIPTS = os.path.abspath(sys.argv[1])
+sys.path.insert(0, os.path.join(SCRIPTS, "tests"))
+import test_lanes as t  # noqa: E402
+
+lanes, A = t.lanes, t.A
+
+
+class SecondRepair(t.landing._LaneFixture):
+    _round = t.UnnamedRepairAgentTests._round
+
+    def test_second_repair_by_an_unnamed_agent(self):
+        self.assertEqual(0, self._round(body="A = 2\n").returncode)
+        lanes.restore_for_repair(self.root, A)
+        time.sleep(0.1)
+        rec = self.root / lanes.RUN_RECORDS / A / "s1.json"  # `lane run` did repair one
+        rec.parent.mkdir(parents=True)
+        rec.write_text(json.dumps({"repair": True, "worktree": str(self.wt)}), encoding="utf-8")
+        one = self._round()
+        self.assertEqual(0, one.returncode, one.stderr)
+        self.assertNotIn(t.NO_ROLE, one.stderr)
+        time.sleep(0.1)
+        lanes.restore_for_repair(self.root, A)               # repair two: a fresh agent, no id
+        two = self._round(body="A = 4\n")
+        self.assertEqual(0, two.returncode, two.stderr)
+        self.assertIn(t.NO_ROLE, two.stderr)
+
+
+unittest.main(argv=["second_repair", "SecondRepair"])

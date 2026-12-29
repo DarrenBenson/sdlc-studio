@@ -889,5 +889,203 @@ class HandBackTests(unittest.TestCase):
         self.check("A written", "two written", "none written")
 
 
+class HandBriefedRepairTests(_StepFixture):
+    """BG2240: the repair of a REJECT, briefed by hand rather than by drive."""
+
+    def briefed_by_hand_then_landed(self) -> None:
+        rc, out, err = self.run_sprint("lane", "brief", "--repair", "--units", A)
+        self.assertEqual(0, rc, out + err)
+        self.builder("a2", A, "A = 3\n")
+        rc, out, err = self.step("a2")
+        self.assertEqual(0, rc, out + err)
+        self.assertIn(f"{A}: repair landed; resume reviewer agent ra with its round 2 prompt",
+                      out)
+        text = Path(self.last(out)).read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("For reviewer agent ra, resumed for round 2"),
+                        text[:200])
+        self.assertIn("RE-REVIEW (rejoinder)", text)
+        self.assertEqual("ra", self.lanes()[A]["reviewer"])
+
+    def test_a_hand_briefed_repair_takes_the_next_round(self) -> None:
+        """AC1. Drive's own repair brief refused, then a REJECT recorded by hand that drive
+        never saw. MUTANTS: the ledger's REJECT not read, the landing asking for the stage alone;
+        the reviewer's agent id not taken from its recorded name."""
+
+        def refused(real, root, script, *args, **kw):
+            if args[:3] == ("lane", "brief", "--repair"):
+                return subprocess.CompletedProcess(args, 2, "", "refused\n")
+            return real(root, script, *args, **kw)
+
+        with self.subTest("drive's brief refused"):
+            self.builder("a1", A, "A = 2\n")
+            rc, out, err = self.step("a1")
+            self.assertEqual(0, rc, out + err)
+            self.verdict(A, REJECT, by="ra")
+            rc, out, err = self.run_sprint("drive", "step", "--after", "ra", wrap=refused)
+            self.assertEqual(2, rc, out + err)
+            self.assertEqual(drive.REPAIR_OWED, self.lanes()[A]["stage"])
+            self.briefed_by_hand_then_landed()
+        with self.subTest("recorded by hand"):
+            self.tearDown()
+            self.doCleanups()
+            self.setUp()
+            self.builder("a1", A, "A = 2\n")
+            rc, out, err = self.step("a1")
+            self.assertEqual(0, rc, out + err)
+            path = self.verdict(A, REJECT, by="ra")
+            rc, out, err = self.run_sprint("lane", "accept", "--unit", A, "--verdict",
+                                           str(path), "--reviewer", f"qa-seat-{A}-ra")
+            self.assertIn("REJECT recorded", out, err)
+            self.briefed_by_hand_then_landed()
+
+
+class OtherRejecterTests(_StepFixture):
+    """BG2240: a REJECT recorded by hand from another seat than qa, from no seat, or from two."""
+
+    def declare_seats(self, high: bool = False) -> None:
+        for role, holder in (("qa", "Sam Eriksson"), ("engineering", "Dani Okafor")):
+            walk._write(self.root, f"sdlc-studio/personas/seats/{role}.md",  # noqa: SLF001
+                        f"<!-- role: {role} -->\n# {holder}\n\n## Lens\n\nChecks the work.\n\n"
+                        "## Pushes Back When\n\nx\n\n## Shadow\n\nx\n")
+        if high:
+            walk._write(self.root, "sdlc-studio/.config.yaml",  # noqa: SLF001
+                        "risk:\n  components:\n    src/a.py: high\n" + self.config())
+            story = sdlc_md.find_by_id(self.root, A)[0]
+            story.write_text(story.read_text(encoding="utf-8").replace(
+                "> **Points:**", "> **Risk-class:** high\n> **Points:**"), encoding="utf-8")
+        gitutil.git(["add", "-A"], self.root)
+        gitutil.git(["commit", "-qm", "chore: seats"], self.root)
+        self.builder("a1", A, "A = 2\n")
+        rc, out, err = self.step("a1")
+        self.assertEqual(0, rc, out + err)
+
+    def reject_by_hand(self, who: str) -> None:
+        with unittest.mock.patch.dict(os.environ, self.env, clear=True), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            walk.critic.record_verdict(self.root, A, "REJECT", who, "agent-a1",
+                                       issues=f"BLOCKING: {F1}")
+
+    def repaired(self) -> tuple[str, list[str]]:
+        """The repair briefed by hand and landed: the step's output and each prompt's text."""
+        rc, out, err = self.run_sprint("lane", "brief", "--repair", "--units", A)
+        self.assertEqual(0, rc, out + err)
+        self.builder("a2", A, "A = 3\n")
+        rc, out, err = self.step("a2")
+        self.assertEqual(0, rc, out + err)
+        self.assertNotIn("landed; the reviewer's prompt", out)
+        return out, [Path(ln).read_text(encoding="utf-8") for ln in out.splitlines()
+                     if ln.startswith("/") and "-review-r2" in ln]
+
+    def test_an_engineering_reject_is_answered_by_that_seats_rejoinder(self) -> None:
+        """AC1. MUTANTS: only the qa seat's REJECT read; the qa rejoinder cut for another seat;
+        a name that is no agent id kept in the lane record."""
+        self.declare_seats()
+        who = "dani (engineering)"
+        self.reject_by_hand(who)
+        out, prompts = self.repaired()
+        self.assertIn(f"reviewer {who}'s REJECT stands", out)
+        self.assertEqual(1, len(prompts), out)
+        self.assertIn("RE-REVIEW (rejoinder)", prompts[0])
+        self.assertIn(F1, prompts[0])
+        self.assertIsNone(self.lanes()[A]["reviewer"])
+        path, uid, stem = _VERDICT_AT.findall(prompts[0])[-1]
+        self.assertIn(f"reviewer: {who}", prompts[0])
+        # the instruction is the tool's own, so it stands outside every fence
+        self.assertIn(f"--verdict {path} --reviewer <name>", "\n".join(unfenced(prompts[0])))
+        Path(path).write_text(f"UNIT: {uid}\nBRIEF: {stem}\n{APPROVE}", encoding="utf-8")
+        rc, out, err = self.run_sprint("lane", "accept", "--unit", A, "--verdict", path,
+                                       "--reviewer", who)
+        self.assertEqual(0, rc, out + err)
+
+    def test_a_seatless_reviewer_is_named_and_given_no_other_brief(self) -> None:
+        """AC1. MUTANTS: a reviewer naming no seat passed over; a fresh qa brief printed for
+        a REJECT no rejoinder can quote; `lane accept` named, which refuses a seatless name."""
+        self.declare_seats()
+        self.reject_by_hand("critic-agent")
+        out, prompts = self.repaired()
+        self.assertIn("reviewer critic-agent's REJECT stands", out)
+        self.assertEqual(1, len(prompts), out)
+        self.assertIn("reviewer: critic-agent", prompts[0])
+        self.assertIn("No re-review brief could be cut", prompts[0])
+        self.assertIn(f"critic.py record --unit {A} --from-verdict", "\n".join(unfenced(prompts[0])))
+        self.assertNotIn("lane accept", prompts[0])
+        self.assertIsNone(_VERDICT_AT.search(prompts[0]), prompts[0])
+        self.assertIsNone(self.lanes()[A]["verdict"])
+
+    def test_two_seats_rejects_are_each_named(self) -> None:
+        """AC1. The engineering REJECT by hand, then qa's through drive. MUTANTS: one REJECT
+        only answered; the drive reviewer's entry lost behind the other."""
+        self.declare_seats(high=True)
+        briefed = subprocess.run(
+            [sys.executable, str(Path(drive.__file__).parent.parent / "critic.py"), "brief",
+             "--unit", A, "--seat", "engineering", "--root", str(self.root)], env=self.env,
+            cwd=self.root, capture_output=True, text=True)
+        path, uid, stem = _VERDICT_AT.findall(briefed.stdout)[-1]
+        Path(path).write_text(f"UNIT: {uid}\nBRIEF: {stem}\n{block([F1], [F1])}",
+                              encoding="utf-8")
+        rc, out, err = self.run_sprint("lane", "accept", "--unit", A, "--verdict", path,
+                                       "--reviewer", "dani (engineering)")
+        self.assertIn("REJECT recorded", out, err)
+        self.verdict(A, block([F2], [F2]), by="ra")
+        rc, out, err = self.step("ra")
+        self.assertEqual(0, rc, out + err)
+        out, prompts = self.repaired()
+        self.assertIn("reviewer dani (engineering)'s REJECT stands", out)
+        self.assertIn("resume reviewer agent ra", out)
+        self.assertEqual(2, len(prompts), out)
+        self.assertEqual("ra", self.lanes()[A]["reviewer"])
+
+
+class RefusedHandBackTests(_StepFixture):
+    """BG2273: a reviewer's hand-back naming no unit, refused."""
+
+    def two_built(self) -> None:
+        for agent, unit in (("a1", A), ("b1", B)):
+            self.builder(agent, unit, f"X = '{agent}'\n")
+            rc, out, err = self.step(agent)
+            self.assertEqual(0, rc, out + err)
+
+    def refusal(self, agent: str) -> str:
+        rc, out, err = self.step(agent)
+        self.assertEqual(2, rc, out + err)
+        return out + err
+
+    def by_hand(self, unit: str) -> None:
+        with unittest.mock.patch.dict(os.environ, self.env, clear=True), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            walk.critic.record_verdict(self.root, unit, "REJECT", "qa-by-hand", "agent-b1",
+                                       issues=f"BLOCKING: {F1}")
+
+    def test_the_refusal_names_each_unit_it_could_mean(self) -> None:
+        """AC1. MUTANTS: only the unit picked first named; the awaiting units left out of the
+        `no lane` refusal; the unread transcript not given as the reason; a unit out of the
+        batch given no reason of its own."""
+        self.two_built()
+        # an unread transcript and nothing written: each unit, and the transcript as the cause
+        said = self.refusal("nobody")
+        for unit in (A, B):
+            self.assertRegex(said, rf"{unit} not taken: agent 'nobody' has no transcript")
+        # one verdict written, the other unit's REJECT by hand with no file
+        self.verdict(A, APPROVE, by="ra")
+        self.verdict(B, "", by="rb").unlink()
+        self.by_hand(B)
+        said = self.refusal("rb")
+        self.assertIn(f"{A}'s verdict file", said)
+        self.assertRegex(said, rf"{B} not taken: another unit's written verdict is taken first: "
+                               rf"name it with `--unit {B}`")
+        # a unit out of the batch, its verdict written and recorded by nobody
+        with unittest.mock.patch.dict(os.environ, self.env, clear=True):
+            state = run_state.read(self.root)
+            state["batch"] = [u for u in state["batch"] if u != A]
+            state.setdefault("batch_changes", []).append(
+                {"action": "drop", "id": A, "reason": "carried"})
+            run_state.write(self.root, state)
+        said = self.refusal("ra")
+        self.assertIn(f"{A} not taken: it is out of the open run's batch", said)
+        self.assertRegex(said, rf"{B} not taken: agent ra's transcript .* does not name")
+
+
 if __name__ == "__main__":
     unittest.main()

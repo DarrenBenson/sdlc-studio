@@ -1,6 +1,6 @@
 # BG2240: A repair briefed by hand is landed by drive step as round 1, and no reviewer is named to resume
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/drive.py,.claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py,changelog.d/
@@ -30,8 +30,7 @@ Read the round and the reviewer from the recorded REJECT, not from the stage nam
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** A landing that answers a REJECT is briefed as the next round and names the reviewer to resume, however the repair was briefed
-- [ ] **AC2** After a repair briefed by hand, drive step prints the reviewer's prompt as the next round and names the reviewer whose REJECT it answers
+- [ ] **AC1 (invariant)** A landing that answers a REJECT is briefed as the next round and names the reviewer to resume, however the repair was briefed. After a repair briefed by hand, drive step prints the reviewer's prompt as the next round and names the reviewer whose REJECT it answers
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::HandBriefedRepairTests::test_a_hand_briefed_repair_takes_the_next_round
 
 ## Revision History
@@ -39,3 +38,4 @@ Read the round and the reviewer from the recorded REJECT, not from the stage nam
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-26 | Claude (v6.9 run 1) | Filed |
+| 2026-12-29 | Claude (v6.9 run 4) | Groomed for the run |

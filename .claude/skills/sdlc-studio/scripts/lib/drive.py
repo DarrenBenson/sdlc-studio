@@ -609,6 +609,14 @@ def _stop_for(root: Path, unit: str, step: str, done: subprocess.CompletedProces
     return kept
 
 
+def _land_bound(root: Path) -> float:
+    """The outer limit of a `lane land`: its commit's limit, the wait for a gate host where the
+    clone sets `sdlc.gateHost`, which `lanes` takes before the commit starts, and 600s for the
+    land's other steps."""
+    host = lanes._git(root, "config", "--get", "sdlc.gateHost").stdout.strip()  # noqa: SLF001
+    return lanes.commit_timeout(root) + (lanes.GATE_HOST_WAIT if host else 0) + 600
+
+
 def _blocking(text: str) -> list[str]:
     return [ln.strip() for ln in (text or "").splitlines() if re.match(r"\s*BLOCKING\s*:", ln)]
 
@@ -716,7 +724,7 @@ def _walk_steps(w: _Wave, unit: str) -> None:
                 resume = ["--resume"] if stopped and unit in (stopped.get("units") or []) else []
                 done = run_script(root, "sprint.py", "lane", "land", "--worktree", str(wt),
                                   "--units", unit, *resume,
-                                  timeout=lanes.commit_timeout(root) + 600)
+                                  timeout=_land_bound(root))
             if done.returncode == 0:
                 w.mark_landed(unit)
             _stop_for(root, unit, step, done, w.again, w.own,
@@ -855,12 +863,12 @@ def _run_wave(w: _Wave) -> list[str]:
         while True:
             # read before the dependencies: a unit finishing in between is then still waited for
             running = any(t.is_alive() for t in threads)
+            started = False
             if not w.halt.is_set():
                 waiting = {u for u in pending if waits(u)}
                 # with a unit running, a waiting one holds its place; with none, it does not,
                 # unless some other unit can start all the same
                 for passed in (set(), set() if running else waiting):
-                    started = False
                     for unit in list(pending):
                         ahead = w.order[:w.order.index(unit)]
                         if unit in waiting or any(files[p] & files[unit] and p not in w.landed
@@ -874,7 +882,9 @@ def _run_wave(w: _Wave) -> list[str]:
                         started = True
                     if started:
                         break
-            if not any(t.is_alive() for t in threads):
+            # asked of the top of the pass: a unit that ended during it has freed what only
+            # another pass can start
+            if not running and not started:
                 break
             w.cond.wait(timeout=0.5)
     for thread in threads:
@@ -1048,20 +1058,48 @@ def _taken_over_worktree(root: Path, agent: str, record: dict) -> Path | None:
     return found[0] if found else None
 
 
-def _rejoinder_tier(root: Path, unit: str) -> str:
-    """The tier the round-2 handover brief is taken at: the deeper of the unit's risk
+def _rejoinder_tier(root: Path, unit: str, seat: str = "qa") -> str:
+    """The tier `seat`'s round-2 handover brief is taken at: the deeper of the unit's risk
     band and the tier its standing REJECT was recorded at, never the lighter one
     `critic.rejoinder_tier` derives for a bounded repair, which `sprint sign` later refuses on a
     full-band unit. An unreadable or unrecorded REJECT tier leaves the band's."""
     import critic  # noqa: PLC0415 - sibling; the band's tier and the REJECT's
     tier = critic.tier_for(root, unit)
     try:
-        taken = str(critic.seat_standing_reject(root, unit, "qa").get("tier") or "").split(" ", 1)[0]
+        taken = str(critic.seat_standing_reject(root, unit, seat).get("tier") or "").split(" ", 1)[0]
     except (OSError, ValueError):
         return tier
     if taken in critic.TIERS and critic.TIERS.index(taken) < critic.TIERS.index(tier):
         return taken
     return tier
+
+
+def _rejecters(root: Path, unit: str) -> list[tuple[str, str, dict, bool]]:
+    """Each reviewer whose REJECT of `unit` stands, as `(who, seat, row, cut)`: `who` the agent
+    id where a qa row's name holds one, else the name as recorded; `seat` the one the ledger
+    gives it, "qa" where it gives none; `cut` whether that seat's rejoinder quotes this row."""
+    import critic  # noqa: PLC0415 - sibling; it owns the ledger
+    import persona_resolve  # noqa: PLC0415 - sibling; the seat vocabulary
+    try:
+        standing = critic._unanswered_rejects(critic.delivery_rounds(root, unit), root)  # noqa: SLF001
+        if critic._top_class(root, unit):  # noqa: SLF001 - there a passed REJECT binds nobody
+            standing = [r for r in standing if not critic.seat_passed(root, unit, r)]
+    except (OSError, ValueError):
+        return []
+    roles = {role for role, _ in critic._declared_reviewers(root)}  # noqa: SLF001
+    found = []
+    for name, row in {str(r.get("reviewer") or "").strip(): r for r in standing}.items():
+        if not name:
+            continue
+        seat = critic.verdict_seat(root, name)
+        seat = seat if seat in roles or seat in persona_resolve.SEATS else "qa"
+        try:
+            cut = critic.seat_standing_reject(root, unit, seat).get("reviewer") == row.get("reviewer")
+        except (OSError, ValueError):
+            cut = False
+        held = re.match(rf"qa-seat-{re.escape(unit)}-(\S+)", name) if seat == "qa" else None
+        found.append((held[1] if held and _AGENT_ID.fullmatch(held[1]) else name, seat, row, cut))
+    return found
 
 
 def _after_builder(root: Path, agent: str, wt: Path, state: dict, record: dict) -> list[str]:
@@ -1085,7 +1123,7 @@ def _after_builder(root: Path, agent: str, wt: Path, state: dict, record: dict) 
         lanes.record_agent(root, finished, "builder", "finish")
     done = run_script(root, "sprint.py", "lane", "land", "--worktree", str(wt), "--units",
                       *units, "--agent", agent, *(["--resume"] if stopped else []),
-                      timeout=lanes.commit_timeout(root) + 600)
+                      timeout=_land_bound(root))
     _stop_for(root, units[0], "land", done, f"sprint.py drive step --after {agent}", set(batch),
               also=[f"first: repair the lane in {wt}"])
     out = [ln.strip() for ln in done.stdout.splitlines()
@@ -1102,25 +1140,65 @@ def _after_builder(root: Path, agent: str, wt: Path, state: dict, record: dict) 
         # the round after the one this repair answers, so no earlier round's prompt is written
         # over; with no round held, the ledger's count, which a carry and a `batch add` leave
         # standing (US1380)
-        rnd = (int(entry.get("round") or 1) + 1 if entry.get("stage") in ("repair", "capped")
+        owed = entry.get("stage") in ("repair", "capped")
+        rnd = (int(entry.get("round") or 1) + 1 if owed
                else critic.rounds_spent(critic.delivery_rounds(root, unit)) + 1)
         carried = critic.carried_line(root, unit)
-        if entry.get("stage") in ("repair", "capped") and entry.get("reviewer"):
-            reviewer = entry.get("reviewer")
-            brief = run_script(root, "critic.py", "brief", "--unit", unit, "--seat", "qa",
-                               "--rejoinder", "--tier", _rejoinder_tier(root, unit))
-            kept = keep(root, unit, "rejoinder", brief)
-            if brief.returncode or not brief.stdout.strip():
-                raise _Stop(decision_record(
-                    unit, "rejoinder", REFUSAL, brief.returncode, brief.stdout + brief.stderr,
-                    kept, resume=f"critic.py brief --unit {unit} --seat qa --rejoinder"),
-                    brief.returncode)
-            text = brief.stdout
+        # a repair briefed by hand may leave no stage saying so: the ledger's REJECTs do
+        rejecters = _rejecters(root, unit)
+        if owed and entry.get("reviewer") and (
+                not rejecters or [(seat, cut) for _, seat, _, cut in rejecters] == [("qa", True)]):
+            rejecters = [(entry["reviewer"], "qa", rejecters[0][2] if rejecters else {}, True)]
+        handed = []  # (agent id or None, lead, prompt path, verdict file) for each prompt
+        for n, (who, seat, standing, cut) in enumerate(rejecters):
+            name = f"{key}-review-r{rnd}{f'-{n + 1}' if n else ''}.txt"
+            agent_id = who if _AGENT_ID.fullmatch(str(who)) else None
+            resumable = agent_id is not None and seat == "qa"
+            text = ""
+            if cut:
+                brief = run_script(root, "critic.py", "brief", "--unit", unit, "--seat", seat,
+                                   "--rejoinder", "--tier", _rejoinder_tier(root, unit, seat))
+                kept = keep(root, unit, "rejoinder", brief)
+                if brief.returncode == 0 and brief.stdout.strip():
+                    text = brief.stdout
+                elif resumable:
+                    raise _Stop(decision_record(
+                        unit, "rejoinder", REFUSAL, brief.returncode,
+                        brief.stdout + brief.stderr, kept,
+                        resume=f"critic.py brief --unit {unit} --seat qa --rejoinder"),
+                        brief.returncode)
+            verdict = _verdict_file(text)
+            if not (text and resumable):
+                # no agent drive can resume, or nothing to resume it with: the reviewer is
+                # named, and records the verdict under that name
+                shown = (trusted(verdict, "place") if verdict
+                         else outside_text.own("<verdict file>"))
+                # `lane accept` takes only a seat the unit was briefed for
+                command = (outside_text.own("sprint.py lane accept --unit {unit} --verdict {shown}",
+                                            unit=unit, shown=shown) if text else
+                           outside_text.own("critic.py record --unit {unit} --from-verdict {shown} "
+                                            "--author <builder>", unit=unit, shown=shown))
+                head = outside_text.beside(lambda: say(
+                    "Round {rnd} of {unit} answers the REJECT of the reviewer named below, and "
+                    "only that reviewer's verdict is recorded. They re-check the findings "
+                    "(`critic.py show --unit {unit}`) against the repair and record the verdict: "
+                    "`{command} --reviewer <name>`\n"
+                    "reviewer: {who}", rnd=rnd, unit=unit, who=_agent(who), command=command))
+                if not text:
+                    head = "\n".join([head, outside_text.said(
+                        "No re-review brief could be cut for this reviewer, and no other "
+                        "reviewer's brief answers that REJECT.")])
+                path = _prompt(root, name, "\n".join([head, *carried]) + f"\n\n{text}")
+                lead = outside_text.said(
+                    "{unit}: repair landed; reviewer {who}'s REJECT stands, and only {who} "
+                    "records round {rnd}:", unit=unit, who=_agent(who), rnd=rnd)
+                handed.append((None, lead, path, verdict))
+                continue
+            reviewer = who
             cache = lanes.cache_decision(root, unit, "reviewer", "reviewer")
             if cache["state"] == lanes.COLD:
                 # past the cache lifetime: a fresh reviewer of the same seat answers the REJECT
                 # from this prompt alone, the unit's re-review brief quoting the REJECT
-                standing = critic.verdict_for(root, unit) or {}
                 lanes.record_agent(root, unit, "reviewer", "fresh", round=rnd,
                                    state=cache["state"],
                                    reject_reviewer=standing.get("reviewer"),
@@ -1132,7 +1210,7 @@ def _after_builder(root: Path, agent: str, wt: Path, state: dict, record: dict) 
                     "reviewer {reviewer}'s REJECT, quoted below.", rnd=rnd, unit=unit,
                     note=note, reviewer=_agent(reviewer)))
                 head = "\n".join([head, *carried])
-                path = _prompt(root, f"{key}-review-r{rnd}.txt", f"{head}\n\n{text}")
+                path = _prompt(root, name, f"{head}\n\n{text}")
                 lead = outside_text.said("{unit}: repair landed; {note}; round {rnd} handover prompt for a "
                             "fresh reviewer:", unit=unit, note=note, rnd=rnd)
                 reviewer = None
@@ -1145,23 +1223,26 @@ def _after_builder(root: Path, agent: str, wt: Path, state: dict, record: dict) 
                     "with it rather than spawning a fresh reviewer.", rnd=rnd, unit=unit,
                     reviewer=_agent(reviewer)))
                 head = "\n".join([head, *carried])
-                path = _prompt(root, f"{key}-review-r{rnd}.txt", f"{head}\n\n{text}")
+                path = _prompt(root, name, f"{head}\n\n{text}")
                 unknown = (" (its finish time was not recorded, so whether its cache is warm "
                            "is UNKNOWN)" if cache["state"] == lanes.UNKNOWN else "")
                 lead = outside_text.said("{unit}: repair landed; resume reviewer agent {reviewer} with its "
                             "round {rnd} prompt:{unknown}", unit=unit, rnd=rnd,
                             reviewer=_agent(reviewer), unknown=trusted(unknown, "text"))
-        else:
-            reviewer = None
+            handed.append((reviewer, lead, path, verdict))
+        if not rejecters:
             text = "\n\n".join([*carried, _landed_brief(root, unit)])
             path = _prompt(root, f"{key}-review-r{rnd}.txt", text)
             lead = outside_text.said("{unit}: landed; the reviewer's prompt (round {rnd}):", unit=unit, rnd=rnd)
-        verdict = _verdict_file(text)
+            handed = [(None, lead, path, _verdict_file(text))]
+        # one entry: the prompt drive can take a hand-back for, else the first
+        reviewer, _lead, path, verdict = next((h for h in handed if h[0]), handed[0])
         record[key] = {"unit": unit, "stage": "review", "round": rnd, "builder": agent,
                        "run": state.get("run_id"),
                        "reviewer": reviewer, "verdict": str(verdict) if verdict else None,
                        "prompt": str(path.relative_to(root))}
-        paths += [lead, _place(path)]
+        for _reviewer, lead, path, _verdict in handed:
+            paths += [lead, _place(path)]
     _save(root, record)
     return out + paths
 
@@ -1197,6 +1278,39 @@ def _by_hand(root: Path, entry: dict) -> dict | None:
                                  Path(path) if _written(path) else None, entry.get("round"))
 
 
+def _why_not_taken(root: Path, agent: str, entry: dict, batch: set[str]) -> str:
+    """Why agent `agent`'s hand-back, naming no unit, was not taken for the awaiting `entry`."""
+    unit, verdict = entry["unit"], entry.get("verdict")
+    if entry.get("reviewer"):
+        return outside_text.own("it awaits reviewer agent {reviewer}",
+                                reviewer=_agent(entry["reviewer"]))
+    if not verdict:
+        return outside_text.own("its review brief names no verdict file")
+    if why := _briefed(root, agent, verdict):
+        return why
+    if not _written(verdict) and not _by_hand(root, entry):
+        return outside_text.own(
+                "no verdict is written to {verdict}, and no REJECT recorded by hand stands "
+                "for it", verdict=verdict)
+    if sdlc_md.norm_id(unit) not in batch:
+        return outside_text.own(
+                "it is out of the open run's batch, as a unit carried at the review round cap "
+                "is: name it with `--unit {unit}`", unit=unit)
+    return outside_text.own(
+            "another unit's written verdict is taken first: name it with `--unit {unit}`",
+            unit=unit)
+
+
+def _not_taken(root: Path, agent: str, waiting: dict, batch: set[str], keys) -> str:
+    """One line for each awaiting unit in `keys`: the unit, and why it was not taken."""
+    lines = outside_text.own("")
+    for key in keys:
+        lines = outside_text.own("{lines}\n  {unit} not taken: {why}", lines=lines,
+                                 unit=waiting[key]["unit"],
+                                 why=_why_not_taken(root, agent, waiting[key], batch))
+    return lines
+
+
 def _resolve_reviewer(root: Path, agent: str, unit: str | None, record: dict,
                       batch: set[str]) -> str:
     """The key of the unit whose verdict `agent` hands back. A unit whose accept stopped on a
@@ -1209,6 +1323,7 @@ def _resolve_reviewer(root: Path, agent: str, unit: str | None, record: dict,
     resumed = [k for k, e in record.items()
                if e.get("stage") in ("accepted", GAPS_OWED, REPAIR_OWED)
                and e.get("reviewer") == agent]
+    others = outside_text.own("")
     if unit:
         key = sdlc_md.norm_id(unit)
         if key in resumed:
@@ -1231,40 +1346,53 @@ def _resolve_reviewer(root: Path, agent: str, unit: str | None, record: dict,
             # and a carry at the cap has dropped its unit from the batch.
             ready = [k for k, e in waiting.items() if not e.get("reviewer")
                      and _by_hand(root, e) and not _briefed(root, agent, e.get("verdict"))]
-        if not ready:
+        if not ready and not waiting:
             raise _Refused(outside_text.own(
                     "the open run has no lane for agent {agent}: no worktree is named "
                     "agent-{agent}, and no unit awaits a verdict from it, so nothing was changed",
                     agent=agent))
+        if not ready:
+            raise _Refused(outside_text.own(
+                    "the open run has no lane for agent {agent}: no worktree is named "
+                    "agent-{agent}, and no awaiting unit was taken for it, so nothing was "
+                    "changed{others}",
+                    agent=agent,
+                    others=_not_taken(root, agent, waiting, batch, waiting)))
         if len(ready) > 1:
             raise _Refused(outside_text.own(
                     "{value} each await a written verdict: name the unit agent {agent} reviewed "
-                    "with --unit",
+                    "with --unit{others}",
                     value=', '.join(waiting[k]['unit'] for k in ready),
-                    agent=agent))
+                    agent=agent,
+                    others=_not_taken(root, agent, waiting, batch,
+                                      [k for k in waiting if k not in ready])))
         key = ready[0]
+        others = _not_taken(root, agent, waiting, batch, [k for k in waiting if k != key])
     entry = waiting[key]
     if agent == entry.get("builder"):
         raise _Refused(outside_text.own(
                 "agent {agent} is {unit}'s builder, and a builder does not review its own unit, "
-                "so nothing was recorded",
+                "so nothing was recorded{others}",
                 agent=agent,
-                unit=entry['unit']))
+                unit=entry['unit'],
+                others=others))
     if not entry.get("verdict"):
         raise _Refused(outside_text.own(
                 "{unit}'s review brief has no fences, as an earlier version wrote it, and could "
                 "not be cut again, so there is no brief to answer and nothing was recorded: put "
                 "right what `critic.py brief --unit {unit} --seat qa` refuses, then run "
-                "`sprint.py handoff`, which cuts it again",
-                unit=entry['unit']))
+                "`sprint.py handoff`, which cuts it again{others}",
+                unit=entry['unit'],
+                others=others))
     if why := _briefed(root, agent, entry.get("verdict")):
         raise _Refused(outside_text.own(
                 "{why}, so no brief naming {unit}'s verdict file reached it and nothing was "
                 "recorded. A reviewer outside this session records its verdict with `sprint.py "
-                "lane accept --unit {unit} --verdict {value} --reviewer <name>`",
+                "lane accept --unit {unit} --verdict {value} --reviewer <name>`{others}",
                 why=why,
                 unit=entry['unit'],
-                value=entry.get('verdict')))
+                value=entry.get('verdict'),
+                others=others))
     return key
 
 

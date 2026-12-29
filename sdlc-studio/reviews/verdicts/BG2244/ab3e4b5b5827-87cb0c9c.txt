@@ -1,0 +1,6 @@
+UNIT: BG2244
+BRIEF: ab3e4b5b5827-87cb0c9c
+VERDICT: APPROVE
+ISSUES: [gap] no test pins which rejections block the rejoin beyond the two-seat case: reading only the current delivery (`delivery_rounds`), or leaving out `repo_root` so a fresh reviewer's answer is not seen, both leave the file green (critic.py:3221)
+BLOCKING: none
+RULINGS: AC1 met. Restoring the old condition turns test_another_seats_approval_does_not_discharge red, and the rejecting seat's own APPROVE still returns the unit.

@@ -1,6 +1,6 @@
 # BG2256: A repair moved up a tier can be built above the tier that reviews it
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_lanes.py

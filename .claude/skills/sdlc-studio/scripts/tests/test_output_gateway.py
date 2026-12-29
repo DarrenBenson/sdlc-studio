@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gitutil  # noqa: E402 - confined git for the fixture repos
 import test_external_text_fence as fenced  # noqa: E402 - its projects
 import test_sprint_drive_step as stepped  # noqa: E402 - a run drive can walk
+import test_sprint_sign_readiness as readiness_fixture  # noqa: E402 - its closed run
 import sprint  # noqa: E402
 import status  # noqa: E402
 import transition  # noqa: E402
@@ -1026,6 +1027,28 @@ class EveryCommandTests(unittest.TestCase):
         found = typed_or_built()
         self.assertEqual(sorted(found - set(TYPED_OR_BUILT)), [], "trusted, and not listed")
         self.assertEqual(sorted(set(TYPED_OR_BUILT) - found), [], "listed, and no longer there")
+
+
+class SignRefusalTests(unittest.TestCase):
+    """`sign` holding a run on several checklist items refuses once (BG2279)."""
+
+    def test_several_items_share_one_refusal(self) -> None:
+        """Kills: one `refused` call per item, which repeats the refusal line over a block of
+        one, and a refusal that keeps only one of the items."""
+        fixture = readiness_fixture.SignReadinessTests
+        run, report = fixture._closed(self)
+        fixture._record(self, run)
+        got = subprocess.run(
+            [sys.executable, str(SCRIPTS / "sprint.py"), "sign", "--root", str(run.root),
+             "--report", report, "--principal", "Darren"],
+            capture_output=True, encoding="utf-8", timeout=300, check=False)
+        self.assertEqual(2, got.returncode, got.stderr)
+        self.assertEqual(1, got.stderr.count("sprint sign refused, for the reason"), got.stderr)
+        blocks = re.findall(r"^```+external-text[^\n]*\n(.*?)^```+$", got.stderr, re.M | re.S)
+        held = [b for b in blocks if "sign REFUSED" in b]
+        self.assertEqual(1, len(held), got.stderr)
+        for item in readiness_fixture.IDS:
+            self.assertIn(f"sign REFUSED: {item} is ", held[0])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,6 @@
+UNIT: BG2279
+BRIEF: 8dea2961fcd8-f43245e3
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: judged on the frozen copy. The named test fails on the base code and on a mutant that prints only the first item. The principal and --strike refusals that repeat per line are outside the criterion

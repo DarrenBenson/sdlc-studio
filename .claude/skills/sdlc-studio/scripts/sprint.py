@@ -1486,7 +1486,12 @@ def _worklist_units(root: Path, worklist: str,
     if REPORT_ID_RE.fullmatch(str(worklist).strip().upper()) and not Path(worklist).is_file():
         lines = report_worklist_ids(root, str(worklist), include_low=include_low)
     else:
-        lines = Path(worklist).read_text(encoding="utf-8").splitlines()
+        try:
+            lines = Path(worklist).read_text(encoding="utf-8").splitlines()
+        except (OSError, UnicodeDecodeError) as exc:
+            raise ValueError(outside_text.own(
+                "cannot read the worklist {path}: {why}", path=worklist,
+                why=getattr(exc, "strerror", None) or "it is not UTF-8 text")) from exc
     wanted: list[str] = []
     for ln in lines:
         ln = ln.strip().lstrip("-*").strip()
@@ -3810,18 +3815,26 @@ def _reject_answers_landing(root: Path, unit: str, landing: Path) -> bool:
     return str(rows[mine[-1]].get("date") or "") >= day
 
 
-def _unanswered_reject(root: Path, unit: str) -> dict | None:
-    """The unit's latest recorded delivery verdict when it is a REJECT, or None: a REJECT a later
-    verdict answered is not one a repair answers. Its ISSUES and BLOCKING text is read verbatim
-    from the verdict file the ledger row is bound to; a row bound to no file is quoted from the
-    ledger cell, and says so."""
+def _unanswered_rejects(root: Path, unit: str) -> list[dict]:
+    """Each reviewer's latest delivery REJECT of the unit that no later verdict answered
+    (`critic._unanswered_rejects`), oldest first: two seats judge a high-risk delivery, and a
+    repair answers both. Each one's ISSUES and BLOCKING text is read verbatim from the verdict
+    file its ledger row is bound to; a row bound to no file is quoted from the ledger cell, and
+    says so."""
     import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
     uid = sdlc_md.norm_id(unit)
     rows = [r for r in critic.read_verdicts(root)
             if sdlc_md.norm_id(str(r.get("unit") or "")) == uid and not r.get("superseded")]
-    if not rows or str(rows[-1].get("verdict") or "").upper() != critic.REJECT:
-        return None
-    row = rows[-1]
+    latest: list[dict] = []
+    for row in critic._unanswered_rejects(rows, root):  # noqa: SLF001 - its pairing rule
+        latest = [r for r in latest if not critic.same_identity(
+            r.get("reviewer", ""), row.get("reviewer", ""))] + [row]
+    return [_quoted_reject(root, row) for row in latest]
+
+
+def _quoted_reject(root: Path, row: dict) -> dict:
+    """What a repair brief quotes of one REJECT row."""
+    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
     _label, rel = critic.verdict_source(root, row)
     text = (root / rel).read_text(encoding="utf-8", errors="replace") \
         if rel and (root / rel).is_file() else None
@@ -3841,14 +3854,15 @@ def _unanswered_reject(root: Path, unit: str) -> dict | None:
 
 
 def lane_repair_scope(root: Path | str, unit: str) -> dict | None:
-    """What a repair of `unit` answers: {"unit", "refusal", "reject"}, either of the last two
-    None; or None when the unit has neither a refused landing nor an unanswered REJECT, so there is nothing to
+    """What a repair of `unit` answers: {"unit", "refusal", "reject", "rejects"}: `rejects` holds
+    every unanswered one and `reject` the latest of them, either of the last two None; or None when the unit has neither a refused landing nor an unanswered REJECT, so there is nothing to
     repair."""
     root = Path(root)
-    refusal, reject = _landing_refusal(root, unit), _unanswered_reject(root, unit)
+    refusal, rejects = _landing_refusal(root, unit), _unanswered_rejects(root, unit)
+    reject = rejects[-1] if rejects else None
     if not (refusal or reject):
         return None
-    scope = {"unit": unit, "refusal": refusal, "reject": reject}
+    scope = {"unit": unit, "refusal": refusal, "reject": reject, "rejects": rejects}
     if reject:
         import critic  # noqa: PLC0415 - deferred sibling; the ledger's count and the carry
         try:
@@ -3891,15 +3905,16 @@ def lane_repair_text(scope: dict, sources: list[str] | None = None) -> str:
                 *quote(say("Landing: {landing}\nLog: {log}\n{body}", landing=ref['landing'],
                            log=ref['log'], body=body)),
                 say("----- end commit.log -----")]
-    if rej := scope.get("reject"):
-        bound = "" if rej["bound"] else (say(" (the row is bound to no verdict file, so its ledger "
-                                             "cell is quoted)"))
-        issues = rej["issues"] or "none"
+    if scope.get("reject"):
         if rej_round := scope.get("round"):
             out.append(say("It took round {spent}, so the review of this repair is round {next}.",
                            spent=rej_round, next=rej_round + 1))
         if carried := scope.get("carried"):
             out += quote(carried[0])
+    for rej in scope.get("rejects") or [r for r in (scope.get("reject"),) if r]:
+        bound = "" if rej["bound"] else (say(" (the row is bound to no verdict file, so its ledger "
+                                             "cell is quoted)"))
+        issues = rej["issues"] or "none"
         out += [say("The REJECT this repair answers: verbatim from the record the block names"
                     "{bound}:", bound=bound),
                 say("ISSUES:"),
@@ -4713,18 +4728,23 @@ def lane_return(repo_root: Path | str, unit_id: str, claimed: str = "fixed",
     The criteria are those of the artefact at `repo_root`, run there, unless the caller names
     `worktree`: then the artefact and the tests are that tree's. No worktree is ever looked for.
     """
-    if worktree is not None and (at_root := lane_contract(Path(repo_root), unit_id))["ok"]:
+    if worktree is not None and (hit := sdlc_md.find_by_id(Path(repo_root),
+                                                           sdlc_md.norm_id(unit_id))):
         import verify_ac  # noqa: PLC0415 - sibling; the one trust boundary
-        # a worktree's copy of the artefact cannot unlock a shell the root's copy is refused
-        allow_shell = verify_ac.shell_allowed_for(at_root["text"], repo_root,
-                                                  allow_shell=allow_shell)
+        # a worktree's copy of the artefact cannot unlock a shell the root's copy is refused,
+        # whether or not the root's copy has criteria to run
+        # a copy that cannot be read as text may be stamped, so it refuses too
+        allow_shell = (verify_ac.file_external(hit[0]) is False and verify_ac.shell_allowed_for(
+            sdlc_md.read_text_safe(Path(hit[0])), repo_root, allow_shell=allow_shell))
     verification = lane_verify(worktree or repo_root, unit_id, timeout=timeout,
                                allow_shell=allow_shell)
     why = _lane_why(verification)
+    from lib import lanes  # noqa: PLC0415 - it reads git's worktrees
+    ran_in = str(worktree) if worktree else lanes.linked_checkout(repo_root) or "the root"
     outcome = claimed if verification["ok"] else "blocked"
     return {"unit": verification["unit"], "claimed": claimed, "outcome": outcome,
             "verification": verification, "why": why,
-            "ran_in": str(worktree) if worktree else "the root",
+            "ran_in": ran_in,
             "proof": lane_proof(repo_root, verification["unit"], proof, proof_gaps)}
 
 
@@ -13045,6 +13065,8 @@ def review_batches(root, units: list[str]) -> list[dict]:
                      "brief": brief, "verdict": verdict,
                      "author": _lane_author(root, uid, None),
                      "authors": _lane_authors(root, uid), "seats": seats})
+        if seats != [] and (weaker := lanes.weaker_reviewer(root, uid)):
+            rows[-1]["weaker_reviewer"] = weaker
     batches: list[list[dict]] = []
     open_batch: list[dict] | None = None
     for row in rows:
@@ -13094,6 +13116,7 @@ def review_dispatch_text(root, batches: list[dict]) -> str:
                     Path(root), r["unit"], sdlc_md.read_text_safe(Path(root) / r["brief"]) or ""):
                 # saved without fences and answered already, so it was not cut again
                 r = {**r, "brief": None, "verdict": None}
+                r.pop("weaker_reviewer", None)
                 nobrief = say("ANSWERED ALREADY, so hand it to nobody")
             else:
                 nobrief = (say("NOT SAVED (see the seats below)") if r["seats"]
@@ -13107,6 +13130,9 @@ def review_dispatch_text(root, batches: list[dict]) -> str:
                              else say("NONE NAMED"),
                              author=say("named in the block above") if r["author"]
                              else say("UNKNOWN")))
+            if weaker := r.get("weaker_reviewer"):
+                lines.append(say("    {warning}",
+                                 warning=lanes.weaker_reviewer_line(r["unit"], weaker)))
             if uncut:
                 lines.append(outside_text.fence(uncut))
             if r["seats"] is None:
@@ -13652,7 +13678,7 @@ def _report_lane_returns(args: argparse.Namespace, root: Path, results: list[dic
         print(json.dumps(results, indent=2))
     else:
         for res in results:
-            _print_lane_return(root, res)
+            _print_lane_return(root, res, getattr(args, "worktree", None) is not None)
     return 1 if any(r["outcome"] == "blocked" for r in results) else 0
 
 
@@ -13680,7 +13706,7 @@ def _record_lane_red(root: Path | str, verification: dict) -> None:
     verify_ac.append_history(report.with_name("verify-history.jsonl"), [story], False)
 
 
-def _print_lane_return(root: Path | str, res: dict) -> None:
+def _print_lane_return(root: Path | str, res: dict, look: bool = False) -> None:
     """One unit's `lane return`, in text. A BLOCKED return prints every line: each criterion's
     state with its output, each proof obligation and the reason, the whole case for the block.
     A return that is not blocked prints at most two lines: the outcome with each criterion's
@@ -13714,8 +13740,8 @@ def _print_lane_return(root: Path | str, res: dict) -> None:
         proof.append(f"proof obligations UNDERIVABLE: {res['proof']['why']}")
     # ids, the tool's own states and the checkout it ran in: the line is the tool's
     head = f"{res['unit']}: {res['outcome']} (claimed {res['claimed']})"
-    ran = (f"ran at {res['ran_in']}" if res["ran_in"] == "the root" else
-           f"ran in {res['ran_in']}, a look before the landing: nothing recorded")
+    ran = (f"ran in {res['ran_in']}, a look before the landing: nothing recorded" if look else
+           f"ran at {res['ran_in']}")
     if res["outcome"] != "blocked":
         states = (", ".join(f"{crit['ac']}: {crit['state']}" for crit in criteria)
                   or "no criteria")
@@ -15289,8 +15315,8 @@ def cmd_sign(args: argparse.Namespace) -> int:
     # A RUN THAT IS NOT READY IS NOT SEALED: the close carries an unwaived
     # checklist item onto the report, and the sign holds it, naming each one.
     if unready := _unready_refusal(state):
-        for line in unready:
-            outside_text.refused("sprint sign", f"sign REFUSED: {line}", to=sys.stderr)
+        outside_text.refused("sprint sign", "\n".join(f"sign REFUSED: {line}" for line in unready),
+                             to=sys.stderr)
         outside_text.tell(
             "  nothing is sealed and the run is still open - answer each item or waive it "
             "(`decisions.py waive --subject rule:sprint-checklist:<item> ...`), then re-run "

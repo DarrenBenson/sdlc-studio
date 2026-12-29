@@ -363,8 +363,11 @@ def add(root: Path | str, key: str, title: str, body: str, evidence: list[str],
     if drift:
         raise MemoryRefusal(f"the learning would not read back as written, so it is not "
                             f"written: {drift}")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    sdlc_md.atomic_write(path, text)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        sdlc_md.atomic_write(path, text)
+    except OSError as exc:  # named by the store's path, not the temporary file's
+        raise OSError(exc.errno, exc.strerror, str(path)) from exc
     return new
 
 
@@ -1127,6 +1130,9 @@ def cmd_add(args: argparse.Namespace) -> int:
     except ValueError as exc:  # a refusal, an unreadable store or a bad --fields-file
         print(f"error: {exc}; nothing was written", file=sys.stderr)
         return 2
+    except OSError as exc:  # the store cannot be written
+        print(f"error: {exc}; nothing was written", file=sys.stderr)
+        return 1
     print(f"{new['id']} added to {MEMORY_REL}/{new['fields']['persona']}.md "
           f"(proposed, review by {new['fields']['review-by']})")
     return 0

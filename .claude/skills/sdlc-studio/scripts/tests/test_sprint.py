@@ -20379,5 +20379,28 @@ class ReviewBatchDispatchTests(unittest.TestCase):
             self.assertNotIn("You review one unit", text)
 
 
+class MissingWorklistTests(unittest.TestCase):
+    def test_a_missing_worklist_is_refused_by_name(self) -> None:
+        """Kills: the worklist read left unguarded (a traceback, exit 1), and a guard that
+        takes only FileNotFoundError, which lets a folder or bytes that are not UTF-8 through."""
+        script = Path(__file__).resolve().parent.parent / "sprint.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "sdlc-studio" / "stories").mkdir(parents=True)
+            (root / "a-folder").mkdir()
+            (root / "latin1.txt").write_bytes(b"\xff\n")
+            for name in ("nosuchfile", "a-folder", "latin1.txt"):
+                with self.subTest(worklist=name):
+                    path = str(root / name)
+                    for verb in ("plan", "breakdown"):
+                        run = subprocess.run(
+                            [sys.executable, str(script), verb, "--root", tmp,
+                             "--worklist", path],
+                            capture_output=True, text=True, timeout=120, check=False)
+                        self.assertEqual(2, run.returncode, run.stderr)
+                        self.assertNotIn("Traceback", run.stderr)
+                        self.assertIn(path, run.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

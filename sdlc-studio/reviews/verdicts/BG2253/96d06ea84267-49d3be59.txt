@@ -1,0 +1,6 @@
+UNIT: BG2253
+BRIEF: 96d06ea84267-49d3be59
+VERDICT: REJECT
+ISSUES: [new] a second repair by an unnamed agent lands in silence when `lane run` did the first repair, against AC1 (lib/lanes.py:1447, `_remade`): the finished first repair's land record still holds `remade`, so the time returned is the original landing's, not that of the landing that removed the worktree, and `_repair_was_run` then takes the first repair's run record for the second. Reading `remade` only where `remove` is not in `completed` makes the reproduction pass
+BLOCKING: [new] a second repair by an unnamed agent lands in silence when `lane run` did the first repair
+REPRODUCTION: /tmp/sdlc-review-d112a1011b/BG2253/qa/second_repair.py

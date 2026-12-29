@@ -1,6 +1,6 @@
 # BG2275: Drive can end a wave with a waiting unit never started
 
-> **Status:** Open
+> **Status:** Fixed
 > **Distinct-from:** BG1784
 > **Severity:** Low
 > **Points:** 1
@@ -29,13 +29,12 @@ End the loop only when `running` was already false at the top of the pass.
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** On every path listed under Reach, the defect this bug reports no longer occurs: `_run_wave` reads whether a unit is running at the top of its loop and holds a waiting unit's place while one is.
-- [ ] **AC2** The behaviour described is corrected: `_run_wave` reads whether a unit is running at the top of its loop and holds a waiting unit's place while one is.
-- [ ] **AC3** Following the recorded steps no longer reproduces the defect: Make the last running thread end between the `running` read and the `any(t.is_alive())` check, with a unit waiting on a dependency and another behind it...
-- [ ] **AC4** The proposed fix lands, pinned by a test: End the loop only when `running` was already false at the top of the pass.
+- [ ] **AC1 (invariant)** A wave ends only when no unit was running at the top of the pass, so a waiting unit that nothing holds is always started
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_depends.py::WaveEndTests::test_a_unit_freed_as_the_last_one_ends_is_started
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-29 | sdlc-studio | Filed |
+| 2026-12-29 | Claude (v6.9 run 4) | Groomed for the run |

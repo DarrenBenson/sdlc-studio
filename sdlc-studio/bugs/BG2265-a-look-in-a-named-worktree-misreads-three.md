@@ -1,6 +1,6 @@
 # BG2265: A look in a named worktree misreads three edges: a root copy with no criteria, where it ran, and a project in a subdirectory
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_return.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py

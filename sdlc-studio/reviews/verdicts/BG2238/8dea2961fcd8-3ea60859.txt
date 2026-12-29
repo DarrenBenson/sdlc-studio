@@ -1,0 +1,6 @@
+UNIT: BG2238
+BRIEF: 8dea2961fcd8-3ea60859
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: judged on the frozen copy. Commands were run at base and head over refused, unparseable, non-UTF-8, non-mapping and folder settings. Exit codes changed only where the base ended in a traceback (1 to 2), including conformance, integrity, refine seams and critic record, and no message was lost. Commands that already caught it keep exit 1 and their error line. Letting the catch take every exception fails test_output_gateway.py, so an unrelated error still shows

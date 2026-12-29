@@ -1026,5 +1026,42 @@ class ManualCriteriaTests(AcceptFixture, unittest.TestCase):
         self.assertEqual([said], self._marks(story))
 
 
+
+class TranscribedApprovalTests(AcceptFixture, unittest.TestCase):
+    """An APPROVE copied into the ledger by hand is the file it was copied from (BG2267)."""
+
+    def _copy(self, verdict: str, said: str) -> Path:
+        path = _write(self.root, f"verdicts/{GREEN}.txt", verdict)
+        issues = critic.parse_verdict_block(verdict)[1]
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            rc = critic.main(["record", "--unit", GREEN, "--verdict", said, "--reviewer",
+                              "qa-seat (qa)", "--author", AUTHOR, "--issues", issues,
+                              "--brief", self.fp[GREEN], "--tier", "full",
+                              "--root", str(self.root)])
+        self.assertEqual(0, rc)
+        return path
+
+    def test_a_pipe_or_url_still_matches(self) -> None:
+        """MUTANTS: the file's findings compared as written, not as the ledger's writer stores
+        them (a second row, or no match); any findings taken for any others."""
+        approve = ("VERDICT: APPROVE\nISSUES: [pre-existing] BG0900 the table splits on a | b; "
+                   "[pre-existing] BG0901 see https://example.com/x for the rule\n"
+                   "BLOCKING: none\n")
+        self._copy(approve, "APPROVE")
+        rc, out, err = self._accept(GREEN, approve)
+        self.assertEqual(rc, 0, out + err)
+        self.assertNotIn("critic.py record", self._scripts())
+        self.assertEqual(1, len(self._rows(GREEN)))
+        reject = ("VERDICT: REJECT\nISSUES: [new] a | b is split\n"
+                  "BLOCKING: [new] see https://example.com/y | it is red\n")
+        path = self._copy(reject, "REJECT")
+        self.assertIsNotNone(lanes.recorded_verdict(self.root, GREEN, path, "qa-seat (qa)"))
+        for other in (reject.replace("/y", "/z"),
+                      reject.replace("BLOCKING: [new] see https://example.com/y | it is red",
+                                     "BLOCKING: none")):
+            path.write_text(other, encoding="utf-8")
+            self.assertIsNone(lanes.recorded_verdict(self.root, GREEN, path, "qa-seat (qa)"))
+
+
 if __name__ == "__main__":
     unittest.main()

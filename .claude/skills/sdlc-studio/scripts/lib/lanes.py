@@ -904,12 +904,45 @@ def _reviewer_line(root_top: Path, unit: str) -> str | None:
         return None
     if not str(row.get("reviewer") or "").strip():
         return None
+    weaker = weaker_reviewer(root_top, unit)
     # one line, as `critic.REVIEWER_LINE` is read, so the ledger's cell is named, not quoted
     return outside_text.beside(lambda: say(
         "{line}the reviewer whose REJECT stands on {unit} (`critic.py show --unit {unit}` "
         "names them) - this repair answers that REJECT: resume that reviewer for round two "
         "rather than spawning a new reviewer, since a round-two verdict from any other "
-        "reviewer is refused at record", line=say(critic.REVIEWER_LINE), unit=unit))
+        "reviewer is refused at record", line=say(critic.REVIEWER_LINE), unit=unit)
+        + (say(". {warning}", warning=weaker_reviewer_line(unit, weaker)) if weaker else ""))
+
+
+def weaker_reviewer(root: Path | str, unit: str) -> dict | None:
+    """`{rejects, tier, model, reviewer}` where `unit`'s repair was raised above the review tier:
+    its REJECTs moved it up a tier (`sprint._repair_route`) that is over the one
+    `routing.roles.reviewer` names, each tier mapped to a model. None otherwise, and where
+    `routing.roles` is refused or the review runs on the session's model."""
+    import route  # noqa: PLC0415 - sibling; the tier order
+    import sprint  # noqa: PLC0415 - sibling; it reads routing.roles and routes a repair
+    try:
+        setting = sprint.role_tiers(Path(root))
+        moved = sprint._repair_route(Path(root), {"id": unit, "role_tiers": setting})  # noqa: SLF001
+    except (sprint.RoleTierError, OSError, ValueError):
+        return None
+    reviewer = setting["roles"]["reviewer"]
+    if not (moved and moved["model"] and reviewer["model"]
+            and route.TIERS.index(reviewer["tier"]) < route.TIERS.index(moved["tier"])):
+        return None
+    return {"rejects": moved["rejects"], "tier": moved["tier"], "model": moved["model"],
+            "reviewer": reviewer["tier"]}
+
+
+def weaker_reviewer_line(unit: str, found: dict) -> str:
+    """The sentence a review dispatch says of `weaker_reviewer`'s finding."""
+    tier = trusted(found["tier"], "setting")
+    return say("WARNING {unit}'s reviewer is a lower tier than its author: {rejects} REJECTs "
+               "raised the repair to the {tier} tier and routing.roles.reviewer is the "
+               "{reviewer} tier; the matching review tier is {tier} (model {model})",
+               unit=unit, rejects=found["rejects"], tier=tier,
+               reviewer=trusted(found["reviewer"], "setting"),
+               model=trusted(found["model"], "setting"))
 
 
 #: Where each agent finish, resume and fresh start is kept, one JSON object a line, so a later
@@ -1400,14 +1433,58 @@ def marker_verdict(root: Path | str, unit: str, started_at=None,
     return True, "no subagent was briefed with it since the marker, and no worktree holds its work"
 
 
+def _remade(root_top: Path, name: str, top: Path, units: list[str]) -> float | None:
+    """Where the worktree `name` at `top` is one a repair remade, the time of the landing that
+    removed it: the newest land record of one of `units` built it at that path and removed it,
+    or is an unfinished landing of the worktree so remade. None otherwise."""
+    for unit in units:
+        rec, blind = _newest_land_record(root_top, unit)
+        if rec is None or blind:
+            continue
+        try:
+            if Path(rec["paths"][_owner_index(rec, unit)]) != top:
+                continue
+            # a finished landing's `remade` was for that repair: the next one starts at its own
+            if "remove" not in rec["completed"] and name in (rec.get("remade") or {}):
+                return float(rec["remade"][name])
+            if "remove" in rec["completed"]:
+                where = _record_file(root_top, rec["worktrees"][0])
+                return where.stat().st_mtime
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError, OSError):
+            continue
+    return None
+
+
+def _repair_was_run(root_top: Path, top: Path, units: list[str], since: float) -> bool:
+    """Whether `lane run` recorded a repair session of one of `units` in `top` since `since`."""
+    for unit in units:
+        for path in (root_top / RUN_RECORDS / sdlc_md.norm_id(unit)).glob("*.json"):
+            try:
+                rec = json.loads(path.read_text(encoding="utf-8"))
+                if (rec.get("repair") and Path(rec.get("worktree") or "") == top
+                        and path.stat().st_mtime >= since):
+                    return True
+            except (OSError, ValueError, AttributeError, TypeError):
+                continue
+    return False
+
+
 def _price(root_top: Path, name: str, units: list[str], price,
-           working: str | None = None) -> None:
+           working: str | None = None, remade: bool = False) -> None:
     """Step 8: each unit's return priced from the transcript of the agent that worked in the
     worktree `name`: `working`, the id the landing was told (`--agent`), else the id in an
     `agent-<id>` name. `price(root, units, agent id)` answers each unit with (priced, what it
-    said); a unit left unpriced is named, and the landing stands either way."""
+    said); a unit left unpriced is named, and the landing stands either way. With no id either
+    way, on a worktree a repair `remade`, the agent's cost is said to have no role."""
     named = AGENT_WORKTREE.fullmatch(name)
     agent = working or (named.group(1) if named else None)
+    if agent is None and remade:
+        # each id marked on its own, so the command stays one line outside any fence
+        ids = outside_text.joined(*(outside_text.own(" {unit}", unit=u) for u in units))
+        _tell(
+            "WARNING no agent is named for the worktree a repair of{units} remade, so the "
+            "repair agent's cost has no role: name it with `sprint.py lane return --units"
+            "{units} --agent <id>`", units=ids, err=True)
     if price is None or agent is None:
         return
     for unit, (priced, said) in price(root_top, units, agent).items():
@@ -1674,9 +1751,17 @@ def _worktrees(root_top: Path) -> set[tuple[str, str]]:
     return out
 
 
+def linked_checkout(root: Path | str) -> str | None:
+    """`root`'s path where it is inside a linked worktree, else None."""
+    found = _git(Path(root), "rev-parse", "--git-dir", "--git-common-dir")
+    dirs = {(Path(root) / line).resolve() for line in found.stdout.splitlines()}
+    return str(Path(root).resolve()) if not found.returncode and len(dirs) > 1 else None
+
+
 def linked_worktree(root: Path | str, named: str) -> Path:
-    """The linked worktree of the root's repository whose top directory is `named`, for a
-    `lane return --worktree`. Anything else is a LandError of exit 2: a path git does not list
+    """The project's directory in the linked worktree of the root's repository whose top
+    directory is `named`, for a `lane return --worktree`: as far below that top as `root` is
+    below its own. Anything else is a LandError of exit 2: a path git does not list
     as a linked worktree (the main one, or a directory inside one), the root checkout itself, a
     listed directory that is gone, or one now holding another repository or none."""
     root_top = _top(Path(root), "the root")
@@ -1692,7 +1777,7 @@ def linked_worktree(root: Path | str, named: str) -> Path:
                 "list`), so nothing was run or recorded",
                 named=repr(named),
                 root_top=root_top), 2)
-    return path
+    return path / Path(root).resolve().relative_to(root_top)
 
 
 def _newest_land_record(root_top: Path, unit: str) -> tuple[dict | None, list[str]]:
@@ -2355,9 +2440,12 @@ def _steps(root_top: Path, lanes_: list[_Lane], record: dict, author: str | None
         return ok
 
     def priced() -> bool:
-        for lane in lanes_:
+        for n, lane in enumerate(lanes_):
+            since = (record.get("remade") or {}).get(lane.name)
             _price(root_top, lane.name, lane.units, price,
-                   (record.get("agents") or {}).get(lane.name))
+                   (record.get("agents") or {}).get(lane.name),
+                   since is not None and not _repair_was_run(
+                       root_top, Path(record["paths"][n]), lane.units, since))
         return True
 
     run = {"commit": commit, "rebase": rebase, "fast-forward": fast_forward,
@@ -2488,11 +2576,15 @@ def _land(root: Path, worktrees: list[Path], units: list[str], author: str | Non
         _say(line)
     _keep_hand_ins(root_top, lanes_)
     names = [lane.name for lane in lanes_]
+    # read before this landing's record is saved over the one it asks
+    remade = {lane.name: at for lane in lanes_
+              if (at := _remade(root_top, lane.name, lane.top, lane.units)) is not None}
     record = {"worktrees": names, "paths": [str(lane.top) for lane in lanes_], "units": units,
               "branches": [lane.branch for lane in lanes_],
               "owners": {unit: lane.name for lane in lanes_ for unit in lane.units},
               "author": author, "commit": None, "briefed": [], "completed": ["hand-in"],
               **({"agents": {names[0]: agent}} if agent else {}),
+              **({"remade": remade} if remade else {}),
               "landing": f"the landing of {', '.join(names)} begun "
                          f"{datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}"}
     _save(root_top, record)
@@ -2636,14 +2728,17 @@ def recorded_verdict(root: Path | str, unit: str, verdict: Path, reviewer: str) 
     except (OSError, ValueError):
         return None
     digest = critic.source_cell(verdict, data).split()[0]
+    try:  # the findings as the ledger's writer would store them, as `recorded_reject` reads them
+        want = _cell_findings(critic._clean(critic._code_urls(issues)))  # noqa: SLF001
+    except ValueError:      # a value the writer refuses is in no transcribed row
+        want = None
     for row in reversed(critic.delivery_rounds(root, unit)):
         if bound := critic._source_tokens(row):  # noqa: SLF001
             if bound[0] == digest:
                 return row
         elif (str(row.get("verdict") or "").upper() == said.upper()
               and critic.same_identity(row.get("reviewer") or "", reviewer)
-              and critic._finding_keys(row.get("issues") or "")  # noqa: SLF001
-              == critic._finding_keys(issues)):  # noqa: SLF001
+              and _cell_findings(row.get("issues") or "") == want):
             return row
     return None
 

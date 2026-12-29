@@ -7,7 +7,9 @@ The fixture is `test_sprint_drive_step`'s repository and open run.
 from __future__ import annotations
 
 import sys
+import tempfile
 import threading
+import types
 import unittest
 import unittest.mock
 from pathlib import Path
@@ -207,6 +209,68 @@ class DependsTests(_Fixture):
         rc, out, err = self.step("rb")
         self.assertEqual(0, rc, out + err)
         self.assertIn(f"{C} (waits on {MISSING} (no artefact has that id))", out)
+
+
+class WaveEndTests(unittest.TestCase):
+    """BG2275: the walk's loop, its units' walks and their files stood in for."""
+
+    def wave(self, files: dict, walked, waits, **patched) -> tuple[list[str], list[str]]:
+        started: list[str] = []
+
+        def walk_one(w, unit):
+            started.append(unit)
+            walked(w, unit)
+            w.landed.add(unit)
+
+        with tempfile.TemporaryDirectory() as tmp, unittest.mock.patch.multiple(
+                drive, _walk=walk_one, _affects=lambda root, unit: files[unit],
+                _resume_at=lambda root, unit, wt: "build", open_dependencies=waits, **patched):
+            w = drive._Wave(Path(tmp), "claude", None, None, list(files))
+            return drive._run_wave(w), started
+
+    def test_a_unit_freed_as_the_last_one_ends_is_started(self) -> None:
+        """AC1. A ends after the pass has found it running and asked what B waits on. MUTANT:
+        the loop ended on no live thread, whatever was running at the top of the pass."""
+        release, over, threads = threading.Event(), [], []
+
+        def walked(w, unit):
+            if unit == A:
+                threads.append(threading.current_thread())
+                release.wait(timeout=5)
+                over.append(unit)
+
+        def waits(root, unit):
+            if unit != B or over:
+                return ""
+            if threads:             # A is running: it ends before this pass does
+                release.set()
+                threads[0].join(timeout=5)
+            return f"{A} (Ready)"
+
+        never, started = self.wave({A: {"a"}, B: {"b"}}, walked, waits)
+        self.assertEqual(([], [A, B]), (never, started))
+
+    def test_a_unit_that_ends_as_it_starts_frees_the_one_behind_it(self) -> None:
+        """AC1. Nothing runs at the top of the pass, and the unit it starts is over before the
+        pass ends. MUTANT: the loop ended on `not running` alone."""
+
+        class Ran(threading.Thread):
+            def start(self) -> None:
+                super().start()
+                self.join(timeout=5)
+
+        over = []
+
+        def waits(root, unit):
+            return f"{A} (Ready)" if unit == B and not over else ""
+
+        # B is asked before A runs, so the first pass holds it and only a second starts it
+        never, started = self.wave({A: {"a"}, B: {"b"}},
+                                   lambda w, unit: over.append(unit), waits,
+                                   threading=types.SimpleNamespace(
+                                       Thread=Ran, Lock=threading.Lock,
+                                       Condition=threading.Condition, Event=threading.Event))
+        self.assertEqual(([], [A, B]), (never, started))
 
 
 if __name__ == "__main__":

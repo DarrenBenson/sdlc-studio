@@ -1,6 +1,6 @@
 # BG2268: A hook that sets exit status 5 takes a green from a batched pytest run
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py
@@ -29,8 +29,7 @@ Accept 5 only from a process that collected no tests, or where the phase ran non
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** On every path listed under Reach, the defect this bug reports no longer occurs: `verify_ac.py` accepts pytest's exit status 5 (no tests collected) from every phase and every process of a batch.
-- [ ] **AC2** A batch takes no green from a run whose exit status 5 came with tests run
+- [ ] **AC1 (invariant)** A batch takes no green from a run whose exit status 5 came with tests run
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_shared_run_exit.py::SharedRunExitTests::test_an_exit_status_of_5_with_tests_run_proves_no_green
 
 ## Revision History
@@ -38,3 +37,4 @@ Accept 5 only from a process that collected no tests, or where the phase ran non
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-28 | sdlc-studio | Filed |
+| 2026-12-29 | Claude (v6.9 run 4) | Groomed for the run |

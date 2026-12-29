@@ -1,9 +1,9 @@
 # BG2253: lane land without an agent id leaves a remade worktree's fresh agent out of the cost
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_lanes.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_lanes.py, tools/test-noise-baseline.json
 > **Origin:** gap (US1385)
 > **Created:** 2026-12-28
 > **Created-by:** sdlc-studio file

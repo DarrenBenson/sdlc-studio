@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 INSTALLERS = {
     "install.sh": (r'^ALL_TARGETS="([^"]+)"',
                    r'^\s+{target}\)\s+echo "((?:\\.|[^"\\])*)" ;;'),
-    "install.ps1": (r"^\s*\$AllTargets = @\(([^)]+)\)",
+    "install.ps1": (r"^\s*\$AllTargets\s*\+?=\s*(@\([^)]*\)|[^\r\n]+)",
                     r"^\s+'{target}'\s+\{{ '([^']*)' \}}"),
 }
 
@@ -28,6 +28,12 @@ def _agents(note: str) -> list[str]:
         return [note.split(":", 1)[0].strip()]
     return [name for name in (part.strip(" .") for part in
                               re.split(r",\s*(?:and\s+)?|\s+and\s+", shared.group(1))) if name]
+
+
+def _targets(list_re: str, text: str) -> list[str]:
+    """The targets every assignment of the list names, `+=` included."""
+    found = re.findall(list_re, text, re.M)
+    return [t for value in found for t in re.findall(r"\b[a-z]+\b", value)]
 
 
 def _header(text: str) -> str:
@@ -44,7 +50,7 @@ class InstallerHeaderTests(unittest.TestCase):
     def test_each_header_names_every_agent_its_installer_installs_for(self) -> None:
         for name, (list_re, note_re) in INSTALLERS.items():
             text = (ROOT / name).read_text(encoding="utf-8")
-            targets = re.findall(r"[a-z]+", re.search(list_re, text, re.M).group(1))
+            targets = _targets(list_re, text)
             self.assertTrue(targets, name)
             header = _header(text)
             for target in targets:
@@ -53,6 +59,14 @@ class InstallerHeaderTests(unittest.TestCase):
                 for agent in _agents(note.group(1)):
                     with self.subTest(installer=name, target=target, agent=agent):
                         self.assertIn(agent, header)
+
+    def test_every_assignment_of_the_target_list_is_read(self) -> None:
+        """MUTANT: only the first `$AllTargets` assignment is read, so a target added by `+=`
+        may be missing from the header unseen."""
+        text = ("    $AllTargets = @('claude',\n        'codex')\n    $expanded += $AllTargets\n"
+                "    $AllTargets += 'gemini'\n    $AllTargets = $AllTargets + @('opencode')\n")
+        self.assertEqual(_targets(INSTALLERS["install.ps1"][0], text),
+                         ["claude", "codex", "gemini", "opencode"])
 
     def test_only_the_opening_comment_block_is_the_header(self) -> None:
         self.assertEqual(_header("# one\n# two\n\n# three\nx\n"), "one two")

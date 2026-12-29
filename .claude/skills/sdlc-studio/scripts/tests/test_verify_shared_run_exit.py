@@ -8,6 +8,7 @@ throwaway project.
 from __future__ import annotations
 
 import contextlib
+import importlib.util
 import io
 import json
 import os
@@ -95,6 +96,9 @@ JEST_SPECS = {
     "a failure in another case": {"tests": [*ONE, ["ONE loudly", "failed"]]},
 }
 
+#: Stands in for an installed pytest-cov, loaded with `-p pytest_cov`: it owns `--cov`.
+FAKE_COV = ("def pytest_addoption(parser):\n"
+            "    parser.getgroup('cov').addoption('--cov', action='append', dest='cov_source')\n")
 TESTS = "def test_one():\n    pass\n\ndef test_two():\n    pass\n"
 FAILING = TESTS + "\ndef test_three():\n    assert False\n"
 SESSION = "def pytest_sessionfinish(session):\n    session.exitstatus = 1\n"
@@ -103,8 +107,9 @@ SESSION = "def pytest_sessionfinish(session):\n    session.exitstatus = 1\n"
 COVERAGE = '''
 RAN = []
 
-def pytest_addoption(parser):
-    parser.addoption("--cov", action="append", dest="cov_source")
+def pytest_addoption(parser, pluginmanager):
+    if not pluginmanager.hasplugin("pytest_cov"):      # installed, it has the option already
+        parser.addoption("--cov", action="append", dest="cov_source")
 
 def pytest_runtest_logreport(report):
     RAN.append(report.nodeid) if report.when == "call" else None
@@ -467,13 +472,68 @@ class SharedRunExitTests(_Fixture):
             self.assertEqual(len(self.green(answers)), greens, conftest)
 
     def test_coverage_with_no_hook_of_its_own_gives_no_green(self) -> None:
-        asks = ("def pytest_addoption(parser):\n"
-                "    parser.addoption('--cov', action='append', dest='cov_source')\n")
+        asks = ("def pytest_addoption(parser, pluginmanager):\n"
+                "    if not pluginmanager.hasplugin('pytest_cov'):\n"
+                "        parser.addoption('--cov', action='append', dest='cov_source')\n")
         files = {"tests/test_a.py": TESTS, "conftest.py": asks,
                  "pytest.ini": "[pytest]\naddopts = --cov=x\n"}
-        for given, phases in (("", ("parallel",)), ("-p no:xdist", ("serial",))):
-            _, answers, cache = self.pytest(files, given)
-            self.assertEqual((cache.phases, self.green(answers)), (phases, []))
+        layouts = [("", files, ("parallel",)), ("-p no:xdist", files, ("serial",))]
+        # where pytest-cov is not installed, one is stood in for it; MUTANT: a conftest here or
+        # `COVERAGE` adds `--cov` whatever is loaded, and the run refuses its command line
+        if not importlib.util.find_spec("pytest_cov"):
+            # `COVERAGE` has a hook as the session ends, so its batch goes on to be serial
+            layouts += [("-p pytest_cov", {**held, "pytest_cov.py": FAKE_COV}, phases)
+                        for held, phases in ((files, ("parallel",)),
+                                             (PYTEST["coverage"], ("parallel", "serial")))]
+        for given, held, phases in layouts:
+            _, answers, cache = self.pytest(held, given)
+            self.assertEqual((cache.phases, len(cache), self.green(answers)), (phases, 2, []),
+                             (given, cache.reason))
+
+    def test_records_are_counted_by_process(self) -> None:
+        """MUTANT: `len(set(said)) == 1` for `len(said) == 1`, so workers that each recorded only
+        `ran` are judged as one process."""
+        silent = verify_ac._COVERAGE_PLUGIN.replace('record("clean")', "pass")
+        self.assertEqual(verify_ac._COVERAGE_PLUGIN.count('record("clean")'), 1)
+        with unittest.mock.patch.object(verify_ac, "_COVERAGE_PLUGIN", silent):
+            _, answers, cache, processes = self.counted(PYTEST["plain"])
+            self.assertGreater(processes, 1)
+            self.assertEqual((cache.phases, len(cache), self.green(answers)),
+                             (("parallel",), 2, []))
+            # positive control: one process that recorded only `ran` is judged by its exit code
+            _, answers, cache = self.pytest(PYTEST["plain"], "-p no:xdist")
+            self.assertEqual((cache.phases, len(self.green(answers))), (("serial",), 2))
+
+    def test_an_exit_status_of_5_with_tests_run_proves_no_green(self) -> None:
+        """MUTANT: 5 is accepted from a process that ran tests, lone (its record stays `ran`) or
+        a worker (recorded `clean`); or a phase that exited 5 with cases in its report is clean, so
+        a lone process that exits 5 after its record is green."""
+        hook = "def pytest_sessionfinish(session):\n    session.exitstatus = 5\n"
+        worker = MAIN.replace("force_result(1)", "force_result(5)") % ""
+        for conftest, phases in ((hook, ("serial",)), (worker, ("parallel",))):
+            root, answers, cache = self.pytest({"tests/test_a.py": TESTS, "conftest.py": conftest})
+            self.assertFalse(verify_ac.run_verifier(f"pytest {NODES[0]}", 60, root).ok)
+            self.assertEqual((cache.phases[-1:], len(cache), self.green(answers)), (phases, 2, []),
+                             cache.reason)
+        # both exits come after the process wrote its record
+        for late in ("import sys\n\ndef pytest_unconfigure():\n    sys.exit(5)\n",
+                     "import os\n\ndef pytest_unconfigure():\n    os._exit(5)\n"):
+            root, answers, cache = self.pytest({"tests/test_a.py": TESTS, "conftest.py": late},
+                                               "-p no:xdist")
+            self.assertFalse(verify_ac.run_verifier(f"pytest {NODES[0]}", 60, root).ok, late)
+            self.assertEqual((cache.phases, len(cache), self.green(answers)), (("serial",), 2, []),
+                             late)
+        # positive control: a module skipped whole is in the report of a phase that ran no test
+        root = self.pytest({"pytest.ini": "[pytest]\nmarkers = serial_only\n",
+                            "tests/test_a.py": MARKED + TESTS,
+                            "tests/test_b.py": "import pytest\npytest.skip(allow_module_level=True)\n"})[0]
+        cache = verify_ac.pytest_batch_cache(root, 60, [*NODES, "tests/test_b.py::test_x"])
+        self.assertEqual((cache.phases, cache.unproven, len(cache)),
+                         (("parallel", "serial_only"), set(), 2), cache.reason)
+        # positive control: a phase that collected nothing ends with 5 and takes no green away
+        marked = {"tests/test_a.py": MARKED + TESTS, "pytest.ini": "[pytest]\nmarkers = serial_only\n"}
+        _, answers, cache = self.pytest(marked)
+        self.assertEqual((cache.phases, len(self.green(answers))), (("parallel", "serial_only"), 2))
 
     def test_an_earlier_phase_that_was_not_clean_is_not_forgotten(self) -> None:
         second = ("\n@pytest.mark.serial_only\ndef test_held():\n    pass\n")

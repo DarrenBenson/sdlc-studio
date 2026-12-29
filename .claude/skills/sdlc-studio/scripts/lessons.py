@@ -2326,9 +2326,16 @@ def scope_of(row: dict) -> set:
 
 def _glob_matches(path: str, pattern: str) -> bool:
     """`fnmatch`, where a whole `**/` segment may also stand for no folder."""
-    return fnmatch.fnmatchcase(path, pattern) or any(
-        _glob_matches(path, pattern[:m.start()] + pattern[m.end():])
-        for m in re.finditer(r"(?<![^/])\*\*/", pattern))
+    *heads, tail = re.split(r"(?<![^/])\*\*/", pattern)
+    starts = {0}    # where in `path` the next part may begin; a set, so no choice is tried twice
+    for head in heads:
+        ends = {e for s in starts for e in range(s, len(path) + 1)
+                if fnmatch.fnmatchcase(path[s:e], head)}
+        if not ends:
+            return False
+        # the double star after `head` stands for no folder, or for anything ending in `/`
+        starts = ends | {i + 1 for i in range(min(ends), len(path)) if path[i] == "/"}
+    return any(fnmatch.fnmatchcase(path[s:], tail) for s in starts)
 
 
 def _paths_meet(one: str, other: str) -> bool:

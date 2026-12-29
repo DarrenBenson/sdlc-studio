@@ -1,0 +1,7 @@
+UNIT: BG2272
+BRIEF: ab3e4b5b5827-6932cecc
+VERDICT: REJECT
+ISSUES: [regression] on a project that declares no seats, `brief --seat qa --rejoinder` quotes the engineering seat's REJECT to the qa reviewer when both seats rejected one delivery, where the base refused and named both. The qa APPROVE then answers the qa REJECT, the engineering re-review quotes its own, and coverage reads approved with the qa finding never quoted in any re-review (critic.py:7455, critic.py:7486-7489); [gap] quoting the oldest REJECT of the current delivery, `current[0]` for `current[-1]`, leaves the test file green, since its current delivery holds only one REJECT (test_critic_rejoinder_from_ledger.py:329)
+BLOCKING: [regression] on a project that declares no seats, `brief --seat qa --rejoinder` quotes the engineering seat's REJECT to the qa reviewer
+RULINGS: AC1's named test passes and fails without the fix. On a project that declares seats, two reviewers of one seat lose nothing: the newer one's APPROVE leaves the older REJECT standing, and the next rejoinder quotes it.
+REPRODUCTION: /tmp/sdlc-review-d112a1011b/BG2272/qa/repro.py

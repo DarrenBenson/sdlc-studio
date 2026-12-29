@@ -513,7 +513,7 @@ reaches Done on an APPROVE from the reviewer who rejected it (the same reviewer 
 is the one verdict the cap admits past it, on a carried unit only, and whether it comes in the
 carrying run or after another reviewer's rounds in a later one; any other reviewer's verdict,
 or a further REJECT, is refused there, and the refusal names the reviewer who can discharge
-the carry. Recorded in the carrying run, that APPROVE returns the unit: it rejoins the carrying run's batch, the add naming the carry bug
+the carry. Recorded in the carrying run, that APPROVE returns the unit once no other seat's REJECT of it stands: it rejoins the carrying run's batch, the add naming the carry bug
 and any ruling, and the output says the bug is still Open until `transition.py set --id <bug> --status Fixed` closes it. Nothing else
 answers a REJECT - no repair record, ruling or hand drop, including a drop whose reason is
 worded like a carry - and until one of these happens the unit is refused Done and, while in a

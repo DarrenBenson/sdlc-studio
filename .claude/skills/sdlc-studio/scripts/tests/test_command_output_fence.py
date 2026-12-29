@@ -441,5 +441,62 @@ class LastReviewGapTests(steps._StepFixture):  # noqa: SLF001
         self.assertLess(told[0], fences[0], brief.stdout)
 
 
+class UnusableSettingsTests(unittest.TestCase):
+    """A settings file that cannot be used is a refusal, never a traceback (BG2238)."""
+
+    #: (settings text, the command, what the refusal names)
+    VALUE = "conventions:\n  companion_suffixes: zzsecret\n"
+    UNPARSEABLE = 'conventions:\n  companion_suffixes: "zzsecret\n'
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        for folder in ("stories", "personas/seats", "retros"):
+            (self.root / "sdlc-studio" / folder).mkdir(parents=True)
+        (self.root / "sdlc-studio" / "stories" / "US0101-x.md").write_text(
+            "# US0101: x\n\n> **Status:** Ready\n> **Affects:** src/app.py\n> **Points:** 2\n\n"
+            "## Acceptance Criteria\n\n### AC1: it holds\n\n- **Verify:** file src/app.py\n",
+            encoding="utf-8")
+        (self.root / "sdlc-studio" / "retros" / "RETRO0001-run.md").write_text(
+            "# RETRO0001: run\n\n> **Date:** 2026-10-10\n> **Batch:** US0101\n", encoding="utf-8")
+        (self.root / "sdlc-studio" / "personas" / "seats" / "qa.md").write_text(
+            "<!-- role: qa -->\n# Sam - qa seat\n\n## Lens\n\nx\n", encoding="utf-8")
+
+    def _run(self, *argv: str) -> subprocess.CompletedProcess:
+        scripts = Path(__file__).resolve().parent.parent
+        return subprocess.run(
+            [sys.executable, str(scripts / argv[0]), *argv[1:], "--root", str(self.root)],
+            capture_output=True, encoding="utf-8", timeout=120, check=False)
+
+    def _refused(self, argv: tuple, named: str) -> None:
+        got = self._run(*argv)
+        self.assertEqual(2, got.returncode, got.stdout + got.stderr)
+        self.assertNotIn("Traceback", got.stderr)
+        self.assertIn(named, got.stderr)
+        self.assertNotIn("zzsecret", got.stdout + got.stderr)
+
+    def test_no_command_ends_in_a_traceback(self) -> None:
+        """Kills: the catch in `outside_text.run` removed, one put back command by command
+        that leaves `readiness` out, and `config show` catching only a missing PyYAML."""
+        settings = self.root / "sdlc-studio" / ".config.yaml"
+        settings.write_text(self.VALUE, encoding="utf-8")
+        for argv in (("sprint.py", "lane", "brief", "--units", "US0101"),
+                     ("sprint.py", "lane", "review", "--units", "US0101"),
+                     ("persona_memory.py", "learn-brief", "--persona", "qa",
+                      "--retro", "RETRO0001"),
+                     ("readiness.py", "check", "--id", "US0101")):
+            with self.subTest(command=argv[:3]):
+                self._refused(argv, "conventions.companion_suffixes, set in "
+                                    f"{settings} line 2, must be a list of strings")
+        settings.write_text(self.UNPARSEABLE, encoding="utf-8")
+        with self.subTest(command="config show"):
+            self._refused(("config.py", "show"), "could not be parsed at line")
+        settings.unlink()
+        settings.mkdir()
+        with self.subTest(command="config show on a folder"):
+            self._refused(("config.py", "show"), str(settings))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,6 @@
+UNIT: BG2272
+BRIEF: 8fbd966a0464-9e6eca0f
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: CLOSED: "on a project that declares no seats, `brief --seat qa --rejoinder` quotes the engineering seat's REJECT". The reproduction now quotes each seat its own finding, and removing the `verdict_seat` filter turns the new no-seat-cards test red. CLOSED: "quoting the oldest REJECT of the current delivery". That mutant now fails test_two_rejections_in_the_current_delivery_quote_the_later.

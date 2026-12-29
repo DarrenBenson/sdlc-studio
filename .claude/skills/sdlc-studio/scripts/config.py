@@ -280,6 +280,9 @@ def main(argv: list[str] | None = None) -> int:
     args.root = str(sdlc_md.resolve_root(args))
     try:
         return args.func(args)
+    except (SettingsUnusable, OSError) as exc:  # the project's settings file cannot be used
+        outside_text.refused("config show", exc, to=sys.stderr)
+        return 2
     except _PyYamlMissing as exc:
         # `get` degrades on this; a command that prints the config has nothing to print without
         # it, so it refuses in one line rather than ending in a traceback.

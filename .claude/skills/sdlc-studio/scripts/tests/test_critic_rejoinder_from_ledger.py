@@ -302,5 +302,115 @@ class RejoinderFromLedgerTests(unittest.TestCase):
             self.assertRegex(answered.stderr, r"\bqa\b")
 
 
+class CarriedTwiceTests(unittest.TestCase):
+
+    ROW = "| {u} | {v} | {who} | builder | 2026-11-0{n} | - | full | - | {i} |\n"
+    FIRST = "BLOCKING: [new] the widget returns 1 (src/widget.py:2)"
+    SECOND = "BLOCKING: [new] the repair drops the widget (src/widget.py:1)"
+
+    def _rows(self, root: Path, *rows: tuple) -> None:
+        body = "".join(self.ROW.format(u=UNIT, v=v, who=who, n=n, i=i)
+                       for n, (v, who, i) in enumerate(rows, 1))
+        _write(root, str(critic.verdicts_path(root).relative_to(root)), critic._TABLE + body)
+
+    def _carried(self, root: Path, base: int) -> None:
+        """UNIT carried by an earlier run, and held by the open one with `base` rows before it."""
+        _project(root)
+        _write(root, "sdlc-studio/bugs/BG0001-carried-findings.md",
+               "# BG0001: carried findings\n\n> **Status:** Open\n")
+        rs = critic.run_state
+        rs.archive(root, {"run_id": "RUN-0000EARL", "outcome": "goal-reached", "batch": [],
+                          "batch_changes": [{"action": "drop", "id": UNIT,
+                                             "reason": f"{critic.CARRIED_REASON}: BG0001"}]})
+        rs.open_run(root, batch=[UNIT], goal="deliver the carried unit")
+        rs.mark_review_base(root, UNIT, base)
+
+    def test_the_newest_rejection_is_quoted(self) -> None:
+        """BG2272: qa-seat-old's REJECT was carried, qa-seat-new rejects in the later run, and the
+        rejoinder quotes the new one and names the older as carried. Mutants: the refusal to
+        choose; the oldest quoted; the older REJECT left unnamed, or named without its bug."""
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as elsewhere:
+            root, cwd = Path(d), Path(elsewhere)
+            self._carried(root, base=1)
+            self._rows(root, ("REJECT", "qa-seat-old", self.FIRST),
+                       ("REJECT", "qa-seat-new", self.SECOND))
+            r = _brief(cwd, root, "--rejoinder")
+            self.assertEqual(0, r.returncode, r.stderr)
+            quoted = _quote(r.stdout)[1]
+            self.assertIn("drops the widget", quoted)
+            self.assertNotIn("returns 1", quoted)
+            self.assertIn("An older one is not quoted and is carried as BG0001", r.stderr)
+            self.assertRegex(r.stderr, r"```external-text[^\n]*\nqa-seat-old \(2026-11-01\)\n```")
+
+    def test_two_rejections_in_the_current_delivery_quote_the_later(self) -> None:
+        """BG2272: two reviewers of the seat reject in the current delivery. Mutant: the earliest
+        of the current delivery quoted."""
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as elsewhere:
+            root, cwd = Path(d), Path(elsewhere)
+            _project(root)
+            self._rows(root, ("REJECT", "qa-seat-old", self.FIRST),
+                       ("REJECT", "qa-seat-new", self.SECOND))
+            r = _brief(cwd, root, "--rejoinder")
+            self.assertEqual(0, r.returncode, r.stderr)
+            quoted = _quote(r.stdout)[1]
+            self.assertIn("drops the widget", quoted)
+            self.assertNotIn("returns 1", quoted)
+
+    def test_with_no_seat_cards_each_seat_is_quoted_its_own(self) -> None:
+        """BG2272: qa and engineering both reject and no card declares a seat. Each seat's brief
+        quotes its own REJECT and names no other; a seat neither row records is refused, naming
+        both. Mutants: the newest of any seat quoted; the other seat's REJECT named as older."""
+        qa, eng = ("REJECT", "qa seat (qa)", self.FIRST), \
+            ("REJECT", "engineering seat (engineering)", self.SECOND)
+        for rows in ((qa, eng), (eng, qa)):
+            with self.subTest(first=rows[0][1]), tempfile.TemporaryDirectory() as d, \
+                    tempfile.TemporaryDirectory() as elsewhere:
+                root, cwd = Path(d), Path(elsewhere)
+                _project(root)
+                (root / "sdlc-studio/personas/seats/qa.md").unlink()
+                self._rows(root, *rows)
+                for seat, own, other in (("qa", "returns 1", "drops the widget"),
+                                         ("engineering", "drops the widget", "returns 1")):
+                    r = _brief(cwd, root, "--rejoinder", seat=seat)
+                    self.assertEqual(0, r.returncode, r.stderr)
+                    quoted = _quote(r.stdout)[1]
+                    self.assertIn(own, quoted)
+                    self.assertNotIn(other, quoted)
+                    self.assertNotIn("not quoted", r.stderr)
+                r = _brief(cwd, root, "--rejoinder", seat="product")
+                self.assertEqual(2, r.returncode, r.stdout[-300:])
+                self.assertEqual("", r.stdout)
+                self.assertIn("qa seat (qa)", r.stderr)
+                self.assertIn("engineering seat (engineering)", r.stderr)
+
+    def test_one_reviewers_rejections_name_nothing_older(self) -> None:
+        """BG2272 control: a REJECT at the cap, and a single one, quote the latest as before.
+        Mutant: the quoted reviewer's own earlier REJECT named as passed over."""
+        for rows in ([("REJECT", "qa-seat", self.FIRST)],
+                     [("REJECT", "qa-seat", self.FIRST), ("REJECT", "qa-seat", self.SECOND)]):
+            with self.subTest(rows=len(rows)), tempfile.TemporaryDirectory() as d, \
+                    tempfile.TemporaryDirectory() as elsewhere:
+                root, cwd = Path(d), Path(elsewhere)
+                self._carried(root, base=len(rows))
+                self._rows(root, *rows)
+                r = _brief(cwd, root, "--rejoinder")
+                self.assertEqual(0, r.returncode, r.stderr)
+                self.assertIn(rows[-1][2].split("(")[0].split("] ")[1], _quote(r.stdout)[1])
+                self.assertNotIn("not quoted", r.stderr)
+
+    def test_no_rejection_in_the_current_delivery_still_refuses(self) -> None:
+        """BG2272: two carried REJECTs and none since name both reviewers and refuse. Mutant: the
+        newest of every delivery quoted, whether or not the current one holds it."""
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as elsewhere:
+            root, cwd = Path(d), Path(elsewhere)
+            self._carried(root, base=2)
+            self._rows(root, ("REJECT", "qa-seat-old", self.FIRST),
+                       ("REJECT", "qa-seat-new", self.SECOND))
+            r = _brief(cwd, root, "--rejoinder")
+            self.assertEqual(2, r.returncode, r.stdout[-300:])
+            self.assertEqual("", r.stdout)
+            self.assertIn("qa-seat-old, qa-seat-new", r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

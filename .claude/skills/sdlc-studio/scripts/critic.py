@@ -3205,7 +3205,8 @@ def _rejoin_if_discharged(repo_root: Path | str, unit: str, verdict: str,
                           ruling: str | None = None) -> str | None:
     """Return `unit` to the open run's batch when `verdict` is the APPROVE that discharges its
     carry in that run, the latest batch change dropping it there being the carry at the cap
-    (`_carry_bug`); the notice to print, or None when nothing rejoined. The add's reason names
+    (`_carry_bug`) and no REJECT of the unit left unanswered, another seat's included
+    (`_unanswered_rejects`); the notice to print, or None when nothing rejoined. The add's reason names
     the carry bug and any `ruling`, and the notice says the bug is still Open and how it is
     closed, which `transition.py` does after running its criteria. An APPROVE in a later run
     that holds the unit, with no open run, or after a hand drop that followed the carry adds
@@ -3217,7 +3218,7 @@ def _rejoin_if_discharged(repo_root: Path | str, unit: str, verdict: str,
     if state.get("outcome") != run_state.RUNNING or run_state.batch_holds(state, uid):
         return None
     bug = _carried_as(repo_root, state, uid)
-    if not bug:
+    if not bug or _unanswered_rejects(_live_verdict_rows(repo_root, uid), repo_root):
         return None
     why = f"discharged {CARRIED_REASON}: {bug}" + (f", ruling {str(ruling).strip().upper()}"
                                                    if ruling else "")
@@ -7447,22 +7448,30 @@ LEDGER_REJOINDER = "ledger"
 REBUILT_QUOTE = "rebuilt from the ledger's fields as recorded, not in your own words"
 
 
+def _seat_rejects(root: Path | str, rows: list[dict], role: str) -> list[dict]:
+    """The unanswered REJECTs of `rows` from a reviewer `seat_for` maps to `role`, oldest first;
+    every reviewer's on a project that declares no seats."""
+    declared = bool(_declared_reviewers(root))
+    return [r for r in _unanswered_rejects(rows, root)
+            if not declared or seat_for(root, r.get("reviewer", "")) == role]
+
+
 def seat_standing_reject(root: Path | str, unit: str, seat: str) -> dict:
     """The REJECT row a `--rejoinder` with no file quotes: the latest unanswered REJECT
     (`_unanswered_rejects`) in `unit`'s current delivery (`delivery_rounds`) from a reviewer
     `seat_for` maps to `seat`. A unit carried at the review cap (`carried_by`) is read over
     every live delivery row instead, the rows `round_refusal` names as owing the carry's
     APPROVE, since its REJECT is in the delivery that carried it, not the later run's. On a
-    project that declares no seats every reviewer is a candidate. Raises ValueError naming the
-    unit and the seat when there is none, and naming the reviewers when more than one holds
-    one, since choosing between them is the operator's call."""
+    project that declares no seats every reviewer is a candidate. When more than one reviewer
+    holds one, the newest of the current delivery whose recorded seat (`verdict_seat`) is `seat`
+    is quoted. Raises ValueError naming the unit and the seat when there is none, and naming the
+    reviewers when more than one holds one and none in the current delivery is that seat's,
+    since choosing between them is the operator's call."""
     uid, role = sdlc_md.norm_id(unit), seat.strip().lower()
-    declared = bool(_declared_reviewers(root))
     carried = carried_by(root, uid)
     rows = (_live_verdict_rows(root, uid, "delivery") if carried
             else delivery_rounds(root, uid))
-    rejects = [r for r in _unanswered_rejects(rows, root)
-               if not declared or seat_for(root, r.get("reviewer", "")) == role]
+    rejects = _seat_rejects(root, rows, role)
     latest = {_id(r.get("reviewer", "")): r for r in rejects}
     if not latest:
         where = (f"in any delivery, though it was {CARRIED_REASON} ({carried})" if carried
@@ -7475,6 +7484,10 @@ def seat_standing_reject(root: Path | str, unit: str, seat: str) -> dict:
                 role=role,
                 where=where))
     if len(latest) > 1:
+        current = [r for r in _seat_rejects(root, delivery_rounds(root, uid), role)
+                   if verdict_seat(root, r.get("reviewer", "")) == role]
+        if current:
+            return current[-1]
         names = ", ".join(str(r.get("reviewer")) for r in latest.values())
         raise ValueError(outside_text.own(
                 "{uid} holds unanswered REJECTs from {names} for the {role} seat; pass the "
@@ -7508,6 +7521,26 @@ def rebuild_verdict_block(row: dict) -> str:
     if rulings := row_rulings(cell):
         lines.append(f"RULINGS: {rulings}")
     return "\n".join(lines) + "\n"
+
+
+def _tell_passed_over(root: Path | str, unit: str, seat: str) -> None:
+    """Name on stderr each other reviewer of `seat` whose unanswered REJECT the ledger rejoinder
+    does not quote: carried, on a unit carried at the review cap. Silent when there is none."""
+    uid, role = sdlc_md.norm_id(unit), seat.strip().lower()
+    who = _id(seat_standing_reject(root, uid, seat).get("reviewer", ""))
+    bug = carried_by(root, uid)
+    rows = (_live_verdict_rows(root, uid, "delivery") if bug else delivery_rounds(root, uid))
+    older = {_id(r.get("reviewer", "")): f"{r.get('reviewer')} ({r.get('date')})"
+             for r in _seat_rejects(root, rows, role)
+             if _id(r.get("reviewer", "")) != who
+             and verdict_seat(root, r.get("reviewer", "")) == role}
+    if not older:
+        return
+    then = (outside_text.own("carried as {bug}", bug=bug) if bug
+            else outside_text.own("still unanswered"))
+    outside_text.tell("rejoinder: the newest REJECT is quoted. An older one is not quoted and is "
+                      "{then}, from:\n{older}", to=sys.stderr, then=then,
+                      older=", ".join(older.values()))
 
 
 def ledger_prior_verdict(root: Path | str, unit: str, seat: str) -> tuple[str, bool, str | None]:
@@ -8635,6 +8668,8 @@ def cmd_brief(args: argparse.Namespace) -> int:
                                                                 args.seat)):
                 if line:
                     print(line, file=sys.stderr)
+            if src == LEDGER_REJOINDER:
+                _tell_passed_over(args.root, args.unit, args.seat)
             print(_record_footer(args.root, args.unit, tier, explicit, fp, path, args.seat,
                                  head, source), file=sys.stderr)
         else:

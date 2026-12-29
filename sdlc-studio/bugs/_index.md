@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 20 |
+| Open | 3 |
 | In Progress | 0 |
-| Fixed | 1768 |
+| Fixed | 1786 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 68 |
-| **Total** | **2278** |
+| **Total** | **2279** |
 
 ## All Bugs
 
@@ -489,14 +489,14 @@
 | [BG2234](BG2234-the-6-8-0-pages-say-the-release.md) | The 6.8.0 pages say the release gate runs only what the changes reach, which is untrue for most projects | Fixed | Low | 2026-12-26 | 2026-12-26 |
 | [BG2235](BG2235-the-weekly-lint-run-is-red-most-weeks.md) | The weekly Lint run is red most weeks because its corpus job runs the criteria under settings no other gate uses | Fixed | Low | 2026-12-26 | 2026-12-26 |
 | [BG2236](BG2236-the-run-cost-meter-counts-another-claude-session.md) | The run cost meter counts another Claude session's spend, and one transcript reached by two paths twice | Fixed | Medium | 2026-12-26 | 2026-12-26 |
-| [BG2237](BG2237-persona-memory-py-add-ends-in-a-traceback.md) | `persona_memory.py` add ends in a traceback when the memory folder cannot be written | Open | Low | 2026-12-26 | 2026-12-26 |
-| [BG2238](BG2238-a-refused-conventions-setting-ends-three-commands-in.md) | A refused conventions setting ends three commands in a traceback, and so does config.py show on an unusable settings file | Open | Low | 2026-12-26 | 2026-12-26 |
+| [BG2237](BG2237-persona-memory-py-add-ends-in-a-traceback.md) | `persona_memory.py` add ends in a traceback when the memory folder cannot be written | Fixed | Low | 2026-12-26 | 2026-12-26 |
+| [BG2238](BG2238-a-refused-conventions-setting-ends-three-commands-in.md) | A refused conventions setting ends three commands in a traceback, and so does config.py show on an unusable settings file | Fixed | Low | 2026-12-26 | 2026-12-26 |
 | [BG2239](BG2239-bg2233-did-not-converge-in-review-round-2.md) | BG2233 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-26 | 2026-12-26 |
-| [BG2240](BG2240-a-repair-briefed-by-hand-is-landed-by.md) | A repair briefed by hand is landed by drive step as round 1, and no reviewer is named to resume | Open | Low | 2026-12-26 | 2026-12-26 |
+| [BG2240](BG2240-a-repair-briefed-by-hand-is-landed-by.md) | A repair briefed by hand is landed by drive step as round 1, and no reviewer is named to resume | Fixed | Low | 2026-12-26 | 2026-12-26 |
 | [BG2241](BG2241-bg2223-did-not-converge-in-review-round-2.md) | BG2223 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-26 | 2026-12-26 |
 | [BG2242](BG2242-an-epic-with-a-settled-story-and-a.md) | An epic with a settled story and a child epic in an unclosed loop is not listed as owed | Fixed | Low | 2026-12-26 | 2026-12-26 |
 | [BG2243](BG2243-bg2152-did-not-converge-in-review-round-2.md) | BG2152 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-26 | 2026-12-26 |
-| [BG2244](BG2244-one-seat-s-approval-puts-a-unit-carried.md) | One seat's approval puts a unit carried at the cap back in the run while another seat's rejection stands | Open | Low | 2026-12-26 | 2026-12-26 |
+| [BG2244](BG2244-one-seat-s-approval-puts-a-unit-carried.md) | One seat's approval puts a unit carried at the cap back in the run while another seat's rejection stands | Fixed | Low | 2026-12-26 | 2026-12-26 |
 | [BG2245](BG2245-bg2228-did-not-converge-in-review-round-2.md) | BG2228 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-26 | 2026-12-26 |
 | [BG2246](BG2246-the-changed-only-gate-leaves-out-nothing-in.md) | The changed-only gate leaves out nothing in three real TypeScript projects, because of how their Verify lines are written | Fixed | Medium | 2026-12-26 | 2026-12-26 |
 | [BG2247](BG2247-bg2209-did-not-converge-in-review-round-3.md) | BG2209 did not converge in review: round 3 REJECT findings | Fixed | Low | 2026-12-27 | 2026-12-27 |
@@ -505,10 +505,10 @@
 | [BG2250](BG2250-us1379-did-not-converge-in-review-round-2.md) | US1379 did not converge in review: round 2 REJECT findings | Superseded | Medium | 2026-12-28 | 2026-12-28 |
 | [BG2251](BG2251-us1384-did-not-converge-in-review-round-2.md) | US1384 did not converge in review: round 2 REJECT findings | Fixed | Medium | 2026-12-28 | 2026-12-28 |
 | [BG2252](BG2252-a-batched-test-run-passes-a-line-whose.md) | A batched test run passes a line whose own run fails on something other than a test | Superseded | Medium | 2026-12-28 | 2026-12-28 |
-| [BG2253](BG2253-lane-land-without-an-agent-id-leaves-a.md) | lane land without an agent id leaves a remade worktree's fresh agent out of the cost | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2253](BG2253-lane-land-without-an-agent-id-leaves-a.md) | lane land without an agent id leaves a remade worktree's fresh agent out of the cost | Fixed | Low | 2026-12-28 | 2026-12-28 |
 | [BG2254](BG2254-the-cost-view-counts-a-copied-session-twice.md) | The cost view counts a copied session twice and calls another tool's spend a difference | Fixed | Low | 2026-12-28 | 2026-12-28 |
-| [BG2255](BG2255-drive-s-wait-on-a-landing-leaves-out.md) | drive's wait on a landing leaves out the time the gate host may take | Open | Low | 2026-12-28 | 2026-12-28 |
-| [BG2256](BG2256-a-repair-moved-up-a-tier-can-be.md) | A repair moved up a tier can be built above the tier that reviews it | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2255](BG2255-drive-s-wait-on-a-landing-leaves-out.md) | drive's wait on a landing leaves out the time the gate host may take | Fixed | Low | 2026-12-28 | 2026-12-28 |
+| [BG2256](BG2256-a-repair-moved-up-a-tier-can-be.md) | A repair moved up a tier can be built above the tier that reviews it | Fixed | Low | 2026-12-28 | 2026-12-28 |
 | [BG2257](BG2257-install-ps1-s-header-leaves-out-grok-build.md) | install.ps1's header leaves out Grok Build | Fixed | Low | 2026-12-28 | 2026-12-28 |
 | [BG2258](BG2258-a-lesson-class-glob-with-does-not-match.md) | A lesson class glob with \*\* does not match a file directly in its folder | Fixed | Low | 2026-12-28 | 2026-12-28 |
 | [BG2259](BG2259-us1386-did-not-converge-in-review-round-2.md) | US1386 did not converge in review: round 2 REJECT findings | Superseded | Medium | 2026-12-28 | 2026-12-28 |
@@ -517,21 +517,22 @@
 | [BG2262](BG2262-us1386-did-not-converge-in-review-round-3.md) | US1386 did not converge in review: round 3 REJECT findings | Fixed | Medium | 2026-12-28 | 2026-12-28 |
 | [BG2263](BG2263-us1379-did-not-converge-in-review-round-3.md) | US1379 did not converge in review: round 3 REJECT findings | Fixed | Medium | 2026-12-28 | 2026-12-28 |
 | [BG2264](BG2264-bg2252-did-not-converge-in-review-round-3.md) | BG2252 did not converge in review: round 3 REJECT findings | Fixed | Medium | 2026-12-28 | 2026-12-28 |
-| [BG2265](BG2265-a-look-in-a-named-worktree-misreads-three.md) | A look in a named worktree misreads three edges: a root copy with no criteria, where it ran, and a project in a subdirectory | Open | Low | 2026-12-28 | 2026-12-28 |
-| [BG2266](BG2266-a-repair-brief-quotes-one-seat-s-rejection.md) | A repair brief quotes one seat's rejection where two seats rejected the same round | Open | Low | 2026-12-28 | 2026-12-28 |
-| [BG2267](BG2267-lane-accept-cannot-resume-a-hand-copied-approval.md) | lane accept cannot resume a hand-copied approval whose finding holds a pipe or a bare URL | Open | Low | 2026-12-28 | 2026-12-28 |
-| [BG2268](BG2268-a-hook-that-sets-exit-status-5-takes.md) | A hook that sets exit status 5 takes a green from a batched pytest run | Open | Low | 2026-12-28 | 2026-12-28 |
-| [BG2269](BG2269-two-tests-of-the-pytest-batch-miss-a.md) | Two tests of the pytest batch miss a case: pytest-cov installed, and records counted by kind | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2265](BG2265-a-look-in-a-named-worktree-misreads-three.md) | A look in a named worktree misreads three edges: a root copy with no criteria, where it ran, and a project in a subdirectory | Fixed | Low | 2026-12-28 | 2026-12-28 |
+| [BG2266](BG2266-a-repair-brief-quotes-one-seat-s-rejection.md) | A repair brief quotes one seat's rejection where two seats rejected the same round | Fixed | Low | 2026-12-28 | 2026-12-28 |
+| [BG2267](BG2267-lane-accept-cannot-resume-a-hand-copied-approval.md) | lane accept cannot resume a hand-copied approval whose finding holds a pipe or a bare URL | Fixed | Low | 2026-12-28 | 2026-12-28 |
+| [BG2268](BG2268-a-hook-that-sets-exit-status-5-takes.md) | A hook that sets exit status 5 takes a green from a batched pytest run | Fixed | Low | 2026-12-28 | 2026-12-28 |
+| [BG2269](BG2269-two-tests-of-the-pytest-batch-miss-a.md) | Two tests of the pytest batch miss a case: pytest-cov installed, and records counted by kind | Fixed | Low | 2026-12-28 | 2026-12-28 |
 | [BG2270](BG2270-the-cost-view-counts-a-copied-call-twice.md) | The cost view counts a copied call twice in dollars once the parent's transcript is gone | Open | Low | 2026-12-28 | 2026-12-28 |
-| [BG2271](BG2271-a-lesson-glob-with-nine-or-more-double.md) | A lesson glob with nine or more double stars takes seconds to refuse a path | Open | Low | 2026-12-28 | 2026-12-28 |
-| [BG2272](BG2272-a-unit-carried-twice-stops-at-the-rejoinder.md) | A unit carried twice stops at the rejoinder when two of its rejections are unanswered | Open | Low | 2026-12-28 | 2026-12-28 |
-| [BG2273](BG2273-drive-step-names-the-wrong-unit-or-none.md) | Drive step names the wrong unit or none when it cannot place a reviewer's hand-back | Open | Low | 2026-12-28 | 2026-12-28 |
+| [BG2271](BG2271-a-lesson-glob-with-nine-or-more-double.md) | A lesson glob with nine or more double stars takes seconds to refuse a path | Fixed | Low | 2026-12-28 | 2026-12-28 |
+| [BG2272](BG2272-a-unit-carried-twice-stops-at-the-rejoinder.md) | A unit carried twice stops at the rejoinder when two of its rejections are unanswered | Fixed | Low | 2026-12-28 | 2026-12-28 |
+| [BG2273](BG2273-drive-step-names-the-wrong-unit-or-none.md) | Drive step names the wrong unit or none when it cannot place a reviewer's hand-back | Fixed | Low | 2026-12-28 | 2026-12-28 |
 | [BG2274](BG2274-a-stopped-drive-step-says-how-to-resume.md) | A stopped drive step says how to resume in prose, and a brief that could not be cut is said to be not written | Fixed | Low | 2026-12-28 | 2026-12-28 |
-| [BG2275](BG2275-drive-can-end-a-wave-with-a-waiting.md) | Drive can end a wave with a waiting unit never started | Open | Low | 2026-12-29 | 2026-12-29 |
-| [BG2276](BG2276-sprint-plan-ends-in-a-traceback-when-the.md) | Sprint plan ends in a traceback when the worklist file is missing | Open | Low | 2026-12-29 | 2026-12-29 |
+| [BG2275](BG2275-drive-can-end-a-wave-with-a-waiting.md) | Drive can end a wave with a waiting unit never started | Fixed | Low | 2026-12-29 | 2026-12-29 |
+| [BG2276](BG2276-sprint-plan-ends-in-a-traceback-when-the.md) | Sprint plan ends in a traceback when the worklist file is missing | Fixed | Low | 2026-12-29 | 2026-12-29 |
 | [BG2277](BG2277-us1490-did-not-converge-in-review-round-2.md) | US1490 did not converge in review: round 2 REJECT findings | Superseded | Low | 2026-12-29 | 2026-12-29 |
 | [BG2278](BG2278-the-weekly-corpus-job-lacks-markdown-it-py.md) | The weekly corpus job lacks markdown-it-py so two criteria of US1005 fail there | Open | Low | 2026-12-29 | 2026-12-29 |
-| [BG2279](BG2279-sprint-sign-repeats-its-refusal-line-once-for.md) | Sprint sign repeats its refusal line once for each checklist item it holds | Open | Low | 2026-12-29 | 2026-12-29 |
+| [BG2279](BG2279-sprint-sign-repeats-its-refusal-line-once-for.md) | Sprint sign repeats its refusal line once for each checklist item it holds | Fixed | Low | 2026-12-29 | 2026-12-29 |
+| [BG2280](BG2280-lane-run-refuses-a-repair-when-another-seat.md) | lane run refuses a repair when another seat approves after the REJECT | Open | Low | 2026-12-29 | 2026-12-29 |
 
 ## Archived Releases
 

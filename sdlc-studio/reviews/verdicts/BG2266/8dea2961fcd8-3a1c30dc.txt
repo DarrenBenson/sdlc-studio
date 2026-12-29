@@ -1,0 +1,6 @@
+UNIT: BG2266
+BRIEF: 8dea2961fcd8-3a1c30dc
+VERDICT: APPROVE
+ISSUES: [gap] the one-REJECT-per-reviewer reduction is unpinned: with the same_identity filter disabled both TwoSeatRepairTests still pass, so nothing holds that a reviewer's older REJECT is left out once that reviewer rejects again (sprint.py:3830); [pre-existing] lane run refuses the repair when one seat's REJECT is followed by another seat's APPROVE after the landing, saying no REJECT answers that landing, because _reject_answers_landing reads only the unit's last verdict (sprint.py:3791)
+BLOCKING: none
+RULINGS: judged on the frozen copy. Eleven ledger orders were probed at base and head: an APPROVE by either seat after two REJECTs leaves the other's quoted, a REJECT its reviewer answered earlier is not quoted, and two full rounds quote only the second. In every probed order with something standing the brief agrees with critic.verdict_for

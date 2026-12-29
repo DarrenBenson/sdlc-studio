@@ -417,5 +417,66 @@ class NamedWorktreeTests(unittest.TestCase):
         self.assertTrue((self.root / "sdlc-studio" / ".local" / "verify-report.json").exists())
 
 
+
+class NamedWorktreeEdgeTests(unittest.TestCase):
+    """The three edges of a look in a named worktree (BG2265)."""
+
+    GREP = NamedWorktreeTests.GREP
+    # the sibling's repository and driver, not its cases, which subclassing would run twice
+    fresh, git, commit = NamedWorktreeTests.fresh, NamedWorktreeTests.git, NamedWorktreeTests.commit
+    tree, run_return = NamedWorktreeTests.tree, NamedWorktreeTests.run_return
+
+    def test_a_root_copy_that_is_not_utf8_unlocks_no_shell(self) -> None:
+        """MUTANT: the root's copy read as empty text when it cannot be decoded, so its external
+        stamp is missed and the worktree's shell line runs."""
+        self.fresh()
+        path = self.tree("agent-a1", "GOOD\n")
+        (self.root / "sdlc-studio" / "bugs" / f"{UNIT}-x.md").write_bytes(
+            f"# {UNIT}: b\n\n> **Provenance:** external\n\n".encode() + b"\xff\n")
+        rc, out, err = self.run_return("--worktree", str(path))
+        self.assertEqual(1, rc, out + err)
+        self.assertIn("shell execution disabled", out)
+
+    def test_the_three_edges(self) -> None:
+        """MUTANTS: the root's stamp asked only when its copy has criteria; a return inside a
+        linked worktree said to run at the root; the worktree's top searched for a project kept
+        below it."""
+        head = f"# {UNIT}: b\n\n> **Status:** Open\n> **Provenance:** external\n"
+        for label, body in (("no criteria", ""),
+                            ("ungroomed", "\n## Acceptance Criteria\n\n- [ ] {{criterion}}\n")):
+            with self.subTest(label):
+                self.fresh()
+                path = self.tree("agent-a1", "GOOD\n")
+                _write(self.root, f"sdlc-studio/bugs/{UNIT}-x.md", head + body)
+                _write(path, f"sdlc-studio/bugs/{UNIT}-x.md", _bug(UNIT, self.GREP))
+                rc, out, err = self.run_return("--worktree", str(path))
+                self.assertEqual(1, rc, out + err)
+                self.assertIn("shell execution disabled", out)
+        with self.subTest("run inside a linked worktree"):
+            self.fresh()
+            path = self.tree("agent-a1", "GOOD\n")
+            rc, out, err = self.run_return(root=path)
+            self.assertEqual(0, rc, out + err)
+            self.assertIn(f"ran at {path}", out)
+            self.assertNotIn("ran at the root", out)
+            self.assertNotIn("nothing recorded", out)
+        with self.subTest("a project below its repository's top"):
+            self.fresh()
+            mono = self.base / "mono"
+            project = mono / "proj"
+            _write(mono, ".gitignore", "sdlc-studio/.local/\n")
+            _write(project, "src/fix.py", "BAD\n")
+            _write(project, f"sdlc-studio/bugs/{UNIT}-x.md", _bug(UNIT, self.GREP))
+            self.git(mono, "init", "-q", "-b", "main")
+            self.commit(mono, "base")
+            run_state.open_run(project, batch=[UNIT], goal="g")
+            path = self.base / "mono-wt"
+            self.git(mono, "worktree", "add", "-q", "-b", "mono-wt", str(path))
+            _write(path, "proj/src/fix.py", "GOOD\n")
+            rc, out, err = self.run_return("--worktree", str(path), root=project)
+            self.assertEqual(0, rc, out + err)
+            self.assertIn(f"ran in {path / 'proj'}, a look", out)
+
+
 if __name__ == "__main__":
     unittest.main()

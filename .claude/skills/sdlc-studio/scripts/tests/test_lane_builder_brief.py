@@ -825,5 +825,58 @@ class CorrectedClaimTests(unittest.TestCase):
             self.assertEqual(critic.claim_pages(root, "known_issues.py on each commit"),
                              [("f.md", 1)], "an underscore inside a word is a letter of it")
 
+class TwoSeatRepairTests(_Isolated):
+    """A repair answers every seat that rejected the delivery, not only the last (BG2266)."""
+
+    def _repair(self, root: Path) -> str:
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = sprint.main(["lane", "brief", "--units", "US0101", "--repair",
+                              "--root", str(root)])
+        self.assertEqual(0, rc, err.getvalue())
+        return out.getvalue()
+
+    def _ledger(self, root: Path, *rows: tuple[str, str, str]) -> None:
+        """The review ledger two parallel seats leave, as (verdict, reviewer, issues) rows."""
+        path = _live("critic").verdicts_path(root)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            "# Critic Verdicts\n\n"
+            "| Unit | Verdict | Reviewer | Author | Date | Brief | Tier | Source | Issues |\n"
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
+            + "".join(f"| US0101 | {v} | {who} | builder | 2026-10-01 | - | full | - | {issues} |\n"
+                      for v, who, issues in rows), encoding="utf-8")
+
+    def test_both_rejections_are_quoted(self) -> None:
+        """Kills: quoting the latest unanswered REJECT alone."""
+        root = _project(self._tmp.name)
+        self._ledger(root, ("REJECT", "qa-seat", "FINDING-ALPHA"),
+                     ("REJECT", "engineering-seat", "FINDING-BETA"))
+        out = self._repair(root)
+        self.assertIn("FINDING-ALPHA", out)
+        self.assertIn("FINDING-BETA", out)
+
+    def test_only_a_reviewers_latest_rejection_is_quoted(self) -> None:
+        """Kills: the `same_identity` filter dropped, which quotes each of one reviewer's
+        rejections."""
+        root = _project(self._tmp.name)
+        self._ledger(root, ("REJECT", "qa-seat", "FINDING-ALPHA"),
+                     ("REJECT", "qa-seat", "FINDING-BETA"))
+        out = self._repair(root)
+        self.assertIn("FINDING-BETA", out)
+        self.assertNotIn("FINDING-ALPHA", out)
+
+    def test_one_seats_approval_leaves_the_others_rejection_quoted(self) -> None:
+        """Kills: stopping at a latest verdict that is an APPROVE, and quoting a REJECT its
+        own reviewer has since answered."""
+        root = _project(self._tmp.name)
+        self._ledger(root, ("REJECT", "qa-seat", "FINDING-ALPHA"),
+                     ("REJECT", "engineering-seat", "FINDING-BETA"),
+                     ("APPROVE", "engineering-seat", "none"))
+        out = self._repair(root)
+        self.assertIn("FINDING-ALPHA", out)
+        self.assertNotIn("FINDING-BETA", out)
+
+
 if __name__ == "__main__":
     unittest.main()

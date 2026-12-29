@@ -1,0 +1,18 @@
+Path: /tmp/sdlc-review-d112a1011b/BG2268/qa/repro.py
+"""Run: python repro.py <scripts folder>. Each line must say green=0; the first says green=2."""
+import sys, unittest
+sys.path.insert(0, sys.argv[1] + "/tests")
+import test_verify_shared_run_exit as t
+
+
+class Repro(t.SharedRunExitTests):
+    def runTest(self):
+        for body in ("import sys\ndef pytest_unconfigure():\n    sys.exit(5)\n",
+                     "def pytest_sessionfinish(session):\n    session.exitstatus = 5\n"):
+            root, answers, cache = self.pytest(
+                {"tests/test_a.py": t.TESTS, "conftest.py": body}, "-p no:xdist")
+            alone = t.verify_ac.run_verifier(f"pytest {t.NODES[0]}", 60, root)
+            print(repr(body), f"green={len(self.green(answers))} alone_exit={alone.exit_code}")
+
+
+unittest.TextTestRunner().run(Repro())

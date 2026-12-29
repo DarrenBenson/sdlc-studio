@@ -1,0 +1,6 @@
+UNIT: BG2255
+BRIEF: 493ac14f9090-9ede7234
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: the test fails at the base (2400 against 3300). Mutants dropping the wait from the walk's landing, from the step's landing, and adding it with no gate host set were each killed. `lanes` waits for the gate host once per land, before its one commit.

@@ -1,0 +1,6 @@
+UNIT: BG2271
+BRIEF: 1e5bbe449434-01c9bb0d
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: The old and new matchers agreed on 400000 random pattern and path pairs, 41692 of them matches. They differ only where a bracket class spans a double star folder, which no path pattern means. 640 double stars are refused in 9 ms, growing in line with their number. The old matcher and a leftmost-only one each turn a new test red.

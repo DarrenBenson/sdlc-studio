@@ -1,0 +1,6 @@
+UNIT: BG2273
+BRIEF: 493ac14f9090-67f12ce3
+VERDICT: APPROVE
+ISSUES: [gap] the reasons for the other units can be dropped from the "each await a written verdict" refusal and from the builder's own refusal with the unit's test still green (lib/drive.py, `_resolve_reviewer`)
+BLOCKING: none
+RULINGS: the test fails at the base. The three cases of the report (the carried one as a batch drop, in the unit's own test), two written verdicts, and a builder handing back while two units await a verdict were run, and each refusal names every awaiting unit. Mutants dropping the reasons from the no-lane and transcript refusals, the out-of-batch reason and the transcript reason were killed.

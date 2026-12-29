@@ -1,0 +1,6 @@
+UNIT: BG2237
+BRIEF: 8dea2961fcd8-39b11c5c
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: judged on the frozen copy. A file in the folder's place, a read-only folder with and without an existing store, and a read-only parent all exit 1 with the path and reason, the existing store's checksum is unchanged and no temporary file is left. Both tests fail on the base code

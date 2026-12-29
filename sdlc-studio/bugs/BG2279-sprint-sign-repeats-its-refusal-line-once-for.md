@@ -1,6 +1,6 @@
 # BG2279: Sprint sign repeats its refusal line once for each checklist item it holds
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
@@ -29,13 +29,12 @@ Gather the items and print one refusal over one block.
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** On every path listed under Reach, the defect this bug reports no longer occurs: `sprint.py sign` refusing on three checklist items prints `sprint sign refused, for the reason in the fenced block` three times through a pipe, each over a...
-- [ ] **AC2** The behaviour described is corrected: `sprint.py sign` refusing on three checklist items prints `sprint sign refused, for the reason in the fenced block` three times through a pipe, each over a...
-- [ ] **AC3** Following the recorded steps no longer reproduces the defect: Run `sprint.py sign` through a pipe on a run whose checklist holds three unanswered items.
-- [ ] **AC4** The proposed fix lands, pinned by a test: Gather the items and print one refusal over one block.
+- [ ] **AC1 (invariant)** `sprint.py sign` refusing on several checklist items prints its refusal line once through a pipe, over one block that holds every item
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_output_gateway.py::SignRefusalTests::test_several_items_share_one_refusal
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-29 | sdlc-studio | Filed |
+| 2026-12-29 | Claude (v6.9 run 4) | Groomed for the run |

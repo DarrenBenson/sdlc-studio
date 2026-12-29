@@ -1,9 +1,9 @@
 # BG2244: One seat's approval puts a unit carried at the cap back in the run while another seat's rejection stands
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py,.claude/skills/sdlc-studio/scripts/tests/test_carry_discharge_rejoins_batch.py,changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_critic.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py,.claude/skills/sdlc-studio/scripts/tests/test_carry_discharge_rejoins_batch.py,changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, .claude/skills/sdlc-studio/reference-review.md
 > **Origin:** gap (BG1698)
 > **Evidence:** sdlc-studio/reviews/verdicts/BG2152/f068349753ee-fd8b964f.txt
 > **Created:** 2026-12-26
@@ -29,8 +29,7 @@ Rejoin only when no REJECT stands: ask the coverage reading that already holds i
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** A unit carried at the cap rejoins its run only when no seat's rejection of it stands
-- [ ] **AC2** An APPROVE from one seat leaves the unit out of the batch while another seat's REJECT of the same round stands
+- [ ] **AC1 (invariant)** A unit carried at the cap rejoins its run only when no seat's rejection of it stands. An APPROVE from one seat leaves the unit out of the batch while another seat's REJECT of the same round stands
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_carry_discharge_rejoins_batch.py::CarryDischargeRejoinsBatchTests::test_another_seats_approval_does_not_discharge
 
 ## Revision History
@@ -38,3 +37,4 @@ Rejoin only when no REJECT stands: ask the coverage reading that already holds i
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-26 | Claude (v6.9 run 1) | Filed |
+| 2026-12-29 | Claude (v6.9 run 4) | Groomed for the run |
