@@ -1,0 +1,38 @@
+Path: /tmp/sdlc-review-d112a1011b/BG2284/qa/probe.py
+import sys, os, re, stat, tempfile
+from pathlib import Path
+sys.dont_write_bytecode=True
+R=Path("/home/ops/code/DarrenBenson/sdlc-studio/.claude/skills/sdlc-studio/scripts")
+sys.path[:0]=[str(R),str(R/"tests")]
+import test_confinement as c, test_lean_v61_review_residue as t
+text=t.TRD.read_text(); src=t._script_sources()
+L=[l for l in text.splitlines(True) if l.startswith("- `scanners/")]
+print("bullets",len(L))
+print("control",t._failures(text,src))
+for name,drop in (("no log",L[:1]),("no gitignore",L[1:]),("neither",L)):
+    m=text
+    for l in drop:
+        assert m.count(l)==1; m=m.replace(l,"")
+    print(name,t._failures(m,src))
+site="lib/scanners.py::log_folder::_private(ignore)"
+al=dict(c.SHARED_WRITE_ALLOWLIST); al.pop(site)
+print("allow control",c._unlisted_writes()); print("allow dropped",c._unlisted_writes(allowlist=al))
+print("scanner sites",[s for s in c._rewrite_sites() if "scanners" in s])
+rows=[("scanners/.gitignore","`lib/scanners.py`"),("scanners/<name>.log","`lib/scanners.py`")]
+import inspect
+print("row pins",t._path_pin_failures(rows,t._shipped_sources()))
+from lib import scanners as s
+import yaml
+with tempfile.TemporaryDirectory(dir=sys.argv[1]) as d:
+    d=Path(d); (d/"sdlc-studio").mkdir()
+    cfg=d/"sdlc-studio/.config.yaml"; F=d/s.LOG_DIR
+    def run(sc):
+        cfg.write_text(yaml.safe_dump({"gate":{"scanners":sc}}))
+        try: s.sdlc_md.project_override.cache_clear()
+        except AttributeError: pass
+        r=s.lane(str(d),"all"); print(r["count"],r["detail"]); print("  ",{p.name:(oct(stat.S_IMODE(p.stat().st_mode)),p.read_text()) for p in sorted(F.iterdir())})
+    run({"bad":"sh -c 'echo SECRET; exit 1'","good":"sh -c 'echo fine'"})
+    ino=(F/".gitignore").stat().st_ino
+    run({"other":"sh -c 'echo X; exit 2'"})
+    (F/".gitignore").write_text("nope"); run({"good":"true"})
+    run({"bad":"sh -c 'echo SECRET; exit 1'"}); run({})

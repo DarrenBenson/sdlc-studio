@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 3 |
+| Open | 4 |
 | In Progress | 0 |
-| Fixed | 1788 |
+| Fixed | 1789 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 68 |
-| **Total** | **2281** |
+| **Total** | **2283** |
 
 ## All Bugs
 
@@ -535,6 +535,8 @@
 | [BG2280](BG2280-lane-run-refuses-a-repair-when-another-seat.md) | lane run refuses a repair when another seat approves after the REJECT | Open | Low | 2026-12-29 | 2026-12-29 |
 | [BG2281](BG2281-us1409-did-not-converge-in-review-round-2.md) | US1409 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-30 | 2026-12-30 |
 | [BG2282](BG2282-the-scanner-lane-passes-over-a-missing-staged.md) | The scanner lane passes over a missing staged file when git cannot say what is staged | Open | Low | 2026-12-30 | 2026-12-30 |
+| [BG2283](BG2283-critic-record-says-a-unit-was-rejected-twice.md) | critic record says a unit was rejected twice when two seats reject the same delivery | Open | Low | 2026-12-30 | 2026-12-30 |
+| [BG2284](BG2284-the-scanner-lane-s-log-folder-is-on.md) | The scanner lane's log folder is on neither list of what the scripts write | Fixed | Low | 2026-12-30 | 2026-12-30 |
 
 ## Archived Releases
 

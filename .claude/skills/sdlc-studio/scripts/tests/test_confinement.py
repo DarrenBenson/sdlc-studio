@@ -722,6 +722,9 @@ SHARED_WRITE_ALLOWLIST: dict[str, tuple[str, str]] = {
     "lib/lanes.py::_commit::log": (UNTRACKED, "the hook output in the lane's kept .local folder"),
     "lib/lanes.py::_landed_affects_in::scratch / rel": (SCRATCH, "a staged file in the scratch "
                                                                  "checkout the caller made"),
+    "lib/scanners.py::log_folder::_private(ignore)": (
+        UNTRACKED, "the .gitignore of sdlc-studio/.local/scanners/, which ignores itself; "
+                   "_private opens a new file, so nothing is truncated"),
     "lib/sdlc_md.py::allocation_lock::lock_file": (UNTRACKED,
                                                    "sdlc-studio/.local/allocation.lock"),
     "lib/outside_text.py::_hold::os.devnull": (

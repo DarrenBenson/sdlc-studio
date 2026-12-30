@@ -761,6 +761,8 @@ at run time:
 - `verify-report.dry-run.json`: the report of a `verify_ac.py run --dry-run`.
 - `verify-report.json.lock`: the lock held while the report is read, merged and written.
 - `verify-report.dry-run.json.lock`: the same lock for the dry-run report.
+- `scanners/<name>.log`: what a project's own security scanner printed on a run that did not exit 0, which may hold the secret it found (`lib/scanners.py`, called by `gate.py`). Only its owner can read it, and each run with a scanner configured removes the last one's: after the last scanner is taken out of the settings, its log stays until it is deleted by hand.
+- `scanners/.gitignore`: written by `lib/scanners.py` before any log, it keeps everything in the folder out of git, whatever the project ignores.
 
 Each writer a row names writes its file under `.local/`, which `test_lean_v61_review_residue.py`
 checks for every row by reading each script's code, where a write counts only at module level or in
@@ -1928,6 +1930,7 @@ touches the component. The constraints below span components.
 | 2026-12-23 | 6.8.0 | BG2142: a stamp once seen is remembered in that copy of the project, and the threat row names the second limit of the stamp |
 | 2026-12-24 | 6.8.0 | BG2142: the memory of a stamp is a file of its own, `outside-text-seen`. BG2195: the kept answer names its search, and a linked worktree starts from its main checkout's |
 | 2026-12-28 | 6.8.0 | US1488, US1491: every brief of every project marks the project's text as data, so no history is searched and nothing is kept; the `.local` table drops `outside-text.json` and the threat row for outside text says the fence no longer depends on a stamp |
+| 2026-12-30 | 6.8.0 | BG2284: the list of `.local` files the row checks cannot read gains the security scanners' output folder, `scanners/`, which US1409 added |
 
 ---
 

@@ -1,0 +1,7 @@
+UNIT: BG2284
+BRIEF: 9af8e9e6608b-39da4932
+VERDICT: APPROVE
+ISSUES: [gap] no test holds the log bullet: with the `scanners/<name>.log` line removed from the TRD, `_failures` still returns nothing, while removing the `scanners/.gitignore` line is named (sdlc-studio/trd.md:764, .claude/skills/sdlc-studio/scripts/lib/scanners.py:300)
+BLOCKING: none
+RULINGS: CLOSED: "each run removes the last one's" was wider than the code. The line now says each run with a scanner configured, and that the log stays after the last scanner is taken out, which matches `lane` (returns before `log_folder` when unconfigured) and the earlier probe. The other claims in the two bullets, the changelog row and the allowlist reason are true, the log's 0600 mode and removal on the next configured run seen by execution. The kind UNTRACKED is right: `_private` unlinks and opens with O_EXCL, a torn `.gitignore` is rewritten on the next run, and no log is written before it is in place. The "cannot read" list fits: both paths tried as table rows fail the path pin, since the write goes through `_private`. Dropping the allowlist entry is named by the sweep. All three criteria pass.
+REPRODUCTION: /tmp/sdlc-review-d112a1011b/BG2284/qa/probe.py
