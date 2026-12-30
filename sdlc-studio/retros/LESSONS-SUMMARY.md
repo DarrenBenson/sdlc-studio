@@ -2,6 +2,7 @@
 
 Rolling digest of still-valid project lessons, read at sprint start. The full log with closed entries lives in the project tier (`sdlc-studio/retros/LESSONS.md`); regenerate this with `lessons summary`.
 
+- **L-0534: Before a commit, run `docgen.py reading-guides --check` and the message check on the final message, and add a new test module to…**
 - **L-0533: Size a change that every command goes through by its call sites, not by its idea, and split it before the build**
 - **L-0532: When a finding names a kind of fault, write the sweep that lists every instance before the repair, and give the list to the reviewer**
 - **L-0531: After a second REJECT, compare leaving the unit out with a third repair before the repair is written, and keep its code separable so that…**

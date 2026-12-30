@@ -1,10 +1,19 @@
 # Project Lessons
 
-**Last Updated:** 2026-12-29
+**Last Updated:** 2026-12-30
 
 <!-- Append new entries at the top. Keep each entry under 10 lines. -->
 <!-- Per-project tier (this repo only). Cross-project wisdom is promoted to the
      skill's lessons/ folder ONLY once it clearly generalises - see help/lessons.md. -->
+
+## L-0534: Before a commit, run `docgen.py reading-guides --check` and the message check on the final message, and add a new test module to…
+
+- **Added:** 2026-12-30
+- **Review-by:** 2027-03-30
+
+Before a commit, run `docgen.py reading-guides --check` and the message check on the final message, and add a new test module to `tools/test-noise-baseline.json`. For a new shipped script, also run `test_confinement.py` and `test_lean_v61_review_residue.py`.
+
+Recorded from retro RETRO0193.
 
 ## L-0533: Size a change that every command goes through by its call sites, not by its idea, and split it before the build
 

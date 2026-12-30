@@ -1,6 +1,6 @@
 # Retro Index
 
-**Last Updated:** 2026-12-29
+**Last Updated:** 2026-12-30
 
 Sprint retrospectives, one per work batch (a manual sprint, a `review`, or an
 `autosprint`). Written at the close (the sprint review + retro), read at the start
@@ -202,3 +202,4 @@ lessons are promoted to the skill tier via `lessons add --global`. Template:
 | [RETRO-0190](RETRO0190-the-release-gate-leaves-out-only-what-a.md) | The release gate leaves out only what a change cannot reach, and v6.8's bugs close | 2026-12-27 | -- | -- |
 | [RETRO-0191](RETRO0191-sprint-steps-finish-by-command-and-a-run.md) | Sprint steps finish by command and a run's cost counts every session, but three units stay open | 2026-12-28 | -- | -- |
 | [RETRO-0192](RETRO0192-commands-mark-project-text-as-data-and-plans.md) | Commands mark project text as data and plans budget their tests, at the cost of one very large change | 2026-12-29 | -- | -- |
+| [RETRO-0193](RETRO0193-nineteen-small-bugs-closed-and-a-project-s.md) | Nineteen small bugs closed, and a project's own security scanners run in the gate | 2026-12-30 | -- | -- |
