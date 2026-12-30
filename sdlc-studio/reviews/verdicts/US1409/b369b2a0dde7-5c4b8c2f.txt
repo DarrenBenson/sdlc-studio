@@ -1,0 +1,10 @@
+UNIT: US1409
+BRIEF: b369b2a0dde7-5c4b8c2f
+VERDICT: REJECT
+ISSUES: [new] a scanner that did not run is reported as having findings when it exits 1: `_ending` words every exit 1 as "exit 1, findings" (.claude/skills/sdlc-studio/scripts/lib/scanners.py, _ending). Both commands printed in help/gate.md meet it. With eslint not installed and npm offline, `npx eslint --no-warn-ignored {files}` exits 1 with an npm error and the lane says "lint: exit 1, findings". The gitleaks README documents 1 as "leaks or error encountered", so a gitleaks that cannot load its config reads as findings too. AC2 asks that a scanner that is not installed is reported as not run or not finished. The wording used for other statuses, "findings, or it did not finish", would be true here
+; [new] a scanner that found something is reported "clean" and its output is deleted when it exits 0 with findings (.claude/skills/sdlc-studio/scripts/lib/scanners.py, lane and _scan). semgrep documents exit 0 with findings unless `--error` is given, and eslint exits 0 on warnings. `semgrep scan {files}` over a file it flags gives "[PASS] sast: clean (1 file(s))" with no log left. Neither help/gate.md nor reference-config.md says that a scanner must be told to exit non-zero on findings (semgrep `--error`, eslint `--max-warnings 0`), so an adopter reads a green lane as no findings. Say so in the help, and report exit 0 as what it is rather than as clean
+; [gap] help/gate.md does not say that the printed gitleaks command reads files git ignores: a secret kept in an ignored .env was in reach of the stand-in, which walks the folder as `--no-git` does, and failed every plain run
+BLOCKING: [new] a scanner that did not run is reported as having findings when it exits 1
+; [new] a scanner that found something is reported "clean" and its output is deleted when it exits 0 with findings
+RULINGS: AC1, AC3, AC4 and AC5 hold. With no scanner configured, plain, push, release and JSON output matched HEAD apart from timings. Scanners were stand-ins keeping the documented exit statuses, except npx, which was real and offline
+REPRODUCTION: /tmp/sdlc-review-d112a1011b/US1409/product/repro.sh

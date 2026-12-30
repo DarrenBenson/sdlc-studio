@@ -1,0 +1,8 @@
+UNIT: US1410
+BRIEF: 92ed17d143f4-70a62415
+VERDICT: APPROVE
+ISSUES: [new] at a push or a release, a file in HEAD that is deleted on disk but not committed as deleted is left out without a word, and the lane passes with "N tracked file(s)" (lib/scanners.py:169 and :213). The label should name it or the lane fail, as for a staged file;
+        [new] with git's `log.showRoot` set to false, a first push of several commits leaves out the files only the root commit added, and passes (lib/scanners.py:208). `git -c log.showRoot=true log` closes it;
+        [gap] a push of a branch that is not checked out is judged on HEAD's commits, and the help page does not say so (help/gate.md, the push row of the table)\; `pushed_paths` has the same limit;
+        [gap] surviving mutant: `if pushed and files` cut to `if files`, so a push with nothing unpushed and one untracked file would read that file alone (lib/scanners.py:214)
+BLOCKING: none

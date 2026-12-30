@@ -1,0 +1,16 @@
+Path: /tmp/sdlc-review-d112a1011b/US1409/qa/typechange.sh
+#!/bin/sh
+# usage: typechange.sh <scripts folder>. A staged regular file replaced on disk by a link is
+# neither scanned nor named, and the lane passes.
+set -e
+SC=$1; T=$(mktemp -d); cd "$T"; git init -q .; mkdir sdlc-studio
+printf 'gate:\n  scanners:\n    leaks: sh -c "! grep -l PLANTED \\"$@\\"" sh {files}\n' > sdlc-studio/.config.yaml
+echo ok > ok.txt; git add -A; git -c user.name=t -c user.email=t@t commit -qm base
+echo PLANTED > secret.txt; git add secret.txt
+echo "-- control: on disk as staged"; python3 "$SC/gate.py" --root . --only security-scan || true
+rm secret.txt; ln -s ok.txt secret.txt
+echo "-- link on disk; staged blob: $(git show :secret.txt)"
+python3 "$SC/gate.py" --root . --only security-scan; echo "exit $?"
+rm secret.txt; mkdir secret.txt
+echo "-- folder on disk"; python3 "$SC/gate.py" --root . --only security-scan; echo "exit $?"
+rm -rf "$T"

@@ -1,0 +1,6 @@
+UNIT: US1410
+BRIEF: b369b2a0dde7-9bf7383c
+VERDICT: APPROVE
+ISSUES: [gap] a push run with nothing unpushed reads tracked files only, so an untracked file that a plain run would read is not scanned (.claude/skills/sdlc-studio/scripts/lib/scanners.py, scope_of). The help's table says so, and nothing unpushed holds the file
+BLOCKING: none
+RULINGS: AC1 to AC3 hold in a project below its repository's top, for plain, push, --release and --boundary release runs. Four mutants (push scope, release scope, an unanswered push probe, only the first batch counted) were each caught by the unit's tests

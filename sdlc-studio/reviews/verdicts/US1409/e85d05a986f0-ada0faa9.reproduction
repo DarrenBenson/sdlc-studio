@@ -1,0 +1,14 @@
+Path: /tmp/sdlc-review-d112a1011b/US1409/qa/sparse.sh
+#!/bin/sh
+# usage: sparse.sh <scripts folder>. A staged file outside a sparse checkout, porcelain only.
+SC=$1; T=$(mktemp -d); cd "$T"; git init -q .; git config user.name t; git config user.email t@t
+mkdir sdlc-studio in out
+printf 'gate:\n  scanners:\n    leaks: sh -c "! grep -l PLANTED \\"$@\\"" sh {files}\n' > sdlc-studio/.config.yaml
+echo ok > in/a.txt; echo ok > out/b.txt; git add -A; git commit -qm base
+git checkout -q -b side; echo PLANTED > out/b.txt; echo PLANTED > out/new.txt; git add -A; git commit -qm side; git checkout -q -
+git sparse-checkout set in sdlc-studio
+g() { python3 "$SC/gate.py" --root . --only security-scan; echo "exit $?"; }
+echo "-- cherry-pick -n of a change outside the cone"; git cherry-pick -n side; git diff --cached --name-only; ls out 2>&1; g
+git reset -q --hard
+echo "-- add --sparse, then reapply"; mkdir -p out; echo PLANTED > out/c.txt; git add --sparse out/c.txt; git sparse-checkout reapply; git diff --cached --name-only; ls out 2>&1; g
+rm -rf "$T"

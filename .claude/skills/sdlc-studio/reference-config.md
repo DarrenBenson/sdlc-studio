@@ -24,23 +24,23 @@
 | Lessons Validity {#lessons-validity} | 252-270 |
 | Sprint Breakdown Gate {#breakdown} | 271-284 |
 | Two-Backlog Enforcement {#two-backlog} | 285-294 |
-| Sprint Capacity {#capacity} | 295-318 |
-| Run Appetite {#appetite} | 319-333 |
-| Cost Baseline {#cost-baseline} | 334-343 |
-| Sprint Report {#report} | 344-351 |
-| Model Prices {#pricing} | 352-381 |
-| Skill Source Repo {#skill-source-repo} | 382-400 |
-| Contract Tables {#contract-tables} | 401-416 |
-| Release Strategy {#release-strategy} | 417-440 |
-| Deploy Contract {#deploy} | 441-464 |
-| Model-Tier Routing {#routing} | 465-502 |
-| Spec-Edit Guard {#spec-guard} | 503-516 |
-| Using Config in Templates | 517-529 |
-| Example Project Config | 530-564 |
-| Conventions (tolerant convention layer) | 565-598 |
-| Version File | 599-619 |
-| &nbsp;&nbsp;Schema version stamp {#schema-version} | 620-640 |
-| &nbsp;&nbsp;Schema v3 triage lane {#triage-vocab} | 641-678 |
+| Sprint Capacity {#capacity} | 295-320 |
+| Run Appetite {#appetite} | 321-335 |
+| Cost Baseline {#cost-baseline} | 336-345 |
+| Sprint Report {#report} | 346-353 |
+| Model Prices {#pricing} | 354-383 |
+| Skill Source Repo {#skill-source-repo} | 384-402 |
+| Contract Tables {#contract-tables} | 403-418 |
+| Release Strategy {#release-strategy} | 419-442 |
+| Deploy Contract {#deploy} | 443-466 |
+| Model-Tier Routing {#routing} | 467-504 |
+| Spec-Edit Guard {#spec-guard} | 505-518 |
+| Using Config in Templates | 519-531 |
+| Example Project Config | 532-566 |
+| Conventions (tolerant convention layer) | 567-600 |
+| Version File | 601-621 |
+| &nbsp;&nbsp;Schema version stamp {#schema-version} | 622-641 |
+| &nbsp;&nbsp;Schema v3 triage lane {#triage-vocab} | 642-678 |
 | Pipeline Profile {#profile} | 679-701 |
 | Other Settings {#other-settings} | 702-721 |
 | Project Implementation | 722-729 |
@@ -308,6 +308,8 @@ How much ONE sprint may cost. The single source for both the plan-time "does thi
 | `test_execution.per_commit`, `test_execution.at_close`, `test_execution.at_release` | `selected`, `full`, `full` | What the plan prices the gate as running at each moment: `full`, `selected` (only the suites whose surface changed) or `none`; any other value reads as the default. The plan reports a per-commit value the commit hook does not run |
 | `gate.budget_seconds` | `45` | The seconds the gate's own cost report judges a run's standard lanes against; a value that is not a positive number reads as `45` |
 | `gate.full_verify_every` | `weekly` | How often `gate.py --release` verifies every criterion instead of the changed-only set: `weekly`, a whole number N (every Nth release run) or `never`. `--full` forces it, and `--release --full` is the form to run before a tag, since `release_cut.py tag-check` refuses a changed-only green. The report names the mode, the base commit and the count not run; a changed-only green never moves the full base. A story is left out only when its reach is known and no changed file is in it. A changed file is one of three kinds. *Source* (`.py`, `.pyi`, and the `.ts`, `.tsx`, `.js`, `.jsx`, `.mts`, `.cts`, `.mjs` and `.cjs` forms) runs the stories whose tests load it or name it. *Documentation* (`.md`, `.rst` or `.adoc` in the repository root or under `docs/` or `doc/`, and what is under `sdlc-studio/` except its `.config.yaml`) runs its own story, and the stories whose tests, or the code they load, name a document or a documentation folder. *Anything else* (data, templates, snapshots, styles, configuration, manifests, lock files) runs every story, and so does source that sets up a tool or runner, that nothing in the project imports or names, or that takes a library's name. Reach is known for `pytest` lines naming test files, with no option beyond `-q -v -x -s -k -m -r --tb --maxfail --no-header`, and for `vitest` or `jest` lines naming files beside `-t` (also `shell npx vitest run <file> -t`, with `--run` or `--reporter` allowed), in any folder. A `vitest "<name>"` line runs over the whole suite, so its story always runs. Reach is also known for `shell npx vitest run <file>` with no `-t` (or `node_modules/.bin/vitest run`, or `npx --no-install`), and for a `shell` line that joins such runs with `&&` to `grep`, `! grep` or `test` and `[ ]` with `-f`, `-s`, `-e` or `-r` over files it names in full; a change to a file such a check reads runs the story. `>/dev/null` and `2>&1` are allowed; a variable, a substitution, a pipe, a double pipe, `;`, `cd`, an environment prefix, a glob or a recursive `grep` is not. It is followed through Python and TypeScript or JavaScript imports, `tsconfig` paths and literal runner aliases included, and to every project file, module or folder a string names. Always run: a changed story; a criterion with no `Verify:` line; any other line (another shell command, go, the `grep`, `file` and `http` verbs, a `vitest` or `jest` line without both a file and `-t`); and a test whose code can reach a subprocess, a computed import, a path built from a file's own location or the folder it runs in, a folder listing, a framework or tool that loads a project by its own rules (Django, Streamlit, Next and the like), an import that is neither a file here, the standard library nor a declared dependency, a pytest fixture that comes from a plugin, a file git ignores, or a runner setting that remaps imports (`moduleNameMapper`). So a project that declares no dependencies runs the stories whose tests import one. A criterion with no `Verify:` line keeps the full verify red, so no green base is recorded until it has one or is marked `manual`. In a project whose tests start programs, list folders or share a set-up file that does, few or no stories are left out, whatever form its lines take. What it cannot see: a library outside its list that loads project files by a rule of its own, and a program a test talks to over the network. A run that leaves nothing out is recorded as full, unless a CI reference replaced a run. |
+| `gate.scanners` | `{}` | The project's own security scanners, `name: command`, run by the blocking `security-scan` lane with no shell from the root; a `{files}` word stands for the files in scope, one argument each. With none named the lane is left out; a value of any other shape fails it. The gate reads only the exit status, so set each scanner to exit non-zero on what should block (`semgrep --error`, `eslint --max-warnings 0`). See `help/gate.md` |
+| `gate.scanner_timeout_seconds` | `300` | The seconds each run of a scanner command may take before it is ended and reported as not finished; a value that is not a positive number reads as `300` |
 | `gate.solo_retry_timeout_factor` | `3` | The factor a red criterion's timeout is multiplied by when it runs again alone. An executable criterion that is red on a story claiming completion runs again alone, with nothing else verifying beside it and a longer timeout, whichever run gave the red (`gate.solo_retry_timeout_factor`). Green alone, it is reported as `FLAKY UNDER LOAD` and not counted red; red alone, it stays red, and so does a line whose test was skipped. A line refused as unsafe is never run by the retry. A criterion that hangs takes the longer timeout as well: by default 900 s, then up to 2,700 s more. A value that is not a number above zero reads as `3` |
 | `gate.flake_bug_after` | `3` | How many consecutive releases a criterion may be flaky under load before the release verdict lists it as a BUG CANDIDATE to file a bug for; a value that is not a whole number of 1 or more reads as `3` |
 | `gate.ci_reuse.enabled`, `gate.ci_reuse.jobs` | off, `{}` | `jobs` maps a CI job (workflow) name to what it runs: a plain list of test files or folders for a pytest job, or `{paths: [web/tests], runner: vitest}` for a `vitest` or `jest` one. Any other runner covers nothing. With reuse on, `--release` without `--full` records a story whose `pytest`, `vitest` or `jest` lines name test files a green job covers, in a CI run green for exactly this tree, as verified by reference to that run (id, commit, job) and does not execute it. A different or dirty tree, a red or uncovered job runs it, and so does a criterion with no `Verify:` line, one with `-m`, or one naming a test that is gone, not written plainly, or whose file or `conftest.py` shows a skip; a story whose lines need two runners; and a runner configuration that chooses which tests run. A job can pass with a test skipped where the files do not show it, so `--full` takes nothing by reference and `release_cut.py tag-check` refuses a green that did; such a run is never recorded as full. The green stamp carries the count and the run id. The report and `reconcile` keep references apart from runs |
@@ -622,8 +624,7 @@ created_at: 2026-01-15T09:00:00Z
 `schema_version` is also the **public artefact-format contract stamp**, documented as a
 contract in [`reference-schema.md`](reference-schema.md). External tooling that reads the
 artefact tree uses a project's own `schema_version` (in `sdlc-studio/.config.yaml`) to pin
-which schema its files are in, so a format change cannot silently break a consumer. Two skill
-files set the value's provenance:
+which schema its files are in, so a format change cannot silently break a consumer. Two skill files set the value's provenance:
 
 - **New projects are stamped the current version** (schema 3) from `templates/config.yaml` at
   init - ULID ids and the v3 enforcement lanes.
@@ -656,8 +657,7 @@ occupied:
 it requires a structured `triaged_by` (type is `human`/`persona`/`agent`) and refuses loudly
 without one, and rejects a triager who is the raiser (a solo human self-triage warns instead, so a
 lone operator never deadlocks). `--triage-severity` records the triager's severity alongside the
-raiser's for later triage-quality metrics. All of this is dormant under `schema_version: 2`;
-stories and epics are authored, not triaged, so they are unaffected.
+raiser's for later triage-quality metrics. All of this is dormant under `schema_version: 2`; stories and epics are authored, not triaged, so they are unaffected.
 
 **Noise controls** (`triage:` config block) keep a flood of agent-filed findings from burying
 the few that matter:

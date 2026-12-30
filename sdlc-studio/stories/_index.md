@@ -7,12 +7,12 @@
 | Status | Count |
 | --- | --- |
 | Proposed | 0 |
-| Draft | 80 |
+| Draft | 78 |
 | Ready | 0 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1153 |
+| Done | 1155 |
 | Won't Implement | 156 |
 | Deferred | 0 |
 | Superseded | 102 |
@@ -196,8 +196,8 @@
 | [US1406](US1406-evidence-pack-writes-a-per-unit-ai-use.md) | `evidence_pack` writes a per-unit AI-use register naming the builder's and each reviewer's seat, model and verdict and the human decisions, with an unrecorded model listed as unknown, never human | Draft | EP0397 | 2026-12-06 | 2026-12-06 |
 | [US1407](US1407-the-register-maps-each-oversight-and-record-keeping.md) | The register maps each oversight and record-keeping obligation in the EU AI Act, ISO/IEC 42001 and NIST AI RMF to the record that answers it, and lists the ones nothing answers | Draft | EP0397 | 2026-12-06 | 2026-12-06 |
 | [US1408](US1408-the-register-is-described-in-the-versioned-evidence.md) | The register is described in the versioned evidence annex and docs/enterprise.md, so it reads without running the tool | Draft | EP0397 | 2026-12-06 | 2026-12-06 |
-| [US1409](US1409-scanner-commands-named-in-config-run-as-a.md) | Scanner commands named in config run as a gate lane at commit over the staged files, an unset key skips with a note, a command that cannot run reads unrunnable, and the help and defaults name the key | Draft | EP0398 | 2026-12-06 | 2026-12-06 |
-| [US1410](US1410-the-scanner-lane-runs-at-the-push-boundary.md) | The scanner lane runs at the push boundary over the pushed range | Draft | EP0398 | 2026-12-06 | 2026-12-06 |
+| [US1409](US1409-scanner-commands-named-in-config-run-as-a.md) | Scanner commands named in config run as a gate lane at commit over the staged files, an unset key skips with a note, a command that cannot run reads unrunnable, and the help and defaults name the key | Done | EP0398 | 2026-12-06 | 2026-12-06 |
+| [US1410](US1410-the-scanner-lane-runs-at-the-push-boundary.md) | The scanner lane runs at the push boundary over the pushed range | Done | EP0398 | 2026-12-06 | 2026-12-06 |
 | [US1411](US1411-adopting-on-a-repository-with-history-records-the.md) | Adopting on a repository with history records the DORA four keys and the escape rate from records on disk, each with its window, and a figure no record backs as not measurable | Draft | EP0399 | 2026-12-06 | 2026-12-06 |
 | [US1412](US1412-the-sprint-report-shows-each-baseline-figure-beside.md) | The sprint report shows each baseline figure beside the current window's | Draft | EP0399 | 2026-12-06 | 2026-12-06 |
 | [US1413](US1413-docs-enterprise-md-names-the-delivery-metrics-the.md) | docs/enterprise.md names the delivery metrics, the commands that derive them and the baseline | Draft | EP0399 | 2026-12-06 | 2026-12-06 |

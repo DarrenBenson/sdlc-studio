@@ -8,8 +8,8 @@
 | --- | --- |
 | Proposed | 6 |
 | Approved | 0 |
-| In Progress | 37 |
-| Complete | 609 |
+| In Progress | 36 |
+| Complete | 610 |
 | Rejected | 58 |
 | Deferred | 4 |
 | Superseded | 88 |
@@ -101,7 +101,7 @@
 | [CR-0763](CR0763-a-brief-for-a-unit-of-external-provenance.md) | A brief for a unit of external provenance fences the externally sourced text as data and names its source, so an ingested issue cannot instruct a builder or reviewer | Complete | High | Improvement | 2026-12-03 | EP0391 |
 | [CR-0764](CR0764-the-change-evidence-pack-carries-an-ai-use.md) | The change evidence pack carries an AI-use register: the model tier that built and reviewed each unit and every point a human decided, mapped to the EU AI Act, ISO/IEC 42001 and the NIST AI RMF | In Progress | Medium | Feature | 2026-12-03 | EP0397 |
 | [CR-0765](CR0765-a-project-freezes-its-delivery-baseline-before-its.md) | A project freezes its delivery baseline before its first sprint, and the sprint report and the enterprise page show later runs against it | In Progress | Medium | Feature | 2026-12-03 | EP0399 |
-| [CR-0766](CR0766-the-gate-runs-a-project-s-own-security.md) | The gate runs a project's own security scanner as a lane, so code an agent wrote meets the same SAST and secret checks at commit and at push | In Progress | Medium | Feature | 2026-12-03 | EP0398 |
+| [CR-0766](CR0766-the-gate-runs-a-project-s-own-security.md) | The gate runs a project's own security scanner as a lane, so code an agent wrote meets the same SAST and secret checks at commit and at push | Complete | Medium | Feature | 2026-12-03 | EP0398 |
 | [CR-0767](CR0767-a-lane-brief-carries-only-the-lessons-that.md) | A lane brief carries only the lessons that apply to its unit, a repair that keeps failing review moves up a model tier, and a repair brief carries the reviewer's reproduction | Complete | Medium | Improvement | 2026-12-04 | EP0395 |
 | [CR-0768](CR0768-dollars-from-the-price-table-lead-every-cost.md) | Dollars from the price table lead every cost figure, and the fixed-weight token figure is kept only as a labelled comparison unit | Complete | Medium | Improvement | 2026-12-04 | EP0394 |
 | [CR-0769](CR0769-drive-checks-the-machine-s-load-and-other.md) | Drive checks the machine's load and other projects' test runs before it starts a builder or reviewer, and a verifier timeout under load says so | In Progress | Medium | Improvement | 2026-12-04 | EP0396 |

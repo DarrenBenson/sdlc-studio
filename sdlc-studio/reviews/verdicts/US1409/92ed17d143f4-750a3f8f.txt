@@ -1,0 +1,10 @@
+UNIT: US1409
+BRIEF: 92ed17d143f4-750a3f8f
+VERDICT: REJECT
+ISSUES: [new] AC4 unmet: a staged regular file that is a link or a folder on disk is neither scanned, nor named, nor failed, so the lane is green over a staged secret (lib/scanners.py:183-191 and :371). `missing` tests `lexists` while `_present` tests for a regular file, and a path that fails only the second is dropped\; alone it reads "not run, 0 staged file(s)" and the gate exits 0;
+        [gap] a log already tracked by git is staged again by `git add -A`, since an ignore rule does not cover a tracked path (lib/scanners.py:256);
+        [gap] when the last scanner is removed from the config, the old log and any secret in it stay on disk (lib/scanners.py:351);
+        [gap] a failed unstaged-changes probe reads as no difference, so a file that differs from its staged copy is not named (lib/scanners.py:185);
+        [gap] surviving mutants: `security-scan` out of BLOCKING_ON_ERROR (gate.py:558), links followed in `_regular` (lib/scanners.py:130), the log folder's own link check (lib/scanners.py:261), the byte limit not divided for a repeated files word (lib/scanners.py:324)
+BLOCKING: [new] AC4 unmet: a staged regular file that is a link or a folder on disk is neither scanned, nor named, nor failed
+REPRODUCTION: /tmp/sdlc-review-d112a1011b/US1409/qa/typechange.sh

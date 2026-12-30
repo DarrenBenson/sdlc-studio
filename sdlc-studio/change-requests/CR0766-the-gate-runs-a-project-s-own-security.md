@@ -1,6 +1,6 @@
 # CR-0766: The gate runs a project's own security scanner as a lane, so code an agent wrote meets the same SAST and secret checks at commit and at push
 
-> **Status:** In Progress
+> **Status:** Complete
 > **Decomposed-into:** EP0398
 > **Priority:** Medium
 > **Type:** Feature
@@ -22,12 +22,13 @@ Projects whose agents write code commit and push without a SAST or secret scan u
 
 ## Acceptance Criteria
 
-- [ ] A project names its scanner commands in .config.yaml and `gate.py` runs each as a lane at commit over the staged files and at the push boundary over the pushed range, failing the lane on a non-zero exit
-- [ ] An unset key skips the lane with a note, and a scanner command that cannot run reports the lane unrunnable, never passed
-- [ ] `help/gate.md` and the shipped config defaults name the lane and its key
+- [x] A project names its scanner commands in .config.yaml and `gate.py` runs each as a lane at commit over the staged files and at the push boundary over the pushed range, failing the lane on a non-zero exit
+- [x] An unset key leaves the lane out of a run, and `--only security-scan` says none is configured; a scanner command that cannot run reports the lane unrunnable, never passed
+- [x] `help/gate.md` and the shipped config defaults name the lane and its key
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-03 | sdlc-studio | Raised |
+| 2026-12-30 | Claude (v6.9 run 4) | AC2: an unset key changes nothing in a plain run, where it was to print a note |

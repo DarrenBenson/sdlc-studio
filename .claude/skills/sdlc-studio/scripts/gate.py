@@ -555,7 +555,7 @@ BLOCKING_ON_ERROR = {
     "integrity", "duplicate-id", "doc-coverage", "retro", "verify",
     "lessons-summary", "lessons-validity", "review-legs",
     "engagement-floor", "review-current", "window",
-    "changelog-fragments", "module-alone", "full-suite",
+    "changelog-fragments", "module-alone", "full-suite", "security-scan",
 }
 
 def _changelog(root: str) -> dict:
@@ -1230,14 +1230,22 @@ ON_DEMAND_CHECKS = {
 CLOSE_ADVISORY_CHECKS = ("doc-freshness",)
 
 
+def _security_scan(root: str, scope: str = "plain") -> dict:
+    """The `security-scan` lane: the project's own scanners (`lib/scanners.py`)."""
+    from lib import scanners
+    return scanners.lane(root, scope)
+
+
 def _enforced_lanes(root: str) -> set[str]:
     """The on-demand lanes this project configured to block. A refusal a project opted into
     stays in its plain gate; only a lane that can merely advise leaves it (D0263). Each asks
     the lane's own module, so the gate and the lane cannot disagree about the setting."""
     import constitution
     import provenance
+    from lib import scanners
     return ({"constitution"} if constitution.enforced(root) else set()) | (
-        {"provenance"} if provenance.enforced(root) else set())
+        {"provenance"} if provenance.enforced(root) else set()) | (
+        {scanners.LANE} if scanners.configured(root) else set())
 
 
 def _lessons_loop_blocking(root: str) -> bool:
@@ -3092,12 +3100,13 @@ def run_gate(root: str = ".", only: list[str] | None = None,
             return {"ok": False, "checks": [{
                 "check": "scope", "count": 0, "blocking": True, "status": "fail",
                 "detail": f"no SDLC project under {root} (no sdlc-studio/ dir) - wrong --root?"}]}
-    registry = dict(checks) if checks is not None else {**DEFAULT_CHECKS, **ON_DEMAND_CHECKS}
+    registry = dict(checks) if checks is not None else {
+        **DEFAULT_CHECKS, **ON_DEMAND_CHECKS, "security-scan": _security_scan}
     # Registered so `--only` can name them, and left out of a run that names nothing, unless
     # the close runs one or the project set one to block.
     on_demand = set() if checks is not None else (
-        set(ON_DEMAND_CHECKS) - set(CLOSE_ADVISORY_CHECKS if require_retro else ())
-        - _enforced_lanes(root))
+        (set(ON_DEMAND_CHECKS) | {"security-scan"})
+        - set(CLOSE_ADVISORY_CHECKS if require_retro else ()) - _enforced_lanes(root))
     bound: list[str] = []  # lanes a mode bound in: deselecting one is refused, not honoured
     # The sprint- and release-level Definition of Done, when the project declares one,
     # decides which close/release criteria the gate binds (the un-skippable close-down
@@ -3161,6 +3170,12 @@ def run_gate(root: str = ".", only: list[str] | None = None,
             bound.append("changelog-fragments")
         else:
             downgraded.append("release.changelog")
+    # The scanners read a commit's files, a push's, or at a tag every tracked file.
+    if registry.get("security-scan") is _security_scan:
+        if release or boundary == "release":
+            registry["security-scan"] = lambda r: _security_scan(r, "all")
+        elif boundary == "push":
+            registry["security-scan"] = lambda r: _security_scan(r, "push")
     # The boundary lanes, REGISTERED rather than BOUND, so a `--boundary push --only <lane>` run
     # stays a caller deliberately narrowing. Keyed on the BOUNDARY, not the `--release` mode flag,
     # which is the pre-tag lane set: binding lanes to the mode refused every `--release --only`.

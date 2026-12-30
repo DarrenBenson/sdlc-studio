@@ -141,6 +141,61 @@ How a commit's selection is made, and why it is safe to keep it narrow:
   RUN-xxxx` (`--status red` for a failure, which is never reused). Every unknown - an absent,
   unreadable or malformed record, a red one, a tree that cannot be hashed - runs the suites.
 
+## Your own security scanners
+
+Name the scanners your project already uses under `gate.scanners` in `sdlc-studio/.config.yaml`
+(each run of one bounded by `gate.scanner_timeout_seconds`), and the gate runs them
+in a blocking `security-scan` lane. With none named the lane is not listed, and
+`--only security-scan` says that none is configured.
+
+```yaml
+gate:
+  scanners:
+    lint: npx eslint --max-warnings 0 --no-warn-ignored {files}
+    secrets: gitleaks detect --no-git --source .
+  scanner_timeout_seconds: 300   # the default, for each run of a command
+```
+
+**The gate reads only a scanner's exit status**, so set each to exit non-zero on what should block:
+`semgrep --error`, `eslint --max-warnings 0`. A command without `{files}`, such as the `gitleaks`
+one, also reads files git ignores (a local `.env`).
+
+**This runs your project's own commands**, as its git hooks do. Each is split as a shell would
+split it and run from the root with no shell, so pipes, redirections and variables do not work;
+put those in a script and name the script. A `{files}` word of its own stands for the files in
+scope, one argument each (a name starting with `-` is passed as `./-name`). A command without it
+runs once as written.
+
+| Run | `{files}` holds |
+| --- | --- |
+| Plain, with anything staged | the staged files |
+| Plain, with nothing staged | the working tree's changes and untracked files; with none, as in CI, every tracked file |
+| `--boundary push` | the files the unpushed commits change, with the tree's own changes; with none, every tracked file |
+| `--release` or `--boundary release` | every tracked file |
+
+A push is judged on the commits of the checked-out branch.
+
+Where git cannot say what changed, every tracked file is read, and where it cannot list those
+the lane fails. Folders, submodules and symbolic links are left out. Staged files are read from
+disk: one that differs from its staged copy is named, and one missing or no longer a file there
+fails the lane, as does a tracked one at a push or release whose deletion is not staged. At a
+push or release, a file a sparse checkout leaves out is counted as not read and does not fail it; a
+staged one fails it. A list too long for one command line is split over several runs.
+
+Files are read as they stand now. A secret added and removed again within the commits being pushed
+is still in their history: find it with a scanner that reads history, named without `{files}`.
+
+A settings file that cannot be read or parsed, and may name scanners, fails the lane as not run.
+
+A scanner passes only when it exits 0. Any other exit fails the lane, and so does a scanner that
+is not installed, cannot be started, ends on a signal or passes the timeout; the others still
+run. A timeout ends the scanner and what it started (on Windows, the scanner alone).
+
+What a scanner prints may hold the secret it found, so the gate never prints it. It is kept in
+`sdlc-studio/.local/scanners/<name>.log`, readable by you alone, in a folder whose own
+`.gitignore` keeps it out of commits. Each run removes the last run's logs, and a scanner that
+exits 0 leaves none.
+
 ## The gate host's busy marker
 
 A push gate that runs on a gate host (`sdlc.gateHost`) holds a busy marker while it runs: it

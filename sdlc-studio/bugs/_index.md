@@ -1,19 +1,19 @@
 # Bug Index
 
-**Last Updated:** 2026-12-29
+**Last Updated:** 2026-12-30
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Open | 2 |
+| Open | 3 |
 | In Progress | 0 |
-| Fixed | 1787 |
+| Fixed | 1788 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 68 |
-| **Total** | **2279** |
+| **Total** | **2281** |
 
 ## All Bugs
 
@@ -533,6 +533,8 @@
 | [BG2278](BG2278-the-weekly-corpus-job-lacks-markdown-it-py.md) | The weekly corpus job lacks markdown-it-py so two criteria of US1005 fail there | Fixed | Low | 2026-12-29 | 2026-12-29 |
 | [BG2279](BG2279-sprint-sign-repeats-its-refusal-line-once-for.md) | Sprint sign repeats its refusal line once for each checklist item it holds | Fixed | Low | 2026-12-29 | 2026-12-29 |
 | [BG2280](BG2280-lane-run-refuses-a-repair-when-another-seat.md) | lane run refuses a repair when another seat approves after the REJECT | Open | Low | 2026-12-29 | 2026-12-29 |
+| [BG2281](BG2281-us1409-did-not-converge-in-review-round-2.md) | US1409 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-30 | 2026-12-30 |
+| [BG2282](BG2282-the-scanner-lane-passes-over-a-missing-staged.md) | The scanner lane passes over a missing staged file when git cannot say what is staged | Open | Low | 2026-12-30 | 2026-12-30 |
 
 ## Archived Releases
 

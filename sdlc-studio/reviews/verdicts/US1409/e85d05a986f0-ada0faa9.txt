@@ -1,0 +1,7 @@
+UNIT: US1409
+BRIEF: e85d05a986f0-ada0faa9
+VERDICT: REJECT
+ISSUES: [new] AC4 unmet in a sparse checkout: a staged file outside the cone is missing from disk and does not fail the lane (lib/scanners.py `_unread`, called by `_staged_scope`). `git cherry-pick -n` of a commit that adds a secret there stages it, and the gate exits 0 with "not run, 0 staged file(s)\; 2 file(s) outside the sparse checkout not read", naming no file. The first round's code failed this case. The exemption is right for tracked files the commit does not touch, not for staged ones
+BLOCKING: [new] AC4 unmet in a sparse checkout: a staged file outside the cone is missing from disk and does not fail the lane
+RULINGS: "AC4 unmet: a staged regular file that is a link or a folder on disk" is CLOSED: the first round's script now exits 1 and names the file for both. The mutants for BLOCKING_ON_ERROR, `_regular` and the log folder link check now have tests. The other gaps stand as accepted
+REPRODUCTION: /tmp/sdlc-review-d112a1011b/US1409/qa/sparse.sh

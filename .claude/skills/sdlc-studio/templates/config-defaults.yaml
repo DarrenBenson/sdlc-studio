@@ -532,6 +532,8 @@ gate:
     jobs: {}               # CI job name -> what it runs: unit: [tests/unit] for pytest, web: {paths: [web/tests], runner: vitest} for vitest or jest
   solo_retry_timeout_factor: 3  # a criterion red on its first run runs again alone on its timeout times this; green alone it is reported as flaky under load, not red
   flake_bug_after: 3  # a criterion flaky on this many consecutive releases is listed as a bug candidate
+  scanners: {}             # name -> command of the project's own security scanners, run by the `security-scan` lane; {files} stands for the files in scope
+  scanner_timeout_seconds: 300  # the ceiling on each run of a scanner
 indexes:
   archive_after: 30        # terminal rows a live index carries before reconcile advises archive.py
 instructions:

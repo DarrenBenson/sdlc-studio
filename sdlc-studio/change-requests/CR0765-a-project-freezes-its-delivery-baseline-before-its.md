@@ -1,6 +1,7 @@
 # CR-0765: A project freezes its delivery baseline before its first sprint, and the sprint report and the enterprise page show later runs against it
 
 > **Status:** In Progress
+> **Target release:** v6.10 (D0783)
 > **Decomposed-into:** EP0399
 > **Priority:** Medium
 > **Type:** Feature

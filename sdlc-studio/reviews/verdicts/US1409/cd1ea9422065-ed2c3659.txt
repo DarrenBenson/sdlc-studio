@@ -1,0 +1,6 @@
+UNIT: US1409
+BRIEF: cd1ea9422065-ed2c3659
+VERDICT: APPROVE
+ISSUES: [new] when `git diff --cached` itself fails (shown with `diff.orderFile` naming an absent file), the plain run falls back to every tracked file without `strict`, so a staged file missing from disk is not named and the lane passes (lib/scanners.py, the `_tracked` calls in `_staged_scope`). It takes two faults at once, and the label does say git could not answer, so it does not block. Passing `strict=True` there should close it
+BLOCKING: none
+RULINGS: "AC4 unmet in a sparse checkout: a staged file outside the cone" is CLOSED: both cases of sparse.sh now exit 1 and name the files, and the new test fails when the old line is put back. The link and folder cases of the first round still fail the lane. In a sparse checkout, a commit inside the cone, a staged deletion outside it and a clean tree still pass. The gaps accepted earlier stand

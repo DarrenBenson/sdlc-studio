@@ -1,0 +1,19 @@
+Path: /tmp/sdlc-review-d112a1011b/US1409/product/repro.sh
+#!/bin/bash
+# usage: repro.sh <repo root of sdlc-studio>; needs npx on PATH, downloads nothing
+GATE=$1/.claude/skills/sdlc-studio/scripts/gate.py; D=$(mktemp -d); cd $D; git init -q; mkdir sdlc-studio bin
+export npm_config_cache=$D/npmc npm_config_offline=true PATH=$D/bin:$PATH
+# semgrep's documented exits: 0 with findings unless --error
+printf '#!/bin/sh\necho "finding: eval in $3"\nexit 0\n' >bin/semgrep
+# gitleaks' documented exits: 1 is "leaks or error encountered"
+printf '#!/bin/sh\necho "FTL unable to load gitleaks config"\nexit 1\n' >bin/gitleaks
+chmod +x bin/*; echo 'eval(x)' >a.py; git add a.py
+cat >sdlc-studio/.config.yaml <<'C'
+gate:
+  scanners:
+    lint: npx eslint --no-warn-ignored {files}
+    secrets: gitleaks detect --no-git --source .
+    sast: semgrep scan {files}
+C
+python3 $GATE --root $D --only security-scan
+head -n 3 sdlc-studio/.local/scanners/*.log

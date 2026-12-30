@@ -1,0 +1,6 @@
+UNIT: US1409
+BRIEF: 1294d1b8106e-a4141ff6
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: "a scanner that did not run is reported as having findings when it exits 1" is CLOSED: the reproduction now reads "exit 1: findings, or it did not finish" for offline npx and for the failing gitleaks stand-in. "a scanner that found something is reported clean" is CLOSED: the lane says "exit 0", and help/gate.md and reference-config.md say only the exit status is read and how to set semgrep and eslint. "help/gate.md does not say that the printed gitleaks command reads files git ignores" is CLOSED. Restoring either old wording fails the unit's tests, as does dropping the unread-file check at a boundary. A real sparse checkout is counted and passes, and a tracked file gone from disk fails a push and a release. With no scanner configured the output still matches HEAD apart from timings

@@ -1,6 +1,7 @@
 # CR-0706: An incident is triaged into the escaped bugs it caused, the report states escapes per 100 points, and an escape's class reaches only the briefs whose files it matches
 
 > **Status:** In Progress
+> **Target release:** v6.10 (D0783)
 > **Decomposed-into:** EP0346
 > **Parent:** RFC0063
 > **Priority:** Medium
